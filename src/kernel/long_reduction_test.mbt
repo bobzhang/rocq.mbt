@@ -6,12 +6,12 @@
 
 ///|
 fn lr_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
 /// The Church numeral [fun f x => f (... (f x))] ([n] times).
-fn lr_church(n : Int) -> @kernel.Constr {
+fn lr_church(n : Int32) -> @kernel.Constr {
   let mut body = @kernel.Constr::Rel(1)
   for _ in 0..<n {
     body = App(Rel(2), [body])
@@ -37,7 +37,7 @@ fn lr_id() -> @kernel.Constr {
 
 ///|
 /// [(c_k c_2) F I a], which reduces to [a] in about [2^k] beta steps.
-fn lr_long(k : Int, a : @kernel.Constr) -> @kernel.Constr {
+fn lr_long(k : Int32, a : @kernel.Constr) -> @kernel.Constr {
   App(lr_church(k), [lr_church(2), lr_step(), lr_id(), a])
 }
 
@@ -46,7 +46,11 @@ test "long reduction: lazy weak head normal form in constant stack" {
   let env = @kernel.Env::empty()
   let infos = @kernel.create_clos_infos(@kernel.red_all, env)
   let tab = @kernel.create_tab()
-  let v = @kernel.whd_val(infos, tab, @kernel.inject(lr_long(20, @kernel.mk_set)))
+  let v = @kernel.whd_val(
+    infos,
+    tab,
+    @kernel.inject(lr_long(20, @kernel.mk_set)),
+  )
   assert_eq(v, @kernel.mk_set)
 }
 
@@ -76,7 +80,7 @@ test "long reduction: conversion in constant stack" {
 ///|
 /// [(c_k c_m) (fun t => Set -> t) a]: a telescope of [m^k] products ending
 /// in [a], built lazily.
-fn lr_telescope(k : Int, m : Int, a : @kernel.Constr) -> @kernel.Constr {
+fn lr_telescope(k : Int32, m : Int32, a : @kernel.Constr) -> @kernel.Constr {
   let arrow = @kernel.Constr::Lambda(
     lr_na("t"),
     @kernel.mk_set,

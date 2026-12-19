@@ -300,10 +300,10 @@ fn cc_eq_evars(
 
 ///|
 /// [ATerm.t]: terms with eagerly cached constr and hash.
-pub struct ATerm {
-  priv term : Term
-  priv mut constr_ : @kernel.Constr?
-  priv hash : Int32
+struct ATerm {
+  term : Term
+  mut constr_ : @kernel.Constr?
+  hash : Int32
 }
 
 ///|
@@ -658,32 +658,32 @@ priv struct Node {
 
 ///|
 /// [forest]
-pub struct Forest {
-  priv mut max_size : Int32
-  priv mut size : Int32
-  priv mut map : Array[Node]
-  priv axioms : CcTbl[@kernel.Constr, (ATerm, ATerm)]
-  priv mut epsilons : @list.List[PaConstructor]
-  priv syms : CcTbl[ATerm, Int32]
+struct Forest {
+  mut max_size : Int32
+  mut size : Int32
+  mut map : Array[Node]
+  axioms : CcTbl[@kernel.Constr, (ATerm, ATerm)]
+  mut epsilons : @list.List[PaConstructor]
+  syms : CcTbl[ATerm, Int32]
 }
 
 ///|
 /// [state]
-pub struct State {
-  priv uf : Forest
-  priv sigtable : ST
-  priv mut terms : @sorted_set.SortedSet[Int32]
-  priv combine : @queue.Queue[Equality]
-  priv marks : @queue.Queue[(Int32, PaMark)]
-  priv mut diseq : @list.List[Disequality]
-  priv mut quant : @list.List[QuantEq]
-  priv mut pa_classes : @sorted_set.SortedSet[Int32]
-  priv q_history : Map[String, Array[Array[Int32]]]
-  priv mut rew_depth : Int32
-  priv mut changed : Bool
-  priv by_type : CcTbl[@kernel.Constr, @sorted_set.SortedSet[Int32]]
-  priv mut env : @kernel.Env
-  priv sigma : @engine.EvarMap
+struct State {
+  uf : Forest
+  sigtable : ST
+  mut terms : @sorted_set.SortedSet[Int32]
+  combine : @queue.Queue[Equality]
+  marks : @queue.Queue[(Int32, PaMark)]
+  mut diseq : @list.List[Disequality]
+  mut quant : @list.List[QuantEq]
+  mut pa_classes : @sorted_set.SortedSet[Int32]
+  q_history : Map[String, Array[Array[Int32]]]
+  mut rew_depth : Int32
+  mut changed : Bool
+  by_type : CcTbl[@kernel.Constr, @sorted_set.SortedSet[Int32]]
+  mut env : @kernel.Env
+  sigma : @engine.EvarMap
 }
 
 ///|
@@ -946,12 +946,12 @@ fn canonize_name(c : @kernel.Constr) -> @kernel.Constr {
   match c {
     Const(kn, u) => Const(@kernel.KerPair::make1(kn.canonical), u)
     Ind(ind, u) =>
-      Ind({ ..ind, mind: @kernel.KerPair::make1(ind.mind.canonical) }, u)
+      Ind({ ..ind, mind: @kernel.KerPair::make1(ind.mind.canonical), }, u)
     Construct(c, u) =>
       Construct(
         {
           ..c,
-          ind: { ..c.ind, mind: @kernel.KerPair::make1(c.ind.mind.canonical) },
+          ind: { ..c.ind, mind: @kernel.KerPair::make1(c.ind.mind.canonical), },
         },
         u,
       )

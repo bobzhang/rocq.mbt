@@ -41,7 +41,7 @@ fn chk_pr_rewrite_rules(env : @kernel.Env) -> @lib.Pp {
 ///|
 /// [pr_assumptions ?skip_if_empty ass axs]
 fn chk_pr_assumptions(
-  skip_if_empty? : Bool = false,
+  skip_if_empty~ : Bool = false,
   ass : String,
   axs : Array[@kernel.KerName],
 ) -> @lib.Pp {
@@ -58,7 +58,11 @@ fn chk_pr_assumptions(
       @lib.str(ass) +
       @lib.str(":") +
       @lib.spc() +
-      @lib.prlist_with_sep(@lib.spc, (kn : @kernel.KerName) => kn.print(), @list.List(axs)),
+      @lib.prlist_with_sep(
+        @lib.spc,
+        (kn : @kernel.KerName) => kn.print(),
+        @list.List(axs),
+      ),
     )
   }
 }
@@ -74,7 +78,10 @@ fn chk_pr_axioms(axioms : Axioms) -> @lib.Pp {
 ///|
 /// [get_unsafe p axioms]: [KerName.Map.fold (fun kn flags acc -> if p flags
 /// then kn :: acc else acc)].
-fn chk_get_unsafe(p : (UnsafeFlags) -> Bool, axioms : Axioms) -> Array[@kernel.KerName] {
+fn chk_get_unsafe(
+  p : (UnsafeFlags) -> Bool,
+  axioms : Axioms,
+) -> Array[@kernel.KerName] {
   let res = []
   for kn, flags in axioms.unsafe_flags {
     if p(flags) {
@@ -86,7 +93,7 @@ fn chk_get_unsafe(p : (UnsafeFlags) -> Bool, axioms : Axioms) -> Array[@kernel.K
 
 ///|
 fn chk_pr_unsafe(
-  skip_if_empty? : Bool = false,
+  skip_if_empty~ : Bool = false,
   hdr : String,
   p : (UnsafeFlags) -> Bool,
   axioms : Axioms,

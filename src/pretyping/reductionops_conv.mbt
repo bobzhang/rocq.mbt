@@ -71,10 +71,11 @@ fn check_univs_checked_universes() -> @kernel.UniverseCompare[
       }
     },
     compare_instances: (_, u, u2, univs) => {
-      let cst = @kernel.enforce_eq_instances(u, u2, (
-        @sorted_set.SortedSet::empty(),
-        @sorted_set.SortedSet::empty(),
-      ))
+      let cst = @kernel.enforce_eq_instances(
+        u,
+        u2,
+        (@sorted_set.SortedSet::empty(), @sorted_set.SortedSet::empty()),
+      )
       if check_cumul_contraints(univs, cst) {
         Ok(univs)
       } else {
@@ -95,7 +96,7 @@ fn check_univs_checked_universes() -> @kernel.UniverseCompare[
 ///|
 /// [is_fconv ?reds pb env sigma t1 t2]
 pub fn is_fconv(
-  reds? : @kernel.TransparentState = @kernel.transparent_state_full,
+  reds~ : @kernel.TransparentState = @kernel.transparent_state_full,
   pb : @kernel.ConvPb,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
@@ -134,7 +135,7 @@ pub fn is_fconv(
 ///|
 /// [is_conv ?reds env sigma x y]
 pub fn is_conv(
-  reds? : @kernel.TransparentState = @kernel.transparent_state_full,
+  reds~ : @kernel.TransparentState = @kernel.transparent_state_full,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
@@ -146,7 +147,7 @@ pub fn is_conv(
 ///|
 /// [is_conv_leq ?reds env sigma x y]
 pub fn is_conv_leq(
-  reds? : @kernel.TransparentState = @kernel.transparent_state_full,
+  reds~ : @kernel.TransparentState = @kernel.transparent_state_full,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
@@ -158,7 +159,7 @@ pub fn is_conv_leq(
 ///|
 /// [is_conv_nounivs ?reds env sigma t1 t2]
 pub fn is_conv_nounivs(
-  reds? : @kernel.TransparentState = @kernel.transparent_state_full,
+  reds~ : @kernel.TransparentState = @kernel.transparent_state_full,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t1 : @kernel.Constr,
@@ -228,7 +229,7 @@ fn sigma_univ_state(
       if pending.val is Some(_) {
         return Err(None)
       }
-      let r = try sigma.set_eq_instances(flex~, i0, i1) catch {
+      let r = sigma.set_eq_instances(flex~, i0, i1) catch {
         @engine.UniversesDiffer => return Err(None)
         err =>
           if is_universe_error(err) {
@@ -245,11 +246,9 @@ fn sigma_univ_state(
       if pending.val is Some(_) {
         return Err(None)
       }
-      let r = try
-        @engine.evarutil_compare_cumulative_instances(
-          cv_pb, variance, u1, u2, sigma,
-        )
-      catch {
+      let r = @engine.evarutil_compare_cumulative_instances(
+        cv_pb, variance, u1, u2, sigma,
+      ) catch {
         e => {
           pending.val = Some(e)
           return Err(None)
@@ -273,16 +272,18 @@ fn univproblem_univ_state() -> @kernel.UniverseCompare[
   Error,
 ] {
   {
-    compare_sorts: (pb, s0, s1, uset) => match pb {
-      CONV => Ok(uset.add(UEq(s0, s1)))
-      CUMUL => Ok(uset.add(ULe(s0, s1)))
+    compare_sorts: (pb, s0, s1, uset) => {
+      match pb {
+        CONV => Ok(uset.add(UEq(s0, s1)))
+        CUMUL => Ok(uset.add(ULe(s0, s1)))
+      }
     },
-    compare_instances: (flex, i0, i1, uset) => Ok(
-      @engine.enforce_eq_instances_univs(flex, i0, i1, uset),
-    ),
-    compare_cumul_instances: (cv_pb, variance, u1, u2, uset) => Ok(
-      @engine.compare_cumulative_instances(cv_pb, variance, u1, u2, uset),
-    ),
+    compare_instances: (flex, i0, i1, uset) => {
+      Ok(@engine.enforce_eq_instances_univs(flex, i0, i1, uset))
+    },
+    compare_cumul_instances: (cv_pb, variance, u1, u2, uset) => {
+      Ok(@engine.compare_cumulative_instances(cv_pb, variance, u1, u2, uset))
+    },
   }
 }
 
@@ -326,9 +327,9 @@ fn is_universe_error(e : Error) -> Bool {
 /// [infer_conv_gen conv_fun ?catch_incon ?pb ?ts env sigma x y]
 pub fn infer_conv_gen(
   conv_fun : Genconv,
-  catch_incon? : Bool = true,
-  pb? : @kernel.ConvPb = CUMUL,
-  ts? : @kernel.TransparentState = @kernel.transparent_state_full,
+  catch_incon~ : Bool = true,
+  pb~ : @kernel.ConvPb = CUMUL,
+  ts~ : @kernel.TransparentState = @kernel.transparent_state_full,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
@@ -342,7 +343,7 @@ pub fn infer_conv_gen(
     let ans = match ans {
       None => None
       Some(cstr) =>
-        try Some(sigma.add_constraints(cstr)) catch {
+        Some(sigma.add_constraints(cstr)) catch {
           e =>
             match e {
               @engine.UniversesDiffer | @kernel.EliminationErrorExn(_) => None
@@ -377,7 +378,7 @@ pub fn infer_conv_gen(
         match ans {
           None => None
           Some(cstr) => {
-            let added = try Some(sigma.add_constraints(cstr)) catch {
+            let added = Some(sigma.add_constraints(cstr)) catch {
               e =>
                 match e {
                   @engine.UniversesDiffer => None
@@ -389,7 +390,7 @@ pub fn infer_conv_gen(
               None => {
                 // Retry with local universe checking, which may imply
                 // constant unfolding
-                let pending : Ref[Error?] = { val: None }
+                let pending : Ref[Error?] = { val: None, }
                 let r = (conv_fun.genconv_sigma)(
                   pb,
                   false,
@@ -427,28 +428,32 @@ pub fn infer_conv_gen(
 ///|
 fn default_genconv() -> Genconv {
   {
-    genconv_problems: (pb, l2r, sigma, ts, env, st, cmp, x, y) => @kernel.generic_conv(
-      pb,
-      l2r~,
-      ts,
-      env,
-      evars=sigma.evar_handler(),
-      st,
-      cmp,
-      x,
-      y,
-    ),
-    genconv_sigma: (pb, l2r, sigma, ts, env, st, cmp, x, y) => @kernel.generic_conv(
-      pb,
-      l2r~,
-      ts,
-      env,
-      evars=sigma.evar_handler(),
-      st,
-      cmp,
-      x,
-      y,
-    ),
+    genconv_problems: (pb, l2r, sigma, ts, env, st, cmp, x, y) => {
+      @kernel.generic_conv(
+        pb,
+        l2r~,
+        ts,
+        env,
+        evars=sigma.evar_handler(),
+        st,
+        cmp,
+        x,
+        y,
+      )
+    },
+    genconv_sigma: (pb, l2r, sigma, ts, env, st, cmp, x, y) => {
+      @kernel.generic_conv(
+        pb,
+        l2r~,
+        ts,
+        env,
+        evars=sigma.evar_handler(),
+        st,
+        cmp,
+        x,
+        y,
+      )
+    },
   }
 }
 
@@ -457,9 +462,9 @@ fn default_genconv() -> Genconv {
 /// universe constraints to the evar map. Raises a universe inconsistency
 /// iff [catch_incon] is false.
 pub fn infer_conv(
-  catch_incon? : Bool = true,
-  pb? : @kernel.ConvPb = CUMUL,
-  ts? : @kernel.TransparentState = @kernel.transparent_state_full,
+  catch_incon~ : Bool = true,
+  pb~ : @kernel.ConvPb = CUMUL,
+  ts~ : @kernel.TransparentState = @kernel.transparent_state_full,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
@@ -471,31 +476,19 @@ pub fn infer_conv(
 ///|
 /// [vm_infer_conv ?pb env sigma t1 t2]
 pub fn vm_infer_conv(
-  pb? : @kernel.ConvPb = CUMUL,
+  pb~ : @kernel.ConvPb = CUMUL,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t1 : @kernel.Constr,
   t2 : @kernel.Constr,
 ) -> @engine.EvarMap? raise {
   let vm_genconv : Genconv = {
-    genconv_problems: (pb, _l2r, sigma, _ts, env, st, cmp, x, y) => @kernel.vm_conv_gen(
-      pb,
-      evars_of_evar_map(sigma),
-      env,
-      st,
-      cmp,
-      x,
-      y,
-    ),
-    genconv_sigma: (pb, _l2r, sigma, _ts, env, st, cmp, x, y) => @kernel.vm_conv_gen(
-      pb,
-      evars_of_evar_map(sigma),
-      env,
-      st,
-      cmp,
-      x,
-      y,
-    ),
+    genconv_problems: (pb, _l2r, sigma, _ts, env, st, cmp, x, y) => {
+      @kernel.vm_conv_gen(pb, evars_of_evar_map(sigma), env, st, cmp, x, y)
+    },
+    genconv_sigma: (pb, _l2r, sigma, _ts, env, st, cmp, x, y) => {
+      @kernel.vm_conv_gen(pb, evars_of_evar_map(sigma), env, st, cmp, x, y)
+    },
   }
   infer_conv_gen(vm_genconv, catch_incon=true, pb~, env, sigma, t1, t2)
 }
@@ -515,8 +508,7 @@ fn[S] native_conv_generic(
   y : @kernel.Constr,
 ) -> Result[S, Error?] raise {
   let evars = evars_of_evar_map(sigma)
-  if env.typing_flags().enable_native_compiler &&
-    @nativecomp.runner_available() {
+  if env.typing_flags().enable_native_compiler && @nativecomp.runner_available() {
     @nativecomp.native_conv_gen(pb, evars, env, st, cmp, x, y) catch {
       @nativecomp.NativeError(_) as e if e.is_stack_overflow() => {
         // not upstream: the VM conversion (see
@@ -535,19 +527,19 @@ fn[S] native_conv_generic(
 ///|
 /// [native_infer_conv ?pb env sigma t1 t2]
 pub fn native_infer_conv(
-  pb? : @kernel.ConvPb = CUMUL,
+  pb~ : @kernel.ConvPb = CUMUL,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t1 : @kernel.Constr,
   t2 : @kernel.Constr,
 ) -> @engine.EvarMap? raise {
   let genconv : Genconv = {
-    genconv_problems: (pb, _, sigma, _, env, st, cmp, x, y) => native_conv_generic(
-      pb, sigma, env, st, cmp, x, y,
-    ),
-    genconv_sigma: (pb, _, sigma, _, env, st, cmp, x, y) => native_conv_generic(
-      pb, sigma, env, st, cmp, x, y,
-    ),
+    genconv_problems: (pb, _, sigma, _, env, st, cmp, x, y) => {
+      native_conv_generic(pb, sigma, env, st, cmp, x, y)
+    },
+    genconv_sigma: (pb, _, sigma, _, env, st, cmp, x, y) => {
+      native_conv_generic(pb, sigma, env, st, cmp, x, y)
+    },
   }
   infer_conv_gen(genconv, catch_incon=true, pb~, env, sigma, t1, t2)
 }
@@ -681,7 +673,7 @@ pub fn whd_decompose_lambda(
 pub fn whd_decompose_prod_n(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise {
   let mut env = env
@@ -709,7 +701,7 @@ pub fn whd_decompose_prod_n(
 pub fn whd_decompose_lambda_n(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise {
   let mut env = env
@@ -736,7 +728,7 @@ fn rel_context_add(
   d : @kernel.RelDecl,
   l : @kernel.RelContext,
 ) -> @kernel.RelContext {
-  { decls: l.decls.prepend(d) }
+  { decls: l.decls.prepend(d), }
 }
 
 ///|
@@ -839,7 +831,7 @@ fn whd_decompose_n_decls_gen(
   nolet : Bool,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> (@kernel.RelContext, @kernel.Constr) raise {
   let mut env = env
@@ -897,18 +889,11 @@ fn whd_decompose_n_decls_gen(
 pub fn whd_decompose_prod_n_assum(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> (@kernel.RelContext, @kernel.Constr) raise {
   whd_decompose_n_decls_gen(
-    "whd_decompose_prod_n_assum",
-    false,
-    false,
-    true,
-    env,
-    sigma,
-    n,
-    c,
+    "whd_decompose_prod_n_assum", false, false, true, env, sigma, n, c,
   )
 }
 
@@ -918,18 +903,11 @@ pub fn whd_decompose_prod_n_assum(
 pub fn whd_decompose_prod_n_decls(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> (@kernel.RelContext, @kernel.Constr) raise {
   whd_decompose_n_decls_gen(
-    "whd_decompose_prod_n_decls",
-    true,
-    false,
-    false,
-    env,
-    sigma,
-    n,
-    c,
+    "whd_decompose_prod_n_decls", true, false, false, env, sigma, n, c,
   )
 }
 
@@ -939,18 +917,11 @@ pub fn whd_decompose_prod_n_decls(
 pub fn whd_decompose_lambda_n_assum(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> (@kernel.RelContext, @kernel.Constr) raise {
   whd_decompose_n_decls_gen(
-    "whd_decompose_lambda_n_assum",
-    false,
-    true,
-    true,
-    env,
-    sigma,
-    n,
-    c,
+    "whd_decompose_lambda_n_assum", false, true, true, env, sigma, n, c,
   )
 }
 
@@ -1037,14 +1008,16 @@ pub fn whd_betaiota_deltazeta_for_iota_state(
           Some(r) => r
           None => abort("Not_found: Environ.lookup_rewrite_rules")
         }
-        let red_fun = (ctx : @kernel.RelContext, st : State) => whd_state_gen(
-          @kernel.red_all,
-          @engine.push_rel_context(ctx, env),
-          sigma,
-          st,
-          metas?,
-        )
-        try Some(apply_rules(red_fun, env, sigma, u, r, stack)) catch {
+        let red_fun = (ctx : @kernel.RelContext, st : State) => {
+          whd_state_gen(
+            @kernel.red_all,
+            @engine.push_rel_context(ctx, env),
+            sigma,
+            st,
+            metas?,
+          )
+        }
+        Some(apply_rules(red_fun, env, sigma, u, r, stack)) catch {
           PatternFailure => None
           e => raise e
         }
@@ -1223,16 +1196,17 @@ fn infer_convert_instances(
       Err(None)
     }
   } else {
-    let (qcstrs, ucstrs) = @kernel.enforce_eq_instances(u, u2, (
-      @sorted_set.SortedSet::empty(),
-      @sorted_set.SortedSet::empty(),
-    ))
+    let (qcstrs, ucstrs) = @kernel.enforce_eq_instances(
+      u,
+      u2,
+      (@sorted_set.SortedSet::empty(), @sorted_set.SortedSet::empty()),
+    )
     if infer_check_eq_qualities(qcstrs) {
-      try Ok((univs.merge_constraints(ucstrs), cstrs.union(ucstrs))) catch {
+      Ok((univs.merge_constraints(ucstrs), cstrs.union(ucstrs))) catch {
         @kernel.UniverseInconsistency(_) as err => Err(Some(Univ(err)))
-      // the anomaly upstream lets escape (undeclared level); these record
-      // callbacks cannot raise
-      err => abort("Infer: \{err}")
+        // the anomaly upstream lets escape (undeclared level); these record
+        // callbacks cannot raise
+        err => abort("Infer: \{err}")
       }
     } else {
       Err(None)
@@ -1253,7 +1227,7 @@ fn infer_inductive_instances(
     cv_pb, variance, u1, u2,
   )
   if infer_check_eq_qualities(qcsts) {
-    try Ok((univs.merge_constraints(csts2), csts.union(csts2))) catch {
+    Ok((univs.merge_constraints(csts2), csts.union(csts2))) catch {
       @kernel.UniverseInconsistency(_) as err => Err(Some(Univ(err)))
       // the anomaly upstream lets escape (undeclared level); these record
       // callbacks cannot raise
@@ -1270,9 +1244,11 @@ pub let inferred_universes : @kernel.UniverseCompare[
   InferState,
   @kernel.GraphInconsistency,
 ] = {
-  compare_sorts: (pb, s0, s1, cuniv) => match pb {
-    CUMUL => infer_leq(cuniv, s0, s1)
-    CONV => infer_eq(cuniv, s0, s1)
+  compare_sorts: (pb, s0, s1, cuniv) => {
+    match pb {
+      CUMUL => infer_leq(cuniv, s0, s1)
+      CONV => infer_eq(cuniv, s0, s1)
+    }
   },
   compare_instances: infer_convert_instances,
   compare_cumul_instances: infer_inductive_instances,

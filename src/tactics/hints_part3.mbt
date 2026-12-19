@@ -78,7 +78,7 @@ fn[T] hints_error_no_such_hint_database(x : String) -> T raise {
 ///|
 /// [with_uid c]
 fn[A] hints_with_uid(c : A) -> HintsWithUid[A] {
-  { obj: c, uid: hints_uid_fresh_key() }
+  { obj: c, uid: hints_uid_fresh_key(), }
 }
 
 ///|
@@ -89,12 +89,12 @@ fn hints_secvars_of_idset(
   env : @kernel.Env,
   s : @sorted_set.SortedSet[String],
 ) -> @kernel.Pred[String] {
-  s.fold(init=@kernel.Pred::empty(), (p, id) => if @engine.is_section_variable_env(
-      env, id,
-    ) {
-    p.add(id)
-  } else {
-    p
+  s.fold(init=@kernel.Pred::empty(), (p, id) => {
+    if @engine.is_section_variable_env(env, id) {
+      p.add(id)
+    } else {
+      p
+    }
   })
 }
 
@@ -130,9 +130,9 @@ fn hints_fresh_global_hint(
   @kernel.Constr,
   @engine.SortContextSet?,
 ) raise {
-  let (_, (c, ctx)) = sigma.with_supply(s => @engine.fresh_global_instance(
-    s, env, gr,
-  ))
+  let (_, (c, ctx)) = sigma.with_supply(s => {
+    @engine.fresh_global_instance(s, env, gr)
+  })
   let (_, u) = hints_dest_ref(c)
   let u = @engine.EInstance::make(u)
   let ctx = if env.is_polymorphic(gr) { Some(ctx) } else { None }
@@ -200,10 +200,11 @@ fn hints_make_apply_entry(
     Prod(_, _, _) => {
       let cty = if hnf { @pretyping.nf_betaiota(env, sigma, cty) } else { cty }
       let sigma1 = hints_merge_context_set_opt(sigma, ctx)
-      let ce = @proofs.mk_clenv_from(env, sigma1, (
-        @engine.mk_ref_e(c.0, c.1),
-        cty,
-      ))
+      let ce = @proofs.mk_clenv_from(
+        env,
+        sigma1,
+        (@engine.mk_ref_e(c.0, c.1), cty),
+      )
       let c1 = @proofs.clenv_type(ce) // ~reduce:false
       let hd = hints_head_bound(env, @proofs.clenv_evd(ce), c1) catch {
         Bound => raise Failure("make_apply_entry")
@@ -265,7 +266,9 @@ fn hints_make_resolves(
   cr : @kernel.GlobRef,
 ) -> @list.List[HintsEntryT] raise {
   let (eapply, hnf) = flags
-  fn try_apply(f : (@kernel.GlobRef) -> HintsEntryT raise) -> HintsEntryT? raise {
+  fn try_apply(
+    f : (@kernel.GlobRef) -> HintsEntryT raise,
+  ) -> HintsEntryT? raise {
     let ans = f(cr) catch {
       Failure(_) => return None
       e => raise e
@@ -315,7 +318,7 @@ fn hints_make_resolve_bundle(
     check~,
     resolve_spec.resolve_ref,
   )
-  { resolve_spec, resolve_entries }
+  { resolve_spec, resolve_entries, }
 }
 
 ///|
@@ -417,10 +420,11 @@ fn hints_report_eauto_only_entry(
   match e.1.code.obj {
     ERes_pf({ rhint_term: c, rhint_type: cty, rhint_uctx: ctx, .. }) => {
       let sigma1 = hints_merge_context_set_opt(sigma, ctx)
-      let ce = @proofs.mk_clenv_from(env, sigma1, (
-        @engine.mk_ref_e(c.0, c.1),
-        cty,
-      ))
+      let ce = @proofs.mk_clenv_from(
+        env,
+        sigma1,
+        (@engine.mk_ref_e(c.0, c.1), cty),
+      )
       let (miss, _) = @proofs.clenv_missing(ce)
       let nmiss = miss.length()
       let variables = @lib.str(@clib.CString::plural(nmiss, "variable"))
@@ -468,9 +472,13 @@ fn hints_make_resolve_hyp(
   sigma : @engine.EvarMap,
   hname : String,
 ) -> @list.List[HintsEntryT] raise {
-  let e = hints_make_apply_entry(env, sigma, true, empty_hint_info(), VarRef(
-    hname,
-  )) catch {
+  let e = hints_make_apply_entry(
+    env,
+    sigma,
+    true,
+    empty_hint_info(),
+    VarRef(hname),
+  ) catch {
     Failure(_) => return @list.List([])
     e =>
       if @lib.CErrors::noncritical(e) {
@@ -504,7 +512,7 @@ fn hints_make_unfold(
 ///|
 /// [make_extern pri pat tacast]
 fn hints_make_extern(
-  pri : Int,
+  pri : Int32,
   pat : @pretyping.ConstrPattern?,
   tacast : GlobGenericTactic,
 ) -> HintsEntryT raise {
@@ -540,10 +548,7 @@ fn hints_make_mode(
   ref_ : @kernel.GlobRef,
   m : @list.List[HintMode],
 ) -> Array[HintMode] raise {
-  let (ty, _) = @kernel.type_of_global_in_context(
-    @library.Global::env(),
-    ref_,
-  )
+  let (ty, _) = @kernel.type_of_global_in_context(@library.Global::env(), ref_)
   let (ctx, _) = @kernel.decompose_prod_decls(ty)
   let n = ctx.nhyps()
   let m1 = m.to_array()
@@ -653,26 +658,36 @@ fn hints_add_transparency(
         },
       }
     HintsReferences(grs) =>
-      grs.fold(init=st, (st, gr) => match gr {
-        EvalConstRef(c) =>
-          {
-            ..st,
-            tr_cst: if b {
-              st.tr_cst.add(c.canonical)
-            } else {
-              st.tr_cst.remove(c.canonical)
-            },
-          }
-        EvalVarRef(v) =>
-          {
-            ..st,
-            tr_var: if b { st.tr_var.add(v) } else { st.tr_var.remove(v) },
-          }
-        EvalProjectionRef(p) =>
-          {
-            ..st,
-            tr_prj: if b { st.tr_prj.add(p) } else { st.tr_prj.remove(p) },
-          }
+      grs.fold(init=st, (st, gr) => {
+        match gr {
+          EvalConstRef(c) =>
+            {
+              ..st,
+              tr_cst: if b {
+                st.tr_cst.add(c.canonical)
+              } else {
+                st.tr_cst.remove(c.canonical)
+              },
+            }
+          EvalVarRef(v) =>
+            {
+              ..st,
+              tr_var: if b {
+                st.tr_var.add(v)
+              } else {
+                st.tr_var.remove(v)
+              },
+            }
+          EvalProjectionRef(p) =>
+            {
+              ..st,
+              tr_prj: if b {
+                st.tr_prj.add(p)
+              } else {
+                st.tr_prj.remove(p)
+              },
+            }
+        }
       })
   }
   searchtable_add((dbname, db.set_transparent_state(st1)))
@@ -726,11 +741,13 @@ priv struct HintsDbObj {
 let hints_warn_mismatch_create_hintdb : @lib.WarnMsg[HintsDbObj] = @lib.CWarnings::create(
   name="mismatched-hint-db",
   category=@lib.CoreCategories::automation(),
-  o => @lib.str("Hint Db ") +
+  o => {
+    @lib.str("Hint Db ") +
     @lib.str(o.db_name) +
     @lib.str(" already exists and ") +
     (if o.db_use_dn { @lib.str("is not") } else { @lib.str("is") }) +
-    @lib.str(" discriminated."),
+    @lib.str(" discriminated.")
+  },
 )
 
 ///|
@@ -784,7 +801,7 @@ pub fn create_hint_db(
   ts : @kernel.TransparentState,
   b : Bool,
 ) -> Unit raise {
-  let hint = { db_local: l, db_name: n, db_use_dn: b, db_ts: ts }
+  let hint = { db_local: l, db_name: n, db_use_dn: b, db_ts: ts, }
   @library.Lib::add_leaf(hints_in_db(hint))
 }
 
@@ -814,11 +831,7 @@ priv struct HintsObj {
 priv enum HintsDischargedObj {
   /// [RebuildResolveHints { discharged_local; discharged_name;
   /// discharged_bundles }]
-  RebuildResolveHints(
-    @library.Locality,
-    String,
-    @list.List[HintsResolveBundle],
-  )
+  RebuildResolveHints(@library.Locality, String, @list.List[HintsResolveBundle])
   KeepDischargedHint(HintsObj)
 }
 
@@ -871,7 +884,7 @@ fn hints_resolve_bundle_entries(
 
 ///|
 /// [load_autohint _ h]
-fn hints_load_autohint(_i : Int, h : HintsObj) -> Unit raise {
+fn hints_load_autohint(_i : Int32, h : HintsObj) -> Unit raise {
   let name = h.hint_name
   let superglobal = hints_superglobal(h)
   match h.hint_action {
@@ -955,7 +968,7 @@ fn hints_subst_autohint_gen(
     let (gr, u) = h.rhint_term
     let gr1 = @library.subst_global_reference(subst, gr)
     let t1 = subst_mps(h.rhint_type)
-    { ..h, rhint_term: (gr1, u), rhint_type: t1 }
+    { ..h, rhint_term: (gr1, u), rhint_type: t1, }
   }
 
   let env = @library.Global::env()
@@ -984,7 +997,7 @@ fn hints_subst_autohint_gen(
   fn subst_resolve_spec(spec : HintsResolveSpec) -> HintsResolveSpec raise {
     let resolve_info = subst_resolve_info(spec.resolve_info)
     let resolve_ref = @library.subst_global_reference(subst, spec.resolve_ref)
-    { ..spec, resolve_info, resolve_ref }
+    { ..spec, resolve_info, resolve_ref, }
   }
 
   fn subst_hint(hint : HintsEntryT) -> HintsEntryT raise {
@@ -1016,7 +1029,7 @@ fn hints_subst_autohint_gen(
       ..data,
       pat: pat1,
       name: name1,
-      code: { obj: code1, uid: uid1 },
+      code: { obj: code1, uid: uid1, },
     }
     (k1, data1)
   }
@@ -1024,7 +1037,7 @@ fn hints_subst_autohint_gen(
   fn subst_bundle(bundle : HintsResolveBundle) -> HintsResolveBundle raise {
     let resolve_spec = subst_resolve_spec(bundle.resolve_spec)
     let resolve_entries = bundle.resolve_entries.map(subst_hint)
-    { resolve_spec, resolve_entries }
+    { resolve_spec, resolve_entries, }
   }
 
   let action = match obj.hint_action {
@@ -1048,7 +1061,7 @@ fn hints_subst_autohint_gen(
     AddCut(path) => AddCut(hints_subst_hints_path(subst, path))
     AddMode(l, m) => AddMode(@library.subst_global_reference(subst, l), m)
   }
-  { ..obj, hint_action: action }
+  { ..obj, hint_action: action, }
 }
 
 ///|
@@ -1059,9 +1072,7 @@ fn hints_subst_autohint(
 ) -> HintsObj {
   hints_subst_autohint_gen(subst, obj) catch {
     e =>
-      abort(
-        "subst_autohint: " + @lib.string_of_ppcmds(@lib.CErrors::print(e)),
-      )
+      abort("subst_autohint: " + @lib.string_of_ppcmds(@lib.CErrors::print(e)))
   }
 }
 
@@ -1117,9 +1128,7 @@ fn hints_discharge_autohint(obj : HintsObj) -> HintsDischargedObj? raise {
           grefs {
           HintsVariables | HintsConstants | HintsProjections => grefs
           HintsReferences(grs) => {
-            fn filter(
-              e : @pretyping.EvaluableRef,
-            ) -> @pretyping.EvaluableRef? {
+            fn filter(e : @pretyping.EvaluableRef) -> @pretyping.EvaluableRef? {
               match e {
                 EvalConstRef(_) => Some(e)
                 EvalProjectionRef(p) => {
@@ -1326,7 +1335,9 @@ fn hints_check_resolve_spec_locality(
           hints_pr_hint_locality(locality) +
           @lib.str(" attribute for ") +
           @printing.pr_global(spec.resolve_ref) +
-          @lib.str(" in this section because the hint will not have a global head ") +
+          @lib.str(
+            " in this section because the hint will not have a global head ",
+          ) +
           @lib.str("after section discharge."),
         )
       }
@@ -1340,7 +1351,7 @@ fn hints_make_hint(
   name : String,
   action : HintsAction,
 ) -> HintsObj {
-  { hint_local: locality, hint_name: name, hint_action: action }
+  { hint_local: locality, hint_name: name, hint_action: action, }
 }
 
 ///|
@@ -1381,12 +1392,9 @@ fn hints_add_resolves(
     }
   }
   for dbname in dbnames {
-    let bundles = specs.map(spec => hints_make_resolve_bundle(
-      env,
-      sigma,
-      check=true,
-      spec,
-    ))
+    let bundles = specs.map(spec => {
+      hints_make_resolve_bundle(env, sigma, check=true, spec)
+    })
     for b in bundles {
       hints_report_eauto_only_bundle(env, sigma, b)
     }
@@ -1523,9 +1531,11 @@ pub(all) enum HintsEntry {
 let hints_warn_non_local_section_hint : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
   name="non-local-section-hint",
   category=@lib.CoreCategories::automation(),
-  _ => @lib.strbrk(
-    "This hint is not local but depends on a section variable. It will disappear when the section is closed.",
-  ),
+  _ => {
+    @lib.strbrk(
+      "This hint is not local but depends on a section variable. It will disappear when the section is closed.",
+    )
+  },
 )
 
 ///|
@@ -1545,11 +1555,16 @@ pub fn add_hints(
   h : HintsEntry,
 ) -> Unit raise {
   match h {
-    HintsResolveEntry(entries) => hints_check_resolve_locality(locality, entries)
+    HintsResolveEntry(entries) =>
+      hints_check_resolve_locality(locality, entries)
     HintsImmediateEntry(_) | HintsUnfoldEntry(_) | HintsExternEntry(_, _) =>
       hints_check_locality(locality)
-    HintsTransparencyEntry(HintsVariables | HintsConstants | HintsProjections, _) =>
-      ()
+    HintsTransparencyEntry(
+      HintsVariables
+      | HintsConstants
+      | HintsProjections,
+      _,
+    ) => ()
     HintsTransparencyEntry(HintsReferences(grs), _) =>
       for gr in grs {
         let gr = @pretyping.global_of_evaluable_reference(
@@ -1606,18 +1621,20 @@ fn hints_expand_constructor_hints(
   _sigma : @engine.EvarMap,
   lems : @list.List[@kernel.GlobRef],
 ) -> @list.List[@kernel.GlobRef] {
-  lems.flat_map(lem => match lem {
-    IndRef(ind) => {
-      let n = @pretyping.nconstructors(env, ind)
-      let res : Array[@kernel.GlobRef] = []
-      for i in 0..<n {
-        res.push(ConstructRef({ ind, idx: i + 1 }))
+  lems.flat_map(lem => {
+    match lem {
+      IndRef(ind) => {
+        let n = @pretyping.nconstructors(env, ind)
+        let res : Array[@kernel.GlobRef] = []
+        for i in 0..<n {
+          res.push(ConstructRef({ ind, idx: i + 1, }))
+        }
+        @list.List(res)
       }
-      @list.List(res)
+      ConstRef(cst) => @list.List([ConstRef(cst)])
+      VarRef(id) => @list.List([VarRef(id)])
+      ConstructRef(cstr) => @list.List([ConstructRef(cstr)])
     }
-    ConstRef(cst) => @list.List([ConstRef(cst)])
-    VarRef(id) => @list.List([VarRef(id)])
-    ConstructRef(cstr) => @list.List([ConstructRef(cstr)])
   })
 }
 
@@ -1630,14 +1647,16 @@ fn hints_constructor_hints(
   lems : @list.List[@kernel.GlobRef],
 ) -> @list.List[HintsEntryT] raise {
   let lems = hints_expand_constructor_hints(env, sigma, lems)
-  lems.flat_map(lem => hints_make_resolves(
-    env,
-    sigma,
-    (eapply, true),
-    empty_hint_info(),
-    check=true,
-    lem,
-  ))
+  lems.flat_map(lem => {
+    hints_make_resolves(
+      env,
+      sigma,
+      (eapply, true),
+      empty_hint_info(),
+      check=true,
+      lem,
+    )
+  })
 }
 
 ///|
@@ -1656,11 +1675,9 @@ pub fn make_local_hint_db(
     None => searchtable_map("core").transparent_state()
     Some(ts) => ts
   }
-  let hintlist = sign.flat_map(decl => hints_make_resolve_hyp(
-    env,
-    sigma,
-    decl.id(),
-  ))
+  let hintlist = sign.flat_map(decl => {
+    hints_make_resolve_hyp(env, sigma, decl.id())
+  })
   HintDb::empty(ts, false)
   .add_list(env, sigma, hintlist)
   .add_list(env, sigma, hints_constructor_hints(env, sigma, eapply, lems))
@@ -1687,8 +1704,10 @@ pub fn make_db_list(dbnames : @list.List[String]) -> @list.List[HintDb] raise {
     (false, true) => dbnames.filter(x => x != "nocore")
     (false, false) => dbnames.prepend("core")
   }
-  dbnames.map(db => searchtable_map(db) catch {
-    @library.NotFound => hints_error_no_such_hint_database(db)
+  dbnames.map(db => {
+    searchtable_map(db) catch {
+      @library.NotFound => hints_error_no_such_hint_database(db)
+    }
   })
 }
 

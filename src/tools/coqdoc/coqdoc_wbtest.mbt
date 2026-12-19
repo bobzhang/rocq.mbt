@@ -5,7 +5,7 @@
 
 ///|
 /// [Hashtbl.reset] (for [reset_all])
-fn[K, V] OHashtbl::clear_to(self : OHashtbl[K, V], n : Int) -> Unit {
+fn[K, V] OHashtbl::clear_to(self : OHashtbl[K, V], n : Int32) -> Unit {
   let mut s = 16
   while s < n {
     s = s * 2
@@ -134,9 +134,8 @@ fn run_coqdoc(dir : String, args : Array[String]) -> (String, String) raise {
 
 ///|
 let test_files : Array[String] = [
-  "Context", "Record", "binder", "bug11194", "bug11353", "bug12742", "bug5648",
-  "bug5700", "details", "links", "multiple_links", "reference", "typeclasses",
-  "verbatim",
+  "Context", "Record", "binder", "bug11194", "bug11353", "bug12742", "bug5648", "bug5700",
+  "details", "links", "multiple_links", "reference", "typeclasses", "verbatim",
 ]
 
 ///|
@@ -152,7 +151,8 @@ fn drop_percent_lines(s : String) -> String {
 fn first_diff(a : String, b : String) -> String {
   let la = a.split("\n").map(l => l.to_owned()).to_array()
   let lb = b.split("\n").map(l => l.to_owned()).to_array()
-  for i in 0..<(if la.length() > lb.length() { la.length() } else { lb.length() }) {
+  for
+    i in 0..<(if la.length() > lb.length() { la.length() } else { lb.length() }) {
     let x = if i < la.length() { la[i] } else { "<eof>" }
     let y = if i < lb.length() { lb[i] } else { "<eof>" }
     if x != y {
@@ -171,7 +171,12 @@ fn run_upstream_case(f : String, mode : String) -> String? raise {
   copy_file(td + "/" + f + ".v", dir + "/" + f + ".v")
   copy_file(td + "/" + f + ".glob", dir + "/" + f + ".glob")
   let (_, err) = run_coqdoc(dir, [
-    "-utf8", "-R", ".", "Coqdoc", "-coqlib_url", "http://coq.inria.fr/stdlib",
+    "-utf8",
+    "-R",
+    ".",
+    "Coqdoc",
+    "-coqlib_url",
+    "http://coq.inria.fr/stdlib",
     "--" + mode,
     f + ".v",
   ])
@@ -260,8 +265,14 @@ test "embedded style files" {
   for _ in 0..<10 {
     let d = dir + "/.repos/rocq/tools/coqdoc"
     if @fs.path_exists(d + "/coqdoc.css") {
-      assert_eq(@utf8.decode(@fs.read_file_to_bytes(d + "/coqdoc.css")), coqdoc_css)
-      assert_eq(@utf8.decode(@fs.read_file_to_bytes(d + "/coqdoc.sty")), coqdoc_sty)
+      assert_eq(
+        @utf8.decode(@fs.read_file_to_bytes(d + "/coqdoc.css")),
+        coqdoc_css,
+      )
+      assert_eq(
+        @utf8.decode(@fs.read_file_to_bytes(d + "/coqdoc.sty")),
+        coqdoc_sty,
+      )
       return
     }
     dir = @boot.Filename::dirname(dir)
@@ -366,58 +377,83 @@ test "html index and toc" {
 test "command line" {
   let (out, err) = run_on([], ["--nope"])
   inspect(out, content="")
-  assert_true(err.has_prefix("rocq doc: unknown option '--nope'.\nrocq doc [options] <input file>...\nAvailable options are:\n"))
+  assert_true(
+    err.has_prefix(
+      "rocq doc: unknown option '--nope'.\nrocq doc [options] <input file>...\nAvailable options are:\n",
+    ),
+  )
   let (out, err) = run_on([], ["-help"])
   inspect(err, content="")
-  assert_true(out.has_prefix("rocq doc [options] <input file>...\nAvailable options are:\n  --html "))
-  inspect(out.split("\n  --version").last().unwrap(), content=(
-    #|             Display rocq doc version
-    #|  -help                 Display this list of options
-    #|  --help                Display this list of options
-    #|
-  ))
+  assert_true(
+    out.has_prefix(
+      "rocq doc [options] <input file>...\nAvailable options are:\n  --html ",
+    ),
+  )
+  inspect(
+    out.split("\n  --version").last().unwrap(),
+    content=(
+      #|             Display rocq doc version
+      #|  -help                 Display this list of options
+      #|  --help                Display this list of options
+      #|
+    ),
+  )
   // the doc strings of cmdArgs.ml use non-breaking spaces (U+00A0) where
   // Arg.align must not split
   let lines = out
     .split("\n")
-    .filter(l => l.has_prefix("  --external") ||
+    .filter(l => {
+      l.has_prefix("  --external") ||
       l.has_prefix("  -R") ||
       l.has_prefix("  -Q") ||
       l.has_prefix("  -package") ||
-      l.has_prefix("  --html"))
+      l.has_prefix("  --html")
+    })
     .map(l => l.replace_all(old="\u{00a0}", new="~"))
     .to_array()
     .join("\n")
-  inspect(lines, content=(
-    #|  --html                Produce a HTML document (default)
-    #|  --external <url>~<d> ~Set URL for external library <d>
-    #|  -R <dir>~<coqdir>    ~Map physical dir to Rocq dir
-    #|  -Q <dir>~<coqdir>    ~Map physical dir to Rocq dir
-    #|  -package <pkg>        ~Add mapping for the given package and its dependencies
-  ))
+  inspect(
+    lines,
+    content=(
+      #|  --html                Produce a HTML document (default)
+      #|  --external <url>~<d> ~Set URL for external library <d>
+      #|  -R <dir>~<coqdir>    ~Map physical dir to Rocq dir
+      #|  -Q <dir>~<coqdir>    ~Map physical dir to Rocq dir
+      #|  -package <pkg>        ~Add mapping for the given package and its dependencies
+    ),
+  )
   let (out, err) = run_on([], ["-version"])
   inspect(out, content="")
   inspect(err, content="This is rocq doc version \{@boot.coq_config.version}\n")
-  let first_lines = (s : String, n : Int) => {
+  let first_lines = (s : String, n : Int32) => {
     let l = s.split("\n").map(x => x.to_owned()).to_array()
     l[0:n].to_owned().join("\n")
   }
   let (out, err) = run_on([("a.txt", "")], ["a.txt"])
   inspect(out, content="")
-  inspect(first_lines(err, 3), content=(
-    #|rocq doc: Expected a .v, .g, or .tex file: a.txt.
-    #|rocq doc [options] <input file>...
-    #|Available options are:
-  ))
+  inspect(
+    first_lines(err, 3),
+    content=(
+      #|rocq doc: Expected a .v, .g, or .tex file: a.txt.
+      #|rocq doc [options] <input file>...
+      #|Available options are:
+    ),
+  )
   let (_, err) = run_on([("a.v", "")], ["a.v", "-R", "x"])
-  inspect(first_lines(err, 2), content=(
-    #|rocq doc: Two arguments expected: <dir> and <name>.
-    #|rocq doc [options] <input file>...
-  ))
+  inspect(
+    first_lines(err, 2),
+    content=(
+      #|rocq doc: Two arguments expected: <dir> and <name>.
+      #|rocq doc [options] <input file>...
+    ),
+  )
   let (_, err) = run_on([], ["-toc-depth", "x"])
-  inspect(first_lines(err, 1), content=(
-    #|rocq doc: wrong argument 'x'; option '--toc-depth' expects an integer.
-  ))
+  inspect(
+    first_lines(err, 1),
+    content=(
+      #|rocq doc: wrong argument 'x'; option '--toc-depth' expects an integer.
+    ),
+  )
 }
 
 ///|
@@ -436,18 +472,21 @@ test "latex output" {
     ["--latex", "--stdout", "--no-glob", "--body-only", "a.v"],
   )
   inspect(err, content="")
-  inspect(out, content=(
-    #|\coqlibrary{a}{Library }{a}
-    #|
-    #|\begin{coqdoccode}
-    #|\end{coqdoccode}
-    #|Some $\alpha$ math, \LaTeX and  and \texttt{verb}. 
-    #|\begin{coqdoccode}
-    #|\coqdocnoindent
-    #|\coqdockw{Definition} \coqdocvar{x} := \coqdockw{fun} \coqdocvar{n} \ensuremath{\Rightarrow} \coqdocvar{n} + 0.\coqdoceol
-    #|\end{coqdoccode}
-    #|
-  ))
+  inspect(
+    out,
+    content=(
+      #|\coqlibrary{a}{Library }{a}
+      #|
+      #|\begin{coqdoccode}
+      #|\end{coqdoccode}
+      #|Some $\alpha$ math, \LaTeX and  and \texttt{verb}. 
+      #|\begin{coqdoccode}
+      #|\coqdocnoindent
+      #|\coqdockw{Definition} \coqdocvar{x} := \coqdockw{fun} \coqdocvar{n} \ensuremath{\Rightarrow} \coqdocvar{n} + 0.\coqdoceol
+      #|\end{coqdoccode}
+      #|
+    ),
+  )
 }
 
 ///|
@@ -469,7 +508,10 @@ test "other modes and options" {
     ["--alectryon", "--raw-comments"],
   ]
   for m in modes {
-    let (out, err) = run_coqdoc(dir, m + ["--stdout", "-R", ".", "Coqdoc"] + files)
+    let (out, err) = run_coqdoc(
+      dir,
+      m + ["--stdout", "-R", ".", "Coqdoc"] + files,
+    )
     assert_true(out.length() > 1000)
     // the warnings of verbatim.v
     let err = unbs(err)
@@ -488,7 +530,10 @@ test "other modes and options" {
 test "header title, FileUtil.copy" {
   // the replacement text is only interpreted where @@TITLE@@ occurs
   inspect(html_replace_title("t\\1", "<head>"), content="<head>")
-  inspect(html_replace_title("t\\\\0", "<title>@@TITLE@@</title>"), content="<title>t\\0</title>")
+  inspect(
+    html_replace_title("t\\\\0", "<title>@@TITLE@@</title>"),
+    content="<title>t\\0</title>",
+  )
   let r = try html_replace_title("t\\1", "@@TITLE@@") catch {
     Failure(m) => m
     _ => "other"

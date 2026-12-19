@@ -9,7 +9,10 @@
 
 ///|
 /// [get_implicit_name n imps]
-fn cint_get_implicit_name(n : Int, imps : @list.List[ImplicitStatus]) -> String {
+fn cint_get_implicit_name(
+  n : Int32,
+  imps : @list.List[ImplicitStatus],
+) -> String {
   match imps.nth(n - 1) {
     Some(imp) => name_of_implicit(imp)
     None => abort("Constrintern.get_implicit_name: List.nth")
@@ -19,16 +22,19 @@ fn cint_get_implicit_name(n : Int, imps : @list.List[ImplicitStatus]) -> String 
 ///|
 /// [set_hole_implicit i na imp r]
 fn cint_set_hole_implicit(
-  i : Int,
+  i : Int32,
   na : String,
   imp : ImplicitStatus,
   r : @lib.CAst[@kernel.GlobRef]?,
 ) -> @pretyping.GlobConstr {
   let (loc, r) = match r {
-    Some({ loc, v }) => (loc, v)
+    Some({ loc, v, }) => (loc, v)
     None => abort("Only refs have implicits.")
   }
-  @lib.DAst::make(GHole(GImplicitArg(r, (i, na), force_inference_of(imp))), loc?)
+  @lib.DAst::make(
+    GHole(GImplicitArg(r, (i, na), force_inference_of(imp))),
+    loc?,
+  )
 }
 
 ///|
@@ -44,9 +50,11 @@ fn cint_exists_implicit_name(
 fn cint_print_allowed_named_implicit(
   imps : @list.List[ImplicitStatus],
 ) -> @lib.Pp {
-  let l = imps.filter_map(imp => match imp {
-    Some({ impl_pos: (Name(id), _, _), .. }) => Some(id)
-    _ => None
+  let l = imps.filter_map(imp => {
+    match imp {
+      Some({ impl_pos: (Name(id), _, _), .. }) => Some(id)
+      _ => None
+    }
   })
   match l {
     Empty => @lib.mt()
@@ -66,9 +74,11 @@ fn cint_print_allowed_named_implicit(
 fn cint_print_allowed_nondep_implicit(
   imps : @list.List[ImplicitStatus],
 ) -> @lib.Pp {
-  let l = imps.filter_map(imp => match imp {
-    Some({ impl_pos: (_, _, Some(n)), .. }) => Some(n)
-    _ => None
+  let l = imps.filter_map(imp => {
+    match imp {
+      Some({ impl_pos: (_, _, Some(n)), .. }) => Some(n)
+      _ => None
+    }
   })
   match l {
     Empty => @lib.mt()
@@ -104,7 +114,7 @@ fn cint_extract_explicit_arg(
       let (eargs, rargs) = cint_extract_explicit_arg(imps, l)
       match e {
         None => (eargs, rargs.prepend(a))
-        Some({ loc, v: pos }) => {
+        Some({ loc, v: pos, }) => {
           let mem_assoc = eargs.any(p => p.0 == pos)
           match pos {
             ExplByName(id) => {
@@ -256,9 +266,7 @@ pub(all) struct Interner {
   generalization : InternerFn[(@pretyping.BindingKind, ConstrExpr)]
   prim : InternerFn[PrimToken]
   delimiters : InternerFn[(DelimiterDepth, String, ConstrExpr)]
-  array : InternerFn[
-    (InstanceExpr?, Array[ConstrExpr], ConstrExpr, ConstrExpr),
-  ]
+  array : InternerFn[(InstanceExpr?, Array[ConstrExpr], ConstrExpr, ConstrExpr)]
 }
 
 ///|
@@ -464,7 +472,11 @@ fn cint_apply_args(
   args : @list.List[ConstrExpr],
 ) -> @pretyping.GlobConstr raise {
   let (_, _, subscopes) = cint_find_appl_head_data(genv, env, lvar, hd)
-  cint_smart_gapp(hd, loc, cint_intern_args(self, genv, env, lvar, subscopes, args))
+  cint_smart_gapp(
+    hd,
+    loc,
+    cint_intern_args(self, genv, env, lvar, subscopes, args),
+  )
 }
 
 ///|
@@ -484,7 +496,7 @@ priv struct CintImpargsCtx {
 /// evaluates the arguments of [::] right to left).
 fn cint_impargs_aux(
   ctx : CintImpargsCtx,
-  n : Int,
+  n : Int32,
   imps : @list.List[ImplicitStatus],
   subscopes : @list.List[Subscopes],
   eargs : CintExplArgs,
@@ -495,13 +507,19 @@ fn cint_impargs_aux(
     (More(imp, tail=imps2), rargs) if is_status_implicit(imp) => {
       let found = try {
         let (eargs2, (_, (_, a))) = cint_extract_first(
-          (p : (Explicitation, (@lib.Loc?, ConstrExpr))) => match_implicit(
-            imp,
-            p.0,
-          ),
+          (p : (Explicitation, (@lib.Loc?, ConstrExpr))) => {
+            match_implicit(imp, p.0)
+          },
           eargs,
         )
-        let rest = cint_impargs_aux(ctx, n + 1, imps2, subscopes2, eargs2, rargs)
+        let rest = cint_impargs_aux(
+          ctx,
+          n + 1,
+          imps2,
+          subscopes2,
+          eargs2,
+          rargs,
+        )
         Some(
           rest.prepend(
             cint_intern_no_implicit(ctx.self, ctx.genv, enva, ctx.lvar, a),
@@ -540,13 +558,17 @@ fn cint_impargs_aux(
     }
     (More(_, tail=impl2), More(a, tail=rargs2)) => {
       let rest = cint_impargs_aux(ctx, n + 1, impl2, subscopes2, eargs, rargs2)
-      rest.prepend(cint_intern_no_implicit(ctx.self, ctx.genv, enva, ctx.lvar, a))
+      rest.prepend(
+        cint_intern_no_implicit(ctx.self, ctx.genv, enva, ctx.lvar, a),
+      )
     }
     (More(_, tail=_), Empty) => {
       if !eargs.is_empty() {
-        let pr_position = (e : Explicitation) => match e {
-          ExplByName(id) => @lib.str(id)
-          ExplByPos(n) => @lib.str("position ") + @lib.int(n)
+        let pr_position = (e : Explicitation) => {
+          match e {
+            ExplByName(id) => @lib.str(id)
+            ExplByPos(n) => @lib.str("position ") + @lib.int(n)
+          }
         }
         let (pos, (loc, _)) = cint_hd(eargs)
         @lib.user_err(
@@ -593,7 +615,7 @@ fn cint_intern_impargs(
       )
     }
   } else {
-    let ctx = { self, genv, env, lvar, head, allimps }
+    let ctx = { self, genv, env, lvar, head, allimps, }
     cint_impargs_aux(ctx, 1, allimps, subscopes, eargs, rargs)
   }
 }
@@ -610,10 +632,7 @@ fn cint_apply_impargs(
   args : @list.List[CintAppArg],
 ) -> @pretyping.GlobConstr raise {
   let (head, impls, subscopes) = cint_find_appl_head_data(genv, env, lvar, c)
-  let imps = select_impargs_size(
-    args.filter(p => p.1 is None).length(),
-    impls,
-  )
+  let imps = select_impargs_size(args.filter(p => p.1 is None).length(), impls)
   let args = cint_intern_impargs(
     self, genv, env, lvar, head, imps, subscopes, args,
   )
@@ -647,7 +666,7 @@ fn cint_intern_multiple_pattern(
   genv : @kernel.Env,
   env : InternEnv,
   ntnvars : CintNtnVars,
-  n : Int,
+  n : Int32,
   pl : @list.List[CasesPatternExpr],
 ) -> (
   @list.List[@lib.CAst[String]],
@@ -657,14 +676,16 @@ fn cint_intern_multiple_pattern(
     pat_ids: None,
     pat_scopes: cint_reset_tmp_scope(env).scopes,
   }
-  let idsl_pll = pl.map(p => cint_intern_cases_pattern(
-    (loc, g) => cint_test_kind_tolerant(loc, g),
-    genv,
-    ntnvars,
-    env,
-    cint_empty_alias(),
-    p,
-  ))
+  let idsl_pll = pl.map(p => {
+    cint_intern_cases_pattern(
+      (loc, g) => cint_test_kind_tolerant(loc, g),
+      genv,
+      ntnvars,
+      env,
+      cint_empty_alias(),
+      p,
+    )
+  })
   let loc = cint_loc_of_multiple_pattern(pl)
   cint_check_number_of_pattern(loc, n, pl)
   cint_product_of_cases_patterns(cint_empty_alias(), idsl_pll)
@@ -678,7 +699,7 @@ fn cint_intern_disjunctive_multiple_pattern(
   env : InternEnv,
   ntnvars : CintNtnVars,
   loc : @lib.Loc?,
-  n : Int,
+  n : Int32,
   mpl : @list.List[@list.List[CasesPatternExpr]],
 ) -> (
   @list.List[@lib.CAst[String]],
@@ -687,9 +708,9 @@ fn cint_intern_disjunctive_multiple_pattern(
   guard !mpl.is_empty() else {
     abort("Constrintern.intern_disjunctive_multiple_pattern: assert")
   }
-  let mpl2 = mpl.map(pl => cint_intern_multiple_pattern(
-    genv, env, ntnvars, n, pl,
-  ))
+  let mpl2 = mpl.map(pl => {
+    cint_intern_multiple_pattern(genv, env, ntnvars, n, pl)
+  })
   let (idsl, mpl2) = mpl2.unzip()
   let ids = cint_hd(idsl)
   for p in mpl.map(cint_loc_of_multiple_pattern).zip(idsl) {
@@ -707,7 +728,7 @@ fn cint_intern_eqn(
   genv : @kernel.Env,
   env : InternEnv,
   lvars : CintLvar,
-  n : Int,
+  n : Int32,
   eqn : BranchExpr,
 ) -> @list.List[
   @lib.CAst[
@@ -737,7 +758,7 @@ fn cint_intern_eqn(
     let rhs2 = cint_intern_no_implicit(
       self,
       genv,
-      { ..env, ids: env_ids },
+      { ..env, ids: env_ids, },
       lvars,
       rhs,
     )
@@ -811,15 +832,20 @@ fn cint_intern_case_item(
         let add_name = (
           l : @list.List[(String, @pretyping.CasesPattern)],
           lna : @lib.CAst[@kernel.Name],
-        ) => match lna.v {
-          Anonymous => l
-          Name(y) as x =>
-            l.prepend(
-              (
-                y,
-                @lib.DAst::make(@pretyping.CasesPatternR::PatVar(x), loc?=lna.loc),
-              ),
-            )
+        ) => {
+          match lna.v {
+            Anonymous => l
+            Name(y) as x =>
+              l.prepend(
+                (
+                  y,
+                  @lib.DAst::make(
+                    @pretyping.CasesPatternR::PatVar(x),
+                    loc?=lna.loc,
+                  ),
+                ),
+              )
+          }
         }
         let args_rel = match
           cint_chop(nparams, mip.mind_arity_ctxt.decls.rev()) {
@@ -829,7 +855,8 @@ fn cint_intern_case_item(
         let mut case_rel_ctxt = args_rel
         let mut arg_pats = l
         let mut forbidden_names = forbidden_names_for_gen
-        let mut match_acc : @list.List[(String, @pretyping.CasesPattern)] = @list.List([])
+        let mut match_acc : @list.List[(String, @pretyping.CasesPattern)] = @list.List([],
+        )
         let mut var_acc : @list.List[@lib.CAst[@kernel.Name]] = @list.List([])
         while true {
           match (case_rel_ctxt, arg_pats) {
@@ -838,7 +865,11 @@ fn cint_intern_case_item(
               break
             }
             (
-              More(LocalAssum(cano_name, ty) | LocalDef(cano_name, _, ty), tail=t),
+              More(
+                LocalAssum(cano_name, ty)
+                | LocalDef(cano_name, _, ty),
+                tail=t,
+              ),
               More(c, tail=tt),
             ) => {
               match c.get() {
@@ -937,7 +968,8 @@ fn cint_intern_proj(
       let (imps1, imps2) = if expl {
         (@list.List([]), @list.List([]))
       } else {
-        let ngivenparams = args0.length() + cint_count((p : CintAppArg) => p.1 is None, args1)
+        let ngivenparams = args0.length() +
+          cint_count((p : CintAppArg) => p.1 is None, args1)
         let nextraargs = args2.length()
         match
           select_impargs_size_for_proj(
@@ -1053,7 +1085,7 @@ fn cint_fix_index(
   locid : @lib.Loc?,
   iddef : String,
   lf : @list.List[String],
-) -> Int raise {
+) -> Int32 raise {
   let mut i = 0
   for id in lf {
     if id == iddef {
@@ -1077,7 +1109,7 @@ fn cint_h_fix(
   loc : @lib.Loc?,
   x : (@lib.CAst[String], @list.List[FixExpr]),
 ) -> @pretyping.GlobConstr raise {
-  let ({ loc: locid, v: iddef }, dl) = x
+  let ({ loc: locid, v: iddef, }, dl) = x
   let ntnvars = lvar.1
   let lf = dl.map(d => d.0.v)
   let dl = dl.to_array()
@@ -1087,7 +1119,7 @@ fn cint_h_fix(
     let (_, _, recarg, bl, ty, _) = d
     let recarg = match recarg {
       None => None
-      Some({ v, loc }) =>
+      Some({ v, loc, }) =>
         match v {
           CStructRec(i) => Some(i)
           _ =>
@@ -1099,16 +1131,16 @@ fn cint_h_fix(
             )
         }
     }
-    let (env2, bl) = bl.fold(init=(env, @list.List([])), (acc, b) => cint_intern_local_binder(
-      self, genv, acc, lvar, b,
-    ))
+    let (env2, bl) = bl.fold(init=(env, @list.List([])), (acc, b) => {
+      cint_intern_local_binder(self, genv, acc, lvar, b)
+    })
     // [List.rev_map]: converts from the head (the last binder) first.
     let bl = bl.map(cint_glob_local_binder_of_extended).rev()
-    let n : Int? = match recarg {
+    let n : Int32? = match recarg {
       None => None
       Some(recarg) => {
         let mut n = 0
-        let mut found : Int? = None
+        let mut found : Int32? = None
         for b in bl {
           let (id, _, _, body, _) = b
           let eq = id == @kernel.Name::Name(recarg.v)
@@ -1121,7 +1153,9 @@ fn cint_h_fix(
               @lib.user_err(
                 loc?,
                 @lib.str(id.to_string()) +
-                @lib.str(" must be a proper parameter and not a local definition."),
+                @lib.str(
+                  " must be a proper parameter and not a local definition.",
+                ),
               )
             (None, false) => n = n + 1
             (Some(_), false) => () // let-ins don't count
@@ -1163,7 +1197,12 @@ fn cint_h_fix(
     let (n, bl, ty, before_impls) = idl_temp[i]
     // We add the binders common to body and type to the environment
     let env_body = cint_restore_binders_impargs(env_rec, before_impls)
-    (n, bl, ty, cint_intern(self, genv, cint_reset_tmp_scope(env_body), lvar, bd))
+    (
+      n,
+      bl,
+      ty,
+      cint_intern(self, genv, cint_reset_tmp_scope(env_body), lvar, bd),
+    )
   })
   @lib.DAst::make(
     GRec(
@@ -1187,7 +1226,7 @@ fn cint_h_cofix(
   loc : @lib.Loc?,
   x : (@lib.CAst[String], @list.List[CofixExpr]),
 ) -> @pretyping.GlobConstr raise {
-  let ({ loc: locid, v: iddef }, dl) = x
+  let ({ loc: locid, v: iddef, }, dl) = x
   let ntnvars = lvar.1
   let lf = dl.map(d => d.0.v)
   let dl = dl.to_array()
@@ -1195,9 +1234,9 @@ fn cint_h_cofix(
   let env = cint_restart_lambda_binders(env)
   let idl_tmp = dl.map(d => {
     let (_, _, bl, ty, _) = d
-    let (env2, rbl) = bl.fold(init=(env, @list.List([])), (acc, b) => cint_intern_local_binder(
-      self, genv, acc, lvar, b,
-    ))
+    let (env2, rbl) = bl.fold(init=(env, @list.List([])), (acc, b) => {
+      cint_intern_local_binder(self, genv, acc, lvar, b)
+    })
     let bl = rbl.map(cint_glob_local_binder_of_extended).rev()
     let bl_impls = cint_remember_binders_impargs(env2, bl)
     (bl, cint_intern_type(self, genv, env2, lvar, ty), bl_impls)
@@ -1480,18 +1519,7 @@ fn cint_h_proj(
   ),
 ) -> @pretyping.GlobConstr raise {
   let (expl, f, args, c) = x
-  cint_intern_proj(
-    self,
-    genv,
-    env,
-    lvar,
-    loc,
-    expl,
-    f,
-    args,
-    c,
-    @list.List([]),
-  )
+  cint_intern_proj(self, genv, env, lvar, loc, expl, f, args, c, @list.List([]))
 }
 
 ///|
@@ -1510,48 +1538,50 @@ fn cint_h_record(
   )
   let used_default = Ref(false)
   let completer = (
-    idx : Int,
+    idx : Int32,
     fieldname : @kernel.Constant?,
     constructorname : @kernel.Constructor,
-  ) => match def {
-    None => {
-      let fieldinfo : @engine.RecordField = {
-        field_idx: idx,
-        recordname: constructorname.ind,
-      }
-      @lib.CAst::make(
-        CHole(
-          Some(
-            GQuestionMark({
-              ..@engine.default_question_mark,
-              qm_obligation: st,
-              qm_record_field: Some(fieldinfo),
-            }),
-          ),
-        ),
-        loc?,
-      )
-    }
-    Some(def) => {
-      // duplicating internalization of the default value is not ideal
-      used_default.val = true
-      let fieldname = match fieldname {
-        Some(v) => v
-        None =>
-          @lib.user_err(
-            loc?,
-            @lib.str(
-              "Cannot use \"with\": this record contains anonymous fields.",
+  ) => {
+    match def {
+      None => {
+        let fieldinfo : @engine.RecordField = {
+          field_idx: idx,
+          recordname: constructorname.ind,
+        }
+        @lib.CAst::make(
+          CHole(
+            Some(
+              GQuestionMark({
+                ..@engine.default_question_mark,
+                qm_obligation: st,
+                qm_record_field: Some(fieldinfo),
+              }),
             ),
-          )
+          ),
+          loc?,
+        )
       }
-      let fieldname = @library.qualid_of_path(
-        @library.Nametab::path_of_global(ConstRef(fieldname)),
-      )
-      let mib = genv.lookup_mind(constructorname.ind.mind)
-      let hole = @lib.CAst::make(CHole(None), loc?)
-      let params = @list.List::repeat(mib.mind_nparams, (hole, None))
-      @lib.CAst::make(CProj(true, (fieldname, None), params, def), loc?)
+      Some(def) => {
+        // duplicating internalization of the default value is not ideal
+        used_default.val = true
+        let fieldname = match fieldname {
+          Some(v) => v
+          None =>
+            @lib.user_err(
+              loc?,
+              @lib.str(
+                "Cannot use \"with\": this record contains anonymous fields.",
+              ),
+            )
+        }
+        let fieldname = @library.qualid_of_path(
+          @library.Nametab::path_of_global(ConstRef(fieldname)),
+        )
+        let mib = genv.lookup_mind(constructorname.ind.mind)
+        let hole = @lib.CAst::make(CHole(None), loc?)
+        let params = @list.List::repeat(mib.mind_nparams, (hole, None))
+        @lib.CAst::make(CProj(true, (fieldname, None), params, def), loc?)
+      }
     }
   }
   let fields = cint_sort_fields(genv, complete=true, loc, fs, completer)
@@ -1610,7 +1640,8 @@ fn cint_h_cases(
   let mut inds = @list.List([])
   let mut ex_ids : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty()
   let mut aliases : CintAliasSubst = @sorted_map.SortedMap::empty()
-  let mut match_from_in : @list.List[(String, @pretyping.CasesPattern)] = @list.List([])
+  let mut match_from_in : @list.List[(String, @pretyping.CasesPattern)] = @list.List([],
+  )
   for citm in tms.rev() {
     let ((tm, ind), extra_id, (ind_ids, alias_subst, match_td)) = cint_intern_case_item(
       self, genv, env, lvar, forbidden_vars, citm,
@@ -1628,14 +1659,18 @@ fn cint_h_cases(
   let tms = inds
   // [Id.Set.fold] visits the identifiers in [Id.compare] order, which
   // numbers the binders dumped to the .glob file.
-  let env2 = @kernel.id_set_elements(ex_ids.union(as_in_vars))
-    .fold(init=cint_restart_lambda_binders(env), (bli, v) => cint_push_name_env(
-      dump=true,
-      lvar.1,
-      @list.List([]),
-      bli,
-      @lib.CAst::make(@kernel.Name::Name(v)),
-    ))
+  let env2 = @kernel.id_set_elements(ex_ids.union(as_in_vars)).fold(
+    init=cint_restart_lambda_binders(env),
+    (bli, v) => {
+      cint_push_name_env(
+        dump=true,
+        lvar.1,
+        @list.List([]),
+        bli,
+        @lib.CAst::make(@kernel.Name::Name(v)),
+      )
+    },
+  )
   // PatVars before a real pattern do not need to be matched
   let stripped_match_from_in = {
     let mut l = match_from_in
@@ -1664,10 +1699,12 @@ fn cint_h_cases(
       // clause
       let (thevars, thepats) = l.unzip()
       let sub_rtn = None // Some (GSort (Loc.ghost,GType None))
-      let sub_tms = thevars.map(id => (
-        @lib.DAst::make(@pretyping.GlobConstrR::GVar(id)),
-        (@kernel.Name::Name(id), None),
-      )) // "match v1,..,vn"
+      let sub_tms = thevars.map(id => {
+        (
+          @lib.DAst::make(@pretyping.GlobConstrR::GVar(id)),
+          (@kernel.Name::Name(id), None),
+        )
+      }) // "match v1,..,vn"
       let main_sub_eqn = @lib.CAst::make(
         (
           @list.List([]),
@@ -1678,9 +1715,9 @@ fn cint_h_cases(
           },
         ),
       ) // "=> P" if there were a return predicate P, and "=> _" otherwise
-      let catch_all_sub_eqn = if thepats.all(p => @pretyping.irrefutable(
-          genv, p,
-        )) {
+      let catch_all_sub_eqn = if thepats.all(p => {
+          @pretyping.irrefutable(genv, p)
+        }) {
         @list.List([])
       } else {
         @list.List([
@@ -1689,9 +1726,7 @@ fn cint_h_cases(
               @list.List([]),
               @list.List::repeat(
                 thepats.length(),
-                @lib.DAst::make(
-                  @pretyping.CasesPatternR::PatVar(Anonymous),
-                ),
+                @lib.DAst::make(@pretyping.CasesPatternR::PatVar(Anonymous)),
               ), // "|_,..,_"
               @lib.DAst::make(@pretyping.GlobConstrR::GHole(GImpossibleCase)),
             ),
@@ -1710,14 +1745,9 @@ fn cint_h_cases(
       )
     }
   }
-  let eqns2 = eqns.map(e => cint_intern_eqn(
-    self,
-    genv,
-    env,
-    lvar,
-    tms.length(),
-    e,
-  ))
+  let eqns2 = eqns.map(e => {
+    cint_intern_eqn(self, genv, env, lvar, tms.length(), e)
+  })
   @lib.DAst::make(GCases(sty, rtnpo, tms, eqns2.flatten()), loc?)
 }
 
@@ -1760,13 +1790,9 @@ fn cint_h_lettuple(
     }
     None => None
   }
-  let env_c = nal.fold(init=env, (env, na) => cint_push_name_env(
-    dump=true,
-    lvar.1,
-    @list.List([]),
-    env,
-    na,
-  ))
+  let env_c = nal.fold(init=env, (env, na) => {
+    cint_push_name_env(dump=true, lvar.1, @list.List([]), env, na)
+  })
   let c = cint_intern(self, genv, env_c, lvar, c)
   @lib.DAst::make(GLetTuple(nal.map(na => na.v), (na2, p2), b2, c), loc?)
 }
@@ -1779,7 +1805,12 @@ fn cint_h_if(
   env : InternEnv,
   lvar : CintLvar,
   loc : @lib.Loc?,
-  x : (ConstrExpr, (@lib.CAst[@kernel.Name]?, ConstrExpr?), ConstrExpr, ConstrExpr),
+  x : (
+    ConstrExpr,
+    (@lib.CAst[@kernel.Name]?, ConstrExpr?),
+    ConstrExpr,
+    ConstrExpr,
+  ),
 ) -> @pretyping.GlobConstr raise {
   let (c, (na, po), b1, b2) = x
   let env2 = cint_reset_tmp_scope(env)
@@ -1826,7 +1857,7 @@ fn cint_h_hole(
       let st = @engine.ObligationDefinitionStatus::Define(
         !@pretyping.get_proofs_transparency(),
       )
-      GQuestionMark({ ..@engine.default_question_mark, qm_obligation: st })
+      GQuestionMark({ ..@engine.default_question_mark, qm_obligation: st, })
     }
     Some(k) => k
   }
@@ -1932,7 +1963,7 @@ fn cint_h_cast(
   let (c1, k, c2) = x
   let c2 = cint_intern_type(self, genv, cint_slide_binders(env), lvar, c2)
   let sc = subscopes_mk_tmp(compute_glob_type_scope(c2))
-  let env2 = { ..env, scopes: sc.concat(env.scopes) }
+  let env2 = { ..env, scopes: sc.concat(env.scopes), }
   let c1 = cint_intern(self, genv, env2, lvar, c1)
   @lib.DAst::make(GCast(c1, k, c2), loc?)
 }
@@ -1950,7 +1981,7 @@ fn cint_h_notation(
   let (_, ntn, args) = x
   match (ntn, args) {
     (
-      { ntn_entry: InConstrEntry, ntn_key: "- _" },
+      { ntn_entry: InConstrEntry, ntn_key: "- _", },
       More(NtnTypeArg(NtnTypeArgConstr(a)), tail=Empty),
     ) if cint_is_non_zero(a) => {
       let p = match a.v {
@@ -1966,7 +1997,7 @@ fn cint_h_notation(
       )
     }
     (
-      { ntn_entry: InConstrEntry, ntn_key: "( _ )" },
+      { ntn_entry: InConstrEntry, ntn_key: "( _ )", },
       More(NtnTypeArg(NtnTypeArgConstr(a)), tail=Empty),
     ) => cint_intern(self, genv, env, lvar, a)
     (ntn, args) => {
@@ -2069,23 +2100,13 @@ pub let default_interner : Interner = {
   cases: cint_h_cases,
   lettuple: cint_h_lettuple,
   if_: cint_h_if,
-  hole: (self, genv, env, lvar, loc, k) => cint_h_hole(
-    self,
-    genv,
-    env,
-    lvar,
-    loc,
-    k,
-  ),
+  hole: (self, genv, env, lvar, loc, k) => {
+    cint_h_hole(self, genv, env, lvar, loc, k)
+  },
   genarg: cint_h_genarg,
-  genargglob: (self, genv, env, lvar, loc, g) => cint_h_genargglob(
-    self,
-    genv,
-    env,
-    lvar,
-    loc,
-    g,
-  ),
+  genargglob: (self, genv, env, lvar, loc, g) => {
+    cint_h_genargglob(self, genv, env, lvar, loc, g)
+  },
   patvar: cint_h_patvar,
   evar: cint_h_evar,
   sort: cint_h_sort,
@@ -2100,7 +2121,7 @@ pub let default_interner : Interner = {
 ///|
 /// [internalize ?self genv env lvar c]
 fn cint_internalize(
-  self? : Interner = default_interner,
+  self~ : Interner = default_interner,
   genv : @kernel.Env,
   env : InternEnv,
   lvar : CintLvar,

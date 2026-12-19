@@ -3,34 +3,34 @@
 
 ///|
 /// [Hint_db.t]
-pub struct HintDb {
-  priv hintdb_state : @kernel.TransparentState
-  priv hintdb_cut : HintsPath
-  priv hintdb_unfolds : (
+struct HintDb {
+  hintdb_state : @kernel.TransparentState
+  hintdb_cut : HintsPath
+  hintdb_unfolds : (
     @sorted_set.SortedSet[String],
     @sorted_set.SortedSet[@kernel.Constant],
     @sorted_set.SortedSet[@kernel.ProjRepr],
   )
-  priv hintdb_max_id : Int
-  priv use_dn_ : Bool
-  priv hintdb_map : @sorted_map.SortedMap[@kernel.GlobRef, HintsSearchEntry]
+  hintdb_max_id : Int32
+  use_dn_ : Bool
+  hintdb_map : @sorted_map.SortedMap[@kernel.GlobRef, HintsSearchEntry]
   /// A list of unindexed entries with no associated pattern.
-  priv hintdb_nopat : @sorted_set.SortedSet[HintsUid]
-  priv hintdb_name : String?
+  hintdb_nopat : @sorted_set.SortedSet[HintsUid]
+  hintdb_name : String?
   /// insertion index, hint with uid = key
-  priv hintdb_data : @sorted_map.SortedMap[HintsUid, HintsStoredData]
-  priv hintdb_names : @sorted_map.SortedMap[
+  hintdb_data : @sorted_map.SortedMap[HintsUid, HintsStoredData]
+  hintdb_names : @sorted_map.SortedMap[
     @kernel.GlobRef,
     @sorted_set.SortedSet[HintsUid],
   ]
-  priv hintdb_cache : BtermdnCache
+  hintdb_cache : BtermdnCache
 }
 
 ///|
 /// [next_hint_id db]
-fn HintDb::next_hint_id(db : HintDb) -> (HintDb, Int) {
+fn HintDb::next_hint_id(db : HintDb) -> (HintDb, Int32) {
   let h = db.hintdb_max_id
-  ({ ..db, hintdb_max_id: db.hintdb_max_id + 1 }, h)
+  ({ ..db, hintdb_max_id: db.hintdb_max_id + 1, }, h)
 }
 
 ///|
@@ -121,11 +121,11 @@ fn hints_matches_mode(
   sigma : @engine.EvarMap,
   args : Array[@kernel.Constr],
   mode : Array[HintMode],
-) -> @sorted_set.SortedSet[Int]? {
+) -> @sorted_set.SortedSet[Int32]? {
   if mode.length() == args.length() {
     // Forbid all evars appearing in arguments with [ModeFrozen],
     // unconditionally, even when they appear in other arguments.
-    let mut forbid : @sorted_set.SortedSet[Int] = @sorted_set.SortedSet::empty()
+    let mut forbid : @sorted_set.SortedSet[Int32] = @sorted_set.SortedSet::empty()
     for i in 0..<mode.length() {
       let arg = args[i]
       match mode[i] {
@@ -151,7 +151,7 @@ fn hints_matches_modes(
   modes : @list.List[Array[HintMode]],
 ) -> @list.List[ModeRestriction] {
   // [forbids] in reverse discovery order, as OCaml's accumulator
-  let mut forbids : @list.List[@sorted_set.SortedSet[Int]] = @list.List([])
+  let mut forbids : @list.List[@sorted_set.SortedSet[Int32]] = @list.List([])
   for mode in modes {
     match hints_matches_mode(sigma, args, mode) {
       None => ()
@@ -161,13 +161,13 @@ fn hints_matches_modes(
         }
     }
   }
-  fn to_restriction(forbid : @sorted_set.SortedSet[Int]) -> ModeRestriction {
+  fn to_restriction(forbid : @sorted_set.SortedSet[Int32]) -> ModeRestriction {
     let allowed = if forbid.is_empty() {
       @pretyping.AllowedEvars::all()
     } else {
       @pretyping.AllowedEvars::except(forbid)
     }
-    { mode_match: allowed, mode_frozen_evars: forbid }
+    { mode_match: allowed, mode_frozen_evars: forbid, }
   }
 
   forbids.rev_map(to_restriction)
@@ -177,9 +177,9 @@ fn hints_matches_modes(
 /// [nopat] hints of the database, as OCaml's
 /// [UID.Set.fold (fun uid accu -> UID.Map.get uid data :: accu) nopat []].
 fn HintDb::nopat_entries(db : HintDb) -> @list.List[HintsStoredData] {
-  db.hintdb_nopat.fold(init=@list.List([]), (accu, uid) => accu.prepend(
-    hints_data_get(db.hintdb_data, uid),
-  ))
+  db.hintdb_nopat.fold(init=@list.List([]), (accu, uid) => {
+    accu.prepend(hints_data_get(db.hintdb_data, uid))
+  })
 }
 
 ///|
@@ -251,7 +251,7 @@ pub fn HintDb::map_auto(
 /// constants.
 pub fn HintDb::map_eauto_modes(
   db : HintDb,
-  approximate? : Bool = false,
+  approximate~ : Bool = false,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   secvars~ : @kernel.Pred[String],
@@ -327,18 +327,17 @@ fn HintDb::addkv(
   db : HintDb,
   _env : @kernel.Env,
   gr : @kernel.GlobRef?,
-  id : Int,
+  id : Int32,
   v : FullHint,
 ) -> HintDb {
-  let idv = { ..v, db: db.hintdb_name }
-  let hintdb_data =
-    // XXX this is a hack for backwards compatibility, we should refresh the
-    // insertion order to implement a properly scoped Import behaviour
-    if db.hintdb_data.contains(v.code.uid) {
-      db.hintdb_data
-    } else {
-      db.hintdb_data.insert(v.code.uid, (id, idv))
-    }
+  let idv = { ..v, db: db.hintdb_name, }
+  // XXX this is a hack for backwards compatibility, we should refresh the
+  // insertion order to implement a properly scoped Import behaviour
+  let hintdb_data = if db.hintdb_data.contains(v.code.uid) {
+    db.hintdb_data
+  } else {
+    db.hintdb_data.insert(v.code.uid, (id, idv))
+  }
   let hintdb_names = match v.name {
     None => db.hintdb_names
     Some(name) => {
@@ -385,19 +384,19 @@ fn HintDb::addkv(
 fn HintDb::rebuild_db(db : HintDb, st1 : @kernel.TransparentState) -> HintDb {
   let db1 = {
     ..db,
-    hintdb_map: db.hintdb_map.map((_, se) => hints_rebuild_dn(
-      Some(st1),
-      db.hintdb_data,
-      se,
-    )),
+    hintdb_map: db.hintdb_map.map((_, se) => {
+      hints_rebuild_dn(Some(st1), db.hintdb_data, se)
+    }),
     hintdb_state: st1,
     hintdb_nopat: @sorted_set.SortedSet::empty(),
     hintdb_cache: btermdn_empty_cache(),
   }
-  db.hintdb_nopat.fold(init=db1, (db, id) => if !db.hintdb_nopat.contains(id) {
-    { ..db, hintdb_nopat: db.hintdb_nopat.insert(id) }
-  } else {
-    db
+  db.hintdb_nopat.fold(init=db1, (db, id) => {
+    if !db.hintdb_nopat.contains(id) {
+      { ..db, hintdb_nopat: db.hintdb_nopat.insert(id), }
+    } else {
+      db
+    }
   })
 }
 
@@ -417,28 +416,22 @@ fn HintDb::add_one(
       let (ids, csts, prjs) = db.hintdb_unfolds
       let (state, unfs) = match egr {
         EvalVarRef(id) =>
-          (
-            { ..ts, tr_var: ts.tr_var.add(id) },
-            (ids.insert(id), csts, prjs),
-          )
+          ({ ..ts, tr_var: ts.tr_var.add(id), }, (ids.insert(id), csts, prjs))
         EvalConstRef(cst) => {
           // TODO (upstream): do we really want to canonize?
           let cst = cst.canonize()
           (
-            { ..ts, tr_cst: ts.tr_cst.add(cst.canonical) },
+            { ..ts, tr_cst: ts.tr_cst.add(cst.canonical), },
             (ids, csts.insert(cst), prjs),
           )
         }
         EvalProjectionRef(p) => {
           // TODO (upstream): do we really want to canonize?
           let p = p.canonize()
-          (
-            { ..ts, tr_prj: ts.tr_prj.add(p) },
-            (ids, csts, prjs.insert(p)),
-          )
+          ({ ..ts, tr_prj: ts.tr_prj.add(p), }, (ids, csts, prjs.insert(p)))
         }
       }
-      let db = { ..db, hintdb_unfolds: unfs }
+      let db = { ..db, hintdb_unfolds: unfs, }
       if db.use_dn_ {
         db.rebuild_db(state)
       } else {
@@ -475,16 +468,21 @@ fn hints_remove_se(
   data : @sorted_map.SortedMap[HintsUid, HintsStoredData],
   se : HintsSearchEntry,
 ) -> HintsSearchEntry {
-  let changed = uids.any(uid => se.sentry_nopat.data.contains(uid) ||
-    se.sentry_pat.data.contains(uid))
+  let changed = uids.any(uid => {
+    se.sentry_nopat.data.contains(uid) || se.sentry_pat.data.contains(uid)
+  })
   if !changed {
     se
   } else {
-    let nopat = uids.fold(init=se.sentry_nopat.data, (acc, uid) => acc.remove(
-      uid,
-    ))
+    let nopat = uids.fold(init=se.sentry_nopat.data, (acc, uid) => {
+      acc.remove(uid)
+    })
     let pat = uids.fold(init=se.sentry_pat.data, (acc, uid) => acc.remove(uid))
-    let se = { ..se, sentry_nopat: { data: nopat }, sentry_pat: { data: pat } }
+    let se = {
+      ..se,
+      sentry_nopat: { data: nopat, },
+      sentry_pat: { data: pat, },
+    }
     hints_rebuild_dn(st, data, se)
   }
 }
@@ -507,20 +505,17 @@ pub fn HintDb::remove_list(
     grset = grset.insert(gr)
   }
   let dn_ts = db.dn_ts()
-  let hintdb_map = db.hintdb_map.map((_, se) => hints_remove_se(
-    dn_ts,
-    uids,
-    db.hintdb_data,
-    se,
-  ))
+  let hintdb_map = db.hintdb_map.map((_, se) => {
+    hints_remove_se(dn_ts, uids, db.hintdb_data, se)
+  })
   let hintdb_nopat = db.hintdb_nopat.difference(uids)
-  let hintdb_data = uids.fold(init=db.hintdb_data, (accu, uid) => accu.remove(
-    uid,
-  ))
-  let hintdb_names = grset.fold(init=db.hintdb_names, (accu, gr) => accu.remove(
-    gr,
-  ))
-  { ..db, hintdb_map, hintdb_nopat, hintdb_data, hintdb_names }
+  let hintdb_data = uids.fold(init=db.hintdb_data, (accu, uid) => {
+    accu.remove(uid)
+  })
+  let hintdb_names = grset.fold(init=db.hintdb_names, (accu, gr) => {
+    accu.remove(gr)
+  })
+  { ..db, hintdb_map, hintdb_nopat, hintdb_data, hintdb_names, }
 }
 
 ///|
@@ -590,7 +585,7 @@ pub fn HintDb::set_transparent_state(
   if db.use_dn_ {
     db.rebuild_db(st)
   } else {
-    { ..db, hintdb_state: st, hintdb_cache: btermdn_empty_cache() }
+    { ..db, hintdb_state: st, hintdb_cache: btermdn_empty_cache(), }
   }
 }
 
@@ -601,7 +596,7 @@ pub fn HintDb::add_cut(
   env : @kernel.Env,
   path : HintsPath,
 ) -> HintDb {
-  { ..db, hintdb_cut: normalize_path(env, PathOr(db.hintdb_cut, path)) }
+  { ..db, hintdb_cut: normalize_path(env, PathOr(db.hintdb_cut, path)), }
 }
 
 ///|
@@ -629,8 +624,8 @@ fn HintDb::add_mode(
   let se = db.find(env, gr)
   // [List.remove (Array.equal hint_mode_eq) m se.sentry_mode]
   let others = se.sentry_mode.filter(m1 => !hints_mode_array_eq(m, m1))
-  let se = { ..se, sentry_mode: others.prepend(m) }
-  { ..db, hintdb_map: db.hintdb_map.insert(gr, se) }
+  let se = { ..se, sentry_mode: others.prepend(m), }
+  { ..db, hintdb_map: db.hintdb_map.insert(gr, se), }
 }
 
 ///|
@@ -658,17 +653,18 @@ pub fn HintDb::add_modes(db : HintDb, modes : HintModes) -> HintDb {
   let mut map = db.hintdb_map
   for gr, m in modes.modes {
     match map.get(gr) {
-      None => map = map.insert(gr, { ..hints_empty_se(dn_ts), sentry_mode: m })
-      Some(e) => map = map.insert(gr, { ..e, sentry_mode: m.concat(e.sentry_mode) })
+      None => map = map.insert(gr, { ..hints_empty_se(dn_ts), sentry_mode: m, })
+      Some(e) =>
+        map = map.insert(gr, { ..e, sentry_mode: m.concat(e.sentry_mode), })
     }
   }
-  { ..db, hintdb_map: map }
+  { ..db, hintdb_map: map, }
 }
 
 ///|
 /// [Hint_db.modes db]
 pub fn HintDb::modes(db : HintDb) -> HintModes {
-  { modes: db.hintdb_map.map((_, se) => se.sentry_mode) }
+  { modes: db.hintdb_map.map((_, se) => se.sentry_mode), }
 }
 
 ///|

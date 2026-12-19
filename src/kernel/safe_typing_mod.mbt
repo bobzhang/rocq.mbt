@@ -74,7 +74,11 @@ fn check_required(
         @lib.user_err(
           @lib.pr_sequence(
             @lib.str,
-            @list.List(["Reference to unknown module", id.to_string_ocaml(), "."]),
+            @list.List([
+              "Reference to unknown module",
+              id.to_string_ocaml(),
+              ".",
+            ]),
           ),
         )
       Some({ req_root, req_digest: actual, }) =>

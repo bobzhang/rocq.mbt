@@ -35,10 +35,7 @@ fn ctac_t_setup() -> @kernel.Env raise {
   // Create HintDb typeclass_instances discriminated.
   if !@tactics.current_db_names().contains(@tactics.typeclasses_db) {
     @tactics.create_hint_db(
-      false,
-      @tactics.typeclasses_db,
-      @kernel.transparent_state_full,
-      true,
+      false, @tactics.typeclasses_db, @kernel.transparent_state_full, true,
     )
   }
   @tactics.check_typeclasses_db()
@@ -71,7 +68,7 @@ fn ctac_t_setup() -> @kernel.Env raise {
       LocalAssum(tt_na("ctac_t_inhab"), Rel(1)),
     ),
     cl_projs: @list.List([
-      { meth_name: Name("ctac_t_inhab"), meth_const: Some(meth_kn) },
+      { meth_name: Name("ctac_t_inhab"), meth_const: Some(meth_kn), },
     ]),
     cl_strict: false,
     cl_unique: false,
@@ -81,7 +78,10 @@ fn ctac_t_setup() -> @kernel.Env raise {
   @tactics.add_hints(
     locality=SuperGlobal,
     @list.List([@tactics.typeclasses_db]),
-    HintsTransparencyEntry(HintsReferences(@list.List([EvalConstRef(inhab_kn)])), false),
+    HintsTransparencyEntry(
+      HintsReferences(@list.List([EvalConstRef(inhab_kn)])),
+      false,
+    ),
   )
   // the instances
   let nat = tt_nat()
@@ -241,27 +241,31 @@ test "class_tactics: failing resolutions" {
   // the tactic
   let pr = tt_start(ctac_t_goal(tt_c("bool")))
   inspect(
-    tt_err(() => ignore(
-      tt_run(
-        pr,
-        @tactics.typeclasses_eauto(
-          depth=None,
-          @list.List([@tactics.typeclasses_db]),
+    tt_err(() => {
+      ignore(
+        tt_run(
+          pr,
+          @tactics.typeclasses_eauto(
+            depth=None,
+            @list.List([@tactics.typeclasses_db]),
+          ),
         ),
-      ),
-    )),
+      )
+    }),
     content="Tactic failure: Proof search failed.",
   )
   inspect(
-    tt_err(() => ignore(
-      tt_run(
-        pr,
-        @tactics.typeclasses_eauto(
-          depth=Some(2),
-          @list.List([@tactics.typeclasses_db]),
+    tt_err(() => {
+      ignore(
+        tt_run(
+          pr,
+          @tactics.typeclasses_eauto(
+            depth=Some(2),
+            @list.List([@tactics.typeclasses_db]),
+          ),
         ),
-      ),
-    )),
+      )
+    }),
     content="Tactic failure: Proof search failed without reaching its limit.",
   )
   // resolution of a mandatory constraint: [resolve_typeclasses] on an
@@ -285,7 +289,11 @@ test "class_tactics: failing resolutions" {
     ignore(@pretyping.resolve_typeclasses(env, sigma))
     "resolved"
   } catch {
-    @pretyping.PretypeError(_, _, UnsatisfiableConstraints(Some((ev1, k)), comp)) =>
+    @pretyping.PretypeError(
+      _,
+      _,
+      UnsatisfiableConstraints(Some((ev1, k)), comp),
+    ) =>
       "unsatisfiable ?X" +
       ev1.to_string() +
       (if k is ImplicitArg(_, _, true) { " (forced)" } else { "" }) +
@@ -329,9 +337,11 @@ test "class_tactics: small tactics" {
   )
   inspect(tt_goals(pr), content=" |- (ctac_t_Inhab nat)")
   inspect(
-    tt_err(() => ignore(
-      tt_run(pr, @tactics.autoapply(tt_c("ctac_t_Inhab_nat"), "ctac_t_nodb")),
-    )),
+    tt_err(() => {
+      ignore(
+        tt_run(pr, @tactics.autoapply(tt_c("ctac_t_Inhab_nat"), "ctac_t_nodb")),
+      )
+    }),
     content="Unknown hint database ctac_t_nodb.",
   )
 }
@@ -340,9 +350,11 @@ test "class_tactics: small tactics" {
 test "class_tactics: debug output" {
   let _ = ctac_t_setup()
   let msgs : Array[String] = []
-  let feeder = @lib.Feedback::add_feeder(fb => match fb.contents {
-    Message(Debug, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
-    _ => ()
+  let feeder = @lib.Feedback::add_feeder(fb => {
+    match fb.contents {
+      Message(Debug, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
+      _ => ()
+    }
   })
   // Set Typeclasses Debug.
   @library.set_bool_option_value(["Typeclasses", "Debug"], true)
@@ -394,16 +406,19 @@ test "class_tactics: solver registry" {
   }
   @tactics.register_solver(name="ctac_t_solver", (solver, (_, _, _) => true))
   inspect(
-    tt_err(() => @tactics.register_solver(name="ctac_t_solver", (
-      solver,
-      (_, _, _) => true,
-    ))),
+    tt_err(() => {
+      @tactics.register_solver(
+        name="ctac_t_solver",
+        (solver, (_, _, _) => true),
+      )
+    }),
     content="Anomaly\n\"in Class_tactics.register_solver: Solver \"ctac_t_solver\" is already registered\"\nPlease report at http://rocq-prover.org/bugs/.",
   )
-  @tactics.register_solver(name="ctac_t_solver", override_=true, (
-    solver,
-    (_, _, _) => true,
-  ))
+  @tactics.register_solver(
+    name="ctac_t_solver",
+    override_=true,
+    (solver, (_, _, _) => true),
+  )
   @tactics.activate_solver(name="ctac_t_solver")
   let sigma = @engine.EvarMap::from_env(env)
   let (sigma, e) = @engine.new_evar(
@@ -414,7 +429,10 @@ test "class_tactics: solver registry" {
     ctac_t_goal(tt_nat()),
   )
   let sigma1 = @pretyping.resolve_typeclasses(env, sigma)
-  inspect(calls.join("|"), content="custom solver on 1 goal(s), best_effort=true")
+  inspect(
+    calls.join("|"),
+    content="custom solver on 1 goal(s), best_effort=true",
+  )
   inspect(@engine.is_ground_term(sigma1, e), content="false")
   // back to the default engine
   @tactics.deactivate_solver(name="ctac_t_solver")

@@ -53,7 +53,8 @@ fn[A] cops_list_equal(
 ) -> Bool raise? {
   match (l1, l2) {
     (Empty, Empty) => true
-    (More(x, tail=l1), More(y, tail=l2)) => f(x, y) && cops_list_equal(f, l1, l2)
+    (More(x, tail=l1), More(y, tail=l2)) =>
+      f(x, y) && cops_list_equal(f, l1, l2)
     _ => false
   }
 }
@@ -201,15 +202,15 @@ pub fn sort_expr_eq(s1 : SortExpr, s2 : SortExpr) -> Bool {
   let (q2, l2) = s2
   cops_option_equal(cops_quality_expr_eq, q1, q2) &&
   @pretyping.glob_sort_gen_eq(
-    (x, y) => cops_list_equal(
-      (a : (SortNameExpr, Int), b : (SortNameExpr, Int)) => sort_name_expr_eq(
-          a.0,
-          b.0,
-        ) &&
-        a.1 == b.1,
-      x,
-      y,
-    ),
+    (x, y) => {
+      cops_list_equal(
+        (a : (SortNameExpr, Int32), b : (SortNameExpr, Int32)) => {
+          sort_name_expr_eq(a.0, b.0) && a.1 == b.1
+        },
+        x,
+        y,
+      )
+    },
     l1,
     l2,
   )
@@ -252,9 +253,11 @@ pub fn names_of_local_assums(
   bl : @list.List[LocalBinderExpr],
 ) -> @list.List[@lib.CAst[@kernel.Name]] {
   bl
-  .map(b => match b {
-    CLocalAssum(l, _, _, _) => l
-    _ => @list.List([])
+  .map(b => {
+    match b {
+      CLocalAssum(l, _, _, _) => l
+      _ => @list.List([])
+    }
   })
   .flatten()
 }
@@ -265,11 +268,13 @@ pub fn names_of_local_binders(
   bl : @list.List[LocalBinderExpr],
 ) -> @list.List[@lib.CAst[@kernel.Name]] {
   bl
-  .map(b => match b {
-    CLocalAssum(l, _, _, _) => l
-    CLocalDef(l, _, _, _) => @list.List::singleton(l)
-    CLocalPattern(_) =>
-      abort("Anomaly: names_of_local_binders: pattern binder (assert false)")
+  .map(b => {
+    match b {
+      CLocalAssum(l, _, _, _) => l
+      CLocalDef(l, _, _, _) => @list.List::singleton(l)
+      CLocalPattern(_) =>
+        abort("Anomaly: names_of_local_binders: pattern binder (assert false)")
+    }
   })
   .flatten()
 }
@@ -410,11 +415,13 @@ fn cops_gen_cases_pattern_expr_eq(
     (CPatCstr(c1, a1, b1), CPatCstr(c2, a2, b2)) =>
       @library.qualid_eq(c1, c2) &&
       cops_option_equal(
-        (x, y) => cops_list_equal(
-          (p, q) => cops_gen_cases_pattern_expr_eq(ce, cp, p, q),
-          x,
-          y,
-        ),
+        (x, y) => {
+          cops_list_equal(
+            (p, q) => cops_gen_cases_pattern_expr_eq(ce, cp, p, q),
+            x,
+            y,
+          )
+        },
         a1,
         a2,
       ) &&
@@ -443,11 +450,13 @@ fn cops_gen_cases_pattern_expr_eq(
     (CPatPrim(i1), CPatPrim(i2)) => cops_prim_token_eq(i1, i2)
     (CPatRecord(l1), CPatRecord(l2)) =>
       cops_list_equal(
-        (x : (@library.Qualid, CasesPatternExpr), y : (
-          @library.Qualid,
-          CasesPatternExpr,
-        )) => @library.qualid_eq(x.0, y.0) &&
-          cops_gen_cases_pattern_expr_eq(ce, cp, x.1, y.1),
+        (
+          x : (@library.Qualid, CasesPatternExpr),
+          y : (@library.Qualid, CasesPatternExpr),
+        ) => {
+          @library.qualid_eq(x.0, y.0) &&
+          cops_gen_cases_pattern_expr_eq(ce, cp, x.1, y.1)
+        },
         l1,
         l2,
       )
@@ -469,10 +478,9 @@ fn cops_gen_args_eq(
   let (a1, e1) = x1
   let (a2, e2) = x2
   cops_option_equal(
-    (p : @lib.CAst[Explicitation], q : @lib.CAst[Explicitation]) => explicitation_eq(
-      p.v,
-      q.v,
-    ),
+    (p : @lib.CAst[Explicitation], q : @lib.CAst[Explicitation]) => {
+      explicitation_eq(p.v, q.v)
+    },
     e1,
     e2,
   ) &&
@@ -491,7 +499,11 @@ fn cops_gen_case_expr_eq(
   let (e2, n2, p2) = x2
   ce(e1, e2) &&
   cops_option_equal(cops_lname_eq, n1, n2) &&
-  cops_option_equal((p, q) => cops_gen_cases_pattern_expr_eq(ce, cp, p, q), p1, p2)
+  cops_option_equal(
+    (p, q) => cops_gen_cases_pattern_expr_eq(ce, cp, p, q),
+    p1,
+    p2,
+  )
 }
 
 ///|
@@ -505,11 +517,13 @@ fn cops_gen_branch_expr_eq(
   let (p1, e1) = b1.v
   let (p2, e2) = b2.v
   cops_list_equal(
-    (x, y) => cops_list_equal(
-      (p, q) => cops_gen_cases_pattern_expr_eq(ce, cp, p, q),
-      x,
-      y,
-    ),
+    (x, y) => {
+      cops_list_equal(
+        (p, q) => cops_gen_cases_pattern_expr_eq(ce, cp, p, q),
+        x,
+        y,
+      )
+    },
     p1,
     p2,
   ) &&
@@ -554,7 +568,11 @@ fn cops_gen_fix_expr_eq(
   let (id1, _, r1, bl1, a1, b1) = f1
   let (id2, _, r2, bl2, a2, b2) = f2
   cops_lident_eq(id1, id2) &&
-  cops_option_equal((x, y) => cops_gen_recursion_order_expr_eq(ce, x, y), r1, r2) &&
+  cops_option_equal(
+    (x, y) => cops_gen_recursion_order_expr_eq(ce, x, y),
+    r1,
+    r2,
+  ) &&
   cops_list_equal((x, y) => cops_gen_local_binder_eq(ce, x, y), bl1, bl2) &&
   ce(a1, a2) &&
   ce(b1, b2)
@@ -625,7 +643,8 @@ fn cops_gen_constr_expr_eq(
       cops_option_equal(cops_instance_expr_eq, u1, u2) &&
       cops_list_equal(ce, al1, al2)
     (CApp(e1, al1), CApp(e2, al2)) =>
-      ce(e1, e2) && cops_list_equal((x, y) => cops_gen_args_eq(ce, x, y), al1, al2)
+      ce(e1, e2) &&
+      cops_list_equal((x, y) => cops_gen_args_eq(ce, x, y), al1, al2)
     (CProj(e1, (p1, u1), al1, c1), CProj(e2, (p2, u2), al2, c2)) =>
       e1 == e2 &&
       @library.qualid_eq(p1, p2) &&
@@ -635,11 +654,9 @@ fn cops_gen_constr_expr_eq(
     (CRecord(def1, l1), CRecord(def2, l2)) =>
       cops_option_equal(ce, def1, def2) &&
       cops_list_equal(
-        (x : (@library.Qualid, ConstrExpr), y : (@library.Qualid, ConstrExpr)) => @library.qualid_eq(
-            x.0,
-            y.0,
-          ) &&
-          ce(x.1, y.1),
+        (x : (@library.Qualid, ConstrExpr), y : (@library.Qualid, ConstrExpr)) => {
+          @library.qualid_eq(x.0, y.0) && ce(x.1, y.1)
+        },
         l1,
         l2,
       )
@@ -737,12 +754,14 @@ fn cops_cases_pattern_expr_eq_gen_prime(
 ) -> Bool raise? {
   cops_gen_cases_pattern_expr_eq(
     eq_constr,
-    (a, b) => cops_gen_cases_pattern_expr_eq(
-      eq_constr,
-      (x, y) => cops_cases_pattern_expr_eq_gen_prime(eq_constr, x, y),
-      a,
-      b,
-    ),
+    (a, b) => {
+      cops_gen_cases_pattern_expr_eq(
+        eq_constr,
+        (x, y) => cops_cases_pattern_expr_eq_gen_prime(eq_constr, x, y),
+        a,
+        b,
+      )
+    },
     c1,
     c2,
   )
@@ -783,7 +802,8 @@ pub fn cases_pattern_expr_loc(cp : CasesPatternExpr) -> @lib.Loc? {
 /// [local_binder_loc]
 fn cops_local_binder_loc(b : LocalBinderExpr) -> @lib.Loc? raise {
   match b {
-    CLocalAssum(More({ loc, .. }, tail=_), _, _, t) | CLocalDef({ loc, .. }, _, t, None) =>
+    CLocalAssum(More({ loc, .. }, tail=_), _, _, t)
+    | CLocalDef({ loc, .. }, _, t, None) =>
       @lib.Loc::merge_opt(loc, constr_loc(t))
     CLocalDef({ loc, .. }, _, b, Some(t)) =>
       @lib.Loc::merge_opt(
@@ -965,7 +985,9 @@ pub fn pr_scope_delimiter(sd : ScopeDelimiter) -> @lib.Pp {
 ///|
 /// Stable sort on the first component ([List.sort (fun l1 l2 -> fst l1 -
 /// fst l2)]).
-fn cops_sort_by_fst(l : @list.List[(Int, Int)]) -> @list.List[(Int, Int)] {
+fn cops_sort_by_fst(
+  l : @list.List[(Int32, Int32)],
+) -> @list.List[(Int32, Int32)] {
   let a = l.to_array()
   for i in 1..<a.length() {
     let x = a[i]
@@ -981,12 +1003,17 @@ fn cops_sort_by_fst(l : @list.List[(Int, Int)]) -> @list.List[(Int, Int)] {
 
 ///|
 fn cops_locs_of_notation_aux(
-  el : Int,
-  pos : Int,
-  l : @list.List[(Int, Int)],
-) -> @list.List[(Int, Int)] {
+  el : Int32,
+  pos : Int32,
+  l : @list.List[(Int32, Int32)],
+) -> @list.List[(Int32, Int32)] {
   match l {
-    Empty => if pos == el { @list.List([]) } else { @list.List::singleton((pos, el)) }
+    Empty =>
+      if pos == el {
+        @list.List([])
+      } else {
+        @list.List::singleton((pos, el))
+      }
     More((ba, ea), tail=l) =>
       if pos == ba {
         cops_locs_of_notation_aux(el, ea, l)
@@ -1004,10 +1031,12 @@ fn cops_locs_of_notation(
   loc? : @lib.Loc,
   locs : @list.List[@lib.Loc?],
   _ntn : Notation,
-) -> @list.List[(Int, Int)] {
-  let unloc = (loc : @lib.Loc?) => match loc {
-    None => (0, 0)
-    Some(l) => @lib.Loc::unloc(l)
+) -> @list.List[(Int32, Int32)] {
+  let unloc = (loc : @lib.Loc?) => {
+    match loc {
+      None => (0, 0)
+      Some(l) => @lib.Loc::unloc(l)
+    }
   }
   let (bl, el) = unloc(loc)
   let locs = locs.map(unloc)
@@ -1020,19 +1049,21 @@ pub fn ntn_loc(
   loc? : @lib.Loc,
   subst : NotationSubstitution,
   ntn : Notation,
-) -> @list.List[(Int, Int)] raise {
+) -> @list.List[(Int32, Int32)] raise {
   // [local_binders_loc] raises: the first callback is typed as raising
   let k1 : (@list.List[@lib.Loc?], ConstrExpr) -> @list.List[@lib.Loc?] raise = (
     acc,
     c,
   ) => acc.prepend(constr_loc(c))
-  let locs = subst.fold(init=@list.List([]), (acc, x) => notation_arg_type_fold(
-    k1,
-    (acc, x) => acc.prepend(cases_pattern_expr_loc(x)),
-    (acc, bl) => acc.prepend(local_binders_loc(bl)),
-    acc,
-    x,
-  ))
+  let locs = subst.fold(init=@list.List([]), (acc, x) => {
+    notation_arg_type_fold(
+      k1,
+      (acc, x) => acc.prepend(cases_pattern_expr_loc(x)),
+      (acc, bl) => acc.prepend(local_binders_loc(bl)),
+      acc,
+      x,
+    )
+  })
   cops_locs_of_notation(loc?, locs, ntn)
 }
 
@@ -1051,7 +1082,7 @@ pub fn[T] error_invalid_pattern_notation(
 ///|
 /// [mk_ntn]
 pub fn mk_ntn(ntn_entry : NotationEntry, ntn_key : String) -> Notation {
-  { ntn_entry, ntn_key }
+  { ntn_entry, ntn_key, }
 }
 
 ///|
@@ -1123,10 +1154,9 @@ pub fn mk_prod_c(
 /// [mkAppC (f,l)]: basic form of application, collapsing nested
 /// applications.
 pub fn mk_app_c(f : ConstrExpr, l : @list.List[ConstrExpr]) -> ConstrExpr {
-  let l : @list.List[(ConstrExpr, @lib.CAst[Explicitation]?)] = l.map(x => (
-    x,
-    None,
-  ))
+  let l : @list.List[(ConstrExpr, @lib.CAst[Explicitation]?)] = l.map(x => {
+    (x, None)
+  })
   match f.v {
     CApp(g, l2) => @lib.CAst::make(CApp(g, l2.concat(l)))
     _ => @lib.CAst::make(CApp(f, l))
@@ -1188,7 +1218,9 @@ pub fn mk_clambda_n(
 
 ///|
 /// [coerce_reference_to_id]
-pub fn coerce_reference_to_id(qid : @library.Qualid) -> String raise @lib.UserError {
+pub fn coerce_reference_to_id(
+  qid : @library.Qualid,
+) -> String raise @lib.UserError {
   if @library.qualid_is_ident(qid) {
     @library.qualid_basename(qid)
   } else {
@@ -1203,7 +1235,7 @@ pub fn coerce_reference_to_id(qid : @library.Qualid) -> String raise @lib.UserEr
 /// [coerce_to_id]: destruct terms of the form [CRef (Ident _)].
 pub fn coerce_to_id(c : ConstrExpr) -> @lib.CAst[String] raise @lib.UserError {
   match c {
-    { loc, v: CRef(qid, None) } if @library.qualid_is_ident(qid) =>
+    { loc, v: CRef(qid, None), } if @library.qualid_is_ident(qid) =>
       @lib.CAst::make(loc?, @library.qualid_basename(qid))
     { loc, .. } =>
       @lib.user_err(
@@ -1220,9 +1252,9 @@ pub fn coerce_to_name(
   c : ConstrExpr,
 ) -> @lib.CAst[@kernel.Name] raise @lib.UserError {
   match c {
-    { loc, v: CRef(qid, None) } if @library.qualid_is_ident(qid) =>
+    { loc, v: CRef(qid, None), } if @library.qualid_is_ident(qid) =>
       @lib.CAst::make(loc?, @kernel.Name::Name(@library.qualid_basename(qid)))
-    { loc, v: CHole(None) } => @lib.CAst::make(loc?, @kernel.Name::Anonymous)
+    { loc, v: CHole(None), } => @lib.CAst::make(loc?, @kernel.Name::Anonymous)
     { loc, .. } =>
       @lib.user_err(loc?, @lib.str("This expression should be a name."))
   }
@@ -1255,17 +1287,11 @@ pub fn mk_app_pattern(
   let v : CasesPatternExprR = match p.v {
     CPatAtom(Some(r)) => CPatCstr(r, None, lp)
     CPatCstr(_, None, _) =>
-      @lib.user_err(
-        loc?=p.loc,
-        @lib.str("Nested applications not supported."),
-      )
+      @lib.user_err(loc?=p.loc, @lib.str("Nested applications not supported."))
     CPatCstr(r, l1, l2) => CPatCstr(r, l1, l2.concat(lp))
     CPatNotation(inscope, n, s, l) => CPatNotation(inscope, n, s, l.concat(lp))
     _ =>
-      @lib.user_err(
-        loc?=p.loc,
-        @lib.str("Such pattern cannot have arguments."),
-      )
+      @lib.user_err(loc?=p.loc, @lib.str("Such pattern cannot have arguments."))
   }
   @lib.CAst::make(loc?, v)
 }
@@ -1292,9 +1318,12 @@ fn[A, B, C, D, F, G, H] cops_notation_arg_type_map_coerce(
   x : NotationArgType[A, (B, G), C],
 ) -> NotationArgType[H, (D, G), F] raise? {
   match x {
-    NtnTypeArg(a) => NtnTypeArg(cops_notation_arg_kind_map_coerce(k1, k2, k3, a))
+    NtnTypeArg(a) =>
+      NtnTypeArg(cops_notation_arg_kind_map_coerce(k1, k2, k3, a))
     NtnTypeArgList(l) =>
-      NtnTypeArgList(l.map(x => cops_notation_arg_type_map_coerce(k1, k2, k3, x)))
+      NtnTypeArgList(
+        l.map(x => cops_notation_arg_type_map_coerce(k1, k2, k3, x)),
+      )
     NtnTypeArgTuple(l) =>
       NtnTypeArgTuple(
         l.map(x => cops_notation_arg_type_map_coerce(k1, k2, k3, x)),
@@ -1307,60 +1336,71 @@ fn[A, B, C, D, F, G, H] cops_notation_arg_type_map_coerce(
 pub fn coerce_to_cases_pattern_expr(
   c : ConstrExpr,
 ) -> CasesPatternExpr raise @lib.UserError {
-  c.map_with_loc((loc, v) => match v {
-    CRef(r, None) => CPatAtom(Some(r))
-    CHole(None) => CPatAtom(None)
-    CLetIn({ loc, v: Name(id) }, b, None, { v: CRef(qid, None), .. }) if @library.qualid_is_ident(
-        qid,
-      ) &&
-      id == @library.qualid_basename(qid) =>
-      CPatAlias(
-        coerce_to_cases_pattern_expr(b),
-        @lib.CAst::make(loc?, @kernel.Name::Name(id)),
-      )
-    CApp(p, args) if args.all(x => x.1 is None) =>
-      mk_app_pattern(
-        coerce_to_cases_pattern_expr(p),
-        args.map(x => coerce_to_cases_pattern_expr(x.0)),
-      ).v
-    CAppExpl((r, _), args) =>
-      CPatCstr(
-        r,
-        Some(args.map(x => coerce_to_cases_pattern_expr(x))),
-        @list.List([]),
-      )
-    CNotation(inscope, ntn, subst) =>
-      CPatNotation(
-        inscope,
-        ntn,
-        subst.map(x => cops_notation_arg_type_map_coerce(
-          c => (coerce_to_cases_pattern_expr(c), @pretyping.BindingKind::Explicit),
-          c => c,
-          _ => abort(
-            "Anomaly: coerce_to_cases_pattern_expr: binders in notation (assert false)",
-          ),
-          x,
-        )),
-        @list.List([]),
-      )
-    CPrim(p) => CPatPrim(p)
-    CRecord(None, l) =>
-      CPatRecord(l.map(x => (x.0, coerce_to_cases_pattern_expr(x.1))))
-    CDelimiters(depth, s, p) =>
-      CPatDelimiters(depth, s, coerce_to_cases_pattern_expr(p))
-    CCast(p, Some(DEFAULTcast), t) =>
-      CPatCast(coerce_to_cases_pattern_expr(p), t)
-    CArray(_) =>
-      @lib.user_err(loc?, @lib.str("Arrays in patterns not supported."))
-    // CLambdaN, CProdN, CSort, other CLetIn, CGeneralization,
-    // CRef(_, Some _), other CCast, CFix, CCoFix, other CApp, CProj,
-    // CCases, CLetTuple, CIf, CPatVar, CEvar, CRecord(Some _, _),
-    // CHole(Some _), CGenarg, CGenargGlob
-    _ =>
-      @lib.user_err(
-        loc?,
-        @lib.str("This expression should be coercible to a pattern."),
-      )
+  c.map_with_loc((loc, v) => {
+    match v {
+      CRef(r, None) => CPatAtom(Some(r))
+      CHole(None) => CPatAtom(None)
+      CLetIn({ loc, v: Name(id), }, b, None, { v: CRef(qid, None), .. }) if @library.qualid_is_ident(
+          qid,
+        ) &&
+        id == @library.qualid_basename(qid) =>
+        CPatAlias(
+          coerce_to_cases_pattern_expr(b),
+          @lib.CAst::make(loc?, @kernel.Name::Name(id)),
+        )
+      CApp(p, args) if args.all(x => x.1 is None) =>
+        mk_app_pattern(
+          coerce_to_cases_pattern_expr(p),
+          args.map(x => coerce_to_cases_pattern_expr(x.0)),
+        ).v
+      CAppExpl((r, _), args) =>
+        CPatCstr(
+          r,
+          Some(args.map(x => coerce_to_cases_pattern_expr(x))),
+          @list.List([]),
+        )
+      CNotation(inscope, ntn, subst) =>
+        CPatNotation(
+          inscope,
+          ntn,
+          subst.map(x => {
+            cops_notation_arg_type_map_coerce(
+              c => {
+                (
+                  coerce_to_cases_pattern_expr(c),
+                  @pretyping.BindingKind::Explicit,
+                )
+              },
+              c => c,
+              _ => {
+                abort(
+                  "Anomaly: coerce_to_cases_pattern_expr: binders in notation (assert false)",
+                )
+              },
+              x,
+            )
+          }),
+          @list.List([]),
+        )
+      CPrim(p) => CPatPrim(p)
+      CRecord(None, l) =>
+        CPatRecord(l.map(x => (x.0, coerce_to_cases_pattern_expr(x.1))))
+      CDelimiters(depth, s, p) =>
+        CPatDelimiters(depth, s, coerce_to_cases_pattern_expr(p))
+      CCast(p, Some(DEFAULTcast), t) =>
+        CPatCast(coerce_to_cases_pattern_expr(p), t)
+      CArray(_) =>
+        @lib.user_err(loc?, @lib.str("Arrays in patterns not supported."))
+      // CLambdaN, CProdN, CSort, other CLetIn, CGeneralization,
+      // CRef(_, Some _), other CCast, CFix, CCoFix, other CApp, CProj,
+      // CCases, CLetTuple, CIf, CPatVar, CEvar, CRecord(Some _, _),
+      // CHole(Some _), CGenarg, CGenargGlob
+      _ =>
+        @lib.user_err(
+          loc?,
+          @lib.str("This expression should be coercible to a pattern."),
+        )
+    }
   })
 }
 
@@ -1374,7 +1414,7 @@ pub fn is_csort(a : ConstrExpr) -> Bool {
 // Contracting "{ _ }" in notations
 
 ///|
-fn cops_wildcards(ntn : String, n : Int) -> @list.List[Int] {
+fn cops_wildcards(ntn : String, n : Int32) -> @list.List[Int32] {
   if n == ntn.length() {
     @list.List([])
   } else {
@@ -1388,7 +1428,7 @@ fn cops_wildcards(ntn : String, n : Int) -> @list.List[Int] {
 }
 
 ///|
-fn cops_spaces(ntn : String, n : Int) -> @list.List[Int] {
+fn cops_spaces(ntn : String, n : Int32) -> @list.List[Int32] {
   if n == ntn.length() {
     @list.List([])
   } else if ntn.get_char(n) == Some(' ') {
@@ -1399,16 +1439,12 @@ fn cops_spaces(ntn : String, n : Int) -> @list.List[Int] {
 }
 
 ///|
-fn cops_expand_notation_string(ntn : String, n : Int) -> String {
+fn cops_expand_notation_string(ntn : String, n : Int32) -> String {
   let pos = match cops_wildcards(ntn, 0).nth(n) {
     Some(p) => p
     None => abort("Anomaly: expand_notation_string: List.nth (assert false)")
   }
-  let hd = if pos == 0 {
-    ""
-  } else {
-    ntn.unsafe_substring(start=0, end=pos)
-  }
+  let hd = if pos == 0 { "" } else { ntn.unsafe_substring(start=0, end=pos) }
   let tl = if pos == ntn.length() {
     ""
   } else {
@@ -1420,7 +1456,7 @@ fn cops_expand_notation_string(ntn : String, n : Int) -> String {
 ///|
 fn[A, B] cops_contract_squash(
   ntn_ : Ref[String],
-  n : Int,
+  n : Int32,
   l : @list.List[NotationArgType[ConstrExpr, A, B]],
 ) -> @list.List[NotationArgType[ConstrExpr, A, B]] {
   match l {
@@ -1431,14 +1467,14 @@ fn[A, B] cops_contract_squash(
           {
             v: CNotation(
               None,
-              { ntn_entry: InConstrEntry, ntn_key: "{ _ }" },
-              More(NtnTypeArg(NtnTypeArgConstr(a)), tail=Empty)
+              { ntn_entry: InConstrEntry, ntn_key: "{ _ }", },
+              More(NtnTypeArg(NtnTypeArgConstr(a)), tail=Empty),
             ),
             ..
-          }
-        )
+          },
+        ),
       ),
-      tail=l
+      tail=l,
     ) => {
       ntn_.val = cops_expand_notation_string(ntn_.val, n)
       cops_contract_squash(ntn_, n, l.prepend(NtnTypeArg(NtnTypeArgConstr(a))))
@@ -1469,7 +1505,7 @@ pub fn[A, B] contract_curly_brackets(
 ///|
 fn[A, B] cops_contract_squash_pat(
   ntn_ : Ref[String],
-  n : Int,
+  n : Int32,
   l : @list.List[NotationArgType[A, KindedCasesPatternExpr, B]],
 ) -> @list.List[NotationArgType[A, KindedCasesPatternExpr, B]] {
   match l {
@@ -1481,17 +1517,17 @@ fn[A, B] cops_contract_squash_pat(
             {
               v: CPatNotation(
                 None,
-                { ntn_entry: InConstrEntry, ntn_key: "{ _ }" },
+                { ntn_entry: InConstrEntry, ntn_key: "{ _ }", },
                 More(NtnTypeArg(NtnTypeArgPattern(a)), tail=Empty),
-                Empty
+                Empty,
               ),
               ..
             },
             Explicit,
-          )
-        )
+          ),
+        ),
       ),
-      tail=l
+      tail=l,
     ) => {
       ntn_.val = cops_expand_notation_string(ntn_.val, n)
       cops_contract_squash_pat(
@@ -1528,9 +1564,7 @@ fn is_constructor(id : String) -> Bool {
   let r = @library.Nametab::locate_extended(@library.qualid_of_ident(id)) catch {
     @library.NotFound => return false
     e =>
-      abort(
-        "is_constructor: " + @lib.string_of_ppcmds(@lib.CErrors::print(e)),
-      )
+      abort("is_constructor: " + @lib.string_of_ppcmds(@lib.CErrors::print(e)))
   }
   match global_of_extended_global(r) {
     None => false

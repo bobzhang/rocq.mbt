@@ -396,7 +396,7 @@ pub fn os_read_char() -> Char? {
 ///|
 /// Drop the first [n] pending bytes of the standard input.
 fn os_stdin_drop(n : Int32) -> Unit {
-  let rest = os_stdin_pending[n:].to_array()
+  let rest = os_stdin_pending[n:].to_owned()
   os_stdin_pending.clear()
   os_stdin_pending.append(rest)
 }

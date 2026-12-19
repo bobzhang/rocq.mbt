@@ -43,7 +43,7 @@ pub(all) enum ClTyp {
 }
 
 ///|
-fn coercionops_cl_rank(t : ClTyp) -> Int {
+fn coercionops_cl_rank(t : ClTyp) -> Int32 {
   match t {
     CL_SORT => 0
     CL_FUN => 1
@@ -56,7 +56,7 @@ fn coercionops_cl_rank(t : ClTyp) -> Int {
 
 ///|
 /// [cl_typ_ord t1 t2]
-pub fn cl_typ_ord(t1 : ClTyp, t2 : ClTyp) -> Int {
+pub fn cl_typ_ord(t1 : ClTyp, t2 : ClTyp) -> Int32 {
   match (t1, t2) {
     // pretyping/coercionops.ml:33: [Id.compare], [Constant.CanOrd.compare],
     // [Projection.Repr.CanOrd.compare], [Ind.CanOrd.compare]
@@ -70,7 +70,7 @@ pub fn cl_typ_ord(t1 : ClTyp, t2 : ClTyp) -> Int {
 }
 
 ///|
-pub impl Compare for ClTyp with compare(t1, t2) {
+pub impl Compare for ClTyp with fn compare(t1, t2) {
   cl_typ_ord(t1, t2)
 }
 
@@ -84,7 +84,7 @@ pub fn cl_typ_eq(t1 : ClTyp, t2 : ClTyp) -> Bool {
 /// [cl_info_typ]
 priv struct CoercionopsClInfo {
   // The number of parameters of the coercion class.
-  cl_param : Int
+  cl_param : Int32
   // The sets of coercion classes respectively reachable from and to the
   // coercion class.
   cl_reachable_from : @sorted_set.SortedSet[ClTyp]
@@ -104,7 +104,7 @@ pub(all) struct CoeInfoTyp {
   coe_is_projection : @kernel.ProjRepr?
   coe_source : ClTyp
   coe_target : ClTyp
-  coe_param : Int
+  coe_param : Int32
 }
 
 ///|
@@ -112,7 +112,7 @@ pub(all) struct CoeInfoTyp {
 pub type InheritancePath = @list.List[CoeInfoTyp]
 
 ///|
-fn coercionops_cl_info(params : Int, cl : ClTyp) -> CoercionopsClInfo {
+fn coercionops_cl_info(params : Int32, cl : ClTyp) -> CoercionopsClInfo {
   let cl_singleton = @sorted_set.SortedSet::singleton(cl)
   {
     cl_param: params,
@@ -156,8 +156,14 @@ pub fn reachable_from(cl : ClTyp) -> @sorted_set.SortedSet[ClTyp] {
 
 ///|
 priv struct CoercionopsClGraph {
-  left : @sorted_map.SortedMap[ClTyp, @sorted_map.SortedMap[ClTyp, InheritancePath]]
-  right : @sorted_map.SortedMap[ClTyp, @sorted_map.SortedMap[ClTyp, InheritancePath]]
+  left : @sorted_map.SortedMap[
+    ClTyp,
+    @sorted_map.SortedMap[ClTyp, InheritancePath],
+  ]
+  right : @sorted_map.SortedMap[
+    ClTyp,
+    @sorted_map.SortedMap[ClTyp, InheritancePath],
+  ]
 }
 
 ///|
@@ -165,7 +171,10 @@ fn coercionops_graph_add0(
   x : ClTyp,
   y : ClTyp,
   p : InheritancePath,
-  m : @sorted_map.SortedMap[ClTyp, @sorted_map.SortedMap[ClTyp, InheritancePath]],
+  m : @sorted_map.SortedMap[
+    ClTyp,
+    @sorted_map.SortedMap[ClTyp, InheritancePath],
+  ],
 ) -> @sorted_map.SortedMap[ClTyp, @sorted_map.SortedMap[ClTyp, InheritancePath]] {
   let n = m.get(x).unwrap_or(@sorted_map.SortedMap::empty())
   m.insert(x, n.insert(y, p))
@@ -217,17 +226,19 @@ fn CoercionopsClGraph::bindings(
   g : CoercionopsClGraph,
 ) -> @list.List[((ClTyp, ClTyp), InheritancePath)] {
   g.left
-  .fold(init=@list.List([]), (accu, s, n) => n.fold(
-    init=accu,
-    (accu, t, p) => accu.prepend(((s, t), p)),
-  ))
+  .fold(init=@list.List([]), (accu, s, n) => {
+    n.fold(init=accu, (accu, t, p) => accu.prepend(((s, t), p)))
+  })
   .rev()
 }
 
 ///|
 let coercionops_inheritance_graph : Ref[CoercionopsClGraph] = @library.Summary::ref_(
   name="inheritance_graph",
-  { left: @sorted_map.SortedMap::empty(), right: @sorted_map.SortedMap::empty() },
+  {
+    left: @sorted_map.SortedMap::empty(),
+    right: @sorted_map.SortedMap::empty(),
+  },
 )
 
 // Adding new "objects" -------------------------------------------------------
@@ -268,7 +279,7 @@ fn coercionops_class_info_exn(cl : ClTyp) -> CoercionopsClInfo {
 
 ///|
 /// [class_nparams cl]: [None] if [cl] is not a class.
-pub fn class_nparams(cl : ClTyp) -> Int? {
+pub fn class_nparams(cl : ClTyp) -> Int32? {
   coercionops_class_info(cl).map(i => i.cl_param)
 }
 
@@ -328,7 +339,11 @@ pub fn find_class_type(
       }
       let (_, params) = dest_ind_family(fam)
       Some(
-        (CL_PROJ(p.repr), @engine.EInstance::empty(), params.concat(args.prepend(c))),
+        (
+          CL_PROJ(p.repr),
+          @engine.EInstance::empty(),
+          params.concat(args.prepend(c)),
+        ),
       )
     }
     Ind(ind_sp, u) => Some((CL_IND(ind_sp), u, args))
@@ -385,7 +400,11 @@ pub fn subst_cl_typ(
           None => CL_CONST(c1)
           Some(t) =>
             match
-              find_class_type(env, @engine.EvarMap::empty(), t.univ_abstracted_value) {
+              find_class_type(
+                env,
+                @engine.EvarMap::empty(),
+                t.univ_abstracted_value,
+              ) {
               Some((cl, _, _)) => cl
               None => raise @clib.NotFound
             }
@@ -565,12 +584,11 @@ pub fn lookup_path_between(
   src~ : @kernel.Constr,
   tgt~ : @kernel.Constr,
 ) -> InheritancePath? raise {
-  coercionops_apply_on_class_of(env, sigma, src, i => coercionops_apply_on_class_of(
-    env,
-    sigma,
-    tgt,
-    j => lookup_path_between_class((i, j)),
-  ))
+  coercionops_apply_on_class_of(env, sigma, src, i => {
+    coercionops_apply_on_class_of(env, sigma, tgt, j => {
+      lookup_path_between_class((i, j))
+    })
+  })
 }
 
 ///|
@@ -580,9 +598,9 @@ pub fn lookup_path_to_fun_from(
   sigma : @engine.EvarMap,
   s : @kernel.Constr,
 ) -> InheritancePath? raise {
-  coercionops_apply_on_class_of(env, sigma, s, cl => coercionops_lookup_path_to_fun_from_class(
-    cl,
-  ))
+  coercionops_apply_on_class_of(env, sigma, s, cl => {
+    coercionops_lookup_path_to_fun_from_class(cl)
+  })
 }
 
 ///|
@@ -592,9 +610,9 @@ pub fn lookup_path_to_sort_from(
   sigma : @engine.EvarMap,
   s : @kernel.Constr,
 ) -> InheritancePath? raise {
-  coercionops_apply_on_class_of(env, sigma, s, cl => coercionops_lookup_path_to_sort_from_class(
-    cl,
-  ))
+  coercionops_apply_on_class_of(env, sigma, s, cl => {
+    coercionops_lookup_path_to_sort_from_class(cl)
+  })
 }
 
 ///|
@@ -602,7 +620,7 @@ pub fn lookup_path_to_sort_from(
 fn coercionops_get_coercion_constructor(
   env : @kernel.Env,
   coe : CoeInfoTyp,
-) -> (@kernel.Constructor, Int)? raise {
+) -> (@kernel.Constructor, Int32)? raise {
   let evd = @engine.EvarMap::from_env(env)
   let (evd, c) = evd.fresh_global(env, coe.coe_value)
   let c = whd_all_stack(env, evd, c).0
@@ -618,12 +636,12 @@ fn coercionops_get_coercion_constructor(
 pub fn lookup_pattern_path_between(
   env : @kernel.Env,
   st : (@kernel.Inductive, @kernel.Inductive),
-) -> @list.List[(@kernel.Constructor, Int)]? raise {
+) -> @list.List[(@kernel.Constructor, Int32)]? raise {
   guard coercionops_inheritance_graph.val.find(CL_IND(st.0), CL_IND(st.1))
     is Some(path) else {
     return None
   }
-  let res : Array[(@kernel.Constructor, Int)] = []
+  let res : Array[(@kernel.Constructor, Int32)] = []
   for coe in path {
     guard coercionops_get_coercion_constructor(env, coe) is Some(x) else {
       return None
@@ -644,7 +662,7 @@ pub fn path_is_reversible(p : InheritancePath) -> Bool {
 ///|
 let coercionops_path_printer : Ref[
   (((ClTyp, ClTyp), InheritancePath)) -> @lib.Pp,
-] = { val: _ => @lib.str("<a class path>") }
+] = { val: _ => @lib.str("<a class path>"), }
 
 ///|
 /// [install_path_printer f]
@@ -662,7 +680,7 @@ fn coercionops_print_path(x : ((ClTyp, ClTyp), InheritancePath)) -> @lib.Pp {
 ///|
 let coercionops_path_comparator : Ref[
   (@kernel.Env, @engine.EvarMap, ClTyp, InheritancePath, InheritancePath) -> Bool raise,
-] = { val: (_, _, _, _, _) => false }
+] = { val: (_, _, _, _, _) => false, }
 
 ///|
 /// [install_path_comparator f]
@@ -693,18 +711,24 @@ let coercionops_warn_ambiguous_path : @lib.WarnMsg[
   name=coercionops_warning_ambiguous_path,
   category=@lib.CoreCategories::coercions(),
   default=Disabled,
-  l => @lib.prlist_with_sep(@lib.fnl, x => {
-    let (c, p, q) : ((ClTyp, ClTyp), InheritancePath, InheritancePath) = x
-    @lib.str("New coercion path ") +
-    coercionops_print_path((c, p)) +
-    (if q.is_empty() {
-      @lib.str(" is not definitionally an identity function.")
-    } else {
-      @lib.str(" is ambiguous with existing ") +
-      coercionops_print_path((c, q)) +
-      @lib.str(".")
-    })
-  }, l),
+  l => {
+    @lib.prlist_with_sep(
+      @lib.fnl,
+      x => {
+        let (c, p, q) : ((ClTyp, ClTyp), InheritancePath, InheritancePath) = x
+        @lib.str("New coercion path ") +
+        coercionops_print_path((c, p)) +
+        (if q.is_empty() {
+          @lib.str(" is not definitionally an identity function.")
+        } else {
+          @lib.str(" is ambiguous with existing ") +
+          coercionops_print_path((c, q)) +
+          @lib.str(".")
+        })
+      },
+      l,
+    )
+  },
 )
 
 ///|
@@ -735,7 +759,7 @@ fn coercionops_add_coercion_in_graph(
   let old_inheritance_graph = coercionops_inheritance_graph.val
   let ambig_paths : Ref[
     @list.List[((ClTyp, ClTyp), InheritancePath, InheritancePath)],
-  ] = { val: @list.List([]) }
+  ] = { val: @list.List([]), }
   let warn = match
     @lib.CWarnings::get_warning(coercionops_warning_ambiguous_path) {
     There(w) =>
@@ -804,14 +828,20 @@ fn coercionops_add_coercion_in_graph(
     let rev = old_inheritance_graph.dst(source)
     let dir = old_inheritance_graph.src(target)
     let ic_l = @list.List([ic])
-    rev.each((s, p) => if !cl_typ_eq(s, source) {
-      ignore(try_add_new_path((s, target), p.concat(ic_l)))
-      dir.each((v, q) => if !cl_typ_eq(target, v) {
-        ignore(try_add_new_path((s, v), p.concat(ic_l).concat(q)))
-      })
+    rev.each((s, p) => {
+      if !cl_typ_eq(s, source) {
+        ignore(try_add_new_path((s, target), p.concat(ic_l)))
+        dir.each((v, q) => {
+          if !cl_typ_eq(target, v) {
+            ignore(try_add_new_path((s, v), p.concat(ic_l).concat(q)))
+          }
+        })
+      }
     })
-    dir.each((t, p) => if !cl_typ_eq(t, target) {
-      ignore(try_add_new_path((source, t), p.prepend(ic)))
+    dir.each((t, p) => {
+      if !cl_typ_eq(t, target) {
+        ignore(try_add_new_path((source, t), p.prepend(ic)))
+      }
     })
   }
   let update_class = (k : ClTyp, k_info : CoercionopsClInfo) => {
@@ -843,13 +873,15 @@ fn coercionops_add_coercion_in_graph(
     let affected = source_info.cl_reachable_to.union(
       target_info.cl_reachable_from,
     )
-    coercionops_class_tab.val = affected.fold(
-      init=coercionops_class_tab.val,
-      (tab, k) => match tab.get(k) {
+    coercionops_class_tab.val = affected.fold(init=coercionops_class_tab.val, (
+      tab,
+      k,
+    ) => {
+      match tab.get(k) {
         Some(k_info) => tab.insert(k, update_class(k, k_info))
         None => abort("Coercion class not declared.")
-      },
-    )
+      }
+    })
   }
   if !ambig_paths.val.is_empty() {
     coercionops_warn_ambiguous_path.warn(ambig_paths.val)
@@ -900,7 +932,7 @@ fn coercionops_reference_arity_length(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   ref_ : @kernel.GlobRef,
-) -> Int raise {
+) -> Int32 raise {
   let (t, _) = @kernel.type_of_global_in_context(env, ref_)
   splay_arity(env, sigma, t).0.length()
 }
@@ -910,7 +942,7 @@ fn coercionops_projection_arity_length(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   p : @kernel.ProjRepr,
-) -> Int raise {
+) -> Int32 raise {
   coercionops_reference_arity_length(
     env,
     sigma,
@@ -923,7 +955,7 @@ fn coercionops_class_params(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   cl : ClTyp,
-) -> Int raise {
+) -> Int32 raise {
   match cl {
     CL_FUN | CL_SORT => 0
     CL_CONST(sp) => coercionops_reference_arity_length(env, sigma, ConstRef(sp))
@@ -953,7 +985,7 @@ fn coercionops_add_class(
 pub fn declare_coercion(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  update? : Bool = false,
+  update~ : Bool = false,
   c : CoeInfoTyp,
 ) -> Unit raise {
   coercionops_add_class(env, sigma, c.coe_source)
@@ -1011,47 +1043,56 @@ fn coercionops_printer(x : @kernel.GlobRef) -> @lib.Pp {
 
 ///|
 /// [PrintingCoercion = Goptions.MakeRefTable(CoercionPrinting)]
-pub let printing_coercion : @library.Table[@kernel.GlobRef] = @library.make_ref_table({
-  encode: coercionops_coercion_of_reference,
-  subst: coercionops_subst_coe_typ,
-  check_local: (local_, x) => match x {
-    ConstRef(_) | ConstructRef(_) | IndRef(_) => ()
-    VarRef(x) =>
-      match local_ {
-        Local => ()
-        Export | SuperGlobal => {
-          let local_ = if local_ is Export { "export" } else { "global" }
-          @lib.user_err(
-            @lib.str(x) +
-            @lib.str(" cannot be added with locality ") +
-            @lib.str(local_) +
-            @lib.str("."),
-          )
+pub let printing_coercion : @library.Table[@kernel.GlobRef] = @library.make_ref_table(
+  {
+    encode: coercionops_coercion_of_reference,
+    subst: coercionops_subst_coe_typ,
+    check_local: (local_, x) => {
+      match x {
+        ConstRef(_) | ConstructRef(_) | IndRef(_) => ()
+        VarRef(x) =>
+          match local_ {
+            Local => ()
+            Export | SuperGlobal => {
+              let local_ = if local_ is Export { "export" } else { "global" }
+              @lib.user_err(
+                @lib.str(x) +
+                @lib.str(" cannot be added with locality ") +
+                @lib.str(local_) +
+                @lib.str("."),
+              )
+            }
+          }
+      }
+    },
+    discharge: x => {
+      match x {
+        ConstRef(_) | ConstructRef(_) | IndRef(_) => x
+        VarRef(_) => {
+          if @library.Global::is_in_section(x) {
+            abort("Coercionops.CoercionPrinting.discharge: assert false")
+          }
+          x
         }
       }
+    },
+    printer: coercionops_printer,
+    key: ["Printing", "Coercion"],
+    title: "Explicitly printed coercions: ",
+    member_message: (x, b) => {
+      @lib.str("Explicit printing of coercion ") +
+      coercionops_printer(x) +
+      @lib.str(if b { " is set" } else { " is unset" })
+    },
   },
-  discharge: x => match x {
-    ConstRef(_) | ConstructRef(_) | IndRef(_) => x
-    VarRef(_) => {
-      if @library.Global::is_in_section(x) {
-        abort("Coercionops.CoercionPrinting.discharge: assert false")
-      }
-      x
-    }
-  },
-  printer: coercionops_printer,
-  key: ["Printing", "Coercion"],
-  title: "Explicitly printed coercions: ",
-  member_message: (x, b) => @lib.str("Explicit printing of coercion ") +
-    coercionops_printer(x) +
-    @lib.str(if b { " is set" } else { " is unset" }),
-}, elements=s => s.to_array().rev()) // [GlobRef.Set.elements] (an HMap)
+  elements=s => s.to_array().rev(),
+) // [GlobRef.Set.elements] (an HMap)
 
 ///|
 /// [hide_coercion coe]: the number of params to skip if the coercion must
 /// be hidden, [None] otherwise; raises [@library.NotFound] if [coe] is not
 /// a coercion.
-pub fn hide_coercion(coe : @kernel.GlobRef) -> Int? raise @library.NotFound {
+pub fn hide_coercion(coe : @kernel.GlobRef) -> Int32? raise @library.NotFound {
   if !printing_coercion.active(coe) {
     match coercion_info(coe) {
       Some(coe_info) => Some(coe_info.coe_param)

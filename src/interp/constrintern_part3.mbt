@@ -37,7 +37,8 @@ fn cint_apply_scope_env(
 ) -> (InternEnv, @list.List[Subscopes]) {
   match scl {
     Empty => (cint_reset_tmp_scope(env), @list.List([]))
-    More(sc, tail=scl) => (cint_set_env_scopes(cint_reset_tmp_scope(env), sc), scl)
+    More(sc, tail=scl) =>
+      (cint_set_env_scopes(cint_reset_tmp_scope(env), sc), scl)
   }
 }
 
@@ -46,7 +47,7 @@ fn cint_apply_scope_env(
 /// arguments but also more scopes than arguments because extra scopes are
 /// used in the presence of coercions to funclass.
 fn cint_simple_adjust_scopes(
-  n : Int,
+  n : Int32,
   scopes : @list.List[Subscopes],
 ) -> @list.List[Subscopes] {
   let acc = []
@@ -73,7 +74,8 @@ fn[A] cint_adjust_to_up(
   match (l, l2) {
     (_, Empty) => @list.List([])
     (Empty, l) => l
-    (More(true, tail=l), l2) => cint_adjust_to_up(l, l2, default).prepend(default)
+    (More(true, tail=l), l2) =>
+      cint_adjust_to_up(l, l2, default).prepend(default)
     (More(false, tail=l), More(y, tail=l2)) =>
       cint_adjust_to_up(l, l2, default).prepend(y)
   }
@@ -113,10 +115,11 @@ fn cint_check_linearity(
   loc : @lib.Loc?,
   ids : @list.List[@lib.CAst[String]],
 ) -> Unit raise {
-  match cint_duplicates(
-    (id1 : @lib.CAst[String], id2 : @lib.CAst[String]) => id1.v == id2.v,
-    ids,
-  ) {
+  match
+    cint_duplicates(
+      (id1 : @lib.CAst[String], id2 : @lib.CAst[String]) => id1.v == id2.v,
+      ids,
+    ) {
     More(id, tail=_) =>
       @lib.Loc::raise_with_loc(
         InternalizationError(NonLinearPattern(id.v)),
@@ -131,7 +134,7 @@ fn cint_check_linearity(
 /// the number of matched args.
 fn[A] cint_check_number_of_pattern(
   loc : @lib.Loc?,
-  n : Int,
+  n : Int32,
   l : @list.List[A],
 ) -> Unit raise {
   let p = l.length()
@@ -184,9 +187,9 @@ fn[T] cint_error_wrong_numarg(
   loc : @lib.Loc?,
   g : @kernel.GlobRef,
   expanded~ : Bool,
-  nargs~ : Int,
-  expected_nassums~ : Int,
-  expected_ndecls~ : Int,
+  nargs~ : Int32,
+  expected_nassums~ : Int32,
+  expected_ndecls~ : Int32,
 ) -> T raise {
   let env = @library.Global::env()
   match g {
@@ -219,7 +222,7 @@ fn[T] cint_error_wrong_numarg(
 fn[T] cint_error_wrong_numarg_with_notation_patterns(
   loc : @lib.Loc?,
   g : @kernel.GlobRef,
-  nargs : Int,
+  nargs : Int32,
   tags : @list.List[Bool],
 ) -> T raise {
   cint_error_wrong_numarg(
@@ -238,8 +241,8 @@ fn cint_check_has_letin(
   loc : @lib.Loc?,
   g : @kernel.GlobRef,
   expanded : Bool,
-  nargs : Int,
-  nimps : Int,
+  nargs : Int32,
+  nimps : Int32,
   tags : @list.List[Bool],
 ) -> Bool raise {
   let expected_ndecls = tags.length() - nimps
@@ -337,10 +340,9 @@ fn[A] cint_check_duplicate(
   loc : @lib.Loc?,
   fields : @list.List[(@library.Qualid, A)],
 ) -> Unit raise {
-  let eq = (a : (@library.Qualid, A), b : (@library.Qualid, A)) => @library.qualid_eq(
-    a.0,
-    b.0,
-  )
+  let eq = (a : (@library.Qualid, A), b : (@library.Qualid, A)) => {
+    @library.qualid_eq(a.0, b.0)
+  }
   match cint_duplicates(eq, fields) {
     Empty => ()
     More((r, _), tail=_) =>
@@ -371,8 +373,8 @@ fn[A] cint_sort_fields(
   complete~ : Bool,
   loc : @lib.Loc?,
   fields : @list.List[(@library.Qualid, A)],
-  completer : (Int, @kernel.Constant?, @kernel.Constructor) -> A raise,
-) -> (Int, @kernel.GlobRef, @list.List[A])? raise {
+  completer : (Int32, @kernel.Constant?, @kernel.Constructor) -> A raise,
+) -> (Int32, @kernel.GlobRef, @list.List[A])? raise {
   let _ = genv
   match fields {
     Empty => None
@@ -381,31 +383,30 @@ fn[A] cint_sort_fields(
       // the number of parameters
       let nparams = record.nparams
       // the reference constructor of the record
-      let base_cstr : @kernel.Constructor = { ind: record.name, idx: 1 }
+      let base_cstr : @kernel.Constructor = { ind: record.name, idx: 1, }
       let base_constructor = @kernel.GlobRef::ConstructRef(base_cstr)
       cint_check_duplicate(loc, fields)
-      let proj_list = record.projections.mapi((i, proj) => (
-        i + 1,
-        proj.proj_body,
-        proj.proj_true,
-      ))
+      let proj_list = record.projections.mapi((i, proj) => {
+        (i + 1, proj.proj_body, proj.proj_true)
+      })
       // now we want to have all fields assignments indexed by their place
       // in the constructor
       let mut remaining_projs = proj_list
-      let mut acc : @list.List[(Int, A)] = @list.List([])
+      let mut acc : @list.List[(Int32, A)] = @list.List([])
       for f in fields {
         let (field_ref, field_value) = f
         let (field_glob_ref, this_field_record) = cint_intern_field_ref(
           field_ref,
         )
-        let the_proj = (p : (Int, @kernel.Constant?, Bool)) => match p {
-          (_, Some(glob_id), _) =>
-            field_glob_ref == @kernel.GlobRef::ConstRef(glob_id)
-          (_, None, _) => false
+        let the_proj = (p : (Int32, @kernel.Constant?, Bool)) => {
+          match p {
+            (_, Some(glob_id), _) =>
+              field_glob_ref == @kernel.GlobRef::ConstRef(glob_id)
+            (_, None, _) => false
+          }
         }
         let (remaining, (field_index, _, regular)) = cint_extract_first(
-          the_proj,
-          remaining_projs,
+          the_proj, remaining_projs,
         ) catch {
           @library.NotFound =>
             @lib.Loc::raise_with_loc(
@@ -463,7 +464,7 @@ priv struct CintAlias {
 ///|
 /// [empty_alias]
 fn cint_empty_alias() -> CintAlias {
-  { alias_ids: @list.List([]), alias_map: @sorted_map.SortedMap::empty() }
+  { alias_ids: @list.List([]), alias_map: @sorted_map.SortedMap::empty(), }
 }
 
 ///|
@@ -487,7 +488,7 @@ fn cint_merge_aliases(
         Empty => aliases.alias_map
         More({ v: id2, .. }, tail=_) => aliases.alias_map.insert(id, id2)
       }
-      { alias_ids, alias_map }
+      { alias_ids, alias_map, }
     }
   }
 }
@@ -557,13 +558,15 @@ fn cint_subst_pat_iterator(
   t : CintRawPat,
   p : CintRawPat,
 ) -> CintRawPat {
-  p.map(r => match r {
-    RCPatAtom(Some(({ v: x, .. }, _))) if x == y => t.get()
-    RCPatAtom(_) => r
-    RCPatCstr(id, l) =>
-      RCPatCstr(id, l.map(p => cint_subst_pat_iterator(y, t, p)))
-    RCPatAlias(p, a) => RCPatAlias(cint_subst_pat_iterator(y, t, p), a)
-    RCPatOr(pl) => RCPatOr(pl.map(p => cint_subst_pat_iterator(y, t, p)))
+  p.map(r => {
+    match r {
+      RCPatAtom(Some(({ v: x, .. }, _))) if x == y => t.get()
+      RCPatAtom(_) => r
+      RCPatCstr(id, l) =>
+        RCPatCstr(id, l.map(p => cint_subst_pat_iterator(y, t, p)))
+      RCPatAlias(p, a) => RCPatAlias(cint_subst_pat_iterator(y, t, p), a)
+      RCPatOr(pl) => RCPatOr(pl.map(p => cint_subst_pat_iterator(y, t, p)))
+    }
   })
 }
 
@@ -702,11 +705,13 @@ fn cint_dnp_rcp_of_glob(
           }
           let pl = allscs
             .zip(l)
-            .map(p => cint_dnp_rcp_of_glob(
-              ctx,
-              p.0.concat(subscopes_unbounded(scopes)),
-              p.1,
-            ))
+            .map(p => {
+              cint_dnp_rcp_of_glob(
+                ctx,
+                p.0.concat(subscopes_unbounded(scopes)),
+                p.1,
+              )
+            })
           RCPatCstr(
             g,
             cint_dnp_in_patargs(
@@ -756,15 +761,17 @@ fn cint_dnp_drop_abbrev(
       pats.is_empty() {
       raise @library.NotFound
     }
-    let intern_not = (subst : CintNtnSubst, pat : NotationConstr) => cint_dnp_in_not(
-      ctx,
-      ctx.test_kind_inner,
-      qid.loc,
-      scopes,
-      subst,
-      @list.List([]),
-      pat,
-    )
+    let intern_not = (subst : CintNtnSubst, pat : NotationConstr) => {
+      cint_dnp_in_not(
+        ctx,
+        ctx.test_kind_inner,
+        qid.loc,
+        scopes,
+        subst,
+        @list.List([]),
+        pat,
+      )
+    }
     let (g, expanded, ntnpats, pats) = cint_intern_qualid_for_pattern(
       g => (tk.test_kind)(loc, g),
       intern_not,
@@ -842,13 +849,11 @@ fn cint_dnp_in_pat(
     CPatAlias(p, id) =>
       cint_rcpat(RCPatAlias(cint_dnp_in_pat(ctx, tk, scopes, p), id), loc)
     CPatRecord(l) => {
-      let sorted_fields = cint_sort_fields(
-        ctx.genv,
-        complete=false,
-        loc,
-        l,
-        (_, _, _) => @lib.CAst::make(CPatAtom(None), loc?),
-      )
+      let sorted_fields = cint_sort_fields(ctx.genv, complete=false, loc, l, (
+        _,
+        _,
+        _,
+      ) => @lib.CAst::make(CPatAtom(None), loc?))
       match sorted_fields {
         None => cint_rcpat(RCPatAtom(None), loc)
         Some((_, head, pl)) => {
@@ -900,9 +905,9 @@ fn cint_dnp_in_pat(
       }
     CPatNotation(
       _,
-      { ntn_entry: InConstrEntry, ntn_key: "- _" },
+      { ntn_entry: InConstrEntry, ntn_key: "- _", },
       More(NtnTypeArg(NtnTypeArgPattern((a, Explicit))), tail=Empty),
-      Empty
+      Empty,
     ) if cint_is_non_zero_pat(a) => {
       let p = match a.v {
         CPatPrim(Number((_, p))) => p
@@ -918,9 +923,9 @@ fn cint_dnp_in_pat(
     }
     CPatNotation(
       _,
-      { ntn_entry: InConstrEntry, ntn_key: "( _ )" },
+      { ntn_entry: InConstrEntry, ntn_key: "( _ )", },
       More(NtnTypeArg(NtnTypeArgPattern((a, Explicit))), tail=Empty),
-      Empty
+      Empty,
     ) => cint_dnp_in_pat(ctx, tk, scopes, a)
     CPatNotation(_, ntn, fullargs, extrargs) => {
       let (ntn, subst) = contract_curly_brackets_pat(ntn, fullargs)
@@ -1074,9 +1079,12 @@ fn cint_dnp_in_patargs(
         todo.push(None)
         tags = tags2
       }
-      (More(imp, tail=imps2), More(_, tail=subscopes2), More(false, tail=tags2), _) if is_status_implicit(
-          imp,
-        ) => {
+      (
+        More(imp, tail=imps2),
+        More(_, tail=subscopes2),
+        More(false, tail=tags2),
+        _,
+      ) if is_status_implicit(imp) => {
         todo.push(None)
         imps = imps2
         subscopes = subscopes2
@@ -1135,7 +1143,10 @@ fn cint_dnp_in_not(
         @library.NotFound =>
           if id == ldots_var {
             if args.is_empty() {
-              cint_rcpat(RCPatAtom(Some((@lib.CAst::make(id, loc?), scopes))), loc)
+              cint_rcpat(
+                RCPatAtom(Some((@lib.CAst::make(id, loc?), scopes))),
+                loc,
+              )
             } else {
               @lib.user_err(
                 @lib.str(
@@ -1176,15 +1187,17 @@ fn cint_dnp_in_not(
     }
     NApp(NRef(g, _), ntnpl) => {
       cint_dnp_ensure_kind(tk, loc, g)
-      let ntnpl = ntnpl.map(c => cint_dnp_in_not(
-        ctx,
-        ctx.test_kind_inner,
-        loc,
-        scopes,
-        subst,
-        @list.List([]),
-        c,
-      ))
+      let ntnpl = ntnpl.map(c => {
+        cint_dnp_in_not(
+          ctx,
+          ctx.test_kind_inner,
+          loc,
+          scopes,
+          subst,
+          @list.List([]),
+          c,
+        )
+      })
       // Convention: if notation is @f, encoded as NApp(Nref g,[]), then
       // implicit arguments are not inherited
       let no_impl = ntnpl.is_empty()
@@ -1230,10 +1243,16 @@ fn cint_dnp_in_not(
         let mut t = termin
         for p in l.rev() {
           let (a, scl) = p
-          let subst = subst.insert(y, (
-            NtnTypeArg(NtnTypeArgPattern((a, Explicit))),
-            NtnTypeVar(scl, NtnTypeVarPattern(NtnBinderParsedAsConstr(AsAnyPattern))),
-          ))
+          let subst = subst.insert(
+            y,
+            (
+              NtnTypeArg(NtnTypeArgPattern((a, Explicit))),
+              NtnTypeVar(
+                scl,
+                NtnTypeVarPattern(NtnBinderParsedAsConstr(AsAnyPattern)),
+              ),
+            ),
+          )
           let u = cint_dnp_in_not(
             ctx,
             ctx.test_kind_inner,
@@ -1275,7 +1294,7 @@ fn cint_drop_notations_pattern(
   env : CintPatternInternEnv,
   pat : CasesPatternExpr,
 ) -> CintRawPat raise {
-  let ctx = { test_kind_inner, genv, env }
+  let ctx = { test_kind_inner, genv, env, }
   cint_dnp_in_pat(ctx, test_kind_top, env.pat_scopes, pat)
 }
 
@@ -1295,7 +1314,9 @@ fn cint_intern_pat(
     }
     RCPatCstr(head, pl) => {
       let c = cint_find_constructor_head(loc, head)
-      let idslpl = pl.map(p => cint_intern_pat(genv, ntnvars, cint_empty_alias(), p))
+      let idslpl = pl.map(p => {
+        cint_intern_pat(genv, ntnvars, cint_empty_alias(), p)
+      })
       let (ids2, pll) = cint_product_of_cases_patterns(aliases, idslpl)
       let pl2 = pll.map(ap => {
         let (asubst, pl) = ap
@@ -1313,7 +1334,7 @@ fn cint_intern_pat(
       })
       (ids2, pl2)
     }
-    RCPatAtom(Some(({ loc, v: id }, _))) => {
+    RCPatAtom(Some(({ loc, v: id, }, _))) => {
       let aliases = cint_merge_aliases(
         aliases,
         @lib.CAst::make(@kernel.Name::Name(id), loc?),
@@ -1369,7 +1390,7 @@ fn cint_intern_cases_pattern(
   aliases : CintAlias,
   pat : CasesPatternExpr,
 ) -> CintInternedPat raise {
-  let tk = { for_ind: false, test_kind }
+  let tk = { for_ind: false, test_kind, }
   cint_intern_pat(
     genv,
     ntnvars,
@@ -1391,22 +1412,26 @@ fn cint_intern_ind_pattern(
   CintAliasSubst,
   @list.List[@pretyping.CasesPattern],
 ) raise {
-  let test_kind_top : CintTestKind = (loc, g) => match g {
-    IndRef(_) => ()
-    ConstructRef(_) | ConstRef(_) | VarRef(_) =>
-      // A non-inductive global reference at top is an error
-      error_invalid_pattern_notation(loc?)
+  let test_kind_top : CintTestKind = (loc, g) => {
+    match g {
+      IndRef(_) => ()
+      ConstructRef(_) | ConstRef(_) | VarRef(_) =>
+        // A non-inductive global reference at top is an error
+        error_invalid_pattern_notation(loc?)
+    }
   }
-  let test_kind_inner : CintTestKind = (_, g) => match g {
-    ConstructRef(_) => ()
-    IndRef(_) | ConstRef(_) | VarRef(_) =>
-      // A non-constructor global reference deep in a pattern is seen as a
-      // variable
-      raise @library.NotFound
+  let test_kind_inner : CintTestKind = (_, g) => {
+    match g {
+      ConstructRef(_) => ()
+      IndRef(_) | ConstRef(_) | VarRef(_) =>
+        // A non-constructor global reference deep in a pattern is seen as a
+        // variable
+        raise @library.NotFound
+    }
   }
-  let no_not = {
-    let test_top = { for_ind: true, test_kind: test_kind_top }
-    let test_inner = { for_ind: false, test_kind: test_kind_inner }
+  let no_not = try {
+    let test_top = { for_ind: true, test_kind: test_kind_top, }
+    let test_inner = { for_ind: false, test_kind: test_kind_inner, }
     cint_drop_notations_pattern(test_top, test_inner, genv, env, pat)
   } catch {
     InternalizationError(NotAConstructor(_)) =>
@@ -1419,7 +1444,9 @@ fn cint_intern_ind_pattern(
   match no_not.get() {
     RCPatCstr(head, pl) => {
       let ind = cint_find_inductive_head(loc, head)
-      let idslpl = pl.map(p => cint_intern_pat(genv, ntnvars, cint_empty_alias(), p))
+      let idslpl = pl.map(p => {
+        cint_intern_pat(genv, ntnvars, cint_empty_alias(), p)
+      })
       match cint_product_of_cases_patterns(cint_empty_alias(), idslpl) {
         (ids, More((asubst, pl), tail=Empty)) =>
           (ind, ids, asubst, cint_chop_params_pattern(loc, ind, pl, true))

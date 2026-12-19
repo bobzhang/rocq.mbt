@@ -172,7 +172,7 @@ fn mint_defunctor(
 fn mint_lookup_polymorphism_aux(
   m : Array[(String, @kernel.StructureFieldBody)],
   fqid : Array[String],
-  i : Int,
+  i : Int32,
 ) -> Bool {
   let n = fqid.length() - i
   if n <= 0 {
@@ -185,8 +185,7 @@ fn mint_lookup_polymorphism_aux(
         match obj {
           SFBrules(_) | SFBmodule(_) | SFBmodtype(_) => continue
           SFBmind(mind) => return @kernel.inductive_is_polymorphic(mind)
-          SFBconst(const_) =>
-            return @kernel.constant_is_polymorphic(const_)
+          SFBconst(const_) => return @kernel.constant_is_polymorphic(const_)
         }
       }
     }

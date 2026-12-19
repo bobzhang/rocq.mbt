@@ -124,9 +124,9 @@ fn l2e2e_install() -> Unit {
     },
     stat: p => {
       if is_dir(p) {
-        { st_kind: StatDir, st_size: 4096L }
+        { st_kind: StatDir, st_size: 4096L, }
       } else if l2e2e_mem.mem(l2e2e_norm(p)) {
-        { st_kind: StatReg, st_size: 100L }
+        { st_kind: StatReg, st_size: 100L, }
       } else {
         raise @vernac.UnixError("ENOENT")
       }
@@ -313,7 +313,7 @@ fn l2e2e_fresh(name : String, fname~ : String) -> L2E2e raise {
   @vernac.start_library(l2e2e_dp(name))
   // the default of Coqinit (-indices-matter not given)
   @library.Global::set_indices_matter(false)
-  { lst: @vernac.freeze_full_state(), fname, undo: [] }
+  { lst: @vernac.freeze_full_state(), fname, undo: [], }
 }
 
 ///|
@@ -339,11 +339,12 @@ let l2e2e_corelib_files : Array[String] = [
 /// The files of theories/Ltac2 (-noinit), in dependency order (as
 /// scripts/ltac2.sh).
 let l2e2e_ltac2_files : Array[String] = [
-  "Init", "Bool", "Message", "Control", "Int", "Array", "Char", "Compat/Coq819", "Compat/Coq818",
-  "Constant", "Ind", "Constr", "Constructor", "Std", "Env", "Evar", "FSet", "FMap", "Float",
-  "List", "Fresh", "Ident", "Ref", "Lazy", "Ltac1", "Ltac1CompatNotations", "Meta", "Module",
-  "Option", "Pattern", "Notations", "Printf", "Proj", "RedFlags", "Scheme", "String", "TransparentState",
-  "Uint63", "Unification", "Ltac2", "Pstring", "Reference", "Rewrite",
+  "Init", "Bool", "Message", "Control", "Int", "Array", "Char", "Compat/Coq819",
+  "Compat/Coq818", "Constant", "Ind", "Constr", "Constructor", "Std", "Env", "Evar",
+  "FSet", "FMap", "Float", "List", "Fresh", "Ident", "Ref", "Lazy", "Ltac1", "Ltac1CompatNotations",
+  "Meta", "Module", "Option", "Pattern", "Notations", "Printf", "Proj", "RedFlags",
+  "Scheme", "String", "TransparentState", "Uint63", "Unification", "Ltac2", "Pstring",
+  "Reference", "Rewrite",
 ]
 
 ///|
@@ -388,8 +389,16 @@ fn l2e2e_libs() -> Unit raise {
   let st0 = @vernac.freeze_full_state()
   defer (@vernac.unfreeze_full_state(st0) catch { _ => () })
   for f in l2e2e_init_files {
-    let src = @xfs.read_file_to_string(l2e2e_theories + "Corelib/Init/" + f + ".v")
-    l2e2e_compile_lib("Corelib.Init." + f, "/corelib/Init/" + f + ".vo", src, prelude=false, st0~)
+    let src = @xfs.read_file_to_string(
+      l2e2e_theories + "Corelib/Init/" + f + ".v",
+    )
+    l2e2e_compile_lib(
+      "Corelib.Init." + f,
+      "/corelib/Init/" + f + ".vo",
+      src,
+      prelude=false,
+      st0~,
+    )
   }
   for f in l2e2e_corelib_files {
     let src = @xfs.read_file_to_string(l2e2e_theories + "Corelib/" + f + ".v")
@@ -408,13 +417,8 @@ fn l2e2e_libs() -> Unit raise {
 /// The plugins the libraries load must be linked (see moon.pkg): the
 /// packages imported for the tests register them.
 let l2e2e_linked : Array[String] = [
-  @ltac.ltac_plugin_name,
-  @ltac2.ltac2_plugin_name,
-  ltac2_ltac1_plugin,
-  @syntax.number_string_plugin_name,
-  @cc_core.cc_core_plugin_name,
-  @cc.cc_plugin_name,
-  @firstorder_core.firstorder_core_plugin_name,
+  @ltac.ltac_plugin_name, @ltac2.ltac2_plugin_name, ltac2_ltac1_plugin, @syntax.number_string_plugin_name,
+  @cc_core.cc_core_plugin_name, @cc.cc_plugin_name, @firstorder_core.firstorder_core_plugin_name,
   @firstorder.firstorder_plugin_name,
 ]
 
@@ -426,7 +430,7 @@ let l2e2e_linked : Array[String] = [
 fn l2e2e_run(
   file : String,
   src : String,
-  noinit? : Bool = false,
+  noinit~ : Bool = false,
 ) -> String raise {
   l2e2e_libs()
   ignore(l2e2e_linked)
@@ -464,7 +468,7 @@ fn l2e2e_strip(s : String) -> String {
 fn l2e2e_suite(
   name : String,
   src : String,
-  noinit? : Bool = false,
+  noinit~ : Bool = false,
 ) -> Unit raise {
   let out = l2e2e_run("ltac2/" + name + ".v", src, noinit~)
   if out.contains("\ncoqc exited with code ") {
@@ -479,7 +483,7 @@ fn l2e2e_output(
   name : String,
   src : String,
   expected : String,
-  noinit? : Bool = false,
+  noinit~ : Bool = false,
 ) -> Unit raise {
   let out = l2e2e_run("output/" + name + ".v", src, noinit~)
   assert_eq(l2e2e_strip(out), l2e2e_strip(expected))
@@ -585,12 +589,14 @@ test "ltac2 e2e: FSet/FMap of strings compare bytes" {
 /// of its [Exninfo.info]): the error is reported at the command.
 test "ltac2 e2e: clear_err_info drops the location" {
   let src = (handler : String) => {
-    $|From Ltac2 Require Import Ltac2.
-    $|Ltac2 Eval
-    $|  match Control.case (fun () => '(1 + tt)) with
-    $|  | Err e => Control.zero \{handler}
-    $|  | Val _ => ()
-    $|  end.
+    (
+      $|From Ltac2 Require Import Ltac2.
+      $|Ltac2 Eval
+      $|  match Control.case (fun () => '(1 + tt)) with
+      $|  | Err e => Control.zero \{handler}
+      $|  | Val _ => ()
+      $|  end.
+    )
   }
   let out = l2e2e_run("ltac2/clear_err_info.v", src("e"))
   assert_eq(

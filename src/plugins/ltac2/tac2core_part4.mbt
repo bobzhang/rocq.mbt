@@ -46,7 +46,7 @@ pub(all) struct MapType[A, S, M] {
   s_diff : (S, S) -> S
   s_equal : (S, S) -> Bool
   s_subset : (S, S) -> Bool
-  s_cardinal : (S) -> Int
+  s_cardinal : (S) -> Int32
   s_elements : (S) -> @list.List[A]
   m_empty : M
   m_is_empty : (M) -> Bool
@@ -60,7 +60,7 @@ pub(all) struct MapType[A, S, M] {
   m_fold : ((A, Valexpr, Valexpr) -> @engine.Tactic[Valexpr] raise, M, Valexpr) -> @engine.Tactic[
     Valexpr,
   ] raise
-  m_cardinal : (M) -> Int
+  m_cardinal : (M) -> Int32
   m_bindings : (M) -> @list.List[(A, Valexpr)]
   m_domain : (M) -> S
   repr : FfiRepr[A]
@@ -68,54 +68,54 @@ pub(all) struct MapType[A, S, M] {
 
 ///|
 /// [('a,'set,'map) map_tag = ('a * 'set * 'map) MapTagDyn.tag]
-pub struct MapTag[A, S, M] {
-  priv tag : @clib.DynTag[MapType[A, S, M]]
-  priv set_tag : @clib.DynTag[S]
-  priv map_tag : @clib.DynTag[M]
+struct MapTag[A, S, M] {
+  tag : @clib.DynTag[MapType[A, S, M]]
+  set_tag : @clib.DynTag[S]
+  map_tag : @clib.DynTag[M]
 }
 
 ///|
 /// [any_map_tag = Any : _ map_tag -> any_map_tag]: the operations of
 /// [get_map tag] on erased sets and maps.
-pub struct AnyMapTag {
-  priv id : Int
-  priv fset_empty : () -> Valexpr raise
-  priv fset_is_empty : (@clib.Dyn) -> Bool raise
-  priv fset_mem : (Valexpr, @clib.Dyn) -> Bool raise
-  priv fset_add : (Valexpr, @clib.Dyn) -> Valexpr raise
-  priv fset_remove : (Valexpr, @clib.Dyn) -> Valexpr raise
-  priv fset_union : (@clib.Dyn, @clib.Dyn) -> Valexpr raise
-  priv fset_inter : (@clib.Dyn, @clib.Dyn) -> Valexpr raise
-  priv fset_diff : (@clib.Dyn, @clib.Dyn) -> Valexpr raise
-  priv fset_equal : (@clib.Dyn, @clib.Dyn) -> Bool raise
-  priv fset_subset : (@clib.Dyn, @clib.Dyn) -> Bool raise
-  priv fset_cardinal : (@clib.Dyn) -> Int raise
-  priv fset_elements : (@clib.Dyn) -> Valexpr raise
-  priv fmap_empty : () -> Valexpr raise
-  priv fmap_is_empty : (@clib.Dyn) -> Bool raise
-  priv fmap_mem : (Valexpr, @clib.Dyn) -> Bool raise
-  priv fmap_add : (Valexpr, Valexpr, @clib.Dyn) -> Valexpr raise
-  priv fmap_remove : (Valexpr, @clib.Dyn) -> Valexpr raise
-  priv fmap_find_opt : (Valexpr, @clib.Dyn) -> Valexpr? raise
-  priv fmap_mapi : (Closure, @clib.Dyn) -> @engine.Tactic[Valexpr] raise
-  priv fmap_fold : (Closure, @clib.Dyn, Valexpr) -> @engine.Tactic[Valexpr] raise
-  priv fmap_cardinal : (@clib.Dyn) -> Int raise
-  priv fmap_bindings : (@clib.Dyn) -> Valexpr raise
-  priv fmap_domain : (@clib.Dyn) -> Valexpr raise
+struct AnyMapTag {
+  id : Int32
+  fset_empty : () -> Valexpr raise
+  fset_is_empty : (@clib.Dyn) -> Bool raise
+  fset_mem : (Valexpr, @clib.Dyn) -> Bool raise
+  fset_add : (Valexpr, @clib.Dyn) -> Valexpr raise
+  fset_remove : (Valexpr, @clib.Dyn) -> Valexpr raise
+  fset_union : (@clib.Dyn, @clib.Dyn) -> Valexpr raise
+  fset_inter : (@clib.Dyn, @clib.Dyn) -> Valexpr raise
+  fset_diff : (@clib.Dyn, @clib.Dyn) -> Valexpr raise
+  fset_equal : (@clib.Dyn, @clib.Dyn) -> Bool raise
+  fset_subset : (@clib.Dyn, @clib.Dyn) -> Bool raise
+  fset_cardinal : (@clib.Dyn) -> Int32 raise
+  fset_elements : (@clib.Dyn) -> Valexpr raise
+  fmap_empty : () -> Valexpr raise
+  fmap_is_empty : (@clib.Dyn) -> Bool raise
+  fmap_mem : (Valexpr, @clib.Dyn) -> Bool raise
+  fmap_add : (Valexpr, Valexpr, @clib.Dyn) -> Valexpr raise
+  fmap_remove : (Valexpr, @clib.Dyn) -> Valexpr raise
+  fmap_find_opt : (Valexpr, @clib.Dyn) -> Valexpr? raise
+  fmap_mapi : (Closure, @clib.Dyn) -> @engine.Tactic[Valexpr] raise
+  fmap_fold : (Closure, @clib.Dyn, Valexpr) -> @engine.Tactic[Valexpr] raise
+  fmap_cardinal : (@clib.Dyn) -> Int32 raise
+  fmap_bindings : (@clib.Dyn) -> Valexpr raise
+  fmap_domain : (@clib.Dyn) -> Valexpr raise
 }
 
 ///|
 /// [tagged_set = TaggedSet : (_,'set,_) map_tag * 'set -> tagged_set]
-pub struct TaggedSet {
-  priv tag : AnyMapTag
-  priv set : @clib.Dyn
+struct TaggedSet {
+  tag : AnyMapTag
+  set : @clib.Dyn
 }
 
 ///|
 /// [tagged_map = TaggedMap : (_,_,'map) map_tag * 'map -> tagged_map]
-pub struct TaggedMap {
-  priv tag : AnyMapTag
-  priv map : @clib.Dyn
+struct TaggedMap {
+  tag : AnyMapTag
+  map : @clib.Dyn
 }
 
 ///|
@@ -161,7 +161,7 @@ pub let core_map_repr : FfiRepr[TaggedMap] = repr_ext(t2core_map_ext)
 
 ///|
 /// [maps]: the registered map types, by tag.
-let t2core_maps : Map[Int, @clib.Dyn] = Map([])
+let t2core_maps : Map[Int32, @clib.Dyn] = Map([])
 
 ///|
 /// [get_map tag]: raises [@library.NotFound] when the tag is not
@@ -249,7 +249,10 @@ pub fn[A, S, M] any_map_tag(tag : MapTag[A, S, M]) -> AnyMapTag {
     fmap_mapi: (f, d) => {
       let v = get_map(tag)
       @engine.tcl_bind(
-        (v.m_mapi)((k, w) => apply(f, @list.List([repr_of(v.repr, k), w])), m(d)),
+        (v.m_mapi)(
+          (k, w) => apply(f, @list.List([repr_of(v.repr, k), w])),
+          m(d),
+        ),
         m => t2core_return(map(m)),
       )
     },
@@ -276,13 +279,13 @@ pub fn[A, S, M] any_map_tag(tag : MapTag[A, S, M]) -> AnyMapTag {
 ///|
 /// [TaggedSet (tag, s)]
 pub fn[A, S, M] tagged_set(tag : MapTag[A, S, M], s : S) -> TaggedSet {
-  { tag: any_map_tag(tag), set: @clib.Dyn::inj(s, tag.set_tag) }
+  { tag: any_map_tag(tag), set: @clib.Dyn::inj(s, tag.set_tag), }
 }
 
 ///|
 /// [TaggedMap (tag, m)]
 pub fn[A, S, M] tagged_map(tag : MapTag[A, S, M], m : M) -> TaggedMap {
-  { tag: any_map_tag(tag), map: @clib.Dyn::inj(m, tag.map_tag) }
+  { tag: any_map_tag(tag), map: @clib.Dyn::inj(m, tag.map_tag), }
 }
 
 ///|
@@ -314,7 +317,7 @@ pub fn[A, S, M] tag_map(tag : MapTag[A, S, M], m : M) -> Valexpr {
 /// finite sets and maps. [tag_name] is the name used for the external to
 /// make the [Ltac2.FSet.Tags.tag] available.
 pub fn[A, S, M] register_map(
-  plugin? : String = t2core_ltac2_plugin,
+  plugin~ : String = t2core_ltac2_plugin,
   tag_name~ : String,
   x : MapType[A, S, M],
 ) -> MapTag[A, S, M] {
@@ -463,9 +466,9 @@ pub let ident_map_tag : MapTag[
 ///|
 /// [int_map_tag]
 pub let int_map_tag : MapTag[
-  Int,
-  @sorted_set.SortedSet[Int],
-  @sorted_map.SortedMap[Int, Valexpr],
+  Int32,
+  @sorted_set.SortedSet[Int32],
+  @sorted_map.SortedMap[Int32, Valexpr],
 ] = register_map(
   tag_name="fmap_int_tag",
   t2core_sorted_map_type(int, t2core_set_order, t2core_map_order, hmap=false),
@@ -544,53 +547,45 @@ fn init_tac2core_4() -> Unit {
   t2core_define("fset_is_empty", arrow(set_repr, ret(bool)), s => {
     (s.tag.fset_is_empty)(s.set)
   })
-  t2core_define("fset_mem", arrow(valexpr, arrow(set_repr, ret(bool))), x => s => {
-    (s.tag.fset_mem)(x, s.set)
+  t2core_define("fset_mem", arrow(valexpr, arrow(set_repr, ret(bool))), x => {
+    s => (s.tag.fset_mem)(x, s.set)
   })
-  t2core_define("fset_add", arrow(valexpr, arrow(set_repr, ret(valexpr))), x => s => {
-    (s.tag.fset_add)(x, s.set)
+  t2core_define("fset_add", arrow(valexpr, arrow(set_repr, ret(valexpr))), x => {
+    s => (s.tag.fset_add)(x, s.set)
   })
-  t2core_define(
-    "fset_remove",
-    arrow(valexpr, arrow(set_repr, ret(valexpr))),
-    x => s => (s.tag.fset_remove)(x, s.set),
-  )
-  t2core_define(
-    "fset_union",
-    arrow(set_repr, arrow(set_repr, ret(valexpr))),
-    s1 => s2 => {
+  t2core_define("fset_remove", arrow(valexpr, arrow(set_repr, ret(valexpr))), x => {
+    s => (s.tag.fset_remove)(x, s.set)
+  })
+  t2core_define("fset_union", arrow(set_repr, arrow(set_repr, ret(valexpr))), s1 => {
+    s2 => {
       t2core_assert_map_tag_eq(s1.tag, s2.tag)
       (s1.tag.fset_union)(s1.set, s2.set)
-    },
-  )
-  t2core_define(
-    "fset_inter",
-    arrow(set_repr, arrow(set_repr, ret(valexpr))),
-    s1 => s2 => {
+    }
+  })
+  t2core_define("fset_inter", arrow(set_repr, arrow(set_repr, ret(valexpr))), s1 => {
+    s2 => {
       t2core_assert_map_tag_eq(s1.tag, s2.tag)
       (s1.tag.fset_inter)(s1.set, s2.set)
-    },
-  )
-  t2core_define(
-    "fset_diff",
-    arrow(set_repr, arrow(set_repr, ret(valexpr))),
-    s1 => s2 => {
+    }
+  })
+  t2core_define("fset_diff", arrow(set_repr, arrow(set_repr, ret(valexpr))), s1 => {
+    s2 => {
       t2core_assert_map_tag_eq(s1.tag, s2.tag)
       (s1.tag.fset_diff)(s1.set, s2.set)
-    },
-  )
-  t2core_define("fset_equal", arrow(set_repr, arrow(set_repr, ret(bool))), s1 => s2 => {
-    t2core_assert_map_tag_eq(s1.tag, s2.tag)
-    (s1.tag.fset_equal)(s1.set, s2.set)
+    }
   })
-  t2core_define(
-    "fset_subset",
-    arrow(set_repr, arrow(set_repr, ret(bool))),
-    s1 => s2 => {
+  t2core_define("fset_equal", arrow(set_repr, arrow(set_repr, ret(bool))), s1 => {
+    s2 => {
+      t2core_assert_map_tag_eq(s1.tag, s2.tag)
+      (s1.tag.fset_equal)(s1.set, s2.set)
+    }
+  })
+  t2core_define("fset_subset", arrow(set_repr, arrow(set_repr, ret(bool))), s1 => {
+    s2 => {
       t2core_assert_map_tag_eq(s1.tag, s2.tag)
       (s1.tag.fset_subset)(s1.set, s2.set)
-    },
-  )
+    }
+  })
   t2core_define("fset_cardinal", arrow(set_repr, ret(int)), s => {
     (s.tag.fset_cardinal)(s.set)
   })
@@ -603,8 +598,8 @@ fn init_tac2core_4() -> Unit {
   t2core_define("fmap_is_empty", arrow(core_map_repr, ret(bool)), m => {
     (m.tag.fmap_is_empty)(m.map)
   })
-  t2core_define("fmap_mem", arrow(valexpr, arrow(core_map_repr, ret(bool))), x => m => {
-    (m.tag.fmap_mem)(x, m.map)
+  t2core_define("fmap_mem", arrow(valexpr, arrow(core_map_repr, ret(bool))), x => {
+    m => (m.tag.fmap_mem)(x, m.map)
   })
   t2core_define(
     "fmap_add",

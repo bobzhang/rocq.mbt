@@ -112,7 +112,7 @@ fn is_tmp(id : MlIdent) -> Bool {
 
 ///|
 /// [meta_count]
-let meta_count : Ref[Int] = Ref(0)
+let meta_count : Ref[Int32] = Ref(0)
 
 ///|
 /// [reset_meta_count ()]
@@ -124,14 +124,15 @@ pub fn reset_meta_count() -> Unit {
 /// [new_meta _]
 pub fn[A] new_meta(_x : A) -> MlType {
   meta_count.val += 1
-  Tmeta({ id: meta_count.val, contents: None })
+  Tmeta({ id: meta_count.val, contents: None, })
 }
 
 ///|
 /// [eq_ml_type t1 t2]
 pub fn eq_ml_type(t1 : MlType, t2 : MlType) -> Bool {
   match (t1, t2) {
-    (Tarr(tl1, tr1), Tarr(tl2, tr2)) => eq_ml_type(tl1, tl2) && eq_ml_type(tr1, tr2)
+    (Tarr(tl1, tr1), Tarr(tl2, tr2)) =>
+      eq_ml_type(tl1, tl2) && eq_ml_type(tr1, tr2)
     (Tglob(gr1, t1), Tglob(gr2, t2)) =>
       eq_global(gr1, gr2) && mlu_list_equal(eq_ml_type, t1, t2)
     (Tvar(i1), Tvar(i2)) => i1 == i2
@@ -188,7 +189,11 @@ fn[A] mlu_list_equal(
 
 ///|
 /// [Array.equal eq a1 a2]
-fn[A] mlu_array_equal(eq : (A, A) -> Bool, a1 : Array[A], a2 : Array[A]) -> Bool {
+fn[A] mlu_array_equal(
+  eq : (A, A) -> Bool,
+  a1 : Array[A],
+  a2 : Array[A],
+) -> Bool {
   if a1.length() != a2.length() {
     return false
   }
@@ -202,7 +207,7 @@ fn[A] mlu_array_equal(eq : (A, A) -> Bool, a1 : Array[A], a2 : Array[A]) -> Bool
 
 ///|
 /// [List.nth l (j-1)] in [type_subst_list] (see the header).
-fn[A] mlu_list_nth(l : @list.List[A], n : Int) -> A {
+fn[A] mlu_list_nth(l : @list.List[A], n : Int32) -> A {
   match l.nth(n) {
     Some(x) => x
     None => abort("List.nth: ill-formed ML type or term")
@@ -266,9 +271,9 @@ pub fn instantiation(s : MlSchema) -> MlType {
 
 ///|
 /// [type_occurs alpha t]: occur-check of a free meta in a type.
-fn type_occurs(alpha : Int, t : MlType) -> Bool {
+fn type_occurs(alpha : Int32, t : MlType) -> Bool {
   match t {
-    Tmeta({ id: beta, contents: None }) => alpha == beta
+    Tmeta({ id: beta, contents: None, }) => alpha == beta
     Tmeta({ contents: Some(u), .. }) => type_occurs(alpha, u)
     Tarr(t1, t2) => type_occurs(alpha, t1) || type_occurs(alpha, t2)
     Tglob(_, l) => l.any(t => type_occurs(alpha, t))
@@ -362,33 +367,33 @@ pub fn generalizable(a : MlAst) -> Bool {
 priv struct MluMetaElt(MlMeta)
 
 ///|
-impl Eq for MluMetaElt with equal(m, m_) {
+impl Eq for MluMetaElt with fn equal(m, m_) {
   m.0.id == m_.0.id
 }
 
 ///|
-impl Compare for MluMetaElt with compare(m, m_) {
+impl Compare for MluMetaElt with fn compare(m, m_) {
   m.0.id.compare(m_.0.id)
 }
 
 ///|
 /// [Mlenv.t]: [env] is the real environment, whereas [free] (tries to)
 /// record the free meta variables occurring in [env].
-pub struct Mlenv {
-  priv env : @list.List[MlSchema]
-  priv mut free : @sorted_set.SortedSet[MluMetaElt]
+struct Mlenv {
+  env : @list.List[MlSchema]
+  mut free : @sorted_set.SortedSet[MluMetaElt]
 }
 
 ///|
 /// [Mlenv.empty]
 pub fn Mlenv::empty() -> Mlenv {
-  { env: @list.List([]), free: @sorted_set.SortedSet::empty() }
+  { env: @list.List([]), free: @sorted_set.SortedSet::empty(), }
 }
 
 ///|
 /// [Mlenv.get mle n]: returns a instantiated copy of the n-th most
 /// recently added type in the environment.
-pub fn Mlenv::get(mle : Mlenv, n : Int) -> MlType {
+pub fn Mlenv::get(mle : Mlenv, n : Int32) -> MlType {
   if !(mle.env.length() >= n) {
     abort("Mlenv.get: assert false")
   }
@@ -416,11 +421,13 @@ fn mlenv_find_free(
 fn mlenv_clean_free(mle : Mlenv) -> Unit {
   let mut rem = @sorted_set.SortedSet::empty()
   let mut add = @sorted_set.SortedSet::empty()
-  let clean = (m : MluMetaElt) => match m.0.contents {
-    None => ()
-    Some(u) => {
-      rem = rem.insert(m)
-      add = mlenv_find_free(add, u)
+  let clean = (m : MluMetaElt) => {
+    match m.0.contents {
+      None => ()
+      Some(u) => {
+        rem = rem.insert(m)
+        add = mlenv_find_free(add, u)
+      }
     }
   }
   mle.free.each(clean)
@@ -433,10 +440,10 @@ fn mlenv_clean_free(mle : Mlenv) -> Unit {
 /// becomes a [Tvar].
 fn mlenv_generalization(mle : Mlenv, t : MlType) -> MlSchema {
   let c = Ref(0)
-  let map : Ref[@sorted_map.SortedMap[Int, Int]] = Ref(
+  let map : Ref[@sorted_map.SortedMap[Int32, Int32]] = Ref(
     @sorted_map.SortedMap::empty(),
   )
-  let add_new = (i : Int) => {
+  let add_new = (i : Int32) => {
     c.val += 1
     map.val = map.val.insert(i, c.val)
     c.val
@@ -473,7 +480,7 @@ fn mlenv_generalization(mle : Mlenv, t : MlType) -> MlSchema {
 /// generalizing free meta.
 pub fn Mlenv::push_gen(mle : Mlenv, t : MlType) -> Mlenv {
   mlenv_clean_free(mle)
-  { env: mle.env.prepend(mlenv_generalization(mle, t)), free: mle.free }
+  { env: mle.env.prepend(mlenv_generalization(mle, t)), free: mle.free, }
 }
 
 ///|
@@ -481,13 +488,13 @@ pub fn Mlenv::push_gen(mle : Mlenv, t : MlType) -> Mlenv {
 /// generalization needed.
 pub fn Mlenv::push_type(mle : Mlenv, t : MlType) -> Mlenv {
   let free = mlenv_find_free(mle.free, t)
-  { env: mle.env.prepend((0, t)), free }
+  { env: mle.env.prepend((0, t)), free, }
 }
 
 ///|
 /// [Mlenv.push_std_type mle t]: adding a type with no [Tvar] nor [Tmeta].
 pub fn Mlenv::push_std_type(mle : Mlenv, t : MlType) -> Mlenv {
-  { env: mle.env.prepend((0, t)), free: mle.free }
+  { env: mle.env.prepend((0, t)), free: mle.free, }
 }
 
 // Operations upon ML types (without meta).
@@ -505,8 +512,8 @@ pub fn type_mem_kn(kn : @kernel.MutInd, t : MlType) -> Bool {
 
 ///|
 /// [type_maxvar t]: greatest variable occurring in [t].
-pub fn type_maxvar(t : MlType) -> Int {
-  fn parse(n : Int, t : MlType) -> Int {
+pub fn type_maxvar(t : MlType) -> Int32 {
+  fn parse(n : Int32, t : MlType) -> Int32 {
     match t {
       Tmeta({ contents: Some(t), .. }) => parse(n, t)
       Tvar(i) => if i > n { i } else { n }
@@ -603,7 +610,10 @@ pub fn type_simpl(t : MlType) -> MlType {
 
 ///|
 /// [type_to_sign env t]: generating a signature from a ML type.
-pub fn type_to_sign(env : (Global) -> MlType? raise?, t : MlType) -> Sign raise? {
+pub fn type_to_sign(
+  env : (Global) -> MlType? raise?,
+  t : MlType,
+) -> Sign raise? {
   match mlutil_type_expand(env, t) {
     Tdummy(d) if !conservative_types() => Kill(d)
     _ => Keep
@@ -758,8 +768,9 @@ fn eq_ml_ident(i1 : MlIdent, i2 : MlIdent) -> Bool {
     (Dummy, Dummy) => true
     (Id(id1), Id(id2)) => id1 == id2
     (Tmp(id1), Tmp(id2)) => id1 == id2
-    (Dummy, Id(_) | Tmp(_)) | (Id(_), Dummy | Tmp(_)) | (Tmp(_), Dummy | Id(_)) =>
-      false
+    (Dummy, Id(_) | Tmp(_))
+    | (Id(_), Dummy | Tmp(_))
+    | (Tmp(_), Dummy | Id(_)) => false
   }
 }
 
@@ -770,7 +781,8 @@ pub fn eq_ml_ast(t1 : MlAst, t2 : MlAst) -> Bool {
     (MLrel(i1), MLrel(i2)) => i1 == i2
     (MLapp(f1, t1), MLapp(f2, t2)) =>
       eq_ml_ast(f1, f2) && mlu_list_equal(eq_ml_ast, t1, t2)
-    (MLlam(na1, t1), MLlam(na2, t2)) => eq_ml_ident(na1, na2) && eq_ml_ast(t1, t2)
+    (MLlam(na1, t1), MLlam(na2, t2)) =>
+      eq_ml_ident(na1, na2) && eq_ml_ast(t1, t2)
     (MLletin(na1, c1, t1), MLletin(na2, c2, t2)) =>
       eq_ml_ident(na1, na2) && eq_ml_ast(c1, c2) && eq_ml_ast(t1, t2)
     (MLglob(gr1), MLglob(gr2)) => eq_global(gr1, gr2)
@@ -845,7 +857,11 @@ fn eq_ml_branch(b1 : MlBranch, b2 : MlBranch) -> Bool {
 
 ///|
 /// [iter] of [ast_iter_rel].
-fn mlu_iter_rel(f : (Int) -> Unit raise?, n : Int, t : MlAst) -> Unit raise? {
+fn mlu_iter_rel(
+  f : (Int32) -> Unit raise?,
+  n : Int32,
+  t : MlAst,
+) -> Unit raise? {
   match t {
     MLrel(i) => f(i - n)
     MLlam(_, a) => mlu_iter_rel(f, n + 1, a)
@@ -884,7 +900,7 @@ fn mlu_iter_rel(f : (Int) -> Unit raise?, n : Int, t : MlAst) -> Unit raise? {
 ///|
 /// [ast_iter_rel f t]: applies [f] on every [MLrel] in t. It takes care of
 /// the number of bingings crossed before reaching the [MLrel].
-fn ast_iter_rel(f : (Int) -> Unit raise?, t : MlAst) -> Unit raise? {
+fn ast_iter_rel(f : (Int32) -> Unit raise?, t : MlAst) -> Unit raise? {
   mlu_iter_rel(f, 0, t)
 }
 
@@ -929,8 +945,8 @@ pub fn ast_map(f : (MlAst) -> MlAst raise?, t : MlAst) -> MlAst raise? {
 /// [ast_map_lift f n t]: map over asts, with binding depth as parameter.
 /// Same warning as for [ast_map]...
 pub fn ast_map_lift(
-  f : (Int, MlAst) -> MlAst raise?,
-  n : Int,
+  f : (Int32, MlAst) -> MlAst raise?,
+  n : Int32,
   t : MlAst,
 ) -> MlAst raise? {
   match t {
@@ -1008,11 +1024,8 @@ pub fn ast_iter(f : (MlAst) -> Unit raise?, t : MlAst) -> Unit raise? {
 
 ///|
 /// [ast_occurs k t]: returns [true] if [(Rel k)] occurs in [t].
-pub fn ast_occurs(k : Int, t : MlAst) -> Bool {
-  ast_iter_rel(
-    i => if i == k { raise MluFound },
-    t,
-  ) catch {
+pub fn ast_occurs(k : Int32, t : MlAst) -> Bool {
+  ast_iter_rel(i => if i == k { raise MluFound }, t) catch {
     MluFound => return true
   }
   false
@@ -1021,11 +1034,8 @@ pub fn ast_occurs(k : Int, t : MlAst) -> Bool {
 ///|
 /// [ast_occurs_itvl k k' t]: returns [true] if there is a [(Rel i)] in [t]
 /// with [k<=i<=k'].
-pub fn ast_occurs_itvl(k : Int, k_ : Int, t : MlAst) -> Bool {
-  ast_iter_rel(
-    i => if k <= i && i <= k_ { raise MluFound },
-    t,
-  ) catch {
+pub fn ast_occurs_itvl(k : Int32, k_ : Int32, t : MlAst) -> Bool {
+  ast_iter_rel(i => if k <= i && i <= k_ { raise MluFound }, t) catch {
     MluFound => return true
   }
   false
@@ -1033,7 +1043,7 @@ pub fn ast_occurs_itvl(k : Int, k_ : Int, t : MlAst) -> Bool {
 
 ///|
 /// [nb] of [nb_occur_match].
-fn mlu_nb(k : Int, t : MlAst) -> Int {
+fn mlu_nb(k : Int32, t : MlAst) -> Int32 {
   match t {
     MLrel(i) => if i == k { 1 } else { 0 }
     MLcase(_, a, v) =>
@@ -1055,7 +1065,8 @@ fn mlu_nb(k : Int, t : MlAst) -> Int {
     MLapp(a, l) => l.fold(init=mlu_nb(k, a), (r, a) => r + mlu_nb(k, a))
     MLcons(_, _, l) | MLtuple(l) => l.fold(init=0, (r, a) => r + mlu_nb(k, a))
     MLmagic(a) => mlu_nb(k, a)
-    MLparray(t, def) => t.fold(init=0, (r, a) => r + mlu_nb(k, a)) + mlu_nb(k, def)
+    MLparray(t, def) =>
+      t.fold(init=0, (r, a) => r + mlu_nb(k, a)) + mlu_nb(k, def)
     MLglob(_)
     | MLexn(_)
     | MLdummy(_)
@@ -1070,7 +1081,7 @@ fn mlu_nb(k : Int, t : MlAst) -> Int {
 /// [nb_occur_match t]: number of occurrences of [Rel 1] in [t], with
 /// special treatment of match: occurrences in different branches aren't
 /// added, but we rather use max.
-fn nb_occur_match(t : MlAst) -> Int {
+fn nb_occur_match(t : MlAst) -> Int32 {
   mlu_nb(1, t)
 }
 
@@ -1243,7 +1254,7 @@ pub fn dump_unused_vars(a : MlAst) -> MlAst {
 
 ///|
 /// [liftrec] of [ast_lift].
-fn mlu_liftrec(k : Int, n : Int, a : MlAst) -> MlAst {
+fn mlu_liftrec(k : Int32, n : Int32, a : MlAst) -> MlAst {
   match a {
     MLrel(i) => if i - n < 1 { a } else { MLrel(i + k) }
     a => ast_map_lift((n, a) => mlu_liftrec(k, n, a), n, a)
@@ -1252,7 +1263,7 @@ fn mlu_liftrec(k : Int, n : Int, a : MlAst) -> MlAst {
 
 ///|
 /// [ast_lift k t]: lifts the binding depth of [t] across [k] bindings.
-pub fn ast_lift(k : Int, t : MlAst) -> MlAst {
+pub fn ast_lift(k : Int32, t : MlAst) -> MlAst {
   if k == 0 {
     t
   } else {
@@ -1268,7 +1279,7 @@ pub fn ast_pop(t : MlAst) -> MlAst {
 
 ///|
 /// [permut] of [permut_rels].
-fn mlu_permut(k : Int, k_ : Int, n : Int, a : MlAst) -> MlAst {
+fn mlu_permut(k : Int32, k_ : Int32, n : Int32, a : MlAst) -> MlAst {
   match a {
     MLrel(i) => {
       let i_ = i - n
@@ -1287,13 +1298,13 @@ fn mlu_permut(k : Int, k_ : Int, n : Int, a : MlAst) -> MlAst {
 ///|
 /// [permut_rels k k' c]: translates [Rel 1 ... Rel k] to [Rel (k'+1) ...
 /// Rel (k'+k)] and [Rel (k+1) ... Rel (k+k')] to [Rel 1 ... Rel k'].
-fn permut_rels(k : Int, k_ : Int, c : MlAst) -> MlAst {
+fn permut_rels(k : Int32, k_ : Int32, c : MlAst) -> MlAst {
   mlu_permut(k, k_, 0, c)
 }
 
 ///|
 /// [subst] of [ast_subst].
-fn mlu_subst(e : MlAst, n : Int, a : MlAst) -> MlAst {
+fn mlu_subst(e : MlAst, n : Int32, a : MlAst) -> MlAst {
   match a {
     MLrel(i) => {
       let i_ = i - n
@@ -1318,7 +1329,7 @@ pub fn ast_subst(e : MlAst, t : MlAst) -> MlAst {
 
 ///|
 /// [subst] of [gen_subst].
-fn mlu_gen_subst(v : Array[MlAst?], d : Int, n : Int, a : MlAst) -> MlAst {
+fn mlu_gen_subst(v : Array[MlAst?], d : Int32, n : Int32, a : MlAst) -> MlAst {
   match a {
     MLrel(i) => {
       let i_ = i - n
@@ -1341,7 +1352,7 @@ fn mlu_gen_subst(v : Array[MlAst?], d : Int, n : Int, a : MlAst) -> MlAst {
 /// [gen_subst v d t]: generalized substitution. Applies to [t] the
 /// substitution coded in the [v] array: [(Rel i)] becomes [v.(i-1)]. [d]
 /// is the correction applies to [Rel] greater than [Array.length v].
-fn gen_subst(v : Array[MlAst?], d : Int, t : MlAst) -> MlAst {
+fn gen_subst(v : Array[MlAst?], d : Int32, t : MlAst) -> MlAst {
   mlu_gen_subst(v, d, 0, t)
 }
 
@@ -1359,9 +1370,11 @@ pub fn is_basic_pattern(p : MlPattern) -> Bool {
 ///|
 /// [has_deep_pattern br]
 pub fn has_deep_pattern(br : Array[MlBranch]) -> Bool {
-  let deep = (p : MlPattern) => match p {
-    Pcons(_, l) | Ptuple(l) => !l.all(is_basic_pattern)
-    Pusual(_) | Prel(_) | Pwild => false
+  let deep = (p : MlPattern) => {
+    match p {
+      Pcons(_, l) | Ptuple(l) => !l.all(is_basic_pattern)
+      Pusual(_) | Prel(_) | Pwild => false
+    }
   }
   br.iter().any(b => deep(b.1))
 }
@@ -1377,15 +1390,15 @@ pub fn is_regular_match(br : Array[MlBranch]) -> Bool {
       match pat {
         Pusual(r) => r
         Pcons(r, l) => {
-          let is_rel = (i : Int, p : MlPattern) => match p {
-            Prel(j) => i == j
-            _ => false
+          let is_rel = (i : Int32, p : MlPattern) => {
+            match p {
+              Prel(j) => i == j
+              _ => false
+            }
           }
           // [List.for_all_i is_rel 1 (List.rev l)]
           let mut ok = true
-          l
-          .rev()
-          .eachi((k, p) => if !is_rel(k + 1, p) { ok = false })
+          l.rev().eachi((k, p) => if !is_rel(k + 1, p) { ok = false })
           if !ok {
             raise Impossible
           }
@@ -1399,9 +1412,11 @@ pub fn is_regular_match(br : Array[MlBranch]) -> Bool {
         { glob: ConstructRef(c), .. } => c.ind
         _ => raise Impossible
       }
-      let is_ref = (i : Int, tr : MlBranch) => match get_r(tr) {
-        { glob: ConstructRef(c), .. } => c.ind == ind && c.idx == i + 1
-        _ => false
+      let is_ref = (i : Int32, tr : MlBranch) => {
+        match get_r(tr) {
+          { glob: ConstructRef(c), .. } => c.ind == ind && c.idx == i + 1
+          _ => false
+        }
       }
       // [Array.for_all_i is_ref 0 br]
       let mut all = true
@@ -1434,7 +1449,7 @@ pub fn collect_lams(t : MlAst) -> (@list.List[MlIdent], MlAst) {
 
 ///|
 /// [collect_n_lams n t]: does the same for a precise number of [MLlam].
-pub fn collect_n_lams(n : Int, t : MlAst) -> (@list.List[MlIdent], MlAst) {
+pub fn collect_n_lams(n : Int32, t : MlAst) -> (@list.List[MlIdent], MlAst) {
   for acc = @list.List([]), n = n, t = t {
     if n == 0 {
       break (acc, t)
@@ -1449,7 +1464,7 @@ pub fn collect_n_lams(n : Int, t : MlAst) -> (@list.List[MlIdent], MlAst) {
 
 ///|
 /// [remove_n_lams n t]: just removes some [MLlam].
-pub fn remove_n_lams(n : Int, t : MlAst) -> MlAst {
+pub fn remove_n_lams(n : Int32, t : MlAst) -> MlAst {
   if n == 0 {
     t
   } else {
@@ -1462,7 +1477,7 @@ pub fn remove_n_lams(n : Int, t : MlAst) -> MlAst {
 
 ///|
 /// [nb_lams t]: gives the number of head [MLlam].
-pub fn nb_lams(t : MlAst) -> Int {
+pub fn nb_lams(t : MlAst) -> Int32 {
   match t {
     MLlam(_, t) => 1 + nb_lams(t)
     _ => 0
@@ -1480,7 +1495,7 @@ pub fn named_lams(ids : @list.List[MlIdent], a : MlAst) -> MlAst {
 
 ///|
 /// [many_lams id a n]: the same for a specific identifier.
-fn many_lams(id : MlIdent, a : MlAst, n : Int) -> MlAst {
+fn many_lams(id : MlIdent, a : MlAst, n : Int32) -> MlAst {
   if n == 0 {
     a
   } else {
@@ -1490,13 +1505,13 @@ fn many_lams(id : MlIdent, a : MlAst, n : Int) -> MlAst {
 
 ///|
 /// [anonym_tmp_lams a n]
-fn anonym_tmp_lams(a : MlAst, n : Int) -> MlAst {
+fn anonym_tmp_lams(a : MlAst, n : Int32) -> MlAst {
   many_lams(Tmp(anonymous_name), a, n)
 }
 
 ///|
 /// [dummy_lams a n]
-pub fn dummy_lams(a : MlAst, n : Int) -> MlAst {
+pub fn dummy_lams(a : MlAst, n : Int32) -> MlAst {
   many_lams(Dummy, a, n)
 }
 
@@ -1514,7 +1529,7 @@ pub fn anonym_or_dummy_lams(a : MlAst, s : Signature) -> MlAst {
 
 ///|
 /// [eta_args n]: creates [MLrel n;...;MLrel 1]
-fn eta_args(n : Int) -> @list.List[MlAst] {
+fn eta_args(n : Int32) -> @list.List[MlAst] {
   if n == 0 {
     @list.List([])
   } else {
@@ -1524,7 +1539,7 @@ fn eta_args(n : Int) -> @list.List[MlAst] {
 
 ///|
 /// [eta_args_sign n s]: same, but filtered by a signature.
-pub fn eta_args_sign(n : Int, s : Signature) -> @list.List[MlAst] {
+pub fn eta_args_sign(n : Int32, s : Signature) -> @list.List[MlAst] {
   match s {
     Empty => @list.List([])
     More(Keep, tail=s) => eta_args_sign(n - 1, s).prepend(MLrel(n))
@@ -1534,7 +1549,7 @@ pub fn eta_args_sign(n : Int, s : Signature) -> @list.List[MlAst] {
 
 ///|
 /// [test_eta_args_lift k n l]: tests [MLrel (n+k); ... ;MLrel (1+k)]
-fn test_eta_args_lift(k : Int, n : Int, l : @list.List[MlAst]) -> Bool {
+fn test_eta_args_lift(k : Int32, n : Int32, l : @list.List[MlAst]) -> Bool {
   match l {
     Empty => n == 0
     More(MLrel(m), tail=q) => k + n == m && test_eta_args_lift(k, n - 1, q)
@@ -1544,7 +1559,7 @@ fn test_eta_args_lift(k : Int, n : Int, l : @list.List[MlAst]) -> Bool {
 
 ///|
 /// [List.skipn n l] (the callers check [n <= List.length l]).
-fn[A] mlu_list_skipn(n : Int, l : @list.List[A]) -> @list.List[A] {
+fn[A] mlu_list_skipn(n : Int32, l : @list.List[A]) -> @list.List[A] {
   for n = n, l = l {
     if n <= 0 {
       break l
@@ -1558,7 +1573,7 @@ fn[A] mlu_list_skipn(n : Int, l : @list.List[A]) -> @list.List[A] {
 
 ///|
 /// [List.firstn n l] (the callers check [n <= List.length l]).
-fn[A] mlu_list_firstn(n : Int, l : @list.List[A]) -> @list.List[A] {
+fn[A] mlu_list_firstn(n : Int32, l : @list.List[A]) -> @list.List[A] {
   if n < 0 || n > l.length() {
     abort("firstn")
   }
@@ -1568,7 +1583,7 @@ fn[A] mlu_list_firstn(n : Int, l : @list.List[A]) -> @list.List[A] {
 ///|
 /// [List.chop n l] (the callers check [n <= List.length l]).
 fn[A] mlu_list_chop(
-  n : Int,
+  n : Int32,
   l : @list.List[A],
 ) -> (@list.List[A], @list.List[A]) {
   if n < 0 || n > l.length() {
@@ -1665,7 +1680,10 @@ fn is_constant(g : Global) -> Bool {
 /// body, plus linear beta reductions at modified positions. Moreover, we
 /// mark some lambdas as suitable for later linear reduction (this helps
 /// the inlining of recursors).
-pub fn ast_glob_subst(s : @sorted_map.SortedMap[Global, MlAst], t : MlAst) -> MlAst {
+pub fn ast_glob_subst(
+  s : @sorted_map.SortedMap[Global, MlAst],
+  t : MlAst,
+) -> MlAst {
   match t {
     MLapp(MLglob(refe) as f, a) if is_constant(refe) => {
       let a = a.map(e => tmp_head_lams(ast_glob_subst(s, e)))

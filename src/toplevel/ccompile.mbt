@@ -89,7 +89,7 @@ fn ccompile_compile(
     BuildVo | BuildVok => {
       let (doc, sid) = @vernac.in_phase(
         phase=LoadingPrelude,
-        _ => @stm.Stm::new_doc({ doc_type: VoDoc(long_f_dot_out), injections }),
+        _ => @stm.Stm::new_doc({ doc_type: VoDoc(long_f_dot_out), injections, }),
         (),
       )
       let state : VernacState = { doc, sid, proof: None, time, }
@@ -130,7 +130,9 @@ fn ccompile_compile(
     BuildVos => {
       let (doc, sid) = @vernac.in_phase(
         phase=LoadingPrelude,
-        _ => @stm.Stm::new_doc({ doc_type: VosDoc(long_f_dot_out), injections }),
+        _ => {
+          @stm.Stm::new_doc({ doc_type: VosDoc(long_f_dot_out), injections, })
+        },
         (),
       )
       let state : VernacState = { doc, sid, proof: None, time, }

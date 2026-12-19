@@ -389,10 +389,12 @@ pub fn mp_is_alias(resolve : DeltaResolver, mp : ModPath) -> Bool {
 
 ///|
 fn kn_of_delta_opt(resolve : DeltaResolver, kn : KerName) -> KerName? {
-  let answer = (kn2 : KerName) => if physical_equal(kn, kn2) || kn == kn2 {
-    None
-  } else {
-    Some(kn2)
+  let answer = (kn2 : KerName) => {
+    if physical_equal(kn, kn2) || kn == kn2 {
+      None
+    } else {
+      Some(kn2)
+    }
   }
   match resolve.find_kn_opt(kn) {
     Some(kn1) => answer(kn1)
@@ -457,7 +459,12 @@ fn search_delta_inline(
 ) -> UnivAbstracted[Constr]? {
   match resolve.find_inl_opt(kn1) {
     Some(_) as o => o
-    None => if physical_equal(kn1, kn2) { None } else { resolve.find_inl_opt(kn2) }
+    None =>
+      if physical_equal(kn1, kn2) {
+        None
+      } else {
+        resolve.find_inl_opt(kn2)
+      }
   }
 }
 
@@ -718,7 +725,11 @@ fn subst_kerpair(
     None => None
     Some((mpu, mpc, resolve, user)) => {
       let knu = KerName::make(mpu, l)
-      let knc = if physical_equal(mpu, mpc) { knu } else { KerName::make(mpc, l) }
+      let knc = if physical_equal(mpu, mpc) {
+        knu
+      } else {
+        KerName::make(mpc, l)
+      }
       let knc_ = match kn_of_delta_opt(resolve, if user { knu } else { knc }) {
         Some(kn) => kn
         None => knc
@@ -1290,4 +1301,3 @@ pub fn join(subst1 : Substitution, subst2 : Substitution) -> Substitution {
     }
   })
 }
-

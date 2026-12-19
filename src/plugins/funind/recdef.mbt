@@ -98,7 +98,6 @@ fn recdef_defined(lemma : @vernac.DeclareProof) -> Unit raise {
     opaque_=Transparent,
     idopt=None,
   )
-
 }
 
 ///|
@@ -164,7 +163,9 @@ fn recdef_pf_get_new_ids(
   let ids : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::from_iter(
     ids.iter(),
   )
-  idl.to_array().rev_fold(init=@list.List([]), (acc, id) => {
+  idl
+  .to_array()
+  .rev_fold(init=@list.List([]), (acc, id) => {
     let avoid = @sorted_set.SortedSet::from_iter(acc.iter()).union(ids)
     @list.cons(
       @engine.next_global_ident_away(@library.Global::safe_env(), id, avoid),
@@ -362,7 +363,7 @@ fn recdef_f_s(t : @kernel.Constr) -> @kernel.Constr raise {
 
 ///|
 /// [n_x_id ids n]
-fn recdef_n_x_id(ids : @list.List[String], n : Int) -> @list.List[String] {
+fn recdef_n_x_id(ids : @list.List[String], n : Int32) -> @list.List[String] {
   if n == 0 {
     @list.List([])
   } else {
@@ -450,7 +451,7 @@ fn recdef_observe_tcl_thenlist(
 ) -> @engine.Tactic[Unit] {
   if do_observe() {
     fn aux(
-      n : Int,
+      n : Int32,
       l : @list.List[@engine.Tactic[Unit]],
     ) -> @engine.Tactic[Unit] {
       match l {
@@ -494,11 +495,11 @@ fn[A] recdef_list_tl(l : @list.List[A]) -> @list.List[A] raise {
 
 ///|
 /// [List.nth]
-fn[A] recdef_list_nth(l : @list.List[A], n : Int) -> A raise {
+fn[A] recdef_list_nth(l : @list.List[A], n : Int32) -> A raise {
   if n < 0 {
     raise @clib.InvalidArgument("List.nth")
   }
-  fn nth_aux(l : @list.List[A], n : Int) -> A raise {
+  fn nth_aux(l : @list.List[A], n : Int32) -> A raise {
     match l {
       Empty => raise Failure("nth")
       More(x, tail~) => if n == 0 { x } else { nth_aux(tail, n - 1) }
@@ -555,13 +556,15 @@ fn recdef_assoc_args(
 ///|
 /// [lazy] for the [acc_inv] field: a memoising closure.
 fn recdef_lazy(f : () -> @kernel.Constr raise) -> () -> @kernel.Constr raise {
-  let cell : Ref[@kernel.Constr?] = { val: None }
-  () => match cell.val {
-    Some(c) => c
-    None => {
-      let c = f()
-      cell.val = Some(c)
-      c
+  let cell : Ref[@kernel.Constr?] = { val: None, }
+  () => {
+    match cell.val {
+      Some(c) => c
+      None => {
+        let c = f()
+        cell.val = Some(c)
+        c
+      }
     }
   }
 }
@@ -580,7 +583,10 @@ fn recdef_tcl_user(
   let clear_tac = match l {
     None => @tactics.tcl_idtac()
     Some(l) =>
-      @tactics.tcl_map(id => @tactics.tcl_try(@tactics.clear(@list.List([id]))), l.rev())
+      @tactics.tcl_map(
+        id => @tactics.tcl_try(@tactics.clear(@list.List([id]))),
+        l.rev(),
+      )
   }
   let second = if is_mes {
     let ltof = evaluable_of_global_reference(ltof_ref())
@@ -635,9 +641,7 @@ fn recdef_check_not_nested(
       Var(x) =>
         if recdef_id_mem(x, forbidden) {
           @lib.user_err(
-            @lib.str("check_not_nested: failure ") +
-            @lib.str(x) +
-            @lib.str("."),
+            @lib.str("check_not_nested: failure ") + @lib.str(x) + @lib.str("."),
           )
         }
       Meta(_) | Evar(_, _) | Sort(_) => ()
@@ -815,7 +819,7 @@ fn recdef_treat_case(
   forbid_new_ids : Bool,
   to_intros : @list.List[String],
   finalize_tac : RecdefCont,
-  nb_lam : Int,
+  nb_lam : Int32,
   e : @kernel.Constr,
   infos : RecdefInfos[@kernel.Constr],
 ) -> @engine.Tactic[Unit] {
@@ -829,44 +833,45 @@ fn recdef_treat_case(
       @list.cons(pre_id, acc)
     })
     let rev_ids = recdef_pf_get_new_ids(ids.rev(), g)
-    let new_b = @engine.Vars::substl(
-      recdef_map_mk_var(rev_ids).to_array(),
-      b,
-    )
+    let new_b = @engine.Vars::substl(recdef_map_mk_var(rev_ids).to_array(), b)
     recdef_observe_tcl_thenlist(
       (_, _) => @lib.str("treat_case1"),
       @list.List([
         h_intros(rev_ids.rev()),
         @tactics.intro_using_then(recdef_teq_id, _ => @engine.tcl_unit(())),
-        @tactics.on_last_hyp_id(heq => recdef_observe_tcl_thenlist(
-          (_, _) => @lib.str("treat_case2"),
-          @list.List([
-            @tactics.clear(to_intros),
-            h_intros(to_intros),
-            @engine.Goal::enter(g2 => {
-              let sigma = g2.sigma()
-              let ty_teq = @proofs.pf_get_hyp_typ(heq, g2)
-              let (teq_lhs, teq_rhs) = {
-                let (_, args) = @engine.dest_app(sigma, ty_teq) catch {
-                  _ => abort("Recdef.treat_case: assert false")
+        @tactics.on_last_hyp_id(heq => {
+          recdef_observe_tcl_thenlist(
+            (_, _) => @lib.str("treat_case2"),
+            @list.List([
+              @tactics.clear(to_intros),
+              h_intros(to_intros),
+              @engine.Goal::enter(g2 => {
+                let sigma = g2.sigma()
+                let ty_teq = @proofs.pf_get_hyp_typ(heq, g2)
+                let (teq_lhs, teq_rhs) = {
+                  let (_, args) = @engine.dest_app(sigma, ty_teq) catch {
+                    _ => abort("Recdef.treat_case: assert false")
+                  }
+                  (args[1], args[2])
                 }
-                (args[1], args[2])
-              }
-              let new_b2 = @engine.replace_term(sigma, teq_lhs, teq_rhs, new_b)
-              let new_infos = {
-                ..infos,
-                info: new_b2,
-                eqs: @list.cons(heq, infos.eqs),
-                forbidden_ids: if forbid_new_ids {
-                  recdef_add_vars(sigma, infos.forbidden_ids, new_b2)
-                } else {
-                  infos.forbidden_ids
-                },
-              }
-              finalize_tac(new_infos)
-            }),
-          ]),
-        )),
+                let new_b2 = @engine.replace_term(
+                  sigma, teq_lhs, teq_rhs, new_b,
+                )
+                let new_infos = {
+                  ..infos,
+                  info: new_b2,
+                  eqs: @list.cons(heq, infos.eqs),
+                  forbidden_ids: if forbid_new_ids {
+                    recdef_add_vars(sigma, infos.forbidden_ids, new_b2)
+                  } else {
+                    infos.forbidden_ids
+                  },
+                }
+                finalize_tac(new_infos)
+              }),
+            ]),
+          )
+        }),
       ]),
     )
   })
@@ -887,8 +892,10 @@ fn recdef_travel_aux(
         @lib.user_err(
           @lib.str("Function cannot treat local fixpoint or cofixpoint"),
         )
-      Array(_, _, _, _) => @lib.user_err(@lib.str("Function cannot treat arrays"))
-      Proj(_, _, _) => @lib.user_err(@lib.str("Function cannot treat projections"))
+      Array(_, _, _, _) =>
+        @lib.user_err(@lib.str("Function cannot treat arrays"))
+      Proj(_, _, _) =>
+        @lib.user_err(@lib.str("Function cannot treat projections"))
       LetIn(na, b, t, e) => {
         let new_continuation_tac = (jinfo.letin)(
           (na.name, b, t, e),
@@ -1016,7 +1023,7 @@ fn recdef_travel_aux(
         }
       }
       Cast(t, _, _) =>
-        recdef_travel(jinfo, continuation_tac, { ..expr_info, info: t })
+        recdef_travel(jinfo, continuation_tac, { ..expr_info, info: t, })
       Const(_, _)
       | Var(_)
       | Meta(_)
@@ -1056,10 +1063,10 @@ fn recdef_travel_args(
           jinfo,
           is_final,
           continuation_tac,
-          recdef_with_info(new_infos, (
-            @engine.mk_app_e(f_args2, [new_arg]),
-            args2,
-          )),
+          recdef_with_info(
+            new_infos,
+            (@engine.mk_app_e(f_args2, [new_arg]), args2),
+          ),
         )
       }
       recdef_travel(jinfo, new_continuation_tac, {
@@ -1078,8 +1085,10 @@ fn recdef_travel(
   expr_info : RecdefInfos[@kernel.Constr],
 ) -> @engine.Tactic[Unit] {
   recdef_observe_tac(
-    (env, sigma) => @lib.str(jinfo.message) +
-      @printing.pr_leconstr_env(env, sigma, expr_info.info),
+    (env, sigma) => {
+      @lib.str(jinfo.message) +
+      @printing.pr_leconstr_env(env, sigma, expr_info.info)
+    },
     recdef_travel_aux(jinfo, continuation_tac, expr_info),
   )
 }
@@ -1157,11 +1166,7 @@ fn recdef_prove_lt(hyple : @list.List[String]) -> @engine.Tactic[Unit] {
 ///|
 /// [default_full_auto]
 fn recdef_default_full_auto() -> @engine.Tactic[Unit] {
-  @tactics.gen_auto(
-    Some(@tactics.default_search_depth),
-    @list.List([]),
-    None,
-  )
+  @tactics.gen_auto(Some(@tactics.default_search_depth), @list.List([]), None)
 }
 
 ///|
@@ -1172,131 +1177,140 @@ fn recdef_destruct_bounds_aux(
   lbounds : @list.List[(String, String)],
 ) -> @engine.Tactic[Unit] {
   let (bound, hyple, rechyps) = bhr
-  @engine.Goal::enter(g => match lbounds {
-    Empty => {
-      let ids = @proofs.pf_ids_of_hyps(g)
-      let s_max = @engine.mk_app_e(recdef_rocq_s(), [bound])
-      let k = recdef_next_ident_away_in_goal(recdef_k_id, ids)
-      let ids = @list.cons(k, ids)
-      let h2 = recdef_next_ident_away_in_goal(recdef_h_prime_id, ids)
-      let ids = @list.cons(h2, ids)
-      let def = recdef_next_ident_away_in_goal(recdef_def_id, ids)
-      recdef_observe_tcl_thenlist(
-        (_, _) => @lib.str("destruct_bounds_aux1"),
-        @list.List([
-          @tactics.split(ImplicitBindings(@list.List([s_max]))),
-          @tactics.intro_then(id => {
-            // OCaml evaluates the list of [tclTHENS] right to left
-            let second = recdef_observe_tcl_thenlist(
-              (_, _) => @lib.str("destruct_bounds_aux2"),
-              @list.List([
-                recdef_observe_tac(
-                  (_, _) => @lib.str("clearing k "),
-                  @tactics.clear(@list.List([id])),
-                ),
-                h_intros(@list.List([k, h2, def])),
-                recdef_observe_tac(
-                  (_, _) => @lib.str("simple_iter"),
-                  recdef_simpl_iter(@pretyping.on_concl()),
-                ),
-                recdef_observe_tac(
-                  (_, _) => @lib.str("unfold functional"),
-                  @tactics.unfold_in_concl(
+  @engine.Goal::enter(g => {
+    match lbounds {
+      Empty => {
+        let ids = @proofs.pf_ids_of_hyps(g)
+        let s_max = @engine.mk_app_e(recdef_rocq_s(), [bound])
+        let k = recdef_next_ident_away_in_goal(recdef_k_id, ids)
+        let ids = @list.cons(k, ids)
+        let h2 = recdef_next_ident_away_in_goal(recdef_h_prime_id, ids)
+        let ids = @list.cons(h2, ids)
+        let def = recdef_next_ident_away_in_goal(recdef_def_id, ids)
+        recdef_observe_tcl_thenlist(
+          (_, _) => @lib.str("destruct_bounds_aux1"),
+          @list.List([
+            @tactics.split(ImplicitBindings(@list.List([s_max]))),
+            @tactics.intro_then(id => {
+              // OCaml evaluates the list of [tclTHENS] right to left
+              let second = recdef_observe_tcl_thenlist(
+                (_, _) => @lib.str("destruct_bounds_aux2"),
+                @list.List([
+                  recdef_observe_tac(
+                    (_, _) => @lib.str("clearing k "),
+                    @tactics.clear(@list.List([id])),
+                  ),
+                  h_intros(@list.List([k, h2, def])),
+                  recdef_observe_tac(
+                    (_, _) => @lib.str("simple_iter"),
+                    recdef_simpl_iter(@pretyping.on_concl()),
+                  ),
+                  recdef_observe_tac(
+                    (_, _) => @lib.str("unfold functional"),
+                    @tactics.unfold_in_concl(
+                      @list.List([
+                        (
+                          OnlyOccurrences(@list.List([1])),
+                          evaluable_of_global_reference(infos.func),
+                        ),
+                      ]),
+                    ),
+                  ),
+                  recdef_observe_tcl_thenlist(
+                    (_, _) => @lib.str("test"),
                     @list.List([
-                      (
-                        OnlyOccurrences(@list.List([1])),
-                        evaluable_of_global_reference(infos.func),
+                      list_rewrite(
+                        true,
+                        infos.eqs
+                        .to_array()
+                        .rev_fold(init=rechyps.map(e => (e, true)), (acc, e) => {
+                          @list.cons((@engine.mk_var(e), true), acc)
+                        }),
+                      ),
+                      // list_rewrite true
+                      //   (List.map (fun e -> (mkVar e,true)) infos.eqs)
+                      //   ;
+                      recdef_observe_tac(
+                        (_, _) => @lib.str("finishing"),
+                        @tactics.tcl_orelse(
+                          @tactics.intros_reflexivity(),
+                          recdef_observe_tac(
+                            (_, _) => @lib.str("calling prove_lt"),
+                            recdef_prove_lt(hyple),
+                          ),
+                        ),
                       ),
                     ]),
                   ),
-                ),
-                recdef_observe_tcl_thenlist(
-                  (_, _) => @lib.str("test"),
-                  @list.List([
-                    list_rewrite(
-                      true,
-                      infos.eqs.to_array().rev_fold(
-                        init=rechyps.map(e => (e, true)),
-                        (acc, e) => @list.cons((@engine.mk_var(e), true), acc),
-                      ),
-                    ),
-                    // list_rewrite true
-                    //   (List.map (fun e -> (mkVar e,true)) infos.eqs)
-                    //   ;
-                    recdef_observe_tac(
-                      (_, _) => @lib.str("finishing"),
-                      @tactics.tcl_orelse(
-                        @tactics.intros_reflexivity(),
-                        recdef_observe_tac(
-                          (_, _) => @lib.str("calling prove_lt"),
-                          recdef_prove_lt(hyple),
-                        ),
-                      ),
-                    ),
-                  ]),
-                ),
-              ]),
-            )
-            let first = recdef_observe_tcl_thenlist(
-              (_, _) => @lib.str(""),
-              @list.List([
-                @tactics.intro_using_then(
-                  h_id,
-                  // We don't care about the refreshed name,
-                  // accessed only through auto?
-                  _ => @engine.tcl_unit(()),
-                ),
-                @tactics.simplest_elim(
-                  @engine.mk_app_e(recdef_lt_n_o(), [s_max]),
-                ),
-                recdef_default_full_auto(),
-              ]),
-            )
-            recdef_observe_tac(
-              (_, _) => @lib.str("destruct_bounds_aux"),
-              @tactics.tcl_thens(
-                @tactics.simplest_case(@engine.mk_var(id)),
-                @list.List([first, second]),
-              ),
-            )
-          }),
-        ]),
-      )
-    }
-    More((_, v_bound), tail=l) =>
-      recdef_observe_tcl_thenlist(
-        (_, _) => @lib.str("destruct_bounds_aux3"),
-        @list.List([
-          @tactics.simplest_elim(@engine.mk_var(v_bound)),
-          @tactics.clear(@list.List([v_bound])),
-          @tactics.tcl_do(2, @tactics.intro()),
-          @tactics.on_nth_hyp_id(1, p_hyp => @tactics.on_nth_hyp_id(2, p => recdef_observe_tcl_thenlist(
-            (_, _) => @lib.str("destruct_bounds_aux4"),
-            @list.List([
-              @tactics.simplest_elim(
-                @engine.mk_app_e(recdef_max_constr(), [
-                  bound,
-                  @engine.mk_var(p),
                 ]),
-              ),
-              @tactics.tcl_do(3, @tactics.intro()),
-              @tactics.on_n_last_hyps_id(3, lids => match lids {
-                More(hle2, tail=More(hle1, tail=More(pmax, tail=Empty))) =>
-                  recdef_destruct_bounds_aux(
-                    infos,
-                    (
-                      @engine.mk_var(pmax),
-                      @list.cons(hle1, @list.cons(hle2, hyple)),
-                      @list.cons(@engine.mk_var(p_hyp), rechyps),
+              )
+              let first = recdef_observe_tcl_thenlist(
+                (_, _) => @lib.str(""),
+                @list.List([
+                  @tactics.intro_using_then(
+                    h_id,
+                    // We don't care about the refreshed name,
+                    // accessed only through auto?
+                    _ => @engine.tcl_unit(()),
+                  ),
+                  @tactics.simplest_elim(
+                    @engine.mk_app_e(recdef_lt_n_o(), [s_max]),
+                  ),
+                  recdef_default_full_auto(),
+                ]),
+              )
+              recdef_observe_tac(
+                (_, _) => @lib.str("destruct_bounds_aux"),
+                @tactics.tcl_thens(
+                  @tactics.simplest_case(@engine.mk_var(id)),
+                  @list.List([first, second]),
+                ),
+              )
+            }),
+          ]),
+        )
+      }
+      More((_, v_bound), tail=l) =>
+        recdef_observe_tcl_thenlist(
+          (_, _) => @lib.str("destruct_bounds_aux3"),
+          @list.List([
+            @tactics.simplest_elim(@engine.mk_var(v_bound)),
+            @tactics.clear(@list.List([v_bound])),
+            @tactics.tcl_do(2, @tactics.intro()),
+            @tactics.on_nth_hyp_id(1, p_hyp => {
+              @tactics.on_nth_hyp_id(2, p => {
+                recdef_observe_tcl_thenlist(
+                  (_, _) => @lib.str("destruct_bounds_aux4"),
+                  @list.List([
+                    @tactics.simplest_elim(
+                      @engine.mk_app_e(recdef_max_constr(), [
+                        bound,
+                        @engine.mk_var(p),
+                      ]),
                     ),
-                    l,
-                  )
-                _ => abort("Recdef.destruct_bounds_aux: assert false")
-              }),
-            ]),
-          ))),
-        ]),
-      )
+                    @tactics.tcl_do(3, @tactics.intro()),
+                    @tactics.on_n_last_hyps_id(3, lids => {
+                      match lids {
+                        More(hle2, tail=More(hle1, tail=More(pmax, tail=Empty))) =>
+                          recdef_destruct_bounds_aux(
+                            infos,
+                            (
+                              @engine.mk_var(pmax),
+                              @list.cons(hle1, @list.cons(hle2, hyple)),
+                              @list.cons(@engine.mk_var(p_hyp), rechyps),
+                            ),
+                            l,
+                          )
+                        _ => abort("Recdef.destruct_bounds_aux: assert false")
+                      }
+                    }),
+                  ]),
+                )
+              })
+            }),
+          ]),
+        )
+    }
   })
 }
 
@@ -1399,7 +1413,7 @@ fn recdef_terminate_letin(
         info.forbidden_ids
       }
     }
-    continuation_tac({ ..info, info: new_e, forbidden_ids: new_forbidden })
+    continuation_tac({ ..info, info: new_e, forbidden_ids: new_forbidden, })
   })
 }
 
@@ -1470,19 +1484,23 @@ fn recdef_mk_destruct_eq(
     @engine.mk_app_e(refl_equal(), [type_of_expr, expr]),
     to_revert_constr,
   )
-  let tac = recdef_pf_typel(new_hyps, _ => recdef_observe_tcl_thenlist(
-    (_, _) => @lib.str("mkDestructEq"),
-    @list.List([
-      @tactics.generalize(new_hyps),
-      @engine.Goal::enter(g2 => {
-        let changefun = (_patvars, _env, sigma) => (@pretyping.pattern_occs(
-          @list.List([(AllOccurrencesBut(@list.List([1])), expr)]),
-        ))(g2.env(), sigma, g2.concl())
-        @tactics.change_in_concl(check=true, None, changefun)
-      }),
-      @tactics.simplest_case(expr),
-    ]),
-  ))
+  let tac = recdef_pf_typel(new_hyps, _ => {
+    recdef_observe_tcl_thenlist(
+      (_, _) => @lib.str("mkDestructEq"),
+      @list.List([
+        @tactics.generalize(new_hyps),
+        @engine.Goal::enter(g2 => {
+          let changefun = (_patvars, _env, sigma) => {
+            @pretyping.pattern_occs(
+              @list.List([(AllOccurrencesBut(@list.List([1])), expr)]),
+            )(g2.env(), sigma, g2.concl())
+          }
+          @tactics.change_in_concl(check=true, None, changefun)
+        }),
+        @tactics.simplest_case(expr),
+      ]),
+    )
+  })
   (sigma, tac, to_revert)
 }
 
@@ -1514,7 +1532,7 @@ fn recdef_terminate_case(
     let a2 = infos.info
     let new_info = {
       ..infos,
-      info: @engine.contract_case_e(env, sigma, { ..case_, scrutinee: a2 }),
+      info: @engine.contract_case_e(env, sigma, { ..case_, scrutinee: a2, }),
       is_main_branch: expr_info.is_main_branch,
       is_final: expr_info.is_final,
     }
@@ -1555,11 +1573,13 @@ fn recdef_terminate_case(
         )
       }
       recdef_observe_tac(
-        (_, _) => @lib.str("treating cases (") +
+        (_, _) => {
+          @lib.str("treating cases (") +
           @lib.int(case_.branches.length()) +
           @lib.str(")") +
           @lib.spc() +
-          @printing.pr_leconstr_env(env, sigma, a2),
+          @printing.pr_leconstr_env(env, sigma, a2)
+        },
         // We used to try-catch the error from tclTHENS before the port to
         // the new engine, not sure if it's worth putting it back
         @tactics.tcl_thens(destruct_tac, @list.List(branches)),
@@ -1590,7 +1610,7 @@ fn recdef_terminate_app_rec(
     }
     try {
       let v = recdef_assoc_args(sigma, args, expr_info.args_assoc)
-      let new_infos = { ..expr_info, info: v }
+      let new_infos = { ..expr_info, info: v, }
       let second = if expr_info.is_final && expr_info.is_main_branch {
         let db = recdef_destruct_bounds(new_infos)
         recdef_observe_tcl_thenlist(
@@ -1660,44 +1680,46 @@ fn recdef_terminate_app_rec(
               _ => @engine.tcl_unit(()),
             ),
             @tactics.intro(),
-            @tactics.on_nth_hyp_id(1, v_bound => @tactics.on_nth_hyp_id(2, v => {
-              let new_infos = {
-                ..expr_info,
-                info: @engine.mk_var(v),
-                values_and_bounds: @list.cons(
-                  (v, v_bound),
-                  expr_info.values_and_bounds,
-                ),
-                args_assoc: @list.cons(
-                  (args, @engine.mk_var(v)),
-                  expr_info.args_assoc,
-                ),
-              }
-              let second = if expr_info.is_final && expr_info.is_main_branch {
-                let db = recdef_destruct_bounds(new_infos)
-                recdef_observe_tcl_thenlist(
-                  (_, _) => @lib.str("terminate_app_rec4"),
-                  @list.List([
-                    recdef_observe_tac(
-                      (_, _) => @lib.str("first split"),
-                      @tactics.split(
-                        ImplicitBindings(@list.List([new_infos.info])),
+            @tactics.on_nth_hyp_id(1, v_bound => {
+              @tactics.on_nth_hyp_id(2, v => {
+                let new_infos = {
+                  ..expr_info,
+                  info: @engine.mk_var(v),
+                  values_and_bounds: @list.cons(
+                    (v, v_bound),
+                    expr_info.values_and_bounds,
+                  ),
+                  args_assoc: @list.cons(
+                    (args, @engine.mk_var(v)),
+                    expr_info.args_assoc,
+                  ),
+                }
+                let second = if expr_info.is_final && expr_info.is_main_branch {
+                  let db = recdef_destruct_bounds(new_infos)
+                  recdef_observe_tcl_thenlist(
+                    (_, _) => @lib.str("terminate_app_rec4"),
+                    @list.List([
+                      recdef_observe_tac(
+                        (_, _) => @lib.str("first split"),
+                        @tactics.split(
+                          ImplicitBindings(@list.List([new_infos.info])),
+                        ),
                       ),
-                    ),
-                    recdef_observe_tac(
-                      (_, _) => @lib.str("destruct_bounds (2)"),
-                      db,
-                    ),
-                  ]),
+                      recdef_observe_tac(
+                        (_, _) => @lib.str("destruct_bounds (2)"),
+                        db,
+                      ),
+                    ]),
+                  )
+                } else {
+                  @engine.tcl_unit(())
+                }
+                recdef_observe_tcl_thenlist(
+                  (_, _) => @lib.str("terminate_app_rec3"),
+                  @list.List([continuation_tac(new_infos), second]),
                 )
-              } else {
-                @engine.tcl_unit(())
-              }
-              recdef_observe_tcl_thenlist(
-                (_, _) => @lib.str("terminate_app_rec3"),
-                @list.List([continuation_tac(new_infos), second]),
-              )
-            })),
+              })
+            }),
           ]),
         )
         recdef_observe_tac(

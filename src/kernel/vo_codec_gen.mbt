@@ -5,7 +5,7 @@
 // types: Name DirPath MBId ModPath Inductive Constructor ProjRepr Projection GlobRef UGlobal RawLevel Universe ConstraintKind UnivConstraint QGlobal QVar QConst Quality Sort Relevance SortFamily ElimConstraint PConstraints Variance Instance BoundNames UContext AbstractContext CaseStyle CaseInfo BinderAnnot CastKind RelDecl RelContext NamedDecl TemplateUniverses ConstantDef Universes TypingFlags ConstantBody RecargType Recarg HasEta RecordInfo SquashInfo OneInductiveBody RecursivityKind MutualInductiveBody QualityPattern InstanceMask SortPattern HeadPattern PatternElimination HeadElimination PatternArgument MachineRewriteRule RewriteRulesBody Functorize WithDeclaration ModuleAlgExpr ModuleExpression StructureFieldBody ModuleImplementation WhenModBody GenericModuleBody UnivAbstracted MpHint DeltaResolver Substitution Pred[A:Compare] TransparentState OracleLevel Evaluable Oracle Rtree Automaton CPrimitive CPrimConst Retroknowledge PrimType PrimInd RetroAction VoDigest PermanentFlags CompiledLibrary ContextSet DelayedUniverses
 
 ///|
-pub impl @clib.VoCodec for Name with vo_encode(self, w) {
+pub impl @clib.VoCodec for Name with fn vo_encode(self, w) {
   match self {
     Name::Anonymous => w.tag(0)
     Name::Name(a0) => {
@@ -16,7 +16,7 @@ pub impl @clib.VoCodec for Name with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Name with vo_decode(r) {
+pub impl @clib.VoCodec for Name with fn vo_decode(r) {
   match r.tag() {
     0 => Name::Anonymous
     1 => {
@@ -28,33 +28,33 @@ pub impl @clib.VoCodec for Name with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for DirPath with vo_encode(self, w) {
+pub impl @clib.VoCodec for DirPath with fn vo_encode(self, w) {
   @clib.vo_encode(self.ids, w)
 }
 
 ///|
-pub impl @clib.VoCodec for DirPath with vo_decode(r) {
+pub impl @clib.VoCodec for DirPath with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
-  DirPath::{ ids: a0 }
+  DirPath::{ ids: a0, }
 }
 
 ///|
-pub impl @clib.VoCodec for MBId with vo_encode(self, w) {
+pub impl @clib.VoCodec for MBId with fn vo_encode(self, w) {
   @clib.vo_encode(self.uid, w)
   @clib.vo_encode(self.id, w)
   @clib.vo_encode(self.dp, w)
 }
 
 ///|
-pub impl @clib.VoCodec for MBId with vo_decode(r) {
+pub impl @clib.VoCodec for MBId with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
-  MBId::{ uid: a0, id: a1, dp: a2 }
+  MBId::{ uid: a0, id: a1, dp: a2, }
 }
 
 ///|
-pub impl @clib.VoCodec for ModPath with vo_encode(self, w) {
+pub impl @clib.VoCodec for ModPath with fn vo_encode(self, w) {
   match self {
     ModPath::MPfile(a0) => {
       w.tag(0)
@@ -73,7 +73,7 @@ pub impl @clib.VoCodec for ModPath with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for ModPath with vo_decode(r) {
+pub impl @clib.VoCodec for ModPath with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -93,61 +93,61 @@ pub impl @clib.VoCodec for ModPath with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Inductive with vo_encode(self, w) {
+pub impl @clib.VoCodec for Inductive with fn vo_encode(self, w) {
   @clib.vo_encode(self.mind, w)
   @clib.vo_encode(self.idx, w)
 }
 
 ///|
-pub impl @clib.VoCodec for Inductive with vo_decode(r) {
+pub impl @clib.VoCodec for Inductive with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  Inductive::{ mind: a0, idx: a1 }
+  Inductive::{ mind: a0, idx: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for Constructor with vo_encode(self, w) {
+pub impl @clib.VoCodec for Constructor with fn vo_encode(self, w) {
   @clib.vo_encode(self.ind, w)
   @clib.vo_encode(self.idx, w)
 }
 
 ///|
-pub impl @clib.VoCodec for Constructor with vo_decode(r) {
+pub impl @clib.VoCodec for Constructor with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  Constructor::{ ind: a0, idx: a1 }
+  Constructor::{ ind: a0, idx: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for ProjRepr with vo_encode(self, w) {
+pub impl @clib.VoCodec for ProjRepr with fn vo_encode(self, w) {
   @clib.vo_encode(self.ind, w)
   @clib.vo_encode(self.npars, w)
   @clib.vo_encode(self.arg, w)
 }
 
 ///|
-pub impl @clib.VoCodec for ProjRepr with vo_decode(r) {
+pub impl @clib.VoCodec for ProjRepr with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
-  ProjRepr::{ ind: a0, npars: a1, arg: a2 }
+  ProjRepr::{ ind: a0, npars: a1, arg: a2, }
 }
 
 ///|
-pub impl @clib.VoCodec for Projection with vo_encode(self, w) {
+pub impl @clib.VoCodec for Projection with fn vo_encode(self, w) {
   @clib.vo_encode(self.repr, w)
   @clib.vo_encode(self.unfolded, w)
 }
 
 ///|
-pub impl @clib.VoCodec for Projection with vo_decode(r) {
+pub impl @clib.VoCodec for Projection with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  Projection::{ repr: a0, unfolded: a1 }
+  Projection::{ repr: a0, unfolded: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for GlobRef with vo_encode(self, w) {
+pub impl @clib.VoCodec for GlobRef with fn vo_encode(self, w) {
   match self {
     GlobRef::VarRef(a0) => {
       w.tag(0)
@@ -169,7 +169,7 @@ pub impl @clib.VoCodec for GlobRef with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for GlobRef with vo_decode(r) {
+pub impl @clib.VoCodec for GlobRef with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -192,22 +192,22 @@ pub impl @clib.VoCodec for GlobRef with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for UGlobal with vo_encode(self, w) {
+pub impl @clib.VoCodec for UGlobal with fn vo_encode(self, w) {
   @clib.vo_encode(self.uid, w)
   @clib.vo_encode(self.library, w)
   @clib.vo_encode(self.process, w)
 }
 
 ///|
-pub impl @clib.VoCodec for UGlobal with vo_decode(r) {
+pub impl @clib.VoCodec for UGlobal with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
-  UGlobal::{ uid: a0, library: a1, process: a2 }
+  UGlobal::{ uid: a0, library: a1, process: a2, }
 }
 
 ///|
-pub impl @clib.VoCodec for RawLevel with vo_encode(self, w) {
+pub impl @clib.VoCodec for RawLevel with fn vo_encode(self, w) {
   match self {
     RawLevel::LSet => w.tag(0)
     RawLevel::LGlobal(a0) => {
@@ -227,7 +227,7 @@ pub impl @clib.VoCodec for RawLevel with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for RawLevel with vo_decode(r) {
+pub impl @clib.VoCodec for RawLevel with fn vo_decode(r) {
   match r.tag() {
     0 => RawLevel::LSet
     1 => {
@@ -248,18 +248,18 @@ pub impl @clib.VoCodec for RawLevel with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Universe with vo_encode(self, w) {
+pub impl @clib.VoCodec for Universe with fn vo_encode(self, w) {
   @clib.vo_encode(self.exprs, w)
 }
 
 ///|
-pub impl @clib.VoCodec for Universe with vo_decode(r) {
+pub impl @clib.VoCodec for Universe with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
-  Universe::{ exprs: a0 }
+  Universe::{ exprs: a0, }
 }
 
 ///|
-pub impl @clib.VoCodec for ConstraintKind with vo_encode(self, w) {
+pub impl @clib.VoCodec for ConstraintKind with fn vo_encode(self, w) {
   match self {
     ConstraintKind::Lt => w.tag(0)
     ConstraintKind::Le => w.tag(1)
@@ -268,7 +268,7 @@ pub impl @clib.VoCodec for ConstraintKind with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for ConstraintKind with vo_decode(r) {
+pub impl @clib.VoCodec for ConstraintKind with fn vo_decode(r) {
   match r.tag() {
     0 => ConstraintKind::Lt
     1 => ConstraintKind::Le
@@ -278,35 +278,35 @@ pub impl @clib.VoCodec for ConstraintKind with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for UnivConstraint with vo_encode(self, w) {
+pub impl @clib.VoCodec for UnivConstraint with fn vo_encode(self, w) {
   @clib.vo_encode(self.left, w)
   @clib.vo_encode(self.kind, w)
   @clib.vo_encode(self.right, w)
 }
 
 ///|
-pub impl @clib.VoCodec for UnivConstraint with vo_decode(r) {
+pub impl @clib.VoCodec for UnivConstraint with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
-  UnivConstraint::{ left: a0, kind: a1, right: a2 }
+  UnivConstraint::{ left: a0, kind: a1, right: a2, }
 }
 
 ///|
-pub impl @clib.VoCodec for QGlobal with vo_encode(self, w) {
+pub impl @clib.VoCodec for QGlobal with fn vo_encode(self, w) {
   @clib.vo_encode(self.uid, w)
   @clib.vo_encode(self.library, w)
 }
 
 ///|
-pub impl @clib.VoCodec for QGlobal with vo_decode(r) {
+pub impl @clib.VoCodec for QGlobal with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  QGlobal::{ uid: a0, library: a1 }
+  QGlobal::{ uid: a0, library: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for QVar with vo_encode(self, w) {
+pub impl @clib.VoCodec for QVar with fn vo_encode(self, w) {
   match self {
     QVar::QV(a0) => {
       w.tag(0)
@@ -325,7 +325,7 @@ pub impl @clib.VoCodec for QVar with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for QVar with vo_decode(r) {
+pub impl @clib.VoCodec for QVar with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -345,7 +345,7 @@ pub impl @clib.VoCodec for QVar with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for QConst with vo_encode(self, w) {
+pub impl @clib.VoCodec for QConst with fn vo_encode(self, w) {
   match self {
     QConst::QProp => w.tag(0)
     QConst::QSProp => w.tag(1)
@@ -354,7 +354,7 @@ pub impl @clib.VoCodec for QConst with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for QConst with vo_decode(r) {
+pub impl @clib.VoCodec for QConst with fn vo_decode(r) {
   match r.tag() {
     0 => QConst::QProp
     1 => QConst::QSProp
@@ -364,7 +364,7 @@ pub impl @clib.VoCodec for QConst with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Quality with vo_encode(self, w) {
+pub impl @clib.VoCodec for Quality with fn vo_encode(self, w) {
   match self {
     Quality::QVar(a0) => {
       w.tag(0)
@@ -382,7 +382,7 @@ pub impl @clib.VoCodec for Quality with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Quality with vo_decode(r) {
+pub impl @clib.VoCodec for Quality with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -401,7 +401,7 @@ pub impl @clib.VoCodec for Quality with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Sort with vo_encode(self, w) {
+pub impl @clib.VoCodec for Sort with fn vo_encode(self, w) {
   match self {
     Sort::SProp => w.tag(0)
     Sort::Prop => w.tag(1)
@@ -424,7 +424,7 @@ pub impl @clib.VoCodec for Sort with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Sort with vo_decode(r) {
+pub impl @clib.VoCodec for Sort with fn vo_decode(r) {
   match r.tag() {
     0 => Sort::SProp
     1 => Sort::Prop
@@ -448,7 +448,7 @@ pub impl @clib.VoCodec for Sort with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Relevance with vo_encode(self, w) {
+pub impl @clib.VoCodec for Relevance with fn vo_encode(self, w) {
   match self {
     Relevance::Relevant => w.tag(0)
     Relevance::Irrelevant => w.tag(1)
@@ -460,7 +460,7 @@ pub impl @clib.VoCodec for Relevance with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Relevance with vo_decode(r) {
+pub impl @clib.VoCodec for Relevance with fn vo_decode(r) {
   match r.tag() {
     0 => Relevance::Relevant
     1 => Relevance::Irrelevant
@@ -473,7 +473,7 @@ pub impl @clib.VoCodec for Relevance with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for SortFamily with vo_encode(self, w) {
+pub impl @clib.VoCodec for SortFamily with fn vo_encode(self, w) {
   match self {
     SortFamily::InSProp => w.tag(0)
     SortFamily::InProp => w.tag(1)
@@ -484,7 +484,7 @@ pub impl @clib.VoCodec for SortFamily with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for SortFamily with vo_decode(r) {
+pub impl @clib.VoCodec for SortFamily with fn vo_decode(r) {
   match r.tag() {
     0 => SortFamily::InSProp
     1 => SortFamily::InProp
@@ -496,33 +496,33 @@ pub impl @clib.VoCodec for SortFamily with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for ElimConstraint with vo_encode(self, w) {
+pub impl @clib.VoCodec for ElimConstraint with fn vo_encode(self, w) {
   @clib.vo_encode(self.left, w)
   @clib.vo_encode(self.right, w)
 }
 
 ///|
-pub impl @clib.VoCodec for ElimConstraint with vo_decode(r) {
+pub impl @clib.VoCodec for ElimConstraint with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  ElimConstraint::{ left: a0, right: a1 }
+  ElimConstraint::{ left: a0, right: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for PConstraints with vo_encode(self, w) {
+pub impl @clib.VoCodec for PConstraints with fn vo_encode(self, w) {
   @clib.vo_encode(self.elims, w)
   @clib.vo_encode(self.univs, w)
 }
 
 ///|
-pub impl @clib.VoCodec for PConstraints with vo_decode(r) {
+pub impl @clib.VoCodec for PConstraints with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  PConstraints::{ elims: a0, univs: a1 }
+  PConstraints::{ elims: a0, univs: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for Variance with vo_encode(self, w) {
+pub impl @clib.VoCodec for Variance with fn vo_encode(self, w) {
   match self {
     Variance::VIrrelevant => w.tag(0)
     Variance::VCovariant => w.tag(1)
@@ -531,7 +531,7 @@ pub impl @clib.VoCodec for Variance with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Variance with vo_decode(r) {
+pub impl @clib.VoCodec for Variance with fn vo_decode(r) {
   match r.tag() {
     0 => Variance::VIrrelevant
     1 => Variance::VCovariant
@@ -541,61 +541,61 @@ pub impl @clib.VoCodec for Variance with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Instance with vo_encode(self, w) {
+pub impl @clib.VoCodec for Instance with fn vo_encode(self, w) {
   @clib.vo_encode(self.quals, w)
   @clib.vo_encode(self.univs, w)
 }
 
 ///|
-pub impl @clib.VoCodec for Instance with vo_decode(r) {
+pub impl @clib.VoCodec for Instance with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  Instance::{ quals: a0, univs: a1 }
+  Instance::{ quals: a0, univs: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for BoundNames with vo_encode(self, w) {
+pub impl @clib.VoCodec for BoundNames with fn vo_encode(self, w) {
   @clib.vo_encode(self.quals, w)
   @clib.vo_encode(self.univs, w)
 }
 
 ///|
-pub impl @clib.VoCodec for BoundNames with vo_decode(r) {
+pub impl @clib.VoCodec for BoundNames with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  BoundNames::{ quals: a0, univs: a1 }
+  BoundNames::{ quals: a0, univs: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for UContext with vo_encode(self, w) {
+pub impl @clib.VoCodec for UContext with fn vo_encode(self, w) {
   @clib.vo_encode(self.names, w)
   @clib.vo_encode(self.instance, w)
   @clib.vo_encode(self.constraints, w)
 }
 
 ///|
-pub impl @clib.VoCodec for UContext with vo_decode(r) {
+pub impl @clib.VoCodec for UContext with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
-  UContext::{ names: a0, instance: a1, constraints: a2 }
+  UContext::{ names: a0, instance: a1, constraints: a2, }
 }
 
 ///|
-pub impl @clib.VoCodec for AbstractContext with vo_encode(self, w) {
+pub impl @clib.VoCodec for AbstractContext with fn vo_encode(self, w) {
   @clib.vo_encode(self.names, w)
   @clib.vo_encode(self.constraints, w)
 }
 
 ///|
-pub impl @clib.VoCodec for AbstractContext with vo_decode(r) {
+pub impl @clib.VoCodec for AbstractContext with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  AbstractContext::{ names: a0, constraints: a1 }
+  AbstractContext::{ names: a0, constraints: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for CaseStyle with vo_encode(self, w) {
+pub impl @clib.VoCodec for CaseStyle with fn vo_encode(self, w) {
   match self {
     CaseStyle::LetStyle => w.tag(0)
     CaseStyle::IfStyle => w.tag(1)
@@ -605,7 +605,7 @@ pub impl @clib.VoCodec for CaseStyle with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for CaseStyle with vo_decode(r) {
+pub impl @clib.VoCodec for CaseStyle with fn vo_decode(r) {
   match r.tag() {
     0 => CaseStyle::LetStyle
     1 => CaseStyle::IfStyle
@@ -616,7 +616,7 @@ pub impl @clib.VoCodec for CaseStyle with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for CaseInfo with vo_encode(self, w) {
+pub impl @clib.VoCodec for CaseInfo with fn vo_encode(self, w) {
   @clib.vo_encode(self.ind, w)
   @clib.vo_encode(self.npar, w)
   @clib.vo_encode(self.cstr_ndecls, w)
@@ -625,30 +625,30 @@ pub impl @clib.VoCodec for CaseInfo with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for CaseInfo with vo_decode(r) {
+pub impl @clib.VoCodec for CaseInfo with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
   let a3 = @clib.vo_decode(r)
   let a4 = @clib.vo_decode(r)
-  CaseInfo::{ ind: a0, npar: a1, cstr_ndecls: a2, cstr_nargs: a3, style: a4 }
+  CaseInfo::{ ind: a0, npar: a1, cstr_ndecls: a2, cstr_nargs: a3, style: a4, }
 }
 
 ///|
-pub impl @clib.VoCodec for BinderAnnot with vo_encode(self, w) {
+pub impl @clib.VoCodec for BinderAnnot with fn vo_encode(self, w) {
   @clib.vo_encode(self.name, w)
   @clib.vo_encode(self.relevance, w)
 }
 
 ///|
-pub impl @clib.VoCodec for BinderAnnot with vo_decode(r) {
+pub impl @clib.VoCodec for BinderAnnot with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  BinderAnnot::{ name: a0, relevance: a1 }
+  BinderAnnot::{ name: a0, relevance: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for CastKind with vo_encode(self, w) {
+pub impl @clib.VoCodec for CastKind with fn vo_encode(self, w) {
   match self {
     CastKind::VMcast => w.tag(0)
     CastKind::NATIVEcast => w.tag(1)
@@ -657,7 +657,7 @@ pub impl @clib.VoCodec for CastKind with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for CastKind with vo_decode(r) {
+pub impl @clib.VoCodec for CastKind with fn vo_decode(r) {
   match r.tag() {
     0 => CastKind::VMcast
     1 => CastKind::NATIVEcast
@@ -667,7 +667,7 @@ pub impl @clib.VoCodec for CastKind with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for RelDecl with vo_encode(self, w) {
+pub impl @clib.VoCodec for RelDecl with fn vo_encode(self, w) {
   match self {
     RelDecl::LocalAssum(a0, a1) => {
       w.tag(0)
@@ -684,7 +684,7 @@ pub impl @clib.VoCodec for RelDecl with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for RelDecl with vo_decode(r) {
+pub impl @clib.VoCodec for RelDecl with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -702,18 +702,18 @@ pub impl @clib.VoCodec for RelDecl with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for RelContext with vo_encode(self, w) {
+pub impl @clib.VoCodec for RelContext with fn vo_encode(self, w) {
   @clib.vo_encode(self.decls, w)
 }
 
 ///|
-pub impl @clib.VoCodec for RelContext with vo_decode(r) {
+pub impl @clib.VoCodec for RelContext with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
-  RelContext::{ decls: a0 }
+  RelContext::{ decls: a0, }
 }
 
 ///|
-pub impl @clib.VoCodec for NamedDecl with vo_encode(self, w) {
+pub impl @clib.VoCodec for NamedDecl with fn vo_encode(self, w) {
   match self {
     NamedDecl::NLocalAssum(a0, a1, a2) => {
       w.tag(0)
@@ -732,7 +732,7 @@ pub impl @clib.VoCodec for NamedDecl with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for NamedDecl with vo_decode(r) {
+pub impl @clib.VoCodec for NamedDecl with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -752,7 +752,7 @@ pub impl @clib.VoCodec for NamedDecl with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for TemplateUniverses with vo_encode(self, w) {
+pub impl @clib.VoCodec for TemplateUniverses with fn vo_encode(self, w) {
   @clib.vo_encode(self.template_param_arguments, w)
   @clib.vo_encode(self.template_concl, w)
   @clib.vo_encode(self.template_context, w)
@@ -760,16 +760,21 @@ pub impl @clib.VoCodec for TemplateUniverses with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for TemplateUniverses with vo_decode(r) {
+pub impl @clib.VoCodec for TemplateUniverses with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
   let a3 = @clib.vo_decode(r)
-  TemplateUniverses::{ template_param_arguments: a0, template_concl: a1, template_context: a2, template_defaults: a3 }
+  TemplateUniverses::{
+    template_param_arguments: a0,
+    template_concl: a1,
+    template_context: a2,
+    template_defaults: a3,
+  }
 }
 
 ///|
-pub impl @clib.VoCodec for ConstantDef with vo_encode(self, w) {
+pub impl @clib.VoCodec for ConstantDef with fn vo_encode(self, w) {
   match self {
     ConstantDef::Undef(a0) => {
       w.tag(0)
@@ -795,7 +800,7 @@ pub impl @clib.VoCodec for ConstantDef with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for ConstantDef with vo_decode(r) {
+pub impl @clib.VoCodec for ConstantDef with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -822,7 +827,7 @@ pub impl @clib.VoCodec for ConstantDef with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Universes with vo_encode(self, w) {
+pub impl @clib.VoCodec for Universes with fn vo_encode(self, w) {
   match self {
     Universes::Monomorphic => w.tag(0)
     Universes::Polymorphic(a0) => {
@@ -833,7 +838,7 @@ pub impl @clib.VoCodec for Universes with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Universes with vo_decode(r) {
+pub impl @clib.VoCodec for Universes with fn vo_decode(r) {
   match r.tag() {
     0 => Universes::Monomorphic
     1 => {
@@ -845,7 +850,7 @@ pub impl @clib.VoCodec for Universes with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for TypingFlags with vo_encode(self, w) {
+pub impl @clib.VoCodec for TypingFlags with fn vo_encode(self, w) {
   @clib.vo_encode(self.check_guarded, w)
   @clib.vo_encode(self.check_positive, w)
   @clib.vo_encode(self.check_universes, w)
@@ -863,7 +868,7 @@ pub impl @clib.VoCodec for TypingFlags with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for TypingFlags with vo_decode(r) {
+pub impl @clib.VoCodec for TypingFlags with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
@@ -878,11 +883,26 @@ pub impl @clib.VoCodec for TypingFlags with vo_decode(r) {
   let a11 = @clib.vo_decode(r)
   let a12 = @clib.vo_decode(r)
   let a13 = @clib.vo_decode(r)
-  TypingFlags::{ check_guarded: a0, check_positive: a1, check_universes: a2, check_eliminations: a3, conv_oracle: a4, share_reduction: a5, unfold_dep_heuristic: a6, unfold_height_heuristic: a7, enable_VM: a8, enable_native_compiler: a9, indices_matter: a10, impredicative_set: a11, sprop_allowed: a12, allow_uip: a13 }
+  TypingFlags::{
+    check_guarded: a0,
+    check_positive: a1,
+    check_universes: a2,
+    check_eliminations: a3,
+    conv_oracle: a4,
+    share_reduction: a5,
+    unfold_dep_heuristic: a6,
+    unfold_height_heuristic: a7,
+    enable_VM: a8,
+    enable_native_compiler: a9,
+    indices_matter: a10,
+    impredicative_set: a11,
+    sprop_allowed: a12,
+    allow_uip: a13,
+  }
 }
 
 ///|
-pub impl @clib.VoCodec for ConstantBody with vo_encode(self, w) {
+pub impl @clib.VoCodec for ConstantBody with fn vo_encode(self, w) {
   @clib.vo_encode(self.const_hyps, w)
   @clib.vo_encode(self.const_univ_hyps, w)
   @clib.vo_encode(self.const_aliasing, w)
@@ -896,7 +916,7 @@ pub impl @clib.VoCodec for ConstantBody with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for ConstantBody with vo_decode(r) {
+pub impl @clib.VoCodec for ConstantBody with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
@@ -907,11 +927,22 @@ pub impl @clib.VoCodec for ConstantBody with vo_decode(r) {
   let a7 = @clib.vo_decode(r)
   let a8 = @clib.vo_decode(r)
   let a9 = @clib.vo_decode(r)
-  ConstantBody::{ const_hyps: a0, const_univ_hyps: a1, const_aliasing: a2, const_body: a3, const_type: a4, const_relevance: a5, const_universes: a6, const_inline_code: a7, const_typing_flags: a8, const_def_height: a9 }
+  ConstantBody::{
+    const_hyps: a0,
+    const_univ_hyps: a1,
+    const_aliasing: a2,
+    const_body: a3,
+    const_type: a4,
+    const_relevance: a5,
+    const_universes: a6,
+    const_inline_code: a7,
+    const_typing_flags: a8,
+    const_def_height: a9,
+  }
 }
 
 ///|
-pub impl @clib.VoCodec for RecargType with vo_encode(self, w) {
+pub impl @clib.VoCodec for RecargType with fn vo_encode(self, w) {
   match self {
     RecargType::RecArgInd(a0) => {
       w.tag(0)
@@ -925,7 +956,7 @@ pub impl @clib.VoCodec for RecargType with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for RecargType with vo_decode(r) {
+pub impl @clib.VoCodec for RecargType with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -940,7 +971,7 @@ pub impl @clib.VoCodec for RecargType with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Recarg with vo_encode(self, w) {
+pub impl @clib.VoCodec for Recarg with fn vo_encode(self, w) {
   match self {
     Recarg::Norec => w.tag(0)
     Recarg::Mrec(a0) => {
@@ -951,7 +982,7 @@ pub impl @clib.VoCodec for Recarg with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Recarg with vo_decode(r) {
+pub impl @clib.VoCodec for Recarg with fn vo_decode(r) {
   match r.tag() {
     0 => Recarg::Norec
     1 => {
@@ -963,7 +994,7 @@ pub impl @clib.VoCodec for Recarg with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for HasEta with vo_encode(self, w) {
+pub impl @clib.VoCodec for HasEta with fn vo_encode(self, w) {
   match self {
     HasEta::AlwaysEta => w.tag(0)
     HasEta::MaybeEta => w.tag(1)
@@ -972,7 +1003,7 @@ pub impl @clib.VoCodec for HasEta with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for HasEta with vo_decode(r) {
+pub impl @clib.VoCodec for HasEta with fn vo_decode(r) {
   match r.tag() {
     0 => HasEta::AlwaysEta
     1 => HasEta::MaybeEta
@@ -982,11 +1013,17 @@ pub impl @clib.VoCodec for HasEta with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for RecordInfo with vo_encode(self, w) {
+pub impl @clib.VoCodec for RecordInfo with fn vo_encode(self, w) {
   match self {
     RecordInfo::NotRecord => w.tag(0)
     RecordInfo::FakeRecord => w.tag(1)
-    RecordInfo::PrimRecord(id=a0, projections=a1, relevances=a2, tys=a3, has_eta=a4) => {
+    RecordInfo::PrimRecord(
+      id=a0,
+      projections=a1,
+      relevances=a2,
+      tys=a3,
+      has_eta=a4,
+    ) => {
       w.tag(2)
       @clib.vo_encode(a0, w)
       @clib.vo_encode(a1, w)
@@ -998,7 +1035,7 @@ pub impl @clib.VoCodec for RecordInfo with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for RecordInfo with vo_decode(r) {
+pub impl @clib.VoCodec for RecordInfo with fn vo_decode(r) {
   match r.tag() {
     0 => RecordInfo::NotRecord
     1 => RecordInfo::FakeRecord
@@ -1008,14 +1045,20 @@ pub impl @clib.VoCodec for RecordInfo with vo_decode(r) {
       let a2 = @clib.vo_decode(r)
       let a3 = @clib.vo_decode(r)
       let a4 = @clib.vo_decode(r)
-      RecordInfo::PrimRecord(id=a0, projections=a1, relevances=a2, tys=a3, has_eta=a4)
+      RecordInfo::PrimRecord(
+        id=a0,
+        projections=a1,
+        relevances=a2,
+        tys=a3,
+        has_eta=a4,
+      )
     }
     n => @clib.vo_bad_tag("RecordInfo", n)
   }
 }
 
 ///|
-pub impl @clib.VoCodec for SquashInfo with vo_encode(self, w) {
+pub impl @clib.VoCodec for SquashInfo with fn vo_encode(self, w) {
   match self {
     SquashInfo::AlwaysSquashed => w.tag(0)
     SquashInfo::SometimesSquashed(a0) => {
@@ -1026,7 +1069,7 @@ pub impl @clib.VoCodec for SquashInfo with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for SquashInfo with vo_decode(r) {
+pub impl @clib.VoCodec for SquashInfo with fn vo_decode(r) {
   match r.tag() {
     0 => SquashInfo::AlwaysSquashed
     1 => {
@@ -1038,7 +1081,7 @@ pub impl @clib.VoCodec for SquashInfo with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for OneInductiveBody with vo_encode(self, w) {
+pub impl @clib.VoCodec for OneInductiveBody with fn vo_encode(self, w) {
   @clib.vo_encode(self.mind_typename, w)
   @clib.vo_encode(self.mind_arity_ctxt, w)
   @clib.vo_encode(self.mind_sort, w)
@@ -1061,7 +1104,7 @@ pub impl @clib.VoCodec for OneInductiveBody with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for OneInductiveBody with vo_decode(r) {
+pub impl @clib.VoCodec for OneInductiveBody with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
@@ -1081,11 +1124,31 @@ pub impl @clib.VoCodec for OneInductiveBody with vo_decode(r) {
   let a16 = @clib.vo_decode(r)
   let a17 = @clib.vo_decode(r)
   let a18 = @clib.vo_decode(r)
-  OneInductiveBody::{ mind_typename: a0, mind_arity_ctxt: a1, mind_sort: a2, mind_user_arity: a3, mind_record: a4, mind_consnames: a5, mind_user_lc: a6, mind_nrealargs: a7, mind_nrealdecls: a8, mind_squashed: a9, mind_nf_lc: a10, mind_consnrealargs: a11, mind_consnrealdecls: a12, mind_recargs: a13, mind_automaton: a14, mind_relevance: a15, mind_relies_on_indices_not_mattering: a16, mind_nb_constant: a17, mind_nb_args: a18 }
+  OneInductiveBody::{
+    mind_typename: a0,
+    mind_arity_ctxt: a1,
+    mind_sort: a2,
+    mind_user_arity: a3,
+    mind_record: a4,
+    mind_consnames: a5,
+    mind_user_lc: a6,
+    mind_nrealargs: a7,
+    mind_nrealdecls: a8,
+    mind_squashed: a9,
+    mind_nf_lc: a10,
+    mind_consnrealargs: a11,
+    mind_consnrealdecls: a12,
+    mind_recargs: a13,
+    mind_automaton: a14,
+    mind_relevance: a15,
+    mind_relies_on_indices_not_mattering: a16,
+    mind_nb_constant: a17,
+    mind_nb_args: a18,
+  }
 }
 
 ///|
-pub impl @clib.VoCodec for RecursivityKind with vo_encode(self, w) {
+pub impl @clib.VoCodec for RecursivityKind with fn vo_encode(self, w) {
   match self {
     RecursivityKind::Finite => w.tag(0)
     RecursivityKind::CoFinite => w.tag(1)
@@ -1094,7 +1157,7 @@ pub impl @clib.VoCodec for RecursivityKind with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for RecursivityKind with vo_decode(r) {
+pub impl @clib.VoCodec for RecursivityKind with fn vo_decode(r) {
   match r.tag() {
     0 => RecursivityKind::Finite
     1 => RecursivityKind::CoFinite
@@ -1104,7 +1167,7 @@ pub impl @clib.VoCodec for RecursivityKind with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for MutualInductiveBody with vo_encode(self, w) {
+pub impl @clib.VoCodec for MutualInductiveBody with fn vo_encode(self, w) {
   @clib.vo_encode(self.mind_aliasing, w)
   @clib.vo_encode(self.mind_packets, w)
   @clib.vo_encode(self.mind_finite, w)
@@ -1122,7 +1185,7 @@ pub impl @clib.VoCodec for MutualInductiveBody with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for MutualInductiveBody with vo_decode(r) {
+pub impl @clib.VoCodec for MutualInductiveBody with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
@@ -1137,11 +1200,26 @@ pub impl @clib.VoCodec for MutualInductiveBody with vo_decode(r) {
   let a11 = @clib.vo_decode(r)
   let a12 = @clib.vo_decode(r)
   let a13 = @clib.vo_decode(r)
-  MutualInductiveBody::{ mind_aliasing: a0, mind_packets: a1, mind_finite: a2, mind_hyps: a3, mind_univ_hyps: a4, mind_nparams: a5, mind_nparams_rec: a6, mind_params_ctxt: a7, mind_universes: a8, mind_template: a9, mind_variance: a10, mind_sec_variance: a11, mind_private: a12, mind_typing_flags: a13 }
+  MutualInductiveBody::{
+    mind_aliasing: a0,
+    mind_packets: a1,
+    mind_finite: a2,
+    mind_hyps: a3,
+    mind_univ_hyps: a4,
+    mind_nparams: a5,
+    mind_nparams_rec: a6,
+    mind_params_ctxt: a7,
+    mind_universes: a8,
+    mind_template: a9,
+    mind_variance: a10,
+    mind_sec_variance: a11,
+    mind_private: a12,
+    mind_typing_flags: a13,
+  }
 }
 
 ///|
-pub impl @clib.VoCodec for QualityPattern with vo_encode(self, w) {
+pub impl @clib.VoCodec for QualityPattern with fn vo_encode(self, w) {
   match self {
     QualityPattern::PQVar(a0) => {
       w.tag(0)
@@ -1159,7 +1237,7 @@ pub impl @clib.VoCodec for QualityPattern with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for QualityPattern with vo_decode(r) {
+pub impl @clib.VoCodec for QualityPattern with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -1178,20 +1256,20 @@ pub impl @clib.VoCodec for QualityPattern with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for InstanceMask with vo_encode(self, w) {
+pub impl @clib.VoCodec for InstanceMask with fn vo_encode(self, w) {
   @clib.vo_encode(self.quals, w)
   @clib.vo_encode(self.univs, w)
 }
 
 ///|
-pub impl @clib.VoCodec for InstanceMask with vo_decode(r) {
+pub impl @clib.VoCodec for InstanceMask with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  InstanceMask::{ quals: a0, univs: a1 }
+  InstanceMask::{ quals: a0, univs: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for SortPattern with vo_encode(self, w) {
+pub impl @clib.VoCodec for SortPattern with fn vo_encode(self, w) {
   match self {
     SortPattern::PSProp => w.tag(0)
     SortPattern::PSSProp => w.tag(1)
@@ -1214,7 +1292,7 @@ pub impl @clib.VoCodec for SortPattern with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for SortPattern with vo_decode(r) {
+pub impl @clib.VoCodec for SortPattern with fn vo_decode(r) {
   match r.tag() {
     0 => SortPattern::PSProp
     1 => SortPattern::PSSProp
@@ -1238,7 +1316,7 @@ pub impl @clib.VoCodec for SortPattern with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for HeadPattern with vo_encode(self, w) {
+pub impl @clib.VoCodec for HeadPattern with fn vo_encode(self, w) {
   match self {
     HeadPattern::PHRel(a0) => {
       w.tag(0)
@@ -1289,7 +1367,7 @@ pub impl @clib.VoCodec for HeadPattern with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for HeadPattern with vo_decode(r) {
+pub impl @clib.VoCodec for HeadPattern with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -1341,7 +1419,7 @@ pub impl @clib.VoCodec for HeadPattern with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for PatternElimination with vo_encode(self, w) {
+pub impl @clib.VoCodec for PatternElimination with fn vo_encode(self, w) {
   match self {
     PatternElimination::PEApp(a0) => {
       w.tag(0)
@@ -1361,7 +1439,7 @@ pub impl @clib.VoCodec for PatternElimination with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for PatternElimination with vo_decode(r) {
+pub impl @clib.VoCodec for PatternElimination with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -1382,20 +1460,20 @@ pub impl @clib.VoCodec for PatternElimination with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for HeadElimination with vo_encode(self, w) {
+pub impl @clib.VoCodec for HeadElimination with fn vo_encode(self, w) {
   @clib.vo_encode(self.head, w)
   @clib.vo_encode(self.elims, w)
 }
 
 ///|
-pub impl @clib.VoCodec for HeadElimination with vo_decode(r) {
+pub impl @clib.VoCodec for HeadElimination with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  HeadElimination::{ head: a0, elims: a1 }
+  HeadElimination::{ head: a0, elims: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for PatternArgument with vo_encode(self, w) {
+pub impl @clib.VoCodec for PatternArgument with fn vo_encode(self, w) {
   match self {
     PatternArgument::EHole(a0) => {
       w.tag(0)
@@ -1410,7 +1488,7 @@ pub impl @clib.VoCodec for PatternArgument with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for PatternArgument with vo_decode(r) {
+pub impl @clib.VoCodec for PatternArgument with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -1426,7 +1504,7 @@ pub impl @clib.VoCodec for PatternArgument with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for MachineRewriteRule with vo_encode(self, w) {
+pub impl @clib.VoCodec for MachineRewriteRule with fn vo_encode(self, w) {
   @clib.vo_encode(self.nvars, w)
   @clib.vo_encode(self.auctx, w)
   @clib.vo_encode(self.lhs_pat, w)
@@ -1435,28 +1513,31 @@ pub impl @clib.VoCodec for MachineRewriteRule with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for MachineRewriteRule with vo_decode(r) {
+pub impl @clib.VoCodec for MachineRewriteRule with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
   let a3 = @clib.vo_decode(r)
   let a4 = @clib.vo_decode(r)
-  MachineRewriteRule::{ nvars: a0, auctx: a1, lhs_pat: a2, rhs: a3, test_: a4 }
+  MachineRewriteRule::{ nvars: a0, auctx: a1, lhs_pat: a2, rhs: a3, test_: a4, }
 }
 
 ///|
-pub impl @clib.VoCodec for RewriteRulesBody with vo_encode(self, w) {
+pub impl @clib.VoCodec for RewriteRulesBody with fn vo_encode(self, w) {
   @clib.vo_encode(self.rewrules_rules, w)
 }
 
 ///|
-pub impl @clib.VoCodec for RewriteRulesBody with vo_decode(r) {
+pub impl @clib.VoCodec for RewriteRulesBody with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
-  RewriteRulesBody::{ rewrules_rules: a0 }
+  RewriteRulesBody::{ rewrules_rules: a0, }
 }
 
 ///|
-pub impl[Ty : @clib.VoCodec, A : @clib.VoCodec] @clib.VoCodec for Functorize[Ty, A] with vo_encode(self, w) {
+pub impl[Ty : @clib.VoCodec, A : @clib.VoCodec] @clib.VoCodec for Functorize[
+  Ty,
+  A,
+] with fn vo_encode(self, w) {
   match self {
     Functorize::NoFunctor(a0) => {
       w.tag(0)
@@ -1472,7 +1553,10 @@ pub impl[Ty : @clib.VoCodec, A : @clib.VoCodec] @clib.VoCodec for Functorize[Ty,
 }
 
 ///|
-pub impl[Ty : @clib.VoCodec, A : @clib.VoCodec] @clib.VoCodec for Functorize[Ty, A] with vo_decode(r) {
+pub impl[Ty : @clib.VoCodec, A : @clib.VoCodec] @clib.VoCodec for Functorize[
+  Ty,
+  A,
+] with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -1489,7 +1573,7 @@ pub impl[Ty : @clib.VoCodec, A : @clib.VoCodec] @clib.VoCodec for Functorize[Ty,
 }
 
 ///|
-pub impl @clib.VoCodec for WithDeclaration with vo_encode(self, w) {
+pub impl @clib.VoCodec for WithDeclaration with fn vo_encode(self, w) {
   match self {
     WithDeclaration::WithMod(a0, a1) => {
       w.tag(0)
@@ -1505,7 +1589,7 @@ pub impl @clib.VoCodec for WithDeclaration with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for WithDeclaration with vo_decode(r) {
+pub impl @clib.VoCodec for WithDeclaration with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -1522,7 +1606,7 @@ pub impl @clib.VoCodec for WithDeclaration with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for ModuleAlgExpr with vo_encode(self, w) {
+pub impl @clib.VoCodec for ModuleAlgExpr with fn vo_encode(self, w) {
   match self {
     ModuleAlgExpr::MEident(a0) => {
       w.tag(0)
@@ -1542,7 +1626,7 @@ pub impl @clib.VoCodec for ModuleAlgExpr with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for ModuleAlgExpr with vo_decode(r) {
+pub impl @clib.VoCodec for ModuleAlgExpr with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -1563,7 +1647,7 @@ pub impl @clib.VoCodec for ModuleAlgExpr with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for ModuleExpression with vo_encode(self, w) {
+pub impl @clib.VoCodec for ModuleExpression with fn vo_encode(self, w) {
   match self {
     ModuleExpression::MENoFunctor(a0) => {
       w.tag(0)
@@ -1577,7 +1661,7 @@ pub impl @clib.VoCodec for ModuleExpression with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for ModuleExpression with vo_decode(r) {
+pub impl @clib.VoCodec for ModuleExpression with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -1592,7 +1676,7 @@ pub impl @clib.VoCodec for ModuleExpression with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for StructureFieldBody with vo_encode(self, w) {
+pub impl @clib.VoCodec for StructureFieldBody with fn vo_encode(self, w) {
   match self {
     StructureFieldBody::SFBconst(a0) => {
       w.tag(0)
@@ -1618,7 +1702,7 @@ pub impl @clib.VoCodec for StructureFieldBody with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for StructureFieldBody with vo_decode(r) {
+pub impl @clib.VoCodec for StructureFieldBody with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -1645,7 +1729,7 @@ pub impl @clib.VoCodec for StructureFieldBody with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for ModuleImplementation with vo_encode(self, w) {
+pub impl @clib.VoCodec for ModuleImplementation with fn vo_encode(self, w) {
   match self {
     ModuleImplementation::Abstract => w.tag(0)
     ModuleImplementation::Algebraic(a0) => {
@@ -1662,7 +1746,7 @@ pub impl @clib.VoCodec for ModuleImplementation with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for ModuleImplementation with vo_decode(r) {
+pub impl @clib.VoCodec for ModuleImplementation with fn vo_decode(r) {
   match r.tag() {
     0 => ModuleImplementation::Abstract
     1 => {
@@ -1680,7 +1764,7 @@ pub impl @clib.VoCodec for ModuleImplementation with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for WhenModBody with vo_encode(self, w) {
+pub impl @clib.VoCodec for WhenModBody with fn vo_encode(self, w) {
   match self {
     WhenModBody::ModBodyVal(a0) => {
       w.tag(0)
@@ -1691,7 +1775,7 @@ pub impl @clib.VoCodec for WhenModBody with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for WhenModBody with vo_decode(r) {
+pub impl @clib.VoCodec for WhenModBody with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -1703,7 +1787,7 @@ pub impl @clib.VoCodec for WhenModBody with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for GenericModuleBody with vo_encode(self, w) {
+pub impl @clib.VoCodec for GenericModuleBody with fn vo_encode(self, w) {
   @clib.vo_encode(self.mod_expr, w)
   @clib.vo_encode(self.mod_type, w)
   @clib.vo_encode(self.mod_type_alg, w)
@@ -1711,29 +1795,39 @@ pub impl @clib.VoCodec for GenericModuleBody with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for GenericModuleBody with vo_decode(r) {
+pub impl @clib.VoCodec for GenericModuleBody with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
   let a3 = @clib.vo_decode(r)
-  GenericModuleBody::{ mod_expr: a0, mod_type: a1, mod_type_alg: a2, mod_delta: a3 }
+  GenericModuleBody::{
+    mod_expr: a0,
+    mod_type: a1,
+    mod_type_alg: a2,
+    mod_delta: a3,
+  }
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for UnivAbstracted[A] with vo_encode(self, w) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for UnivAbstracted[A] with fn vo_encode(
+  self,
+  w,
+) {
   @clib.vo_encode(self.univ_abstracted_value, w)
   @clib.vo_encode(self.univ_abstracted_binder, w)
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for UnivAbstracted[A] with vo_decode(r) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for UnivAbstracted[A] with fn vo_decode(
+  r,
+) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  UnivAbstracted::{ univ_abstracted_value: a0, univ_abstracted_binder: a1 }
+  UnivAbstracted::{ univ_abstracted_value: a0, univ_abstracted_binder: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for MpHint with vo_encode(self, w) {
+pub impl @clib.VoCodec for MpHint with fn vo_encode(self, w) {
   match self {
     MpHint::MPequiv(a0) => {
       w.tag(0)
@@ -1744,7 +1838,7 @@ pub impl @clib.VoCodec for MpHint with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for MpHint with vo_decode(r) {
+pub impl @clib.VoCodec for MpHint with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -1756,7 +1850,7 @@ pub impl @clib.VoCodec for MpHint with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for DeltaResolver with vo_encode(self, w) {
+pub impl @clib.VoCodec for DeltaResolver with fn vo_encode(self, w) {
   @clib.vo_encode(self.root, w)
   @clib.vo_encode(self.mmap, w)
   @clib.vo_encode(self.kmap, w)
@@ -1764,27 +1858,30 @@ pub impl @clib.VoCodec for DeltaResolver with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for DeltaResolver with vo_decode(r) {
+pub impl @clib.VoCodec for DeltaResolver with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
   let a3 = @clib.vo_decode(r)
-  DeltaResolver::{ root: a0, mmap: a1, kmap: a2, imap: a3 }
+  DeltaResolver::{ root: a0, mmap: a1, kmap: a2, imap: a3, }
 }
 
 ///|
-pub impl @clib.VoCodec for Substitution with vo_encode(self, w) {
+pub impl @clib.VoCodec for Substitution with fn vo_encode(self, w) {
   @clib.vo_encode(self.umap, w)
 }
 
 ///|
-pub impl @clib.VoCodec for Substitution with vo_decode(r) {
+pub impl @clib.VoCodec for Substitution with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
-  Substitution::{ umap: a0 }
+  Substitution::{ umap: a0, }
 }
 
 ///|
-pub impl[A : @clib.VoCodec + Compare] @clib.VoCodec for Pred[A] with vo_encode(self, w) {
+pub impl[A : @clib.VoCodec + Compare] @clib.VoCodec for Pred[A] with fn vo_encode(
+  self,
+  w,
+) {
   match self {
     Pred::Finite(a0) => {
       w.tag(0)
@@ -1798,7 +1895,9 @@ pub impl[A : @clib.VoCodec + Compare] @clib.VoCodec for Pred[A] with vo_encode(s
 }
 
 ///|
-pub impl[A : @clib.VoCodec + Compare] @clib.VoCodec for Pred[A] with vo_decode(r) {
+pub impl[A : @clib.VoCodec + Compare] @clib.VoCodec for Pred[A] with fn vo_decode(
+  r,
+) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -1813,22 +1912,22 @@ pub impl[A : @clib.VoCodec + Compare] @clib.VoCodec for Pred[A] with vo_decode(r
 }
 
 ///|
-pub impl @clib.VoCodec for TransparentState with vo_encode(self, w) {
+pub impl @clib.VoCodec for TransparentState with fn vo_encode(self, w) {
   @clib.vo_encode(self.tr_var, w)
   @clib.vo_encode(self.tr_cst, w)
   @clib.vo_encode(self.tr_prj, w)
 }
 
 ///|
-pub impl @clib.VoCodec for TransparentState with vo_decode(r) {
+pub impl @clib.VoCodec for TransparentState with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
-  TransparentState::{ tr_var: a0, tr_cst: a1, tr_prj: a2 }
+  TransparentState::{ tr_var: a0, tr_cst: a1, tr_prj: a2, }
 }
 
 ///|
-pub impl @clib.VoCodec for OracleLevel with vo_encode(self, w) {
+pub impl @clib.VoCodec for OracleLevel with fn vo_encode(self, w) {
   match self {
     OracleLevel::Expand => w.tag(0)
     OracleLevel::Level(a0) => {
@@ -1840,7 +1939,7 @@ pub impl @clib.VoCodec for OracleLevel with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for OracleLevel with vo_decode(r) {
+pub impl @clib.VoCodec for OracleLevel with fn vo_decode(r) {
   match r.tag() {
     0 => OracleLevel::Expand
     1 => {
@@ -1853,7 +1952,7 @@ pub impl @clib.VoCodec for OracleLevel with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Evaluable with vo_encode(self, w) {
+pub impl @clib.VoCodec for Evaluable with fn vo_encode(self, w) {
   match self {
     Evaluable::EvalVarRef(a0) => {
       w.tag(0)
@@ -1871,7 +1970,7 @@ pub impl @clib.VoCodec for Evaluable with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Evaluable with vo_decode(r) {
+pub impl @clib.VoCodec for Evaluable with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -1890,7 +1989,7 @@ pub impl @clib.VoCodec for Evaluable with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Oracle with vo_encode(self, w) {
+pub impl @clib.VoCodec for Oracle with fn vo_encode(self, w) {
   @clib.vo_encode(self.var_opacity, w)
   @clib.vo_encode(self.cst_opacity, w)
   @clib.vo_encode(self.prj_opacity, w)
@@ -1900,18 +1999,28 @@ pub impl @clib.VoCodec for Oracle with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Oracle with vo_decode(r) {
+pub impl @clib.VoCodec for Oracle with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
   let a3 = @clib.vo_decode(r)
   let a4 = @clib.vo_decode(r)
   let a5 = @clib.vo_decode(r)
-  Oracle::{ var_opacity: a0, cst_opacity: a1, prj_opacity: a2, var_trstate: a3, cst_trstate: a4, prj_trstate: a5 }
+  Oracle::{
+    var_opacity: a0,
+    cst_opacity: a1,
+    prj_opacity: a2,
+    var_trstate: a3,
+    cst_trstate: a4,
+    prj_trstate: a5,
+  }
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for Rtree[A] with vo_encode(self, w) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for Rtree[A] with fn vo_encode(
+  self,
+  w,
+) {
   match self {
     Rtree::RVar(a0, a1) => {
       w.tag(0)
@@ -1932,7 +2041,7 @@ pub impl[A : @clib.VoCodec] @clib.VoCodec for Rtree[A] with vo_encode(self, w) {
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for Rtree[A] with vo_decode(r) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for Rtree[A] with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -1954,20 +2063,23 @@ pub impl[A : @clib.VoCodec] @clib.VoCodec for Rtree[A] with vo_decode(r) {
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for Automaton[A] with vo_encode(self, w) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for Automaton[A] with fn vo_encode(
+  self,
+  w,
+) {
   @clib.vo_encode(self.init, w)
   @clib.vo_encode(self.states, w)
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for Automaton[A] with vo_decode(r) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for Automaton[A] with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  Automaton::{ init: a0, states: a1 }
+  Automaton::{ init: a0, states: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for CPrimitive with vo_encode(self, w) {
+pub impl @clib.VoCodec for CPrimitive with fn vo_encode(self, w) {
   match self {
     CPrimitive::Int63head0 => w.tag(0)
     CPrimitive::Int63tail0 => w.tag(1)
@@ -2034,7 +2146,7 @@ pub impl @clib.VoCodec for CPrimitive with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for CPrimitive with vo_decode(r) {
+pub impl @clib.VoCodec for CPrimitive with fn vo_decode(r) {
   match r.tag() {
     0 => CPrimitive::Int63head0
     1 => CPrimitive::Int63tail0
@@ -2102,7 +2214,7 @@ pub impl @clib.VoCodec for CPrimitive with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for CPrimConst with vo_encode(self, w) {
+pub impl @clib.VoCodec for CPrimConst with fn vo_encode(self, w) {
   match self {
     CPrimConst::Arraymaxlength => w.tag(0)
     CPrimConst::Stringmaxlength => w.tag(1)
@@ -2110,7 +2222,7 @@ pub impl @clib.VoCodec for CPrimConst with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for CPrimConst with vo_decode(r) {
+pub impl @clib.VoCodec for CPrimConst with fn vo_decode(r) {
   match r.tag() {
     0 => CPrimConst::Arraymaxlength
     1 => CPrimConst::Stringmaxlength
@@ -2119,7 +2231,7 @@ pub impl @clib.VoCodec for CPrimConst with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Retroknowledge with vo_encode(self, w) {
+pub impl @clib.VoCodec for Retroknowledge with fn vo_encode(self, w) {
   @clib.vo_encode(self.retro_int63, w)
   @clib.vo_encode(self.retro_float64, w)
   @clib.vo_encode(self.retro_string, w)
@@ -2133,7 +2245,7 @@ pub impl @clib.VoCodec for Retroknowledge with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Retroknowledge with vo_decode(r) {
+pub impl @clib.VoCodec for Retroknowledge with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
@@ -2144,11 +2256,22 @@ pub impl @clib.VoCodec for Retroknowledge with vo_decode(r) {
   let a7 = @clib.vo_decode(r)
   let a8 = @clib.vo_decode(r)
   let a9 = @clib.vo_decode(r)
-  Retroknowledge::{ retro_int63: a0, retro_float64: a1, retro_string: a2, retro_array: a3, retro_bool: a4, retro_carry: a5, retro_pair: a6, retro_cmp: a7, retro_f_cmp: a8, retro_f_class: a9 }
+  Retroknowledge::{
+    retro_int63: a0,
+    retro_float64: a1,
+    retro_string: a2,
+    retro_array: a3,
+    retro_bool: a4,
+    retro_carry: a5,
+    retro_pair: a6,
+    retro_cmp: a7,
+    retro_f_cmp: a8,
+    retro_f_class: a9,
+  }
 }
 
 ///|
-pub impl @clib.VoCodec for PrimType with vo_encode(self, w) {
+pub impl @clib.VoCodec for PrimType with fn vo_encode(self, w) {
   match self {
     PrimType::PT_int63 => w.tag(0)
     PrimType::PT_float64 => w.tag(1)
@@ -2158,7 +2281,7 @@ pub impl @clib.VoCodec for PrimType with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for PrimType with vo_decode(r) {
+pub impl @clib.VoCodec for PrimType with fn vo_decode(r) {
   match r.tag() {
     0 => PrimType::PT_int63
     1 => PrimType::PT_float64
@@ -2169,7 +2292,7 @@ pub impl @clib.VoCodec for PrimType with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for PrimInd with vo_encode(self, w) {
+pub impl @clib.VoCodec for PrimInd with fn vo_encode(self, w) {
   match self {
     PrimInd::PIT_bool => w.tag(0)
     PrimInd::PIT_carry => w.tag(1)
@@ -2181,7 +2304,7 @@ pub impl @clib.VoCodec for PrimInd with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for PrimInd with vo_decode(r) {
+pub impl @clib.VoCodec for PrimInd with fn vo_decode(r) {
   match r.tag() {
     0 => PrimInd::PIT_bool
     1 => PrimInd::PIT_carry
@@ -2194,7 +2317,7 @@ pub impl @clib.VoCodec for PrimInd with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for RetroAction with vo_encode(self, w) {
+pub impl @clib.VoCodec for RetroAction with fn vo_encode(self, w) {
   match self {
     RetroAction::Register_ind(a0, a1) => {
       w.tag(0)
@@ -2210,7 +2333,7 @@ pub impl @clib.VoCodec for RetroAction with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for RetroAction with vo_decode(r) {
+pub impl @clib.VoCodec for RetroAction with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -2227,7 +2350,7 @@ pub impl @clib.VoCodec for RetroAction with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for VoDigest with vo_encode(self, w) {
+pub impl @clib.VoCodec for VoDigest with fn vo_encode(self, w) {
   match self {
     VoDigest::Dvo_or_vi(a0) => {
       w.tag(0)
@@ -2237,7 +2360,7 @@ pub impl @clib.VoCodec for VoDigest with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for VoDigest with vo_decode(r) {
+pub impl @clib.VoCodec for VoDigest with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -2248,18 +2371,18 @@ pub impl @clib.VoCodec for VoDigest with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for PermanentFlags with vo_encode(self, w) {
+pub impl @clib.VoCodec for PermanentFlags with fn vo_encode(self, w) {
   @clib.vo_encode(self.rewrite_rules_allowed, w)
 }
 
 ///|
-pub impl @clib.VoCodec for PermanentFlags with vo_decode(r) {
+pub impl @clib.VoCodec for PermanentFlags with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
-  PermanentFlags::{ rewrite_rules_allowed: a0 }
+  PermanentFlags::{ rewrite_rules_allowed: a0, }
 }
 
 ///|
-pub impl @clib.VoCodec for CompiledLibrary with vo_encode(self, w) {
+pub impl @clib.VoCodec for CompiledLibrary with fn vo_encode(self, w) {
   @clib.vo_encode(self.comp_name, w)
   @clib.vo_encode(self.comp_mod, w)
   @clib.vo_encode(self.comp_univs, w)
@@ -2270,7 +2393,7 @@ pub impl @clib.VoCodec for CompiledLibrary with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for CompiledLibrary with vo_decode(r) {
+pub impl @clib.VoCodec for CompiledLibrary with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
@@ -2278,24 +2401,32 @@ pub impl @clib.VoCodec for CompiledLibrary with vo_decode(r) {
   let a4 = @clib.vo_decode(r)
   let a5 = @clib.vo_decode(r)
   let a6 = @clib.vo_decode(r)
-  CompiledLibrary::{ comp_name: a0, comp_mod: a1, comp_univs: a2, comp_sorts: a3, comp_deps: a4, comp_flags: a5, comp_retro: a6 }
+  CompiledLibrary::{
+    comp_name: a0,
+    comp_mod: a1,
+    comp_univs: a2,
+    comp_sorts: a3,
+    comp_deps: a4,
+    comp_flags: a5,
+    comp_retro: a6,
+  }
 }
 
 ///|
-pub impl @clib.VoCodec for ContextSet with vo_encode(self, w) {
+pub impl @clib.VoCodec for ContextSet with fn vo_encode(self, w) {
   @clib.vo_encode(self.levels, w)
   @clib.vo_encode(self.constraints, w)
 }
 
 ///|
-pub impl @clib.VoCodec for ContextSet with vo_decode(r) {
+pub impl @clib.VoCodec for ContextSet with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  ContextSet::{ levels: a0, constraints: a1 }
+  ContextSet::{ levels: a0, constraints: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for DelayedUniverses with vo_encode(self, w) {
+pub impl @clib.VoCodec for DelayedUniverses with fn vo_encode(self, w) {
   match self {
     DelayedUniverses::PrivateMonomorphic(a0) => {
       w.tag(0)
@@ -2309,7 +2440,7 @@ pub impl @clib.VoCodec for DelayedUniverses with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for DelayedUniverses with vo_decode(r) {
+pub impl @clib.VoCodec for DelayedUniverses with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)

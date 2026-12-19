@@ -48,18 +48,18 @@ let gtac_glb_registry : @clib.DynRegistry = @clib.DynRegistry::new()
 
 ///|
 /// [('raw, 'glb) tag]
-pub struct GentacticTag[R, G] {
-  priv id : Int
-  priv name : String
-  priv raw : @clib.DynTag[R]
-  priv glb : @clib.DynTag[G]
+struct GentacticTag[R, G] {
+  id : Int32
+  name : String
+  raw : @clib.DynTag[R]
+  glb : @clib.DynTag[G]
 }
 
 ///|
 /// [any_tag] ([Any : _ tag -> any_tag])
-pub struct GentacticAnyTag {
-  priv id : Int
-  priv name : String
+struct GentacticAnyTag {
+  id : Int32
+  name : String
 }
 
 ///|
@@ -68,28 +68,28 @@ pub fn GentacticAnyTag::repr(self : GentacticAnyTag) -> String {
 }
 
 ///|
-pub fn GentacticAnyTag::id(self : GentacticAnyTag) -> Int {
+pub fn GentacticAnyTag::id(self : GentacticAnyTag) -> Int32 {
   self.id
 }
 
 ///|
 /// [Any tag]
 pub fn[R, G] GentacticTag::to_any(self : GentacticTag[R, G]) -> GentacticAnyTag {
-  { id: self.id, name: self.name }
+  { id: self.id, name: self.name, }
 }
 
 ///|
 /// [raw_generic_tactic]
-pub struct RawGenericTactic {
-  priv tag : GentacticAnyTag
-  priv value : @clib.Dyn
+struct RawGenericTactic {
+  tag : GentacticAnyTag
+  value : @clib.Dyn
 }
 
 ///|
 /// [glob_generic_tactic]
-pub struct GlobGenericTactic {
-  priv tag : GentacticAnyTag
-  priv value : @clib.Dyn
+struct GlobGenericTactic {
+  tag : GentacticAnyTag
+  value : @clib.Dyn
 }
 
 ///|
@@ -149,7 +149,7 @@ pub fn[R, G] Gentactic::repr(tag : GentacticTag[R, G]) -> String {
 ///|
 /// [name s]: the tag registered with name [s], if any.
 pub fn Gentactic::name(s : String) -> GentacticAnyTag? {
-  gtac_tdyn.name(s).map(id => { id, name: s })
+  gtac_tdyn.name(s).map(id => { id, name: s, })
 }
 
 ///|
@@ -170,7 +170,7 @@ pub fn[R : @clib.VoCodec, G : @clib.VoCodec] Gentactic::make(
   }
   gtac_raw_codecs.register(raw)
   gtac_glb_codecs.register(glb)
-  { id: t.id(), name, raw, glb }
+  { id: t.id(), name, raw, glb, }
 }
 
 ///|
@@ -190,7 +190,7 @@ pub fn[R, G] Gentactic::of_raw(
   tag : GentacticTag[R, G],
   x : R,
 ) -> RawGenericTactic {
-  { tag: tag.to_any(), value: @clib.Dyn::inj(x, tag.raw) }
+  { tag: tag.to_any(), value: @clib.Dyn::inj(x, tag.raw), }
 }
 
 ///|
@@ -199,7 +199,7 @@ pub fn[R, G] Gentactic::glb(
   tag : GentacticTag[R, G],
   x : G,
 ) -> GlobGenericTactic {
-  { tag: tag.to_any(), value: @clib.Dyn::inj(x, tag.glb) }
+  { tag: tag.to_any(), value: @clib.Dyn::inj(x, tag.glb), }
 }
 
 ///|
@@ -222,14 +222,14 @@ fn[R, G] gtac_prj_glb(tag : GentacticTag[R, G], d : @clib.Dyn) -> G {
 
 ///|
 /// [Map(A).t], with values of a fixed type [V].
-pub struct GentacticMap[V] {
-  priv map : @sorted_map.SortedMap[Int, V]
+struct GentacticMap[V] {
+  map : @sorted_map.SortedMap[Int32, V]
 }
 
 ///|
 /// [Map(A).empty]
 pub fn[V] GentacticMap::empty() -> GentacticMap[V] {
-  { map: @sorted_map.SortedMap::empty() }
+  { map: @sorted_map.SortedMap::empty(), }
 }
 
 ///|
@@ -239,7 +239,7 @@ pub fn[R, G, V] GentacticMap::add(
   tag : GentacticTag[R, G],
   x : V,
 ) -> GentacticMap[V] {
-  { map: self.map.insert(tag.id, x) }
+  { map: self.map.insert(tag.id, x), }
 }
 
 ///|
@@ -265,7 +265,7 @@ pub fn[R, G, V] GentacticMap::mem(
 
 ///|
 fn[V] gtac_find_any(
-  m : @sorted_map.SortedMap[Int, V],
+  m : @sorted_map.SortedMap[Int32, V],
   tag : GentacticAnyTag,
 ) -> V raise {
   match m.get(tag.id) {
@@ -284,7 +284,7 @@ priv struct GtacPrint {
 }
 
 ///|
-let gtac_printers : Ref[@sorted_map.SortedMap[Int, GtacPrint]] = Ref(
+let gtac_printers : Ref[@sorted_map.SortedMap[Int32, GtacPrint]] = Ref(
   @sorted_map.SortedMap::empty(),
 )
 
@@ -351,7 +351,7 @@ pub fn Gentactic::print_glob(
 
 ///|
 let gtac_substs : Ref[
-  @sorted_map.SortedMap[Int, (@kernel.Substitution, @clib.Dyn) -> @clib.Dyn],
+  @sorted_map.SortedMap[Int32, (@kernel.Substitution, @clib.Dyn) -> @clib.Dyn],
 ] = Ref(@sorted_map.SortedMap::empty())
 
 ///|
@@ -363,10 +363,9 @@ pub fn[R, G] Gentactic::register_subst(
   if gtac_substs.val.contains(tag.id) {
     abort("Assert_failure: Gentactic.register_subst")
   }
-  gtac_substs.val = gtac_substs.val.insert(tag.id, (s, d) => @clib.Dyn::inj(
-    subst(s, gtac_prj_glb(tag, d)),
-    tag.glb,
-  ))
+  gtac_substs.val = gtac_substs.val.insert(tag.id, (s, d) => {
+    @clib.Dyn::inj(subst(s, gtac_prj_glb(tag, d)), tag.glb)
+  })
 }
 
 ///|
@@ -376,7 +375,7 @@ pub fn Gentactic::subst(
   t : GlobGenericTactic,
 ) -> GlobGenericTactic raise {
   let f = gtac_find_any(gtac_substs.val, t.tag)
-  { tag: t.tag, value: f(s, t.value) }
+  { tag: t.tag, value: f(s, t.value), }
 }
 
 // Interning ---------------------------------------------------------------------
@@ -384,7 +383,7 @@ pub fn Gentactic::subst(
 ///|
 let gtac_interns : Ref[
   @sorted_map.SortedMap[
-    Int,
+    Int32,
     (@interp.GlobSign, @clib.Dyn) -> (@interp.GlobSign, @clib.Dyn) raise,
   ],
 ] = Ref(@sorted_map.SortedMap::empty())
@@ -407,16 +406,16 @@ pub fn[R, G] Gentactic::register_intern(
 ///|
 /// [intern ?strict env ?ltacvars t]; [strict] is true by default.
 pub fn Gentactic::intern(
-  strict? : Bool = true,
+  strict~ : Bool = true,
   env : @kernel.Env,
-  ltacvars? : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty(),
+  ltacvars~ : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty(),
   t : RawGenericTactic,
 ) -> GlobGenericTactic raise {
   let intern = gtac_find_any(gtac_interns.val, t.tag)
   let ist = @interp.empty_glob_sign(strict~, env, @engine.empty_binders)
   let ist = { ..ist, ltacvars, }
   let (_, v) = intern(ist, t.value)
-  { tag: t.tag, value: v }
+  { tag: t.tag, value: v, }
 }
 
 // Interpretation ------------------------------------------------------------------
@@ -424,7 +423,7 @@ pub fn Gentactic::intern(
 ///|
 let gtac_interps : Ref[
   @sorted_map.SortedMap[
-    Int,
+    Int32,
     (@sorted_map.SortedMap[String, @pretyping.Val], @clib.Dyn) -> @engine.Tactic[
       Unit,
     ] raise,
@@ -442,16 +441,15 @@ pub fn[R, G] Gentactic::register_interp(
   if gtac_interps.val.contains(tag.id) {
     abort("Assert_failure: Gentactic.register_interp")
   }
-  gtac_interps.val = gtac_interps.val.insert(tag.id, (lfun, d) => interp(
-    lfun,
-    gtac_prj_glb(tag, d),
-  ))
+  gtac_interps.val = gtac_interps.val.insert(tag.id, (lfun, d) => {
+    interp(lfun, gtac_prj_glb(tag, d))
+  })
 }
 
 ///|
 /// [interp ?lfun t]
 pub fn Gentactic::interp(
-  lfun? : @sorted_map.SortedMap[String, @pretyping.Val] = @sorted_map.SortedMap::empty(),
+  lfun~ : @sorted_map.SortedMap[String, @pretyping.Val] = @sorted_map.SortedMap::empty(),
   t : GlobGenericTactic,
 ) -> @engine.Tactic[Unit] raise {
   let interp = gtac_find_any(gtac_interps.val, t.tag)
@@ -469,9 +467,9 @@ pub let wit_generic_tactic : @pretyping.GenargType[
 ///|
 fn init_gentactic() -> Unit {
   // [mkprint (print_raw ?level:None)]
-  @printing.register_vernac_print0(wit_generic_tactic, v => PrinterBasic(
-    (env, sigma) => Gentactic::print_raw(env, sigma, v),
-  ))
+  @printing.register_vernac_print0(wit_generic_tactic, v => {
+    PrinterBasic((env, sigma) => Gentactic::print_raw(env, sigma, v))
+  })
 }
 
 ///|
@@ -499,25 +497,25 @@ fn gtac_vo_decode_any(
 }
 
 ///|
-pub impl @clib.VoCodec for RawGenericTactic with vo_encode(self, w) {
+pub impl @clib.VoCodec for RawGenericTactic with fn vo_encode(self, w) {
   w.string(self.tag.name)
   gtac_raw_codecs.encode(self.value, w)
 }
 
 ///|
-pub impl @clib.VoCodec for RawGenericTactic with vo_decode(r) {
+pub impl @clib.VoCodec for RawGenericTactic with fn vo_decode(r) {
   let tag = gtac_vo_decode_any(r)
-  { tag, value: gtac_raw_codecs.decode_expected(r, tag.name) }
+  { tag, value: gtac_raw_codecs.decode_expected(r, tag.name), }
 }
 
 ///|
-pub impl @clib.VoCodec for GlobGenericTactic with vo_encode(self, w) {
+pub impl @clib.VoCodec for GlobGenericTactic with fn vo_encode(self, w) {
   w.string(self.tag.name)
   gtac_glb_codecs.encode(self.value, w)
 }
 
 ///|
-pub impl @clib.VoCodec for GlobGenericTactic with vo_decode(r) {
+pub impl @clib.VoCodec for GlobGenericTactic with fn vo_decode(r) {
   let tag = gtac_vo_decode_any(r)
-  { tag, value: gtac_glb_codecs.decode_expected(r, tag.name) }
+  { tag, value: gtac_glb_codecs.decode_expected(r, tag.name), }
 }

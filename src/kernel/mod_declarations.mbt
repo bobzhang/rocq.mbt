@@ -531,7 +531,7 @@ fn subst_module_body(
     physical_equal(delta2, mb.mod_delta) {
     mb
   } else {
-    { mod_expr: me2, mod_type: ty2, mod_type_alg: aty2, mod_delta: delta2 }
+    { mod_expr: me2, mod_type: ty2, mod_type_alg: aty2, mod_delta: delta2, }
   }
 }
 

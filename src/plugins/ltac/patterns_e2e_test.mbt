@@ -137,9 +137,9 @@ fn ce2e_install() -> Unit {
     },
     stat: p => {
       if is_dir(p) {
-        { st_kind: StatDir, st_size: 4096L }
+        { st_kind: StatDir, st_size: 4096L, }
       } else if ce2e_mem.mem(ce2e_norm(p)) {
-        { st_kind: StatReg, st_size: 100L }
+        { st_kind: StatReg, st_size: 100L, }
       } else {
         raise @vernac.UnixError("ENOENT")
       }
@@ -335,7 +335,7 @@ fn ce2e_fresh(name : String, fname~ : String) -> CE2e raise {
   @vernac.start_library(ce2e_dp(name))
   // the default of Coqinit (-indices-matter not given)
   @library.Global::set_indices_matter(false)
-  { lst: @vernac.freeze_full_state(), fname, ldir: name, undo: [] }
+  { lst: @vernac.freeze_full_state(), fname, ldir: name, undo: [], }
 }
 
 ///|
@@ -425,12 +425,8 @@ fn ce2e_libs() -> Unit raise {
 /// packages imported for the tests register them (tauto does not export
 /// its name).
 let ce2e_linked : Array[String] = [
-  @ltac.ltac_plugin_name,
-  @syntax.number_string_plugin_name,
-  @cc_core.cc_core_plugin_name,
-  @cc.cc_plugin_name,
-  @firstorder_core.firstorder_core_plugin_name,
-  @firstorder.firstorder_plugin_name,
+  @ltac.ltac_plugin_name, @syntax.number_string_plugin_name, @cc_core.cc_core_plugin_name,
+  @cc.cc_plugin_name, @firstorder_core.firstorder_core_plugin_name, @firstorder.firstorder_plugin_name,
 ]
 
 ///|

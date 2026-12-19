@@ -3,13 +3,13 @@
 // vm_compiler_test.mbt.
 
 ///|
-let vmi_s : @kernel.Constr = @kernel.mk_construct({ ind: vmc_nat_ind, idx: 2 })
+let vmi_s : @kernel.Constr = @kernel.mk_construct({ ind: vmc_nat_ind, idx: 2, })
 
 ///|
-let vmi_o : @kernel.Constr = @kernel.mk_construct({ ind: vmc_nat_ind, idx: 1 })
+let vmi_o : @kernel.Constr = @kernel.mk_construct({ ind: vmc_nat_ind, idx: 1, })
 
 ///|
-fn vmi_nat(n : Int) -> @kernel.Constr {
+fn vmi_nat(n : Int32) -> @kernel.Constr {
   let mut c = vmi_o
   for _ in 0..<n {
     c = App(vmi_s, [c])
@@ -30,12 +30,15 @@ fn vmi_plus() -> @kernel.Constr {
     },
     @kernel.empty_instance,
     [],
-    { names: [@kernel.anon_relevant()], body: vmc_nat, relevance: Relevant },
+    { names: [@kernel.anon_relevant()], body: vmc_nat, relevance: Relevant, },
     NoInvert,
     Rel(2),
     [
-      { names: [], body: Rel(1) },
-      { names: [vmc_na("p")], body: App(vmi_s, [App(Rel(4), [Rel(1), Rel(2)])]) },
+      { names: [], body: Rel(1), },
+      {
+        names: [vmc_na("p")],
+        body: App(vmi_s, [App(Rel(4), [Rel(1), Rel(2)])]),
+      },
     ],
   )
   Fix({
@@ -59,7 +62,7 @@ fn vmi_eval(env : @kernel.Env, c : @kernel.Constr) -> @kernel.Value raise {
 ///|
 /// Decode the VM value of a closed natural number: [O] is the immediate 0,
 /// [S] the block of tag 0.
-fn vmi_decode_nat(v : @kernel.Value) -> Int raise {
+fn vmi_decode_nat(v : @kernel.Value) -> Int32 raise {
   match @kernel.vm_whd_val(v) {
     Vconst(0L) => 0
     Vblock(b) => 1 + vmi_decode_nat(@kernel.bfield(b, 0))
@@ -90,7 +93,7 @@ test "vm interp: fixpoint application" {
 ///|
 test "vm interp: match on bool and functions" {
   let env = vmc_env()
-  let t = @kernel.mk_construct({ ind: vmc_bool_ind, idx: 1 })
+  let t = @kernel.mk_construct({ ind: vmc_bool_ind, idx: 1, })
   let negb = @kernel.Constr::Lambda(
     vmc_na("b"),
     vmc_bool,
@@ -104,12 +107,15 @@ test "vm interp: match on bool and functions" {
       },
       @kernel.empty_instance,
       [],
-      { names: [@kernel.anon_relevant()], body: vmc_bool, relevance: Relevant },
+      { names: [@kernel.anon_relevant()], body: vmc_bool, relevance: Relevant, },
       NoInvert,
       Rel(1),
       [
-        { names: [], body: @kernel.mk_construct({ ind: vmc_bool_ind, idx: 2 }) },
-        { names: [], body: t },
+        {
+          names: [],
+          body: @kernel.mk_construct({ ind: vmc_bool_ind, idx: 2, }),
+        },
+        { names: [], body: t, },
       ],
     ),
   )

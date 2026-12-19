@@ -304,8 +304,7 @@ let ze2e_prelude : Array[String] = [
   "Declare Scope nat_scope.", "Delimit Scope nat_scope with nat.", "Bind Scope nat_scope with nat.",
   "Register nat as num.nat.type.", "Register O as num.nat.O.", "Register S as num.nat.S.",
   "Fixpoint add n m := match n with | O => m | S p => S (add p m) end.", "Infix \"+\" := add : nat_scope.",
-  "Open Scope nat_scope.",
-  "Inductive prod (A B:Type) : Type := pair : A -> B -> A * B where \"x * y\" := (prod x y) : type_scope.",
+  "Open Scope nat_scope.", "Inductive prod (A B:Type) : Type := pair : A -> B -> A * B where \"x * y\" := (prod x y) : type_scope.",
   "Arguments pair {A B} _ _.", "Notation \"( x , y , .. , z )\" := (pair .. (pair x y) .. z) : core_scope.",
   "Register prod as core.prod.type.", "Register pair as core.prod.intro.",
   // Datatypes.v
@@ -361,14 +360,11 @@ fn ze2e_compile(base : String, sentences : Array[String]) -> Unit raise {
   )
 }
 
-
 ///|
 /// Stdlib.micromega.ZifyClasses (see the header).
 let ze2e_zify_classes : Array[String] = [
-  "Declare ML Module \"rocq-runtime.plugins.zify\".",
-  "Theorem iff_refl : forall A:Prop, A <-> A.", "Proof.", "split; intro; assumption.", "Qed.",
-  "Set Primitive Projections.",
-  "Class InjTyp (S : Type) (T : Type) := mkinj { inj : S -> T; pred : T -> Prop; cstr : forall x, pred (inj x) }.",
+  "Declare ML Module \"rocq-runtime.plugins.zify\".", "Theorem iff_refl : forall A:Prop, A <-> A.",
+  "Proof.", "split; intro; assumption.", "Qed.", "Set Primitive Projections.", "Class InjTyp (S : Type) (T : Type) := mkinj { inj : S -> T; pred : T -> Prop; cstr : forall x, pred (inj x) }.",
   "Class BinOp {S1 S2 S3 T1 T2 T3 : Type} (Op : S1 -> S2 -> S3) {I1 : InjTyp S1 T1} {I2 : InjTyp S2 T2} {I3 : InjTyp S3 T3} := mkbop { TBOp : T1 -> T2 -> T3; TBOpInj : forall (n : S1) (m : S2), @inj _ _ I3 (Op n m) = TBOp (@inj _ _ I1 n) (@inj _ _ I2 m) }.",
   "Class UnOp {S1 S2 T1 T2 : Type} (Op : S1 -> S2) {I1 : InjTyp S1 T1} {I2 : InjTyp S2 T2} := mkuop { TUOp : T1 -> T2; TUOpInj : forall (x : S1), @inj _ _ I2 (Op x) = TUOp (@inj _ _ I1 x) }.",
   "Class CstOp {S T : Type} (Op : S) {I : InjTyp S T} := mkcst { TCst : T; TCstInj : @inj _ _ I Op = TCst }.",
@@ -378,65 +374,49 @@ let ze2e_zify_classes : Array[String] = [
   "Class Saturate {T : Type} (Op : T -> T -> T) := mksat { PArg1 : T -> Prop; PArg2 : T -> Prop; PRes : T -> Prop; SatOk : forall x y, PArg1 x -> PArg2 y -> PRes (Op x y) }.",
   "Class UnOpSpec {S T : Type} (Op : S -> T) := mkuspec { UPred : S -> T -> Prop; USpec : forall x, UPred x (Op x) }.",
   "Class BinOpSpec {S T R : Type} (Op : S -> T -> R) := mkbspec { BPred : S -> T -> R -> Prop; BSpec : forall x y, BPred x y (Op x y) }.",
-  "Unset Primitive Projections.",
-  "Theorem mkapp2 (S1 S2 S3 T1 T2 T3 : Type) (Op : S1 -> S2 -> S3) (I1 : S1 -> T1) (I2 : S2 -> T2) (I3 : S3 -> T3) (TBOP : T1 -> T2 -> T3) (TBOPINJ : forall n m, I3 (Op n m) = TBOP (I1 n) (I2 m)) (s1 : S1) (t1 : T1) (P1 : I1 s1 = t1) (s2 : S2) (t2 : T2) (P2 : I2 s2 = t2) : I3 (Op s1 s2) = TBOP t1 t2.",
-  "Proof.", "destruct P1, P2.", "apply TBOPINJ.", "Qed.",
-  "Theorem mkapp (S1 S2 T1 T2 : Type) (OP : S1 -> S2) (I1 : S1 -> T1) (I2 : S2 -> T2) (TUOP : T1 -> T2) (TUOPINJ : forall n, I2 (OP n) = TUOP (I1 n)) (s1 : S1) (t1 : T1) (P1 : I1 s1 = t1) : I2 (OP s1) = TUOP t1.",
-  "Proof.", "destruct P1.", "apply TUOPINJ.", "Qed.",
-  "Theorem mkrel (S T : Type) (R : S -> S -> Prop) (I : S -> T) (TR : T -> T -> Prop) (TRINJ : forall n m : S, R n m <-> TR (I n) (I m)) (s1 : S) (t1 : T) (P1 : I s1 = t1) (s2 : S) (t2 : T) (P2 : I s2 = t2) : R s1 s2 <-> TR t1 t2.",
-  "Proof.", "destruct P1, P2.", "apply TRINJ.", "Qed.",
-  "Axiom and_morph : forall (s1 s2 t1 t2 : Prop), s1 <-> t1 -> s2 <-> t2 -> (s1 /\\ s2 <-> t1 /\\ t2).",
+  "Unset Primitive Projections.", "Theorem mkapp2 (S1 S2 S3 T1 T2 T3 : Type) (Op : S1 -> S2 -> S3) (I1 : S1 -> T1) (I2 : S2 -> T2) (I3 : S3 -> T3) (TBOP : T1 -> T2 -> T3) (TBOPINJ : forall n m, I3 (Op n m) = TBOP (I1 n) (I2 m)) (s1 : S1) (t1 : T1) (P1 : I1 s1 = t1) (s2 : S2) (t2 : T2) (P2 : I2 s2 = t2) : I3 (Op s1 s2) = TBOP t1 t2.",
+  "Proof.", "destruct P1, P2.", "apply TBOPINJ.", "Qed.", "Theorem mkapp (S1 S2 T1 T2 : Type) (OP : S1 -> S2) (I1 : S1 -> T1) (I2 : S2 -> T2) (TUOP : T1 -> T2) (TUOPINJ : forall n, I2 (OP n) = TUOP (I1 n)) (s1 : S1) (t1 : T1) (P1 : I1 s1 = t1) : I2 (OP s1) = TUOP t1.",
+  "Proof.", "destruct P1.", "apply TUOPINJ.", "Qed.", "Theorem mkrel (S T : Type) (R : S -> S -> Prop) (I : S -> T) (TR : T -> T -> Prop) (TRINJ : forall n m : S, R n m <-> TR (I n) (I m)) (s1 : S) (t1 : T) (P1 : I s1 = t1) (s2 : S) (t2 : T) (P2 : I s2 = t2) : R s1 s2 <-> TR t1 t2.",
+  "Proof.", "destruct P1, P2.", "apply TRINJ.", "Qed.", "Axiom and_morph : forall (s1 s2 t1 t2 : Prop), s1 <-> t1 -> s2 <-> t2 -> (s1 /\\ s2 <-> t1 /\\ t2).",
   "Axiom or_morph : forall (s1 s2 t1 t2 : Prop), s1 <-> t1 -> s2 <-> t2 -> (s1 \\/ s2 <-> t1 \\/ t2).",
   "Axiom impl_morph : forall (s1 s2 t1 t2 : Prop), s1 <-> t1 -> s2 <-> t2 -> ((s1 -> s2) <-> (t1 -> t2)).",
   "Axiom iff_morph : forall (s1 s2 t1 t2 : Prop), s1 <-> t1 -> s2 <-> t2 -> ((s1 <-> s2) <-> (t1 <-> t2)).",
-  "Axiom not_morph : forall (s1 t1 : Prop), s1 <-> t1 -> (not s1 <-> not t1).",
-  "Theorem eq_iff : forall (P Q : Prop), P = Q -> (P <-> Q).", "Proof.", "intros P Q H.",
-  "destruct H.", "apply iff_refl.", "Qed.",
-  "Theorem rew_iff (P Q : Prop) (IFF : P <-> Q) : P -> Q.", "Proof.", "destruct IFF as [H _].",
-  "exact H.", "Qed.",
-  "Theorem rew_iff_rev (P Q : Prop) (IFF : P <-> Q) : Q -> P.", "Proof.", "destruct IFF as [_ H].",
-  "exact H.", "Qed.",
+  "Axiom not_morph : forall (s1 t1 : Prop), s1 <-> t1 -> (not s1 <-> not t1).", "Theorem eq_iff : forall (P Q : Prop), P = Q -> (P <-> Q).",
+  "Proof.", "intros P Q H.", "destruct H.", "apply iff_refl.", "Qed.", "Theorem rew_iff (P Q : Prop) (IFF : P <-> Q) : P -> Q.",
+  "Proof.", "destruct IFF as [H _].", "exact H.", "Qed.", "Theorem rew_iff_rev (P Q : Prop) (IFF : P <-> Q) : Q -> P.",
+  "Proof.", "destruct IFF as [_ H].", "exact H.", "Qed.",
   // the Register lines of Stdlib's ZifyClasses.v
-  "Register InjTyp as ZifyClasses.InjTyp.", "Register BinOp as ZifyClasses.BinOp.",
-  "Register UnOp as ZifyClasses.UnOp.", "Register CstOp as ZifyClasses.CstOp.",
-  "Register BinRel as ZifyClasses.BinRel.", "Register PropOp as ZifyClasses.PropBinOp.",
-  "Register PropUOp as ZifyClasses.PropUOp.", "Register BinOpSpec as ZifyClasses.BinOpSpec.",
-  "Register UnOpSpec as ZifyClasses.UnOpSpec.", "Register Saturate as ZifyClasses.Saturate.",
-  "Register and as ZifyClasses.and.", "Register and_morph as ZifyClasses.and_morph.",
-  "Register or as ZifyClasses.or.", "Register or_morph as ZifyClasses.or_morph.",
-  "Register iff as ZifyClasses.iff.", "Register iff_morph as ZifyClasses.iff_morph.",
-  "Register impl_morph as ZifyClasses.impl_morph.", "Register not as ZifyClasses.not.",
-  "Register not_morph as ZifyClasses.not_morph.", "Register True as ZifyClasses.True.",
-  "Register I as ZifyClasses.I.", "Register eq_refl as ZifyClasses.eq_refl.",
-  "Register eq as ZifyClasses.eq.", "Register mkapp2 as ZifyClasses.mkapp2.",
-  "Register mkapp as ZifyClasses.mkapp.", "Register mkrel as ZifyClasses.mkrel.",
-  "Register iff_refl as ZifyClasses.iff_refl.", "Register eq_iff as ZifyClasses.eq_iff.",
-  "Register rew_iff as ZifyClasses.rew_iff.", "Register rew_iff_rev as ZifyClasses.rew_iff_rev.",
+   "Register InjTyp as ZifyClasses.InjTyp.", "Register BinOp as ZifyClasses.BinOp.",
+  "Register UnOp as ZifyClasses.UnOp.", "Register CstOp as ZifyClasses.CstOp.", "Register BinRel as ZifyClasses.BinRel.",
+  "Register PropOp as ZifyClasses.PropBinOp.", "Register PropUOp as ZifyClasses.PropUOp.",
+  "Register BinOpSpec as ZifyClasses.BinOpSpec.", "Register UnOpSpec as ZifyClasses.UnOpSpec.",
+  "Register Saturate as ZifyClasses.Saturate.", "Register and as ZifyClasses.and.",
+  "Register and_morph as ZifyClasses.and_morph.", "Register or as ZifyClasses.or.",
+  "Register or_morph as ZifyClasses.or_morph.", "Register iff as ZifyClasses.iff.",
+  "Register iff_morph as ZifyClasses.iff_morph.", "Register impl_morph as ZifyClasses.impl_morph.",
+  "Register not as ZifyClasses.not.", "Register not_morph as ZifyClasses.not_morph.",
+  "Register True as ZifyClasses.True.", "Register I as ZifyClasses.I.", "Register eq_refl as ZifyClasses.eq_refl.",
+  "Register eq as ZifyClasses.eq.", "Register mkapp2 as ZifyClasses.mkapp2.", "Register mkapp as ZifyClasses.mkapp.",
+  "Register mkrel as ZifyClasses.mkrel.", "Register iff_refl as ZifyClasses.iff_refl.",
+  "Register eq_iff as ZifyClasses.eq_iff.", "Register rew_iff as ZifyClasses.rew_iff.",
+  "Register rew_iff_rev as ZifyClasses.rew_iff_rev.",
 ]
 
 ///|
 /// The beginning of Stdlib.micromega.ZifyInst, the unit of the tests (see
 /// the header).
 let ze2e_zify_inst : Array[String] = [
-  "Require Import Stdlib.micromega.ZifyClasses.", "Open Scope nat_scope.",
-  "Set Default Proof Mode \"Classic\".",
-  "Inductive Z : Set := Zof : nat -> Z.", "Definition Z0 := Zof O.",
-  "Definition Zadd (x y : Z) : Z := match x, y with Zof n, Zof m => Zof (n + m) end.",
-  "Definition Zsucc (x : Z) : Z := match x with Zof n => Zof (S n) end.",
-  "Inductive Zle : Z -> Z -> Prop := Zle_intro : forall n m, Zle (Zof n) (Zof m).",
-  "Axiom Zof_nonneg : forall x : nat, Zle Z0 (Zof x).",
-  "Definition Inj_nat_Z : InjTyp nat Z := @mkinj nat Z Zof (fun z => Zle Z0 z) Zof_nonneg.",
-  "Add Zify InjTyp Inj_nat_Z.",
-  "Definition Op_add : @BinOp nat nat nat Z Z Z add Inj_nat_Z Inj_nat_Z Inj_nat_Z := @mkbop nat nat nat Z Z Z add Inj_nat_Z Inj_nat_Z Inj_nat_Z Zadd (fun n m => eq_refl).",
-  "Add Zify BinOp Op_add.",
-  "Definition Op_S : @UnOp nat nat Z Z S Inj_nat_Z Inj_nat_Z := @mkuop nat nat Z Z S Inj_nat_Z Inj_nat_Z Zsucc (fun x => eq_refl).",
-  "Add Zify UnOp Op_S.",
-  "Definition Op_O : @CstOp nat Z O Inj_nat_Z := @mkcst nat Z O Inj_nat_Z Z0 eq_refl.",
-  "Add Zify CstOp Op_O.",
-  "Axiom eq_spec : forall n m : nat, n = m <-> Zof n = Zof m.",
+  "Require Import Stdlib.micromega.ZifyClasses.", "Open Scope nat_scope.", "Set Default Proof Mode \"Classic\".",
+  "Inductive Z : Set := Zof : nat -> Z.", "Definition Z0 := Zof O.", "Definition Zadd (x y : Z) : Z := match x, y with Zof n, Zof m => Zof (n + m) end.",
+  "Definition Zsucc (x : Z) : Z := match x with Zof n => Zof (S n) end.", "Inductive Zle : Z -> Z -> Prop := Zle_intro : forall n m, Zle (Zof n) (Zof m).",
+  "Axiom Zof_nonneg : forall x : nat, Zle Z0 (Zof x).", "Definition Inj_nat_Z : InjTyp nat Z := @mkinj nat Z Zof (fun z => Zle Z0 z) Zof_nonneg.",
+  "Add Zify InjTyp Inj_nat_Z.", "Definition Op_add : @BinOp nat nat nat Z Z Z add Inj_nat_Z Inj_nat_Z Inj_nat_Z := @mkbop nat nat nat Z Z Z add Inj_nat_Z Inj_nat_Z Inj_nat_Z Zadd (fun n m => eq_refl).",
+  "Add Zify BinOp Op_add.", "Definition Op_S : @UnOp nat nat Z Z S Inj_nat_Z Inj_nat_Z := @mkuop nat nat Z Z S Inj_nat_Z Inj_nat_Z Zsucc (fun x => eq_refl).",
+  "Add Zify UnOp Op_S.", "Definition Op_O : @CstOp nat Z O Inj_nat_Z := @mkcst nat Z O Inj_nat_Z Z0 eq_refl.",
+  "Add Zify CstOp Op_O.", "Axiom eq_spec : forall n m : nat, n = m <-> Zof n = Zof m.",
   "Definition Op_eq : @BinRel nat Z (@eq nat) Inj_nat_Z := @mkbrel nat Z (@eq nat) Inj_nat_Z (@eq Z) eq_spec.",
-  "Add Zify BinRel Op_eq.",
-  "Definition Op_and : PropOp and := @mkprop and and_morph.", "Add Zify PropOp Op_and.",
+  "Add Zify BinRel Op_eq.", "Definition Op_and : PropOp and := @mkprop and and_morph.",
+  "Add Zify PropOp Op_and.",
 ]
 
 ///|
@@ -490,7 +470,6 @@ test "zify e2e: Show Zify" {
         #|Show Zify BinRel. => Info: |eq 
         #|Show Zify UnOpSpec. => Info: |
         #|Show Zify BinOpSpec. => Info: |
-
       ),
     )
   })
@@ -501,12 +480,10 @@ test "zify e2e: zify_op" {
   ze2e_inst(t => {
     inspect(
       t.script([
-        "Goal forall x y : nat, x + y = x + y.", "Proof.", "intros.", "zify_op.", "Show.",
-        "reflexivity.", "Qed.",
-        "Goal forall x y : nat, x + y = S y -> y = O.", "Proof.", "intros.", "zify_op.", "Show.",
-        "Show Proof.", "Abort.",
-        "Goal forall x : nat, S x = S (S O) /\\ O = x -> x = x.", "Proof.", "intros.", "zify_op.",
-        "Show.", "Abort.",
+        "Goal forall x y : nat, x + y = x + y.", "Proof.", "intros.", "zify_op.",
+        "Show.", "reflexivity.", "Qed.", "Goal forall x y : nat, x + y = S y -> y = O.",
+        "Proof.", "intros.", "zify_op.", "Show.", "Show Proof.", "Abort.", "Goal forall x : nat, S x = S (S O) /\\ O = x -> x = x.",
+        "Proof.", "intros.", "zify_op.", "Show.", "Abort.",
       ]),
       content=(
         #|Show. => |1 goal
@@ -544,7 +521,6 @@ test "zify e2e: zify_op" {
         #|  cstr : Zle Z0 (Zof x)
         #|  ============================
         #|  Zof x = Zof x
-
       ),
     )
   })
@@ -557,13 +533,11 @@ test "zify e2e: zify_saturate, zify_iter_specs" {
       t.script([
         "Axiom sat_ok : forall x y : Z, Zle Z0 x -> Zle Z0 y -> Zle Z0 (Zadd x y).",
         "Definition Sat_add : @Saturate Z Zadd := @mksat Z Zadd (fun x => Zle Z0 x) (fun y => Zle Z0 y) (fun r => Zle Z0 r) sat_ok.",
-        "Add Zify Saturate Sat_add.",
-        "Goal forall a b c : Z, Zle Z0 a -> Zle Z0 b -> Zadd a b = Zadd (Zadd a b) c.", "Proof.",
-        "intros.", "zify_saturate.", "Show.", "Abort.",
-        "Axiom sat_ok1 : forall x y : Z, True -> Zle Z0 (Zadd x y).",
+        "Add Zify Saturate Sat_add.", "Goal forall a b c : Z, Zle Z0 a -> Zle Z0 b -> Zadd a b = Zadd (Zadd a b) c.",
+        "Proof.", "intros.", "zify_saturate.", "Show.", "Abort.", "Axiom sat_ok1 : forall x y : Z, True -> Zle Z0 (Zadd x y).",
         "Definition Sat_add1 : @Saturate Z Zadd := @mksat Z Zadd (fun x => True) (fun y => Zle Z0 y) (fun r => Zle Z0 r) (fun x y H _ => sat_ok1 x y H).",
-        "Add Zify Saturate Sat_add1.",
-        "Goal forall a b : Z, Zadd a b = a.", "Proof.", "intros.", "zify_saturate.", "Show.", "Abort.",
+        "Add Zify Saturate Sat_add1.", "Goal forall a b : Z, Zadd a b = a.", "Proof.",
+        "intros.", "zify_saturate.", "Show.", "Abort.",
       ]),
       content=(
         #|Axiom sat_ok : forall x y : Z, Zle Z0 x -> Zle Z0 y -> Zle Z0 (Zadd x y). => Info: |sat_ok is declared
@@ -586,7 +560,6 @@ test "zify e2e: zify_saturate, zify_iter_specs" {
         #|  __sat0 : Zle Z0 b -> Zle Z0 (Zadd a b)
         #|  ============================
         #|  Zadd a b = a
-
       ),
     )
   })
@@ -597,19 +570,18 @@ test "zify e2e: zify_iter_specs" {
   ze2e_inst(t => {
     inspect(
       t.script([
-        "Axiom Zadd_comm : forall x y : Z, Zadd x y = Zadd y x.",
-        "Definition Spec_add : @BinOpSpec Z Z Z Zadd := @mkbspec Z Z Z Zadd (fun x y r => r = Zadd y x) Zadd_comm.",
-        "Add Zify BinOpSpec Spec_add.",
-        "Axiom Zsucc_pos : forall x : Z, Zle Z0 (Zsucc x).",
+        "Axiom Zadd_comm : forall x y : Z, Zadd x y = Zadd y x.", "Definition Spec_add : @BinOpSpec Z Z Z Zadd := @mkbspec Z Z Z Zadd (fun x y r => r = Zadd y x) Zadd_comm.",
+        "Add Zify BinOpSpec Spec_add.", "Axiom Zsucc_pos : forall x : Z, Zle Z0 (Zsucc x).",
         "Definition Spec_succ : @UnOpSpec Z Z Zsucc := @mkuspec Z Z Zsucc (fun x r => Zle Z0 r) Zsucc_pos.",
         "Add Zify UnOpSpec Spec_succ.", "Show Zify UnOpSpec.", "Show Zify BinOpSpec.",
-        "Goal forall a b : Z, Zadd a (Zsucc b) = Zsucc (Zadd a b) -> Zadd a b = Zadd b a.", "Proof.",
+        "Goal forall a b : Z, Zadd a (Zsucc b) = Zsucc (Zadd a b) -> Zadd a b = Zadd b a.",
+        "Proof.",
         // [zify_iter_specs] reads the cache of the tables, which
         // [zify_op], [zify_saturate], [zify_iter_let] and [zify_elim_let]
         // refresh (Stdlib's [zify] runs [zify_op] first): the last refresh
         // was before the declaration of the specifications
-        "intros.", "zify_iter_specs.", "Show.", "zify_elim_let.", "zify_iter_specs.", "Show.",
-        "Abort.",
+         "intros.", "zify_iter_specs.", "Show.", "zify_elim_let.", "zify_iter_specs.",
+        "Show.", "Abort.",
       ]),
       content=(
         #|Axiom Zadd_comm : forall x y : Z, Zadd x y = Zadd y x. => Info: |Zadd_comm is declared
@@ -636,8 +608,6 @@ test "zify e2e: zify_iter_specs" {
         #|  H4 : z4 = Zadd z3 a
         #|  ============================
         #|  z1 = z0
-
-
       ),
     )
   })
@@ -648,8 +618,9 @@ test "zify e2e: zify_elim_let, zify_iter_let" {
   ze2e_inst(t => {
     inspect(
       t.script([
-        "Goal forall x : nat, let y := x + O in let b := true in y = x.", "Proof.", "intros.",
-        "zify_iter_let ltac:(fun x t ty => idtac x t ty).", "zify_elim_let.", "Show.", "Abort.",
+        "Goal forall x : nat, let y := x + O in let b := true in y = x.", "Proof.",
+        "intros.", "zify_iter_let ltac:(fun x t ty => idtac x t ty).", "zify_elim_let.",
+        "Show.", "Abort.",
       ]),
       content=(
         #|zify_iter_let ltac:(fun x t ty => idtac x t ty). => Info: |y (x + O) nat
@@ -660,7 +631,6 @@ test "zify e2e: zify_elim_let, zify_iter_let" {
         #|  heq_y : y = x + O
         #|  ============================
         #|  y = x
-
       ),
     )
   })
@@ -672,11 +642,9 @@ test "zify e2e: errors and localities" {
     inspect(
       t.script([
         "Add Zify InjTyp foo.", "Add Zify BinOp Inj_nat_Z.", "Add Zify InjTyp Z0.",
-        "Definition N := nat.", "Definition addN : N -> N -> N := add.",
-        "Definition Op_addN : @BinOp nat nat nat Z Z Z addN Inj_nat_Z Inj_nat_Z Inj_nat_Z := @mkbop nat nat nat Z Z Z addN Inj_nat_Z Inj_nat_Z Inj_nat_Z Zadd (fun n m => eq_refl).",
-        "Add Zify BinOp Op_addN.",
-        "Section Sec.", "#[global] Add Zify InjTyp Inj_nat_Z.", "#[export] Add Zify InjTyp Inj_nat_Z.",
-        "Definition Inj_Z_Z : InjTyp Z Z := @mkinj Z Z (fun x => x) (fun _ => True) (fun _ => I).",
+        "Definition N := nat.", "Definition addN : N -> N -> N := add.", "Definition Op_addN : @BinOp nat nat nat Z Z Z addN Inj_nat_Z Inj_nat_Z Inj_nat_Z := @mkbop nat nat nat Z Z Z addN Inj_nat_Z Inj_nat_Z Inj_nat_Z Zadd (fun n m => eq_refl).",
+        "Add Zify BinOp Op_addN.", "Section Sec.", "#[global] Add Zify InjTyp Inj_nat_Z.",
+        "#[export] Add Zify InjTyp Inj_nat_Z.", "Definition Inj_Z_Z : InjTyp Z Z := @mkinj Z Z (fun x => x) (fun _ => True) (fun _ => I).",
         "Add Zify InjTyp Inj_Z_Z.", "Show Zify InjTyp.", "End Sec.", "Show Zify InjTyp.",
         "Definition Inj_Z_Z' : InjTyp Z Z := @mkinj Z Z (fun x => x) (fun _ => True) (fun _ => I).",
         "#[local] Add Zify InjTyp Inj_Z_Z'.", "Show Zify InjTyp.",
@@ -696,7 +664,6 @@ test "zify e2e: errors and localities" {
         #|Show Zify InjTyp. => Info: |nat 
         #|Definition Inj_Z_Z' : InjTyp Z Z := @mkinj Z Z (fun x => x) (fun _ => True) (fun _ => I). => Info: |Inj_Z_Z' is defined
         #|Show Zify InjTyp. => Info: |Z nat 
-
       ),
     )
   })
@@ -710,16 +677,13 @@ test "zify e2e: zify_op requires ZifyInst" {
       "Require Import Stdlib.micromega.ZifyClasses.", "Set Default Proof Mode \"Classic\".",
     ],
     t => {
-    inspect(
-      t.script([
-        "Goal True.", "Proof.", "zify_op.", "Abort.",
-      ]),
-      content=(
-        #|zify_op. => error: [0-7] Library Stdlib.micromega.ZifyInst has to be required first.
-
-      ),
-    )
-  },
+      inspect(
+        t.script(["Goal True.", "Proof.", "zify_op.", "Abort."]),
+        content=(
+          #|zify_op. => error: [0-7] Library Stdlib.micromega.ZifyInst has to be required first.
+        ),
+      )
+    },
   )
 }
 
@@ -791,7 +755,6 @@ test "zify e2e: debug messages" {
         #|     (mkapp2 add Zof Zof Zof Zadd (fun n m : nat => eq_refl) x eq_refl O
         #|        eq_refl))
         #|  
-
       ),
     )
   })

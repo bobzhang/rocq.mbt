@@ -41,26 +41,26 @@ let debug_cbv : @lib.CDebugT = @lib.CDebug::create(name="Cbv") catch {
 ///|
 /// [cbv_value]
 priv enum CbvValue {
-  VAL(Int, @kernel.Constr)
-  STACK(Int, CbvValue, CbvStack)
+  VAL(Int32, @kernel.Constr)
+  STACK(Int32, CbvValue, CbvStack)
   LAMBDA(
-    Int,
+    Int32,
     @list.List[(@kernel.BinderAnnot, @kernel.Constr)],
     @kernel.Constr,
-    @kernel.Subs[CbvValue]
+    @kernel.Subs[CbvValue],
   )
   PROD(
     @kernel.BinderAnnot,
     @kernel.Constr,
     @kernel.Constr,
-    @kernel.Subs[CbvValue]
+    @kernel.Subs[CbvValue],
   )
   LETIN(
     @kernel.BinderAnnot,
     CbvValue,
     @kernel.Constr,
     @kernel.Constr,
-    @kernel.Subs[CbvValue]
+    @kernel.Subs[CbvValue],
   )
   FIX(@kernel.Fixpoint, @kernel.Subs[CbvValue], @list.List[CbvValue])
   COFIX(@kernel.CoFixpoint, @kernel.Subs[CbvValue], @list.List[CbvValue])
@@ -68,7 +68,7 @@ priv enum CbvValue {
   PRIMITIVE(
     @kernel.CPrimitive,
     (@kernel.Constant, @kernel.Instance),
-    @list.List[CbvValue]
+    @list.List[CbvValue],
   )
   ARRAY(@kernel.Instance, @kernel.Parray[CbvValue], CbvValue)
   SYMBOL(CbvSymbol)
@@ -96,14 +96,14 @@ priv enum CbvStack {
     @kernel.CaseInvert,
     @kernel.CaseInfo,
     @kernel.Subs[CbvValue],
-    CbvStack
+    CbvStack,
   )
   PROJ(@kernel.Projection, @kernel.Relevance, CbvStack)
 }
 
 ///|
 /// [shift_value] (unguarded)
-fn cbv_shift_value_rec(n : Int, v : CbvValue) -> CbvValue {
+fn cbv_shift_value_rec(n : Int32, v : CbvValue) -> CbvValue {
   match v {
     VAL(k, t) => VAL(k + n, t)
     STACK(k, v, stk) => STACK(k + n, v, stk)
@@ -112,15 +112,18 @@ fn cbv_shift_value_rec(n : Int, v : CbvValue) -> CbvValue {
       LETIN(na, cbv_shift_value_rec(n, b), t, c, @kernel.subs_shft(n, s))
     LAMBDA(nlams, ctxt, b, s) => LAMBDA(nlams, ctxt, b, @kernel.subs_shft(n, s))
     FIX(fix, s, args) =>
-      FIX(fix, @kernel.subs_shft(n, s), args.map(a => cbv_shift_value_rec(n, a)))
+      FIX(
+        fix,
+        @kernel.subs_shft(n, s),
+        args.map(a => cbv_shift_value_rec(n, a)),
+      )
     COFIX(cofix, s, args) =>
       COFIX(
         cofix,
         @kernel.subs_shft(n, s),
         args.map(a => cbv_shift_value_rec(n, a)),
       )
-    CONSTRUCT(c, args) =>
-      CONSTRUCT(c, args.map(a => cbv_shift_value_rec(n, a)))
+    CONSTRUCT(c, args) => CONSTRUCT(c, args.map(a => cbv_shift_value_rec(n, a)))
     PRIMITIVE(op, c, args) =>
       PRIMITIVE(op, c, args.map(a => cbv_shift_value_rec(n, a)))
     ARRAY(u, t, ty) =>
@@ -129,26 +132,35 @@ fn cbv_shift_value_rec(n : Int, v : CbvValue) -> CbvValue {
         t.map(a => cbv_shift_value_rec(n, a)),
         cbv_shift_value_rec(n, ty),
       )
-    SYMBOL(s) => SYMBOL({ ..s, stk: cbv_shift_stack(n, s.stk) })
+    SYMBOL(s) => SYMBOL({ ..s, stk: cbv_shift_stack(n, s.stk), })
   }
 }
 
 ///|
 /// [shift_stack]
-fn cbv_shift_stack(n : Int, stk : CbvStack) -> CbvStack {
+fn cbv_shift_stack(n : Int32, stk : CbvStack) -> CbvStack {
   match stk {
     TOP => TOP
     APP(args, stk) =>
       APP(args.map(a => cbv_shift_value_rec(n, a)), cbv_shift_stack(n, stk))
     CASE(u, pms, c, b, iv, i, s, stk) =>
-      CASE(u, pms, c, b, iv, i, @kernel.subs_shft(n, s), cbv_shift_stack(n, stk))
+      CASE(
+        u,
+        pms,
+        c,
+        b,
+        iv,
+        i,
+        @kernel.subs_shft(n, s),
+        cbv_shift_stack(n, stk),
+      )
     PROJ(p, r, stk) => PROJ(p, r, cbv_shift_stack(n, stk))
   }
 }
 
 ///|
 /// [shift_value]
-fn cbv_shift_value(n : Int, v : CbvValue) -> CbvValue {
+fn cbv_shift_value(n : Int32, v : CbvValue) -> CbvValue {
   if n == 0 {
     v
   } else {
@@ -159,10 +171,10 @@ fn cbv_shift_value(n : Int, v : CbvValue) -> CbvValue {
 ///|
 /// [mk_fix_subs]
 fn cbv_mk_fix_subs(
-  make_body : (Int) -> CbvValue,
-  n : Int,
+  make_body : (Int32) -> CbvValue,
+  n : Int32,
   env : @kernel.Subs[CbvValue],
-  i : Int,
+  i : Int32,
 ) -> @kernel.Subs[CbvValue] {
   let mut env = env
   for j in i..<n {
@@ -178,7 +190,7 @@ fn cbv_contract_fixp(
   fix : @kernel.Fixpoint,
 ) -> (@kernel.Subs[CbvValue], @kernel.Constr) {
   let bds = fix.decl.bodies
-  let make_body = j => FIX({ ..fix, index: j }, env, @list.List([]))
+  let make_body = j => FIX({ ..fix, index: j, }, env, @list.List([]))
   (cbv_mk_fix_subs(make_body, bds.length(), env, 0), bds[fix.index])
 }
 
@@ -189,14 +201,14 @@ fn cbv_contract_cofixp(
   cofix : @kernel.CoFixpoint,
 ) -> (@kernel.Subs[CbvValue], @kernel.Constr) {
   let bds = cofix.decl.bodies
-  let make_body = j => COFIX({ ..cofix, index: j }, env, @list.List([]))
+  let make_body = j => COFIX({ ..cofix, index: j, }, env, @list.List([]))
   (cbv_mk_fix_subs(make_body, bds.length(), env, 0), bds[cofix.index])
 }
 
 ///|
 /// [make_constr_ref]
 fn cbv_make_constr_ref(
-  n : Int,
+  n : Int32,
   k : @kernel.TableKey,
   t : @kernel.Constr,
 ) -> @kernel.Constr {
@@ -247,12 +259,12 @@ fn cbv_mk_stack(v : CbvValue, stk : CbvStack) -> CbvValue {
 priv struct CbvTableKey(@kernel.TableKey)
 
 ///|
-impl Eq for CbvTableKey with equal(self, other) {
+impl Eq for CbvTableKey with fn equal(self, other) {
   self.0.eq_key(other.0)
 }
 
 ///|
-impl Hash for CbvTableKey with hash_combine(self, hasher) {
+impl Hash for CbvTableKey with fn hash_combine(self, hasher) {
   hasher.combine_int(self.0.hash_key())
 }
 
@@ -290,14 +302,21 @@ fn cbv_red_set_ref(flags : @kernel.Reds, k : @kernel.TableKey) -> Bool {
 /// [strip_appl]: transfer application lists from a value to the stack.
 fn cbv_strip_appl(head : CbvValue, stack : CbvStack) -> (CbvValue, CbvStack) {
   match head {
-    FIX(fix, env, app) => (FIX(fix, env, @list.List([])), cbv_stack_app(app, stack))
+    FIX(fix, env, app) =>
+      (FIX(fix, env, @list.List([])), cbv_stack_app(app, stack))
     COFIX(cofix, env, app) =>
       (COFIX(cofix, env, @list.List([])), cbv_stack_app(app, stack))
-    CONSTRUCT(c, app) => (CONSTRUCT(c, @list.List([])), cbv_stack_app(app, stack))
+    CONSTRUCT(c, app) =>
+      (CONSTRUCT(c, @list.List([])), cbv_stack_app(app, stack))
     PRIMITIVE(op, c, app) =>
       (PRIMITIVE(op, c, @list.List([])), cbv_stack_app(app, stack))
-    LETIN(_, ..) | VAL(_, ..) | STACK(_, ..) | PROD(_, ..) | LAMBDA(_, ..) | ARRAY(_, ..) | SYMBOL(_) =>
-      (head, stack)
+    LETIN(_, ..)
+    | VAL(_, ..)
+    | STACK(_, ..)
+    | PROD(_, ..)
+    | LAMBDA(_, ..)
+    | ARRAY(_, ..)
+    | SYMBOL(_) => (head, stack)
   }
 }
 
@@ -305,19 +324,19 @@ fn cbv_strip_appl(head : CbvValue, stack : CbvStack) -> (CbvValue, CbvStack) {
 /// [destack]
 fn cbv_destack(head : CbvValue, stack : CbvStack) -> (CbvValue, CbvStack) {
   match head {
-    FIX(fix, env, app) => (FIX(fix, env, @list.List([])), cbv_stack_app(app, stack))
+    FIX(fix, env, app) =>
+      (FIX(fix, env, @list.List([])), cbv_stack_app(app, stack))
     COFIX(cofix, env, app) =>
       (COFIX(cofix, env, @list.List([])), cbv_stack_app(app, stack))
-    CONSTRUCT(c, app) => (CONSTRUCT(c, @list.List([])), cbv_stack_app(app, stack))
+    CONSTRUCT(c, app) =>
+      (CONSTRUCT(c, @list.List([])), cbv_stack_app(app, stack))
     PRIMITIVE(op, c, app) =>
       (PRIMITIVE(op, c, @list.List([])), cbv_stack_app(app, stack))
     STACK(k, v, stk) =>
-      (
-        cbv_shift_value(k, v),
-        cbv_stack_concat(cbv_shift_stack(k, stk), stack),
-      )
-    SYMBOL(s) => (SYMBOL({ ..s, stk: TOP }), cbv_stack_concat(s.stk, stack))
-    LETIN(_, ..) | VAL(_, ..) | PROD(_, ..) | LAMBDA(_, ..) | ARRAY(_, ..) => (head, stack)
+      (cbv_shift_value(k, v), cbv_stack_concat(cbv_shift_stack(k, stk), stack))
+    SYMBOL(s) => (SYMBOL({ ..s, stk: TOP, }), cbv_stack_concat(s.stk, stack))
+    LETIN(_, ..) | VAL(_, ..) | PROD(_, ..) | LAMBDA(_, ..) | ARRAY(_, ..) =>
+      (head, stack)
   }
 }
 
@@ -360,7 +379,8 @@ fn cbv_fixp_reducible(
 fn cbv_cofixp_reducible(flgs : @kernel.Reds, stk : CbvStack) -> Bool {
   if flgs.set(@kernel.fCOFIX) {
     match stk {
-      CASE(_, ..) | PROJ(_, ..) | APP(_, CASE(_, ..)) | APP(_, PROJ(_, ..)) => true
+      CASE(_, ..) | PROJ(_, ..) | APP(_, CASE(_, ..)) | APP(_, PROJ(_, ..)) =>
+        true
       _ => false
     }
   } else {
@@ -389,21 +409,29 @@ fn cbv_float_ty(env : @kernel.Env) -> CbvValue {
 /// [VNativeEntries]
 fn cbv_native_entries() -> @kernel.NativeEntries[CbvValue] {
   {
-    get_int: e => match e {
-      VAL(_, Int(i)) => Some(i)
-      _ => None
+    get_int: e => {
+      match e {
+        VAL(_, Int(i)) => Some(i)
+        _ => None
+      }
     },
-    get_float: e => match e {
-      VAL(_, Float(f)) => Some(f)
-      _ => None
+    get_float: e => {
+      match e {
+        VAL(_, Float(f)) => Some(f)
+        _ => None
+      }
     },
-    get_string: e => match e {
-      VAL(_, String(s)) => Some(s)
-      _ => None
+    get_string: e => {
+      match e {
+        VAL(_, String(s)) => Some(s)
+        _ => None
+      }
     },
-    get_parray: e => match e {
-      ARRAY(_, t, _) => Some((0, t))
-      _ => None
+    get_parray: e => {
+      match e {
+        ARRAY(_, t, _) => Some((0, t))
+        _ => None
+      }
     },
     trivial_lift: _ => true,
     lift: (_, v) => v,
@@ -433,7 +461,10 @@ fn cbv_native_entries() -> @kernel.NativeEntries[CbvValue] {
       let float_ty = cbv_float_ty(env)
       let int_ty = cbv_int_ty(env)
       let c = @kernel.get_pair_constructor(env)
-      CONSTRUCT((c, @kernel.empty_instance), @list.List([float_ty, int_ty, f, i]))
+      CONSTRUCT(
+        (c, @kernel.empty_instance),
+        @list.List([float_ty, int_ty, f, i]),
+      )
     },
     mk_lt: env => cbv_construct0(@kernel.get_cmp_constructors(env).1),
     mk_eq: env => cbv_construct0(@kernel.get_cmp_constructors(env).0),
@@ -441,9 +472,9 @@ fn cbv_native_entries() -> @kernel.NativeEntries[CbvValue] {
     mk_flt: env => cbv_construct0(@kernel.get_f_cmp_constructors(env).1),
     mk_feq: env => cbv_construct0(@kernel.get_f_cmp_constructors(env).0),
     mk_fgt: env => cbv_construct0(@kernel.get_f_cmp_constructors(env).2),
-    mk_fnot_comparable: env => cbv_construct0(
-      @kernel.get_f_cmp_constructors(env).3,
-    ),
+    mk_fnot_comparable: env => {
+      cbv_construct0(@kernel.get_f_cmp_constructors(env).3)
+    },
     mk_pnormal: env => cbv_construct0(@kernel.get_f_class_constructors(env)[0]),
     mk_nnormal: env => cbv_construct0(@kernel.get_f_class_constructors(env)[1]),
     mk_psubn: env => cbv_construct0(@kernel.get_f_class_constructors(env)[2]),
@@ -502,10 +533,7 @@ fn cbv_reify_stack(t : @kernel.Constr, stk : CbvStack) -> @kernel.Constr {
         st,
       )
     CASE(u, pms, ty, br, iv, ci, env, st) =>
-      cbv_reify_stack(
-        cbv_apply_env(env, Case(ci, u, pms, ty, iv, t, br)),
-        st,
-      )
+      cbv_reify_stack(cbv_apply_env(env, Case(ci, u, pms, ty, iv, t, br)), st)
     PROJ(p, r, st) => cbv_reify_stack(Proj(p, r, t), st)
   }
 }
@@ -542,7 +570,12 @@ fn cbv_reify_value(v : CbvValue) -> @kernel.Constr {
       @kernel.mk_app(Const(c.0, c.1), cbv_map_of_list(cbv_reify_value, args))
     ARRAY(u, t, ty) => {
       let (t, def) = t.to_array()
-      Array(u, t.map(cbv_reify_value), cbv_reify_value(def), cbv_reify_value(ty))
+      Array(
+        u,
+        t.map(cbv_reify_value),
+        cbv_reify_value(def),
+        cbv_reify_value(ty),
+      )
     }
     SYMBOL(s) => cbv_reify_stack(Const(s.cst.0, s.cst.1), s.stk)
   }
@@ -562,7 +595,8 @@ fn cbv_apply_env(
       }
     // (not in upstream: deep applications by a loop)
     App(_) => @kernel.map_app_spine(t, c => cbv_apply_env(env, c))
-    _ => @kernel.map_with_binders(e => @kernel.subs_lift(e), cbv_apply_env, env, t)
+    _ =>
+      @kernel.map_with_binders(e => @kernel.subs_lift(e), cbv_apply_env, env, t)
   }
 }
 
@@ -638,7 +672,8 @@ fn cbv_subst_of_rel_context_instance_list(
         subst = @kernel.subs_cons(a, subst)
         l = args
       }
-      (LocalDef(_, c, _), _) => subst = @kernel.subs_cons(mkclos(subst, c), subst)
+      (LocalDef(_, c, _), _) =>
+        subst = @kernel.subs_cons(mkclos(subst, c), subst)
       _ => abort("Instance and signature do not match.")
     }
   }
@@ -700,10 +735,9 @@ fn cbv_norm_head_node(
       }
     Var(id) => cbv_norm_head_ref(0, info, env, stack, VarKey(id), t)
     Const(kn, u) => {
-      reduction_effect_hook(info.env, info.sigma, kn, () => cbv_reify_stack(
-        t,
-        cbv_strip_app(stack),
-      ))
+      reduction_effect_hook(info.env, info.sigma, kn, () => {
+        cbv_reify_stack(t, cbv_strip_app(stack))
+      })
       cbv_norm_head_ref(0, info, env, stack, ConstKey(kn, u), t)
     }
     LetIn(na, b, u, c) =>
@@ -758,7 +792,7 @@ fn cbv_norm_head_node(
 ///|
 /// [norm_head_ref]
 fn cbv_norm_head_ref(
-  k : Int,
+  k : Int32,
   info : CbvInfos,
   _env : @kernel.Subs[CbvValue],
   stack : CbvStack,
@@ -784,7 +818,7 @@ fn cbv_norm_head_ref(
           ConstKey(c, u) => (c, u)
           RelKey(_) | VarKey(_) => abort("assert false")
         }
-        (SYMBOL({ cst, unfoldfix, rules, stk: TOP }), stack)
+        (SYMBOL({ cst, unfoldfix, rules, stk: TOP, }), stack)
       }
       CbvUndef => {
         debug_cbv(() => @lib.str("Not unfolding ") + cbv_debug_pr_key(normt))
@@ -873,7 +907,7 @@ priv enum CbvK {
     @kernel.Subs[CbvValue],
     @kernel.Constr,
     Array[@kernel.Constr],
-    Int,
+    Int32,
     @list.List[CbvValue],
     CbvStack,
   )
@@ -953,8 +987,7 @@ fn cbv_run(
           Evar(e, args) =>
             match info.sigma.existential_opt_value0((e, args)) {
               Some(c) => continue CbvMHead(env, c, stack)
-              None =>
-                continue CbvMPair(cbv_norm_head_node(info, env, t, stack))
+              None => continue CbvMPair(cbv_norm_head_node(info, env, t, stack))
             }
           _ => continue CbvMPair(cbv_norm_head_node(info, env, t, stack))
         }
@@ -988,7 +1021,8 @@ fn cbv_run(
             continue CbvMHead(@kernel.subs_cons(v, env), c, stack)
           Some(CbvKLetInKept(na, u, c, env, stack)) =>
             continue CbvMPair((LETIN(na, v, u, c, env), stack))
-          Some(CbvKValue(_)) => abort("cbv_run: a result of norm_head is expected")
+          Some(CbvKValue(_)) =>
+            abort("cbv_run: a result of norm_head is expected")
         }
     }
   }
@@ -1092,10 +1126,12 @@ fn cbv_stack_value_step(
         vs = cbv_strip_appl(arg, stk)
       }
       // may be reduced later by application
-      (FIX(fix, env, Empty), APP(appl, TOP)) => return CbvDone(FIX(fix, env, appl))
+      (FIX(fix, env, Empty), APP(appl, TOP)) =>
+        return CbvDone(FIX(fix, env, appl))
       (COFIX(cofix, env, Empty), APP(appl, TOP)) =>
         return CbvDone(COFIX(cofix, env, appl))
-      (CONSTRUCT(c, Empty), APP(appl, TOP)) => return CbvDone(CONSTRUCT(c, appl))
+      (CONSTRUCT(c, Empty), APP(appl, TOP)) =>
+        return CbvDone(CONSTRUCT(c, appl))
       // primitive apply to arguments
       (PRIMITIVE(op, c, Empty), APP(appl, stk)) => {
         let nargs = op.arity()
@@ -1126,19 +1162,21 @@ fn cbv_stack_value_step(
       (SYMBOL(s), stk2) => {
         let stk = cbv_stack_concat(s.stk, stk2)
         // the call is inside the handler's scope, not a tail call
-        return CbvDone(try {
-          let (rhs, stack) = cbv_apply_rules(
-            info,
-            cur_env,
-            s.cst.1,
-            s.rules,
-            stk,
-          )
-          cbv_stack_value(info, cur_env, cbv_destack(rhs, stack))
-        } catch {
-          PatternFailure => SYMBOL({ ..s, stk, })
-          e => raise e
-        })
+        return CbvDone(
+          try {
+            let (rhs, stack) = cbv_apply_rules(
+              info,
+              cur_env,
+              s.cst.1,
+              s.rules,
+              stk,
+            )
+            cbv_stack_value(info, cur_env, cbv_destack(rhs, stack))
+          } catch {
+            PatternFailure => SYMBOL({ ..s, stk, })
+            e => raise e
+          },
+        )
       }
       // definitely a value
       (head, stk) => return CbvDone(cbv_mk_stack(head, stk))
@@ -1149,7 +1187,10 @@ fn cbv_stack_value_step(
 
 ///|
 /// [cbv_value_cache]
-fn cbv_value_cache(info : CbvInfos, ref_ : @kernel.TableKey) -> CbvConstDef raise {
+fn cbv_value_cache(
+  info : CbvInfos,
+  ref_ : @kernel.TableKey,
+) -> CbvConstDef raise {
   let key = CbvTableKey(ref_)
   match info.tab.get(key) {
     Some(v) => v
@@ -1173,7 +1214,8 @@ fn cbv_value_cache(info : CbvInfos, ref_ : @kernel.TableKey) -> CbvConstDef rais
               (cst, @engine.EInstance::make(u)),
             )
           catch {
-            @kernel.NotEvaluableConst(IsPrimitive(_, op)) => Err(CbvPrimitive(op))
+            @kernel.NotEvaluableConst(IsPrimitive(_, op)) =>
+              Err(CbvPrimitive(op))
             @kernel.NotEvaluableConst(HasRules(_, b, r)) =>
               Err(CbvSymbolDef(b, r))
             @kernel.NotEvaluableConst(_) => Err(CbvUndef)
@@ -1213,9 +1255,7 @@ fn cbv_it_mk_lambda_or_letin(
       LAMBDA(
         assums.length(),
         assums,
-        @kernel.it_mk_lambda_or_letin(cbv_reify_value(t), {
-          decls: rest.rev(),
-        }),
+        @kernel.it_mk_lambda_or_letin(cbv_reify_value(t), { decls: rest.rev(), }),
         @kernel.subs_id(0),
       )
     }
@@ -1224,7 +1264,7 @@ fn cbv_it_mk_lambda_or_letin(
         info,
         TOP,
         @kernel.subs_id(0),
-        @kernel.it_mk_lambda_or_letin(cbv_reify_value(t), { decls: ctx }),
+        @kernel.it_mk_lambda_or_letin(cbv_reify_value(t), { decls: ctx, }),
       )
   }
 }
@@ -1237,13 +1277,13 @@ priv struct CbvPSubst {
 }
 
 ///|
-fn cbv_psubst_make(n : (Int, Int, Int)) -> CbvPSubst {
-  { terms: Array::make(n.0, None), qu: epsubst_make((0, n.1, n.2)) }
+fn cbv_psubst_make(n : (Int32, Int32, Int32)) -> CbvPSubst {
+  { terms: Array::make(n.0, None), qu: epsubst_make((0, n.1, n.2)), }
 }
 
 ///|
-fn CbvPSubst::add_term(self : CbvPSubst, i : Int, t : CbvValue) -> CbvPSubst {
-  { ..self, terms: epsubst_write_once(self.terms, i - 1, t) }
+fn CbvPSubst::add_term(self : CbvPSubst, i : Int32, t : CbvValue) -> CbvPSubst {
+  { ..self, terms: epsubst_write_once(self.terms, i - 1, t), }
 }
 
 ///|
@@ -1267,7 +1307,7 @@ fn cbv_match_instance(
       None => raise PatternFailure
     }
   }
-  { ..psubst, qu: s }
+  { ..psubst, qu: s, }
 }
 
 ///|
@@ -1285,7 +1325,7 @@ fn cbv_match_sort(
 
 ///|
 /// [List.lastn n l]
-fn[A] cbv_lastn(n : Int, l : @list.List[A]) -> @list.List[A] {
+fn[A] cbv_lastn(n : Int32, l : @list.List[A]) -> @list.List[A] {
   let len = l.length()
   guard len >= n else { abort("List.lastn") }
   l.drop(len - n)
@@ -1307,7 +1347,14 @@ fn cbv_match_arg_pattern(
     EHoleIgnored => psubst
     ERigid(he) => {
       let (t, stk) = cbv_destack(t, TOP)
-      let psubst = cbv_match_rigid_arg_pattern(info, env, ctx, psubst, he.head, t)
+      let psubst = cbv_match_rigid_arg_pattern(
+        info,
+        env,
+        ctx,
+        psubst,
+        he.head,
+        t,
+      )
       let (psubst, stk) = cbv_apply_rule(
         info,
         env,
@@ -1330,7 +1377,7 @@ fn cbv_match_arg_pattern_lift(
   info : CbvInfos,
   env : @kernel.Subs[CbvValue],
   ctx : @list.List[@kernel.RelDecl],
-  n : Int,
+  n : Int32,
   psubst : CbvPSubst,
   p : @kernel.PatternArgument,
   t : @kernel.Constr,
@@ -1369,10 +1416,12 @@ fn cbv_decompose_prod(
 ///|
 /// [Term.decompose_prod_n]
 fn cbv_decompose_prod_n(
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) {
-  guard n >= 0 else { abort("decompose_prod_n: integer parameter must be positive") }
+  guard n >= 0 else {
+    abort("decompose_prod_n: integer parameter must be positive")
+  }
   let mut l = @list.List([])
   let mut c = c
   let mut n = n
@@ -1405,7 +1454,9 @@ fn cbv_match_binder_types(
 ) -> CbvPSubst raise {
   let np = tys.length()
   let contexts_upto = Array::makei(np, i => cbv_lastn(i, ctx2).concat(ctx))
-  guard ptys.length() == np else { abort("Array.fold_left3_i: Invalid_argument") }
+  guard ptys.length() == np else {
+    abort("Array.fold_left3_i: Invalid_argument")
+  }
   let mut psubst = psubst
   for i in 0..<np {
     psubst = cbv_match_arg_pattern_lift(
@@ -1489,13 +1540,7 @@ fn cbv_match_rigid_arg_pattern(
       let ctx2 = cbv_apply_env_context(env, ctx2)
       let tys = ntys.to_array()
       let psubst = cbv_match_binder_types(
-        info,
-        env,
-        ctx2,
-        ctx,
-        psubst,
-        ptys,
-        tys,
+        info, env, ctx2, ctx, psubst, ptys, tys,
       )
       cbv_match_arg_pattern_lift(
         info,
@@ -1522,13 +1567,7 @@ fn cbv_match_rigid_arg_pattern(
       let tys = ntys.rev().prepend((na, ty)).to_array()
       let na = tys.length()
       let psubst = cbv_match_binder_types(
-        info,
-        env,
-        ctx2,
-        ctx,
-        psubst,
-        ptys,
-        tys,
+        info, env, ctx2, ctx, psubst, ptys, tys,
       )
       cbv_match_arg_pattern_lift(
         info,
@@ -1563,14 +1602,28 @@ fn cbv_apply_rule(
       if np == na {
         let mut psubst = psubst
         for i in 0..<np {
-          psubst = cbv_match_arg_pattern(info, env, ctx, psubst, pargs[i], args[i])
+          psubst = cbv_match_arg_pattern(
+            info,
+            env,
+            ctx,
+            psubst,
+            pargs[i],
+            args[i],
+          )
         }
         cbv_apply_rule(info, env, ctx, psubst, e, s)
       } else if np < na {
         // more real arguments
         let mut psubst = psubst
         for i in 0..<np {
-          psubst = cbv_match_arg_pattern(info, env, ctx, psubst, pargs[i], args[i])
+          psubst = cbv_match_arg_pattern(
+            info,
+            env,
+            ctx,
+            psubst,
+            pargs[i],
+            args[i],
+          )
         }
         let remargs = @list.List(args[np:])
         cbv_apply_rule(info, env, ctx, psubst, e, APP(remargs, s))
@@ -1578,13 +1631,21 @@ fn cbv_apply_rule(
         // more pattern arguments
         let mut psubst = psubst
         for i in 0..<na {
-          psubst = cbv_match_arg_pattern(info, env, ctx, psubst, pargs[i], args[i])
+          psubst = cbv_match_arg_pattern(
+            info,
+            env,
+            ctx,
+            psubst,
+            pargs[i],
+            args[i],
+          )
         }
         let rempargs = pargs[na:].to_owned()
         cbv_apply_rule(info, env, ctx, psubst, e.prepend(PEApp(rempargs)), s)
       }
     }
-    (More(PECase(pind, pret, pbrs), tail=e), CASE(u, pms, p, brs, _, ci, env, s)) => {
+    (More(PECase(pind, pret, pbrs), tail=e), CASE(u, pms, p, brs, _, ci, env, s)
+    ) => {
       if pind != ci.ind {
         raise PatternFailure
       }
@@ -1661,7 +1722,7 @@ fn cbv_apply_rules(
       for i = subst.length() - 1; i >= 0; i = i - 1 {
         s = @kernel.subs_cons(subst[i], s)
       }
-      let usubst : @kernel.Instance = { quals: qsubst, univs: usubst }
+      let usubst : @kernel.Instance = { quals: qsubst, univs: usubst, }
       let rhsu = @kernel.subst_instance_constr(usubst, rule.rhs)
       let rhs2 = cbv_stack_term(info, TOP, s, rhsu)
       Some((rhs2, stk))
@@ -1709,10 +1770,9 @@ fn cbv_apply_stack(
         let (_, mip) = @kernel.lookup_mind_specif(info.env, ci.ind)
         @kernel.decompose_lambda_n_decls(mip.mind_nrealdecls + 1, ec.ret)
       }
-      let brs = Array::makei(br.length(), i => @kernel.decompose_lambda_n_decls(
-        ci.cstr_ndecls[i],
-        ec.branches[i],
-      ))
+      let brs = Array::makei(br.length(), i => {
+        @kernel.decompose_lambda_n_decls(ci.cstr_ndecls[i], ec.branches[i])
+      })
       let aux : (@kernel.Subs[CbvValue], @kernel.Constr) -> @kernel.Constr raise = if info.strong {
         (e, c) => cbv_norm_term(info, e, c)
       } else {
@@ -1740,12 +1800,20 @@ fn cbv_apply_stack(
       let iv2 = cbv_map_invert(c => aux(env, c), iv)
       let brs2 = brs.map(b => {
         let (names, body) = map_ctx(b)
-        let cb : @kernel.CaseBranch = { names, body }
+        let cb : @kernel.CaseBranch = { names, body, }
         cb
       })
       cbv_apply_stack(
         info,
-        Case(ci, u, pms2, { names: rnas, body: rbody, relevance: r }, iv2, t, brs2),
+        Case(
+          ci,
+          u,
+          pms2,
+          { names: rnas, body: rbody, relevance: r, },
+          iv2,
+          t,
+          brs2,
+        ),
         st,
       )
     }
@@ -1805,10 +1873,9 @@ fn cbv_norm_value_node(info : CbvInfos, v : CbvValue) -> @kernel.Constr raise {
   } else {
     (e, c) => cbv_apply_env(e, c)
   }
-  let norm_args = (args : @list.List[CbvValue]) => cbv_map_of_list(
-    v => cbv_norm_value(info, v),
-    args,
-  )
+  let norm_args = (args : @list.List[CbvValue]) => {
+    cbv_map_of_list(v => cbv_norm_value(info, v), args)
+  }
   match v {
     VAL(n, t) => @kernel.lift(n, t)
     STACK(0, v, stk) => cbv_apply_stack(info, cbv_norm_value(info, v), stk)
@@ -1828,10 +1895,9 @@ fn cbv_norm_value_node(info : CbvInfos, v : CbvValue) -> @kernel.Constr raise {
         aux(@kernel.subs_lift(env), c),
       )
     LAMBDA(n, ctxt, b, env) => {
-      let nctxt = ctxt.mapi((i, p) => (
-        p.0,
-        cbv_norm_term(info, @kernel.subs_liftn(i, env), p.1),
-      ))
+      let nctxt = ctxt.mapi((i, p) => {
+        (p.0, cbv_norm_term(info, @kernel.subs_liftn(i, env), p.1))
+      })
       @kernel.compose_lam(nctxt.rev(), aux(@kernel.subs_liftn(n, env), b))
     }
     FIX(fix, env, args) => {
@@ -1850,11 +1916,9 @@ fn cbv_norm_value_node(info : CbvInfos, v : CbvValue) -> @kernel.Constr raise {
       let decl : @kernel.RecDecl = {
         names: d.names,
         types: d.types.map(c => cbv_norm_term(info, env, c)),
-        bodies: d.bodies.map(c => cbv_norm_term(
-          info,
-          @kernel.subs_liftn(n, env),
-          c,
-        )),
+        bodies: d.bodies.map(c => {
+          cbv_norm_term(info, @kernel.subs_liftn(n, env), c)
+        }),
       }
       @kernel.mk_app(CoFix({ ..cofix, decl, }), norm_args(args))
     }
@@ -1872,7 +1936,10 @@ fn cbv_norm_value_node(info : CbvInfos, v : CbvValue) -> @kernel.Constr raise {
 
 ///|
 /// [cbv_norm infos c]: entry point for cbv normalization of a constr.
-pub fn cbv_norm(infos : CbvInfos, constr : @kernel.Constr) -> @kernel.Constr raise {
+pub fn cbv_norm(
+  infos : CbvInfos,
+  constr : @kernel.Constr,
+) -> @kernel.Constr raise {
   cbv_norm_term(infos, @kernel.subs_id(0), constr)
 }
 
@@ -1885,5 +1952,5 @@ pub fn create_cbv_infos(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
 ) -> CbvInfos {
-  { tab: Map([]), reds, env, sigma, strong }
+  { tab: Map([]), reds, env, sigma, strong, }
 }

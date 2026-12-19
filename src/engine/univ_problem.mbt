@@ -68,8 +68,13 @@ fn univ_problem_tag(x : UnivProblem) -> Int32 {
 
 ///|
 /// The order of UnivProblem.Set: UEq, ULub and UWeak are symmetric.
-pub impl Compare for UnivProblem with compare(x, y) {
-  let cmp2 = (a : @kernel.Quality, b : @kernel.Quality, a2 : @kernel.Quality, b2 : @kernel.Quality) => {
+pub impl Compare for UnivProblem with fn compare(x, y) {
+  let cmp2 = (
+    a : @kernel.Quality,
+    b : @kernel.Quality,
+    a2 : @kernel.Quality,
+    b2 : @kernel.Quality,
+  ) => {
     let i = Compare::compare(a, a2)
     if i != 0 {
       i
@@ -115,7 +120,7 @@ pub impl Compare for UnivProblem with compare(x, y) {
 }
 
 ///|
-pub impl Eq for UnivProblem with equal(x, y) {
+pub impl Eq for UnivProblem with fn equal(x, y) {
   Compare::compare(x, y) == 0
 }
 
@@ -165,14 +170,14 @@ pub fn UnivProblemSet::add(
   if cst.is_trivial() {
     self
   } else {
-    { set: self.set.insert(cst) }
+    { set: self.set.insert(cst), }
   }
 }
 
 ///|
 /// UnivProblem.Set.singleton
 pub fn UnivProblemSet::singleton(cst : UnivProblem) -> UnivProblemSet {
-  { set: @sorted_set.SortedSet::singleton(cst) }
+  { set: @sorted_set.SortedSet::singleton(cst), }
 }
 
 ///|
@@ -181,7 +186,7 @@ pub fn UnivProblemSet::union(
   self : UnivProblemSet,
   other : UnivProblemSet,
 ) -> UnivProblemSet {
-  { set: self.set.union(other.set) }
+  { set: self.set.union(other.set), }
 }
 
 ///|
@@ -240,7 +245,7 @@ pub fn UnivProblemSet::force(self : UnivProblemSet) -> UnivProblemSet {
   for c in self.set {
     s = s.insert(c.force())
   }
-  { set: s }
+  { set: s, }
 }
 
 ///|
@@ -261,9 +266,9 @@ pub fn enforce_eq_instances_univs(
   y : @kernel.Instance,
   c : UnivProblemSet,
 ) -> UnivProblemSet {
-  let mku = (u : @kernel.Level) => @kernel.Sort::of_univ(
-    @kernel.Universe::make(u),
-  )
+  let mku = (u : @kernel.Level) => {
+    @kernel.Sort::of_univ(@kernel.Universe::make(u))
+  }
   if !@kernel.eq_sizes(x.length(), y.length()) {
     abort(
       "Invalid argument: enforce_eq_instances_univs called with instances of different lengths.",
@@ -312,9 +317,9 @@ pub fn compare_cumulative_instances(
   u2 : @kernel.Instance,
   cstrs : UnivProblemSet,
 ) -> UnivProblemSet {
-  let make = (u : @kernel.Level) => @kernel.Sort::of_univ(
-    @kernel.Universe::make(u),
-  )
+  let make = (u : @kernel.Level) => {
+    @kernel.Sort::of_univ(@kernel.Universe::make(u))
+  }
   let mut cstrs = enforce_eq_qualities(u.quals, u2.quals, cstrs)
   if variances.length() != u.univs.length() ||
     u.univs.length() != u2.univs.length() {

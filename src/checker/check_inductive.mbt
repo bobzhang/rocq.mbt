@@ -17,7 +17,7 @@
 
 ///|
 /// [ind_retroknowledge]
-pub type IndRetroknowledge = (Int, @kernel.PrimInd)?
+pub type IndRetroknowledge = (Int32, @kernel.PrimInd)?
 
 ///|
 /// [exception InductiveMismatch of MutInd.t * string]
@@ -229,7 +229,10 @@ fn chk_check_squashed(
 /// [eq_recarg_type]: [UserOrd] because when we rebuild the recargs we have
 /// lost the knowledge of who is the canonical version (see
 /// test-suite/coqchk/include.v).
-fn chk_eq_recarg_type(ty1 : @kernel.RecargType, ty2 : @kernel.RecargType) -> Bool {
+fn chk_eq_recarg_type(
+  ty1 : @kernel.RecargType,
+  ty2 : @kernel.RecargType,
+) -> Bool {
   match (ty1, ty2) {
     (RecArgInd(ind1), RecArgInd(ind2)) => ind1.user_equal(ind2)
     (RecArgPrim(c1), RecArgPrim(c2)) => c1.user_equal(c2)
@@ -302,10 +305,16 @@ fn chk_eq_in_context(
 
 ///|
 /// [check_same_record r1 r2]
-fn chk_check_same_record(r1 : @kernel.RecordInfo, r2 : @kernel.RecordInfo) -> Bool {
+fn chk_check_same_record(
+  r1 : @kernel.RecordInfo,
+  r2 : @kernel.RecordInfo,
+) -> Bool {
   match (r1, r2) {
     (NotRecord, NotRecord) | (FakeRecord, FakeRecord) => true
-    (PrimRecord(relevances=r1, tys=tys1, ..), PrimRecord(relevances=r2, tys=tys2, ..)) =>
+    (
+      PrimRecord(relevances=r1, tys=tys1, ..),
+      PrimRecord(relevances=r2, tys=tys2, ..),
+    ) =>
       // The kernel doesn't care about the names, we just need to check that
       // the saved types are correct.
       r1 == r2 && chk_eq_constrs(tys1, tys2)
@@ -334,10 +343,7 @@ fn chk_check_packet(
   check("mind_user_lc", chk_eq_constrs(ind.mind_user_lc, p.mind_user_lc))
   check("mind_nrealargs", ind.mind_nrealargs == p.mind_nrealargs)
   check("mind_nrealdecls", ind.mind_nrealdecls == p.mind_nrealdecls)
-  check(
-    "mind_squashed",
-    chk_check_squashed(ind.mind_squashed, p.mind_squashed),
-  )
+  check("mind_squashed", chk_check_squashed(ind.mind_squashed, p.mind_squashed))
   check(
     "mind_nf_lc",
     ind.mind_nf_lc.length() == p.mind_nf_lc.length() &&
@@ -349,13 +355,14 @@ fn chk_check_packet(
   // NB: here syntactic equality is not just an optimisation, we also care
   // about the shape of the terms
   check("mind_consnrealargs", ind.mind_consnrealargs == p.mind_consnrealargs)
-  check(
-    "mind_consnrealdecls",
-    ind.mind_consnrealdecls == p.mind_consnrealdecls,
-  )
+  check("mind_consnrealdecls", ind.mind_consnrealdecls == p.mind_consnrealdecls)
   check(
     "mind_automaton",
-    @kernel.Automaton::equal(chk_eq_recarg, ind.mind_automaton, p.mind_automaton),
+    @kernel.Automaton::equal(
+      chk_eq_recarg,
+      ind.mind_automaton,
+      p.mind_automaton,
+    ),
   )
   check("mind_relevant", ind.mind_relevance == p.mind_relevance)
   // mind_relies_on_indices_not_mattering is computed using the universe
@@ -399,10 +406,11 @@ pub fn check_inductive(
         guard i >= 0 && i < mib.mind_packets.length() else {
           raise @clib.InvalidArgument("index out of bounds")
         }
-        @kernel.check_register_ind({ mind, idx: i }, retro, (
-          mib,
-          mib.mind_packets[i],
-        ))
+        @kernel.check_register_ind(
+          { mind, idx: i, },
+          retro,
+          (mib, mib.mind_packets[i]),
+        )
       }
     }
     guard not_prim_record is None else {
@@ -429,7 +437,10 @@ pub fn check_inductive(
     chk_eq_rel_context(mb.mind_params_ctxt, mib.mind_params_ctxt),
   )
   // mind_universes: Indtypes did the necessary checking
-  check("mind_template", chk_check_template(mb.mind_template, mib.mind_template))
+  check(
+    "mind_template",
+    chk_check_template(mb.mind_template, mib.mind_template),
+  )
   check("mind_variance", mb.mind_variance == mib.mind_variance)
   check("mind_sec_variance", mib.mind_sec_variance is None)
   // mind_private: passed through Indtypes

@@ -585,7 +585,12 @@ fn pmod_print_body(
     SFBmind(mib) =>
       match extent {
         WithContents =>
-          pr_mutual_inductive_body(env, @kernel.KerPair::make2(mp, l), mib, None)
+          pr_mutual_inductive_body(
+            env,
+            @kernel.KerPair::make2(mp, l),
+            mib,
+            None,
+          )
         OnlyNames => {
           let keyword = match mib.mind_finite {
             Finite => pmod_def("Inductive")

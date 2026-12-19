@@ -40,17 +40,17 @@
 priv struct VtNode {
   name : String
   details : String
-  size : Int
+  size : Int32
   children : () -> Array[VtNode]
 }
 
 ///|
-fn vt_leaf(name : String, details : String, size : Int) -> VtNode {
-  { name, details, size, children: () => [] }
+fn vt_leaf(name : String, details : String, size : Int32) -> VtNode {
+  { name, details, size, children: () => [], }
 }
 
 ///|
-fn[T : @clib.VoCodec] vt_size(x : T) -> Int {
+fn[T : @clib.VoCodec] vt_size(x : T) -> Int32 {
   @clib.vo_to_bytes(x).length()
 }
 
@@ -124,10 +124,16 @@ fn vt_deps(deps : Array[(@kernel.DirPath, @kernel.VoDigest)]) -> VtNode {
     name: "deps",
     details: "",
     size: vt_size(deps),
-    children: () => deps.map(d => {
-      let Dvo_or_vi(h) = d.1
-      vt_leaf("dep", " [" + d.0.to_string_ocaml() + ", " + h + "]", vt_size(d))
-    }),
+    children: () => {
+      deps.map(d => {
+        let Dvo_or_vi(h) = d.1
+        vt_leaf(
+          "dep",
+          " [" + d.0.to_string_ocaml() + ", " + h + "]",
+          vt_size(d),
+        )
+      })
+    },
   }
 }
 
@@ -171,7 +177,13 @@ fn vt_constant(lab : String, cb : @kernel.ConstantBody) -> VtNode {
           "Polymorphic (\{q} qualities, \{u} universes)"
         }
       }
-      res.push(vt_leaf("const_universes", " [" + univs + "]", vt_size(cb.const_universes)))
+      res.push(
+        vt_leaf(
+          "const_universes",
+          " [" + univs + "]",
+          vt_size(cb.const_universes),
+        ),
+      )
       res.push(
         vt_leaf("const_typing_flags", "", vt_size(cb.const_typing_flags)),
       )
@@ -188,22 +200,18 @@ fn vt_inductive(lab : String, mib : @kernel.MutualInductiveBody) -> VtNode {
     size: vt_size(mib),
     children: () => {
       let res = mib.mind_packets.map(p => {
-        {
-          name: "packet",
-          details: " [" + p.mind_typename + "]",
-          size: vt_size(p),
-          children: () => {
-            let res = [vt_constr("mind_user_arity", p.mind_user_arity)]
-            for i, c in p.mind_user_lc {
-              res.push(vt_constr("constructor " + p.mind_consnames[i], c))
-            }
-            res
-          },
-        }
+        name: "packet",
+        details: " [" + p.mind_typename + "]",
+        size: vt_size(p),
+        children: () => {
+          let res = [vt_constr("mind_user_arity", p.mind_user_arity)]
+          for i, c in p.mind_user_lc {
+            res.push(vt_constr("constructor " + p.mind_consnames[i], c))
+          }
+          res
+        },
       })
-      res.push(
-        vt_leaf("mind_params_ctxt", "", vt_size(mib.mind_params_ctxt)),
-      )
+      res.push(vt_leaf("mind_params_ctxt", "", vt_size(mib.mind_params_ctxt)))
       res
     },
   }
@@ -217,10 +225,7 @@ fn vt_signature(name : String, sign : @kernel.ModuleSignature) -> VtNode {
         name,
         details: " [functor " + @debug.to_string(mbid) + "]",
         size: vt_size(sign),
-        children: () => [
-          vt_module("argument", mtb),
-          vt_signature("body", body),
-        ],
+        children: () => [vt_module("argument", mtb), vt_signature("body", body)],
       }
     NoFunctor(struc) =>
       {
@@ -309,12 +314,14 @@ fn vt_body(name : String, data : Bytes) -> VtNode? raise {
         name: "summary_disk",
         details: "",
         size: vt_size(sd),
-        children: () => [
-          vt_dirpath("md_name", sd.md_name),
-          vt_deps(sd.md_deps),
-          vt_string("md_ocaml", sd.md_ocaml),
-          vt_leaf("md_info", "", vt_size(sd.md_info)),
-        ],
+        children: () => {
+          [
+            vt_dirpath("md_name", sd.md_name),
+            vt_deps(sd.md_deps),
+            vt_string("md_ocaml", sd.md_ocaml),
+            vt_leaf("md_info", "", vt_size(sd.md_info)),
+          ]
+        },
       })
     }
     "library" => {
@@ -323,11 +330,13 @@ fn vt_body(name : String, data : Bytes) -> VtNode? raise {
         name: "library_disk",
         details: "",
         size: vt_size(md),
-        children: () => [
-          vt_compiled(md.md_compiled),
-          vt_leaf("md_syntax_objects", "", vt_size(md.md_syntax_objects)),
-          vt_leaf("md_objects", "", vt_size(md.md_objects)),
-        ],
+        children: () => {
+          [
+            vt_compiled(md.md_compiled),
+            vt_leaf("md_syntax_objects", "", vt_size(md.md_syntax_objects)),
+            vt_leaf("md_objects", "", vt_size(md.md_objects)),
+          ]
+        },
       })
     }
     "opaques" => {
@@ -338,21 +347,26 @@ fn vt_body(name : String, data : Bytes) -> VtNode? raise {
         name: "opaques",
         details: " [\{t.length()} proofs]",
         size: vt_size(t),
-        children: () => t.mapi((i, e) => {
-          match e {
-            None => vt_leaf("proof \{i}", " [none]", 1)
-            Some(((c, u), unchecked)) =>
-              {
-                name: "proof \{i}",
-                details: if unchecked { " [unchecked]" } else { "" },
-                size: vt_size(e),
-                children: () => [
-                  vt_constr("body", c),
-                  vt_leaf("universes", "", vt_size(u)),
-                ],
-              }
-          }
-        }),
+        children: () => {
+          t.mapi((i, e) => {
+            match e {
+              None => vt_leaf("proof \{i}", " [none]", 1)
+              Some(((c, u), unchecked)) =>
+                {
+                  name: "proof \{i}",
+                  details: if unchecked {
+                    " [unchecked]"
+                  } else {
+                    ""
+                  },
+                  size: vt_size(e),
+                  children: () => {
+                    [vt_constr("body", c), vt_leaf("universes", "", vt_size(u))]
+                  },
+                }
+            }
+          })
+        },
       })
     }
     _ => None
@@ -386,7 +400,9 @@ fn vt_segment(name : String, data : Bytes) -> VtNode raise {
           name: "side tables",
           details: " [\{tables.length()} tables]",
           size: r.tables_size,
-          children: () => tables.map(t => vt_leaf("table", " [" + t.0 + "]", t.1)),
+          children: () => {
+            tables.map(t => vt_leaf("table", " [" + t.0 + "]", t.1))
+          },
         },
       ]
       match body {
@@ -403,10 +419,10 @@ fn vt_segment(name : String, data : Bytes) -> VtNode raise {
 /// vo_codec.mbt): the string table, the side tables, the body.
 priv struct VtRaw {
   strings : Array[String]
-  strings_size : Int
-  tables : Array[(String, Int)]
-  tables_size : Int
-  body_size : Int
+  strings_size : Int32
+  tables : Array[(String, Int32)]
+  tables_size : Int32
+  body_size : Int32
 }
 
 ///|
@@ -482,7 +498,7 @@ fn VtRaw::new(data : Bytes) -> VtRaw raise {
 ///|
 priv enum VtCommand {
   CmdParent
-  CmdChild(Int)
+  CmdChild(Int32)
   CmdSort
   CmdList
   CmdHelp
@@ -543,7 +559,7 @@ fn vt_int_of_string(s : String) -> Int64? {
       _ => ()
     }
   }
-  let digit = (c : Int) => {
+  let digit = (c : Int32) => {
     let d = if c >= '0' && c <= '9' {
       c - '0'
     } else if c >= 'a' && c <= 'f' {
@@ -580,11 +596,11 @@ fn vt_int_of_string(s : String) -> Int64? {
   }
   // negate, then wrap around to 63 bits
   let res = if neg { -res } else { res }
-  Some((res << 1) >> 1)
+  Some(res << 1 >> 1)
 }
 
 ///|
-fn vt_read_num(max : Int) -> VtCommand {
+fn vt_read_num(max : Int32) -> VtCommand {
   while true {
     @sysio.print_string("# ")
     let l = match @sysio.read_line() {
@@ -607,8 +623,7 @@ fn vt_read_num(max : Int) -> VtCommand {
             } else {
               return CmdChild(v.to_int())
             }
-          None =>
-            @sysio.print_string("Unrecognized input! Input h for help\n")
+          None => @sysio.print_string("Unrecognized input! Input h for help\n")
         }
     }
   }
@@ -623,10 +638,10 @@ fn vt_node_info(n : VtNode) -> String {
 ///|
 /// [print_state v o pos children]
 fn vt_print_state(
-  stk : Array[(VtNode, Array[Int])],
+  stk : Array[(VtNode, Array[Int32])],
   node : VtNode,
-  pos : Array[Int],
-  children : Array[(Int, VtNode)],
+  pos : Array[Int32],
+  children : Array[(Int32, VtNode)],
 ) -> Unit {
   let sb = StringBuilder()
   sb.write_string(
@@ -656,9 +671,9 @@ fn vt_print_state(
 /// [visit v o pos]: the loop of the tour of a segment; returns when the
 /// user goes up from its root.
 fn vt_visit(root : VtNode) -> Unit {
-  let stk : Array[(VtNode, Array[Int])] = []
+  let stk : Array[(VtNode, Array[Int32])] = []
   let mut node = root
-  let mut pos : Array[Int] = []
+  let mut pos : Array[Int32] = []
   let mut children = (node.children)().mapi((i, c) => (i, c))
   vt_print_state(stk, node, pos, children)
   while true {
@@ -697,7 +712,7 @@ fn vt_visit(root : VtNode) -> Unit {
 priv suberror VtEndOfFile
 
 ///|
-impl Show for VtEndOfFile with output(_, logger) {
+impl Show for VtEndOfFile with fn output(_, logger) {
   logger.write_string("End_of_file")
 }
 
@@ -715,12 +730,10 @@ priv struct VtSegment {
 /// the segment summaries, in the order of the file, read without checking
 /// the magic and version numbers (upstream reads it so as to accept files
 /// that [ObjFile.open_in] rejects).
-fn vt_parse_segments(data : Bytes) -> (Int, Int, Array[VtSegment]) raise {
+fn vt_parse_segments(data : Bytes) -> (Int32, Int32, Array[VtSegment]) raise {
   let mut pos = 0L
   let input_byte = () => {
-    guard pos >= 0L && pos < data.length().to_int64() else {
-      raise VtEndOfFile
-    }
+    guard pos >= 0L && pos < data.length().to_int64() else { raise VtEndOfFile }
     let b = data[pos.to_int()].to_int()
     pos += 1L
     b
@@ -748,9 +761,7 @@ fn vt_parse_segments(data : Bytes) -> (Int, Int, Array[VtSegment]) raise {
   let mut n = nsum
   while n != 0 {
     let nlen = input_int32()
-    guard nlen >= 0 else {
-      raise @clib.InvalidArgument("really_input_string")
-    }
+    guard nlen >= 0 else { raise @clib.InvalidArgument("really_input_string") }
     let name = []
     for _ in 0..<nlen {
       name.push(input_byte().to_byte())
@@ -832,7 +843,10 @@ let vt_usage : String = "votour: guided tour of a Rocq .vo or .vi file\nUsage: v
 /// option (usage on the standard error, exit code 2), the others are files
 /// visited in turn. [prog] stands for [Sys.argv.(0)] (upstream: the path
 /// of the votour executable).
-pub fn votour_main(args : Array[String], prog? : String = "votour") -> Unit raise {
+pub fn votour_main(
+  args : Array[String],
+  prog~ : String = "votour",
+) -> Unit raise {
   for a in args {
     if a == "-help" || a == "--help" {
       @sysio.print_string(vt_usage)

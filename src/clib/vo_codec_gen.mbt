@@ -5,7 +5,7 @@
 // types: SList Union
 
 ///|
-pub impl[A : VoCodec] VoCodec for SList[A] with vo_encode(self, w) {
+pub impl[A : VoCodec] VoCodec for SList[A] with fn vo_encode(self, w) {
   match self {
     SList::Nil => w.tag(0)
     SList::Cons(a0, a1) => {
@@ -22,7 +22,7 @@ pub impl[A : VoCodec] VoCodec for SList[A] with vo_encode(self, w) {
 }
 
 ///|
-pub impl[A : VoCodec] VoCodec for SList[A] with vo_decode(r) {
+pub impl[A : VoCodec] VoCodec for SList[A] with fn vo_decode(r) {
   match r.tag() {
     0 => SList::Nil
     1 => {
@@ -40,7 +40,10 @@ pub impl[A : VoCodec] VoCodec for SList[A] with vo_decode(r) {
 }
 
 ///|
-pub impl[A : VoCodec, B : VoCodec] VoCodec for Union[A, B] with vo_encode(self, w) {
+pub impl[A : VoCodec, B : VoCodec] VoCodec for Union[A, B] with fn vo_encode(
+  self,
+  w,
+) {
   match self {
     Union::Inl(a0) => {
       w.tag(0)
@@ -54,7 +57,7 @@ pub impl[A : VoCodec, B : VoCodec] VoCodec for Union[A, B] with vo_encode(self, 
 }
 
 ///|
-pub impl[A : VoCodec, B : VoCodec] VoCodec for Union[A, B] with vo_decode(r) {
+pub impl[A : VoCodec, B : VoCodec] VoCodec for Union[A, B] with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = vo_decode(r)

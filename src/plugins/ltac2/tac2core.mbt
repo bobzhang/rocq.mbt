@@ -103,7 +103,7 @@ pub let preterm_flags : @pretyping.InferenceFlags = {
 
 ///|
 /// [v_blk]
-fn t2core_v_blk(tag : Int, v : Array[Valexpr]) -> Valexpr {
+fn t2core_v_blk(tag : Int32, v : Array[Valexpr]) -> Valexpr {
   Valexpr::make_block(tag, v)
 }
 
@@ -135,8 +135,7 @@ fn t2core_to_relevance(v : Valexpr) -> @kernel.Relevance {
 /// [relevance] (XXX upstream: ltac2 exposes relevance internals so breaks
 /// the ERelevance abstraction)
 let t2core_relevance : FfiRepr[@kernel.Relevance] = make_repr(
-  t2core_of_relevance,
-  t2core_to_relevance,
+  t2core_of_relevance, t2core_to_relevance,
 )
 
 ///|
@@ -192,7 +191,9 @@ fn[A] t2core_of_result(f : (A) -> Valexpr, r : Result[A, IExn]) -> Valexpr {
 
 ///|
 /// [thaw f]
-fn[A] t2core_thaw(f : (Unit) -> @engine.Tactic[A] raise) -> @engine.Tactic[A] raise {
+fn[A] t2core_thaw(
+  f : (Unit) -> @engine.Tactic[A] raise,
+) -> @engine.Tactic[A] raise {
   f(())
 }
 
@@ -228,16 +229,22 @@ fn[A] t2core_lift_raise(e : Error, info : ExnInfo) -> @engine.Tactic[A] {
 ///|
 /// [throw ?info e]: raises [e] as a fatal error (not caught by the
 /// backtracking of the tactic monad).
-pub fn[A] throw_(info? : ExnInfo = exninfo_null, e : Error) -> @engine.Tactic[A] {
+pub fn[A] throw_(
+  info~ : ExnInfo = exninfo_null,
+  e : Error,
+) -> @engine.Tactic[A] {
   @engine.tcl_bind(t2core_set_bt(info), info => {
-    let info = { ..info, fatal: true }
+    let info = { ..info, fatal: true, }
     t2core_lift_raise(e, info)
   })
 }
 
 ///|
 /// [fail ?info e]
-fn[A] t2core_fail(info? : ExnInfo = exninfo_null, e : Error) -> @engine.Tactic[A] {
+fn[A] t2core_fail(
+  info~ : ExnInfo = exninfo_null,
+  e : Error,
+) -> @engine.Tactic[A] {
   @engine.tcl_bind(t2core_set_bt(info), info => tcl_zero_info(e, info))
 }
 
@@ -249,8 +256,11 @@ fn[A] t2core_return(x : A) -> @engine.Tactic[A] {
 
 ///|
 /// [pname ?plugin s]
-fn t2core_pname(plugin? : String = t2core_ltac2_plugin, s : String) -> MlTacticName {
-  { mltac_plugin: plugin, mltac_tactic: s }
+fn t2core_pname(
+  plugin~ : String = t2core_ltac2_plugin,
+  s : String,
+) -> MlTacticName {
+  { mltac_plugin: plugin, mltac_tactic: s, }
 }
 
 ///|
@@ -267,7 +277,7 @@ fn t2core_catchable_exception(e : Error) -> Bool {
 /// [passthrough=false] (default), acts like [Proofview.wrap_exceptions] +
 /// Ltac2 backtrace handling.
 pub fn[A] wrap_exceptions(
-  passthrough? : Bool = false,
+  passthrough~ : Bool = false,
   f : () -> @engine.Tactic[A] raise,
 ) -> @engine.Tactic[A] {
   f() catch {
@@ -306,12 +316,12 @@ fn t2core_assert_focussed() -> @engine.Tactic[Unit] {
 /// (default false): whether the errors raised by [f] become failures of the
 /// tactic.
 pub fn[A] pf_apply(
-  catch_exceptions? : Bool = false,
+  catch_exceptions~ : Bool = false,
   f : (@kernel.Env, @engine.EvarMap) -> @engine.Tactic[A] raise,
 ) -> @engine.Tactic[A] {
-  let f = (env, sigma) => wrap_exceptions(passthrough=!catch_exceptions, () => {
-    f(env, sigma)
-  })
+  let f = (env, sigma) => {
+    wrap_exceptions(passthrough=!catch_exceptions, () => f(env, sigma))
+  }
   @engine.tcl_bind(@engine.Goal::goals(), gls => {
     match gls {
       Empty =>
@@ -328,7 +338,7 @@ pub fn[A] pf_apply(
 ///|
 /// [define ?plugin s spec f] (Tac2externals' [define] of [pname ?plugin s])
 fn[F] t2core_define(
-  plugin? : String = t2core_ltac2_plugin,
+  plugin~ : String = t2core_ltac2_plugin,
   s : String,
   spec : Spec[F],
   f : F,
@@ -364,7 +374,7 @@ fn t2core_ltac2_of_bytes(b : Bytes) -> FixedArray[Byte] {
 
 ///|
 /// [Bytes.compare]
-fn t2core_bytes_compare(a : FixedArray[Byte], b : FixedArray[Byte]) -> Int {
+fn t2core_bytes_compare(a : FixedArray[Byte], b : FixedArray[Byte]) -> Int32 {
   let la = a.length()
   let lb = b.length()
   let n = if la < lb { la } else { lb }
@@ -414,7 +424,7 @@ fn t2core_bytes_concat(
 
 ///|
 /// [arity_of_format fmt]
-fn t2core_arity_of_format(fmt : @list.List[Format]) -> Int {
+fn t2core_arity_of_format(fmt : @list.List[Format]) -> Int32 {
   fmt.fold(init=0, (accu, f) => {
     match f {
       FmtLiteral(_) => accu
@@ -503,7 +513,7 @@ fn t2core_kfprintf_eval(
 ///|
 /// [Array.blit] / [Array.fill] / [Bytes.sub] bounds: [Invalid_argument]
 /// unless [0 <= off], [0 <= len] and [off + len <= length].
-fn t2core_valid_range(off : Int, len : Int, length : Int) -> Bool {
+fn t2core_valid_range(off : Int32, len : Int32, length : Int32) -> Bool {
   off >= 0 && len >= 0 && off <= length - len
 }
 
@@ -560,24 +570,31 @@ fn init_tac2core_1() -> Unit {
       ConstructRef(ctor),
     )
   })
-  t2core_define("message_of_exn", arrow(valexpr, eret(pp)), v => (env, sigma) => {
-    pr_valexpr(env, sigma, v, (GTypRef(Other(refs_t_exn), @list.List([])) : GlbTypexpr[Int]))
+  t2core_define("message_of_exn", arrow(valexpr, eret(pp)), v => {
+    (env, sigma) => {
+      pr_valexpr(
+        env,
+        sigma,
+        v,
+        (GTypRef(Other(refs_t_exn), @list.List([])) : GlbTypexpr[Int32]),
+      )
+    }
   })
   t2core_define("message_concat", arrow(pp, arrow(pp, ret(pp))), a => b => a + b)
   t2core_define("message_force_new_line", ret(pp), @lib.fnl())
-  t2core_define("message_break", arrow(int, arrow(int, ret(pp))), i => j => {
-    @lib.brk(i, j)
+  t2core_define("message_break", arrow(int, arrow(int, ret(pp))), i => {
+    j => @lib.brk(i, j)
   })
   t2core_define("message_space", ret(pp), @lib.spc())
   t2core_define("message_hbox", arrow(pp, ret(pp)), pp => @lib.h(pp))
-  t2core_define("message_vbox", arrow(int, arrow(pp, ret(pp))), n => pp => {
-    @lib.v(n, pp)
+  t2core_define("message_vbox", arrow(int, arrow(pp, ret(pp))), n => {
+    pp => @lib.v(n, pp)
   })
-  t2core_define("message_hvbox", arrow(int, arrow(pp, ret(pp))), n => pp => {
-    @lib.hv(n, pp)
+  t2core_define("message_hvbox", arrow(int, arrow(pp, ret(pp))), n => {
+    pp => @lib.hv(n, pp)
   })
-  t2core_define("message_hovbox", arrow(int, arrow(pp, ret(pp))), n => pp => {
-    @lib.hov(n, pp)
+  t2core_define("message_hovbox", arrow(int, arrow(pp, ret(pp))), n => {
+    pp => @lib.hov(n, pp)
   })
   t2core_define("format_stop", ret(format), @list.List([]))
   t2core_define("format_string", arrow(format, ret(format)), s => {
@@ -590,8 +607,8 @@ fn init_tac2core_1() -> Unit {
   t2core_define("format_ident", arrow(format, ret(format)), s => {
     s.prepend(FmtIdent)
   })
-  t2core_define("format_literal", arrow(string, arrow(format, ret(format))), lit => s => {
-    s.prepend(FmtLiteral(lit))
+  t2core_define("format_literal", arrow(string, arrow(format, ret(format))), lit => {
+    s => s.prepend(FmtLiteral(lit))
   })
   t2core_define("format_alpha", arrow(format, ret(format)), s => {
     s.prepend(FmtAlpha)
@@ -605,92 +622,120 @@ fn init_tac2core_1() -> Unit {
   t2core_define(
     "format_kfprintf",
     arrow(closure, arrow(format, tac(valexpr))),
-    k => fmt => {
-      let arity = t2core_arity_of_format(fmt)
-      let eval = (v : @list.List[Valexpr]) => {
-        t2core_kfprintf_eval(k, @lib.mt(), v, fmt)
-      }
-      if arity == 0 {
-        eval(@list.List([]))
-      } else {
-        t2core_return(of_closure(abstract_(arity, eval)))
+    k => {
+      fmt => {
+        let arity = t2core_arity_of_format(fmt)
+        let eval = (v : @list.List[Valexpr]) => {
+          t2core_kfprintf_eval(k, @lib.mt(), v, fmt)
+        }
+        if arity == 0 {
+          eval(@list.List([]))
+        } else {
+          t2core_return(of_closure(abstract_(arity, eval)))
+        }
       }
     },
   )
   t2core_define(
     "format_ikfprintf",
     arrow(closure, arrow(valexpr, arrow(format, tac(valexpr)))),
-    k => v => fmt => {
-      let arity = t2core_arity_of_format(fmt)
-      let eval = (_args : @list.List[Valexpr]) => apply(k, @list.List([v]))
-      if arity == 0 {
-        eval(@list.List([]))
-      } else {
-        t2core_return(of_closure(abstract_(arity, eval)))
+    k => {
+      v => {
+        fmt => {
+          let arity = t2core_arity_of_format(fmt)
+          let eval = (_args : @list.List[Valexpr]) => apply(k, @list.List([v]))
+          if arity == 0 {
+            eval(@list.List([]))
+          } else {
+            t2core_return(of_closure(abstract_(arity, eval)))
+          }
+        }
       }
     },
   )
   // Array
   t2core_define("array_empty", ret(valexpr), t2core_v_blk(0, []))
-  t2core_define("array_make", arrow(int, arrow(valexpr, tac(valexpr))), n => x => {
-    if n < 0 {
-      throw_(err_outofbounds)
-    } else {
-      t2core_return(t2core_v_blk(0, Array::make(n, x)))
+  t2core_define("array_make", arrow(int, arrow(valexpr, tac(valexpr))), n => {
+    x => {
+      if n < 0 {
+        throw_(err_outofbounds)
+      } else {
+        t2core_return(t2core_v_blk(0, Array::make(n, x)))
+      }
     }
   })
   t2core_define("array_length", arrow(block, ret(int)), b => b.1.length())
   t2core_define(
     "array_set",
     arrow(block, arrow(int, arrow(valexpr, tac(unit)))),
-    b => n => x => {
+    b => {
+      n => {
+        x => {
+          let v = b.1
+          if n < 0 || n >= v.length() {
+            throw_(err_outofbounds)
+          } else {
+            v[n] = x
+            t2core_return(())
+          }
+        }
+      }
+    },
+  )
+  t2core_define("array_get", arrow(block, arrow(int, tac(valexpr))), b => {
+    n => {
       let v = b.1
       if n < 0 || n >= v.length() {
         throw_(err_outofbounds)
       } else {
-        v[n] = x
-        t2core_return(())
+        t2core_return(v[n])
       }
-    },
-  )
-  t2core_define("array_get", arrow(block, arrow(int, tac(valexpr))), b => n => {
-    let v = b.1
-    if n < 0 || n >= v.length() {
-      throw_(err_outofbounds)
-    } else {
-      t2core_return(v[n])
     }
   })
   t2core_define(
     "array_blit",
     arrow(block, arrow(int, arrow(block, arrow(int, arrow(int, tac(unit)))))),
-    b0 => s0 => b1 => s1 => l => {
-      let v0 = b0.1
-      let v1 = b1.1
-      if !t2core_valid_range(s0, l, v0.length()) ||
-        !t2core_valid_range(s1, l, v1.length()) {
-        throw_(err_outofbounds)
-      } else {
-        let tmp = Array::makei(l, i => v0[s0 + i])
-        for i in 0..<l {
-          v1[s1 + i] = tmp[i]
+    b0 => {
+      s0 => {
+        b1 => {
+          s1 => {
+            l => {
+              let v0 = b0.1
+              let v1 = b1.1
+              if !t2core_valid_range(s0, l, v0.length()) ||
+                !t2core_valid_range(s1, l, v1.length()) {
+                throw_(err_outofbounds)
+              } else {
+                let tmp = Array::makei(l, i => v0[s0 + i])
+                for i in 0..<l {
+                  v1[s1 + i] = tmp[i]
+                }
+                t2core_return(())
+              }
+            }
+          }
         }
-        t2core_return(())
       }
     },
   )
   t2core_define(
     "array_fill",
     arrow(block, arrow(int, arrow(int, arrow(valexpr, tac(unit))))),
-    b => s => l => v => {
-      let d = b.1
-      if !t2core_valid_range(s, l, d.length()) {
-        throw_(err_outofbounds)
-      } else {
-        for i in s..<(s + l) {
-          d[i] = v
+    b => {
+      s => {
+        l => {
+          v => {
+            let d = b.1
+            if !t2core_valid_range(s, l, d.length()) {
+              throw_(err_outofbounds)
+            } else {
+              for i in s..<(s + l) {
+                d[i] = v
+              }
+              t2core_return(())
+            }
+          }
         }
-        t2core_return(())
       }
     },
   )
@@ -702,8 +747,8 @@ fn init_tac2core_1() -> Unit {
     t2core_v_blk(0, res)
   })
   // Ident
-  t2core_define("ident_equal", arrow(ident, arrow(ident, ret(bool))), a => b => {
-    a == b
+  t2core_define("ident_equal", arrow(ident, arrow(ident, ret(bool))), a => {
+    b => a == b
   })
   t2core_define("ident_to_string", arrow(ident, ret(string)), id => id)
   t2core_define("ident_of_string", arrow(string, ret(option(ident))), s => {
@@ -716,34 +761,38 @@ fn init_tac2core_1() -> Unit {
   t2core_define("int_equal", arrow(int, arrow(int, ret(bool))), m => n => m == n)
   t2core_define("int_neg", arrow(int, ret(int)), m => -m)
   t2core_define("int_abs", arrow(int, ret(int)), m => m.abs())
-  t2core_define("int_compare", arrow(int, arrow(int, ret(int))), m => n => {
-    m.compare(n)
+  t2core_define("int_compare", arrow(int, arrow(int, ret(int))), m => {
+    n => m.compare(n)
   })
   t2core_define("int_add", arrow(int, arrow(int, ret(int))), m => n => m + n)
   t2core_define("int_sub", arrow(int, arrow(int, ret(int))), m => n => m - n)
   t2core_define("int_mul", arrow(int, arrow(int, ret(int))), m => n => m * n)
-  t2core_define("int_div", arrow(int, arrow(int, tac(int))), m => n => {
-    if n == 0 {
-      throw_(err_division_by_zero)
-    } else if n == -1 {
-      t2core_return(-m)
-    } else {
-      t2core_return(m / n)
+  t2core_define("int_div", arrow(int, arrow(int, tac(int))), m => {
+    n => {
+      if n == 0 {
+        throw_(err_division_by_zero)
+      } else if n == -1 {
+        t2core_return(-m)
+      } else {
+        t2core_return(m / n)
+      }
     }
   })
-  t2core_define("int_mod", arrow(int, arrow(int, tac(int))), m => n => {
-    if n == 0 {
-      throw_(err_division_by_zero)
-    } else if n == -1 {
-      t2core_return(0)
-    } else {
-      t2core_return(m % n)
+  t2core_define("int_mod", arrow(int, arrow(int, tac(int))), m => {
+    n => {
+      if n == 0 {
+        throw_(err_division_by_zero)
+      } else if n == -1 {
+        t2core_return(0)
+      } else {
+        t2core_return(m % n)
+      }
     }
   })
   t2core_define("int_asr", arrow(int, arrow(int, ret(int))), m => n => m >> n)
   t2core_define("int_lsl", arrow(int, arrow(int, ret(int))), m => n => m << n)
-  t2core_define("int_lsr", arrow(int, arrow(int, ret(int))), m => n => {
-    (m.reinterpret_as_uint() >> n).reinterpret_as_int()
+  t2core_define("int_lsr", arrow(int, arrow(int, ret(int))), m => {
+    n => (m.reinterpret_as_uint() >> n).reinterpret_as_int()
   })
   t2core_define("int_land", arrow(int, arrow(int, ret(int))), m => n => m & n)
   t2core_define("int_lor", arrow(int, arrow(int, ret(int))), m => n => m | n)
@@ -760,57 +809,67 @@ fn init_tac2core_1() -> Unit {
   })
   t2core_define("char_to_int", arrow(char, ret(int)), c => c.to_int())
   // String
-  t2core_define("string_make", arrow(int, arrow(char, tac(bytes))), n => c => {
-    if n < 0 {
-      throw_(err_outofbounds)
-    } else {
-      t2core_return(FixedArray::make(n, c))
+  t2core_define("string_make", arrow(int, arrow(char, tac(bytes))), n => {
+    c => {
+      if n < 0 {
+        throw_(err_outofbounds)
+      } else {
+        t2core_return(FixedArray::make(n, c))
+      }
     }
   })
   t2core_define("string_length", arrow(bytes, ret(int)), s => s.length())
   t2core_define(
     "string_set",
     arrow(bytes, arrow(int, arrow(char, tac(unit)))),
-    s => n => c => {
-      if n < 0 || n >= s.length() {
-        throw_(err_outofbounds)
-      } else {
-        s[n] = c
-        t2core_return(())
+    s => {
+      n => {
+        c => {
+          if n < 0 || n >= s.length() {
+            throw_(err_outofbounds)
+          } else {
+            s[n] = c
+            t2core_return(())
+          }
+        }
       }
     },
   )
-  t2core_define("string_get", arrow(bytes, arrow(int, tac(char))), s => n => {
-    if n < 0 || n >= s.length() {
-      throw_(err_outofbounds)
-    } else {
-      t2core_return(s[n])
+  t2core_define("string_get", arrow(bytes, arrow(int, tac(char))), s => {
+    n => {
+      if n < 0 || n >= s.length() {
+        throw_(err_outofbounds)
+      } else {
+        t2core_return(s[n])
+      }
     }
   })
-  t2core_define(
-    "string_concat",
-    arrow(bytes, arrow(list(bytes), ret(bytes))),
-    sep => l => t2core_bytes_concat(sep, l),
-  )
-  t2core_define("string_app", arrow(bytes, arrow(bytes, ret(bytes))), a => b => {
-    t2core_bytes_concat(FixedArray::make(0, b'\x00'), @list.List([a, b]))
+  t2core_define("string_concat", arrow(bytes, arrow(list(bytes), ret(bytes))), sep => {
+    l => t2core_bytes_concat(sep, l)
+  })
+  t2core_define("string_app", arrow(bytes, arrow(bytes, ret(bytes))), a => {
+    b => t2core_bytes_concat(FixedArray::make(0, b'\x00'), @list.List([a, b]))
   })
   t2core_define(
     "string_sub",
     arrow(bytes, arrow(int, arrow(int, tac(bytes)))),
-    s => off => len => {
-      if !t2core_valid_range(off, len, s.length()) {
-        throw_(err_outofbounds)
-      } else {
-        t2core_return(FixedArray::makei(len, i => s[off + i]))
+    s => {
+      off => {
+        len => {
+          if !t2core_valid_range(off, len, s.length()) {
+            throw_(err_outofbounds)
+          } else {
+            t2core_return(FixedArray::makei(len, i => s[off + i]))
+          }
+        }
       }
     },
   )
-  t2core_define("string_equal", arrow(bytes, arrow(bytes, ret(bool))), a => b => {
-    t2core_bytes_equal(a, b)
+  t2core_define("string_equal", arrow(bytes, arrow(bytes, ret(bool))), a => {
+    b => t2core_bytes_equal(a, b)
   })
-  t2core_define("string_compare", arrow(bytes, arrow(bytes, ret(int))), a => b => {
-    t2core_bytes_compare(a, b)
+  t2core_define("string_compare", arrow(bytes, arrow(bytes, ret(int))), a => {
+    b => t2core_bytes_compare(a, b)
   })
   // Pstring
   t2core_define("pstring_max_length", ret(uint63), @kernel.pstring_max_length)
@@ -820,27 +879,27 @@ fn init_tac2core_1() -> Unit {
   t2core_define("pstring_of_string", arrow(bytes, ret(option(pstring))), s => {
     @kernel.pstring_of_string(t2core_bytes_of_ltac2(s))
   })
-  t2core_define("pstring_make", arrow(uint63, arrow(uint63, ret(pstring))), n => c => {
-    @kernel.pstring_make(n, c)
+  t2core_define("pstring_make", arrow(uint63, arrow(uint63, ret(pstring))), n => {
+    c => @kernel.pstring_make(n, c)
   })
   t2core_define("pstring_length", arrow(pstring, ret(uint63)), s => {
     @kernel.pstring_length(s)
   })
-  t2core_define("pstring_get", arrow(pstring, arrow(uint63, ret(uint63))), s => i => {
-    @kernel.pstring_get(s, i)
+  t2core_define("pstring_get", arrow(pstring, arrow(uint63, ret(uint63))), s => {
+    i => @kernel.pstring_get(s, i)
   })
   t2core_define(
     "pstring_sub",
     arrow(pstring, arrow(uint63, arrow(uint63, ret(pstring)))),
     s => off => len => @kernel.pstring_sub(s, off, len),
   )
-  t2core_define("pstring_cat", arrow(pstring, arrow(pstring, ret(pstring))), a => b => {
-    @kernel.pstring_cat(a, b)
+  t2core_define("pstring_cat", arrow(pstring, arrow(pstring, ret(pstring))), a => {
+    b => @kernel.pstring_cat(a, b)
   })
-  t2core_define("pstring_equal", arrow(pstring, arrow(pstring, ret(bool))), a => b => {
-    @kernel.pstring_equal(a, b)
+  t2core_define("pstring_equal", arrow(pstring, arrow(pstring, ret(bool))), a => {
+    b => @kernel.pstring_equal(a, b)
   })
-  t2core_define("pstring_compare", arrow(pstring, arrow(pstring, ret(int))), a => b => {
-    @kernel.pstring_compare(a, b)
+  t2core_define("pstring_compare", arrow(pstring, arrow(pstring, ret(int))), a => {
+    b => @kernel.pstring_compare(a, b)
   })
 }

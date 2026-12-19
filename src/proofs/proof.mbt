@@ -71,9 +71,9 @@ pub enum FocusCondition[A] {
 ///|
 /// A focus condition whose kind is erased to its tag id.
 priv enum AnyFocusCond {
-  ACondNo(Bool, Int)
-  ACondDone(Bool, Int)
-  ACondEndStack(Int)
+  ACondNo(Bool, Int32)
+  ACondDone(Bool, Int32)
+  ACondEndStack(Int32)
 }
 
 ///|
@@ -86,7 +86,7 @@ fn[A] erase_cond(c : FocusCondition[A]) -> AnyFocusCond {
 }
 
 ///|
-fn kind_of_cond(c : AnyFocusCond) -> Int {
+fn kind_of_cond(c : AnyFocusCond) -> Int32 {
   match c {
     ACondNo(_, k) | ACondDone(_, k) | ACondEndStack(k) => k
   }
@@ -99,7 +99,7 @@ pub(all) suberror CannotUnfocusThisWay
 ///|
 /// Proof.NoSuchGoals: cannot focus on non-existing subgoals.
 pub(all) suberror NoSuchGoals {
-  NoSuchGoals(Int, Int)
+  NoSuchGoals(Int32, Int32)
 }
 
 ///|
@@ -113,7 +113,11 @@ pub(all) suberror NoSuchGoal {
 pub(all) suberror FullyUnfocused
 
 ///|
-fn test_cond(c : AnyFocusCond, k1 : Int, pw : @engine.Proofview) -> Unfocusable {
+fn test_cond(
+  c : AnyFocusCond,
+  k1 : Int32,
+  pw : @engine.Proofview,
+) -> Unfocusable {
   match c {
     ACondNo(_, k) if k == k1 => Strict
     ACondNo(true, _) => Loose
@@ -131,7 +135,10 @@ fn test_cond(c : AnyFocusCond, k1 : Int, pw : @engine.Proofview) -> Unfocusable 
 /// [focus_kind]. If [loose_end] (default [false]) is [true], then if the
 /// [focus_kind] doesn't match, then unfocusing can occur, provided it
 /// unfocuses an earlier focus.
-pub fn[A] no_cond(loose_end? : Bool = false, k : FocusKind[A]) -> FocusCondition[A] {
+pub fn[A] no_cond(
+  loose_end~ : Bool = false,
+  k : FocusKind[A],
+) -> FocusCondition[A] {
   CondNo(loose_end, k)
 }
 
@@ -139,7 +146,7 @@ pub fn[A] no_cond(loose_end? : Bool = false, k : FocusKind[A]) -> FocusCondition
 /// Proof.done_cond: checks that the unfocusing command uses the right
 /// [focus_kind] and that the focused proofview is complete.
 pub fn[A] done_cond(
-  loose_end? : Bool = false,
+  loose_end~ : Bool = false,
   k : FocusKind[A],
 ) -> FocusCondition[A] {
   CondDone(loose_end, k)
@@ -154,20 +161,20 @@ priv struct FocusElt {
 
 ///|
 /// Proof.t
-pub struct Proof {
+struct Proof {
   /// Current focused proofview
-  priv proofview : @engine.Proofview
+  proofview : @engine.Proofview
   /// Entry for the proofview
-  priv entry : @engine.Entry
+  entry : @engine.Entry
   /// History of the focusings, provides information on how to unfocus the
   /// proof and the extra information stored while focusing. The list is
   /// empty when the proof is fully unfocused.
-  priv focus_stack : @list.List[FocusElt]
+  focus_stack : @list.List[FocusElt]
   /// the name of the theorem whose proof is being constructed
-  priv name : String
+  name : String
   /// Universe polymorphism
-  priv poly : @engine.PolyFlags
-  priv typing_flags : @kernel.TypingFlags?
+  poly : @engine.PolyFlags
+  typing_flags : @kernel.TypingFlags?
 }
 
 ///|
@@ -176,7 +183,7 @@ pub struct Proof {
 fn map_minus_one(
   sigma : @engine.EvarMap,
   l : @list.List[FocusElt],
-) -> @list.List[(@list.List[Int], @list.List[Int])] {
+) -> @list.List[(@list.List[Int32], @list.List[Int32])] {
   match l {
     Empty => abort("Proof.map_minus_one: empty focus stack")
     More(_, tail=Empty) => @list.List([])
@@ -244,7 +251,8 @@ fn cond_of_focus(pr : Proof) -> AnyFocusCond raise FullyUnfocused {
 /// Pop and read the last [focus_context] on the focus stack.
 fn pop_focus(pr : Proof) -> (Proof, FocusElt) raise FullyUnfocused {
   match pr.focus_stack {
-    More(focus, tail=other_focuses) => ({ ..pr, focus_stack: other_focuses }, focus)
+    More(focus, tail=other_focuses) =>
+      ({ ..pr, focus_stack: other_focuses, }, focus)
     Empty => raise FullyUnfocused
   }
 }
@@ -254,13 +262,13 @@ fn pop_focus(pr : Proof) -> (Proof, FocusElt) raise FullyUnfocused {
 fn[A] focus_ij(
   cond : FocusCondition[A],
   inf : A,
-  i : Int,
-  j : Int,
+  i : Int32,
+  j : Int32,
   pr : Proof,
 ) -> Proof raise @engine.IndexOutOfRange {
   let (focused, context) = @engine.focus(i, j, pr.proofview)
   let pr = push_focus(cond, inf, context, pr)
-  { ..pr, proofview: focused }
+  { ..pr, proofview: focused, }
 }
 
 ///|
@@ -269,7 +277,7 @@ fn[A] focus_ij(
 /// current focus.
 fn unfocus_top(pr : Proof) -> Proof raise FullyUnfocused {
   let (pr, fe) = pop_focus(pr)
-  { ..pr, proofview: @engine.unfocus(fe.ctx, pr.proofview) }
+  { ..pr, proofview: @engine.unfocus(fe.ctx, pr.proofview), }
 }
 
 ///|
@@ -277,7 +285,7 @@ fn unfocus_top(pr : Proof) -> Proof raise FullyUnfocused {
 pub fn[A] Proof::focus(
   cond : FocusCondition[A],
   inf : A,
-  i : Int,
+  i : Int32,
   pr : Proof,
 ) -> Proof raise NoSuchGoals {
   focus_ij(cond, inf, i, i, pr) catch {
@@ -324,7 +332,7 @@ pub fn[A] Proof::focus_id(
 
 ///|
 /// CList.index_opt Evar.equal (1-based)
-fn index_of(ev : Int, l : @list.List[Int]) -> Int? {
+fn index_of(ev : Int32, l : @list.List[Int32]) -> Int32? {
   let mut i = 1
   for x in l {
     if x == ev {
@@ -345,13 +353,13 @@ pub fn[A] Proof::unfocus(kind : FocusKind[A], pr : Proof) -> Proof raise {
     Cannot(AlreadyNoFocus) => raise FullyUnfocused
     Strict => unfocus_top(pr)
     Loose =>
-      (try {
+      try {
         let pr = unfocus_top(pr)
         Proof::unfocus(kind, pr)
       } catch {
         FullyUnfocused => raise CannotUnfocusThisWay
         e => raise e
-      })
+      }
   }
 }
 
@@ -379,7 +387,10 @@ fn[A] get_in_focus_stack(
 /// Proof.get_at_focus: the information stored at the closest focus point of
 /// kind [kind]. Raises [NoSuchFocus] if there is no focus point of this
 /// kind.
-pub fn[A] Proof::get_at_focus(kind : FocusKind[A], pr : Proof) -> A raise NoSuchFocus {
+pub fn[A] Proof::get_at_focus(
+  kind : FocusKind[A],
+  pr : Proof,
+) -> A raise NoSuchFocus {
   get_in_focus_stack(kind, pr.focus_stack)
 }
 
@@ -423,19 +434,19 @@ pub(all) struct AbstractArgs {
 ///|
 /// "{" focuses on the first goal, "n: {" focuses on the n-th goal; "}"
 /// unfocuses, provided that the proof of the goal has been completed.
-let subproof_kind : FocusKind[(AbstractArgs, Int, Int)?] = new_focus_kind(
+let subproof_kind : FocusKind[(AbstractArgs, Int32, Int32)?] = new_focus_kind(
   "subproof",
 )
 
 ///|
-let subproof_cond : FocusCondition[(AbstractArgs, Int, Int)?] = done_cond(
+let subproof_cond : FocusCondition[(AbstractArgs, Int32, Int32)?] = done_cond(
   subproof_kind,
 )
 
 ///|
 /// Proof.subproof_select
 pub(all) enum SubproofSelect {
-  SubproofNth(Int)
+  SubproofNth(Int32)
   SubproofId(@library.Qualid)
   SubproofAbstract(AbstractArgs)
 }
@@ -457,23 +468,24 @@ pub fn Proof::start_subproof(gln : SubproofSelect, p : Proof) -> Proof raise {
             // some way to say "don't worry about this evar" would be nice,
             // currently when it's the last goal in the proof it says "some
             // existentials remain" between the solving tactic and the "}"
-            @engine.tcl_bind(@engine.PvUnsafe::tcl_setgoals(@list.List([])), _ => @engine.tcl_bind(
-              @engine.tcl_evarmap(),
-              sigma => {
+            @engine.tcl_bind(@engine.PvUnsafe::tcl_setgoals(@list.List([])), _ => {
+              @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
                 let evi = sigma.find_undefined(g)
                 let (sigma, g2) = sigma.new_pure_evar(
                   relevance=@engine.evar_relevance(evi),
                   @engine.evar_filtered_hyps(evi),
                   @engine.evar_concl(evi),
                 )
-                @engine.tcl_bind(@engine.PvUnsafe::tcl_evars(sigma), _ => @engine.tcl_bind(
-                  @engine.PvUnsafe::tcl_setgoals(
-                    @list.List::singleton(@engine.with_empty_state(g2)),
-                  ),
-                  _ => @engine.tcl_unit(g2),
-                ))
-              },
-            )),
+                @engine.tcl_bind(@engine.PvUnsafe::tcl_evars(sigma), _ => {
+                  @engine.tcl_bind(
+                    @engine.PvUnsafe::tcl_setgoals(
+                      @list.List::singleton(@engine.with_empty_state(g2)),
+                    ),
+                    _ => @engine.tcl_unit(g2),
+                  )
+                })
+              })
+            }),
           )
           let (g2, pr, _, _, _) = @engine.apply(
             name=p.name,
@@ -482,7 +494,7 @@ pub fn Proof::start_subproof(gln : SubproofSelect, p : Proof) -> Proof raise {
             tac,
             p.proofview,
           )
-          let p = { ..p, proofview: pr }
+          let p = { ..p, proofview: pr, }
           Proof::focus(subproof_cond, Some((args, g, g2)), 1, p)
         }
       }
@@ -531,7 +543,7 @@ pub fn Proof::end_subproof(p0 : Proof) -> Proof raise {
         @engine.tcl_focus(
           1,
           1,
-          (abstract_v())(
+          abstract_v()(
             args,
             // [gl] is a clone of [g] generated by abstract internals
             @engine.Goal::enter_one(loc="Proof.end_subproof", gl => {
@@ -562,7 +574,7 @@ pub fn Proof::end_subproof(p0 : Proof) -> Proof raise {
         tac,
         p.proofview,
       )
-      { ..p, proofview: pr }
+      { ..p, proofview: pr, }
     }
   }
 }
@@ -634,13 +646,16 @@ pub fn Proof::dependent_start(
 /// Proof.compact
 pub fn Proof::compact(self : Proof) -> Proof {
   let (entry, proofview) = @engine.compact(self.entry, self.proofview)
-  { ..self, proofview, entry }
+  { ..self, proofview, entry, }
 }
 
 ///|
 /// Proof.update_sigma_univs: lifts [UState.update_sigma_univs] to the
 /// proof.
-pub fn Proof::update_sigma_univs(ugraph : @kernel.UGraph, p : Proof) -> Proof raise {
+pub fn Proof::update_sigma_univs(
+  ugraph : @kernel.UGraph,
+  p : Proof,
+) -> Proof raise {
   let proofview = @engine.PvUnsafe::update_sigma_univs(ugraph, p.proofview)
   { ..p, proofview, }
 }
@@ -656,10 +671,12 @@ pub fn[A] Proof::run_tactic(
   let tac = @engine.tcl_bind(
     // include the future goals in the shelf
     @engine.with_shelf(tac),
-    sv => @engine.tcl_then(
-      @engine.PvUnsafe::tcl_newshelved(sv.0),
-      @engine.tcl_unit(sv.1),
-    ),
+    sv => {
+      @engine.tcl_then(
+        @engine.PvUnsafe::tcl_newshelved(sv.0),
+        @engine.tcl_unit(sv.1),
+      )
+    },
   )
   let (result, proofview, env, status, info_trace) = @engine.apply(
     name=pr.name,
@@ -691,18 +708,19 @@ pub fn Proof::unshelve(self : Proof) -> Proof {
 ///|
 /// Proof.background_subgoals: all the subgoals of the proof, including
 /// those which are not focused.
-pub fn Proof::background_subgoals(self : Proof) -> @list.List[Int] {
-  let (it, _) = @engine.proofview(unroll_focus(self.proofview, self.focus_stack))
+pub fn Proof::background_subgoals(self : Proof) -> @list.List[Int32] {
+  let (it, _) = @engine.proofview(
+    unroll_focus(self.proofview, self.focus_stack),
+  )
   it
 }
 
 ///|
 /// Proof.all_goals: the set of all goals in the proof.
-pub fn Proof::all_goals(self : Proof) -> @sorted_set.SortedSet[Int] {
-  let add = (gs : @list.List[Int], set : @sorted_set.SortedSet[Int]) => gs.fold(
-    init=set,
-    (s, g) => s.insert(g),
-  )
+pub fn Proof::all_goals(self : Proof) -> @sorted_set.SortedSet[Int32] {
+  let add = (gs : @list.List[Int32], set : @sorted_set.SortedSet[Int32]) => {
+    gs.fold(init=set, (s, g) => s.insert(g))
+  }
   let { goals, stack, sigma, .. } = self.data()
   let set = add(goals, @sorted_set.SortedSet::empty())
   let set = stack.fold(init=set, (s, gs) => add(gs.0, add(gs.1, s)))
@@ -718,11 +736,11 @@ pub struct ProofData {
   /// A representation of the evar_map
   sigma : @engine.EvarMap
   /// Focused goals
-  goals : @list.List[Int]
+  goals : @list.List[Int32]
   /// Entry for the proofview
   entry : @engine.Entry
   /// A representation of the focus stack
-  stack : @list.List[(@list.List[Int], @list.List[Int])]
+  stack : @list.List[(@list.List[Int32], @list.List[Int32])]
   /// The name of the theorem whose proof is being constructed
   name : String
   /// Universe polymorphism
@@ -734,17 +752,17 @@ pub struct ProofData {
 pub fn Proof::data(self : Proof) -> ProofData {
   let (goals, sigma) = @engine.proofview(self.proofview)
   let stack = map_minus_one(sigma, self.focus_stack)
-  { sigma, goals, entry: self.entry, stack, name: self.name, poly: self.poly }
+  { sigma, goals, entry: self.entry, stack, name: self.name, poly: self.poly, }
 }
 
 ///|
-fn pr_goal(e : Int) -> @lib.Pp {
+fn pr_goal(e : Int32) -> @lib.Pp {
   @lib.str("GOAL:") + @lib.int(e)
 }
 
 ///|
 /// Proof.goal_uid: a unique identifier for each goal, containing no space.
-pub fn goal_uid(e : Int) -> String {
+pub fn goal_uid(e : Int32) -> String {
   e.to_string()
 }
 
@@ -753,11 +771,9 @@ pub fn goal_uid(e : Int) -> String {
 pub fn Proof::pr_proof(self : Proof) -> @lib.Pp {
   let { goals: fg_goals, stack: bg_goals, sigma, .. } = self.data()
   let entry = @engine.partial_proof(self.entry, self.proofview)
-  let pr_goal_list = (l : @list.List[Int]) => @lib.prlist_with_sep(
-    @lib.spc,
-    pr_goal,
-    l,
-  )
+  let pr_goal_list = (l : @list.List[Int32]) => {
+    @lib.prlist_with_sep(@lib.spc, pr_goal, l)
+  }
   let aux = bg_goals.fold(init=pr_goal_list(fg_goals), (acc, ba) => {
     let (before, after) = ba
     pr_goal_list(before) +
@@ -812,7 +828,7 @@ pub fn use_unification_heuristics() -> Bool {
 ///|
 /// Proof.SuggestNoSuchGoals
 pub(all) suberror SuggestNoSuchGoals {
-  SuggestNoSuchGoals(Int, Proof)
+  SuggestNoSuchGoals(Int32, Proof)
 }
 
 ///|
@@ -823,9 +839,9 @@ pub(all) suberror FailedConstraints {
 
 ///|
 fn proof_solve_constraints() -> @engine.Tactic[Unit] {
-  @engine.tcl_or(solve_constraints(), e => @engine.tcl_zero(
-    FailedConstraints(e),
-  ))
+  @engine.tcl_or(solve_constraints(), e => {
+    @engine.tcl_zero(FailedConstraints(e))
+  })
 }
 
 ///|
@@ -836,7 +852,7 @@ pub fn Proof::solve(
   with_end_tac? : @engine.Tactic[Unit],
   env : @kernel.Env,
   gi : GoalSelect,
-  info_lvl : Int?,
+  info_lvl : Int32?,
   tac : @engine.Tactic[Unit],
   pr : Proof,
 ) -> (Proof, Bool) raise {
@@ -874,7 +890,7 @@ pub fn Proof::solve(
 /// Proof.get_goal_context_gen
 pub fn Proof::get_goal_context_gen(
   self : Proof,
-  i : Int,
+  i : Int32,
 ) -> (@engine.EvarMap, @kernel.Env) raise {
   let { sigma, goals, .. } = self.data()
   if i - 1 < 0 {
@@ -922,7 +938,7 @@ pub(all) suberror ProofUsingClearDependency {
     @engine.EvarMap,
     String,
     @engine.ClearDependencyErrorKind,
-    @kernel.GlobRef?
+    @kernel.GlobRef?,
   )
 }
 
@@ -945,7 +961,9 @@ pub fn Proof::set_used_variables(
       let mut sigma = sigma
       for e in entry {
         let (_, body, _) = e
-        sigma = @engine.check_and_clear_in_constr(env, sigma, err, to_clear, body) catch {
+        sigma = @engine.check_and_clear_in_constr(
+          env, sigma, err, to_clear, body,
+        ) catch {
           @engine.ClearDependencyError(id, err, gr) =>
             raise ProofUsingClearDependency(env, sigma, id, err, gr)
           e => raise e
@@ -960,41 +978,47 @@ pub fn Proof::set_used_variables(
 
 ///|
 fn init_proof() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    CannotUnfocusThisWay =>
-      Some(@lib.str("This proof is focused, but cannot be unfocused this way"))
-    NoSuchGoals(i, j) if i == j =>
-      Some(@lib.str("[Focus] No such goal (") + @lib.int(i) + @lib.str(")."))
-    NoSuchGoals(i, j) =>
-      Some(
-        @lib.str("[Focus] Not every goal in range [") +
-        @lib.int(i) +
-        @lib.str(",") +
-        @lib.int(j) +
-        @lib.str("] exist."),
-      )
-    NoSuchGoal(Some(id)) =>
-      Some(
-        @lib.str("[Focus] No such goal: ") +
-        @library.pr_qualid(id) +
-        @lib.str("."),
-      )
-    NoSuchGoal(None) => Some(@lib.str("[Focus] No such goal."))
-    FullyUnfocused => Some(@lib.str("The proof is not focused"))
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      CannotUnfocusThisWay =>
+        Some(
+          @lib.str("This proof is focused, but cannot be unfocused this way"),
+        )
+      NoSuchGoals(i, j) if i == j =>
+        Some(@lib.str("[Focus] No such goal (") + @lib.int(i) + @lib.str(")."))
+      NoSuchGoals(i, j) =>
+        Some(
+          @lib.str("[Focus] Not every goal in range [") +
+          @lib.int(i) +
+          @lib.str(",") +
+          @lib.int(j) +
+          @lib.str("] exist."),
+        )
+      NoSuchGoal(Some(id)) =>
+        Some(
+          @lib.str("[Focus] No such goal: ") +
+          @library.pr_qualid(id) +
+          @lib.str("."),
+        )
+      NoSuchGoal(None) => Some(@lib.str("[Focus] No such goal."))
+      FullyUnfocused => Some(@lib.str("The proof is not focused"))
+      _ => None
+    }
   })
-  @lib.CErrors::register_handler(e => match e {
-    FailedConstraints(e) =>
-      Some(
-        @lib.CErrors::print(e) +
-        @lib.spc() +
-        @lib.hov(
-          1,
-          @lib.str("(while solving unification constraints,") +
+  @lib.CErrors::register_handler(e => {
+    match e {
+      FailedConstraints(e) =>
+        Some(
+          @lib.CErrors::print(e) +
           @lib.spc() +
-          @lib.str("see flag \"Solve Unification Constraints\")"),
-        ),
-      )
-    _ => None
+          @lib.hov(
+            1,
+            @lib.str("(while solving unification constraints,") +
+            @lib.spc() +
+            @lib.str("see flag \"Solve Unification Constraints\")"),
+          ),
+        )
+      _ => None
+    }
   })
 }

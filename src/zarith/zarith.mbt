@@ -344,7 +344,7 @@ pub struct Q {
 
 ///|
 fn Q::mk(num : @bigint.BigInt, den : @bigint.BigInt) -> Q {
-  { num, den }
+  { num, den, }
 }
 
 ///|
@@ -647,7 +647,7 @@ pub fn Q::to_string(x : Q) -> String {
 }
 
 ///|
-pub impl Show for Q with output(self, logger) {
+pub impl Show for Q with fn output(self, logger) {
   logger.write_string(self.to_string())
 }
 
@@ -725,27 +725,27 @@ pub fn Q::hash_q(x : Q) -> Int32 {
 }
 
 ///|
-pub impl Add for Q with add(x, y) {
+pub impl Add for Q with fn add(x, y) {
   Q::add(x, y)
 }
 
 ///|
-pub impl Sub for Q with sub(x, y) {
+pub impl Sub for Q with fn sub(x, y) {
   Q::sub(x, y)
 }
 
 ///|
-pub impl Mul for Q with mul(x, y) {
+pub impl Mul for Q with fn mul(x, y) {
   Q::mul(x, y)
 }
 
 ///|
-pub impl Div for Q with div(x, y) {
+pub impl Div for Q with fn div(x, y) {
   Q::div(x, y)
 }
 
 ///|
-pub impl Neg for Q with neg(x) {
+pub impl Neg for Q with fn neg(x) {
   Q::neg(x)
 }
 
@@ -753,13 +753,13 @@ pub impl Neg for Q with neg(x) {
 /// The encoding of [Q] in the persistent caches of micromega (src/clib
 /// VoCodec): the decimal representations of the numerator and the
 /// denominator.
-pub impl @clib.VoCodec for Q with vo_encode(self, w) {
+pub impl @clib.VoCodec for Q with fn vo_encode(self, w) {
   w.string(self.num.to_string())
   w.string(self.den.to_string())
 }
 
 ///|
-pub impl @clib.VoCodec for Q with vo_decode(r) {
+pub impl @clib.VoCodec for Q with fn vo_decode(r) {
   let n = r.string()
   let d = r.string()
   let n = z_of_string(n) catch {

@@ -9,7 +9,7 @@
 
 ///|
 fn btdn_t_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -24,7 +24,7 @@ fn btdn_t_kn(l : String) -> @kernel.Constant {
 
 ///|
 fn btdn_t_ind(l : String) -> @kernel.Inductive {
-  { mind: btdn_t_kn(l), idx: 0 }
+  { mind: btdn_t_kn(l), idx: 0, }
 }
 
 ///|
@@ -34,17 +34,17 @@ fn btdn_t_nat() -> @kernel.Constr {
 
 ///|
 fn btdn_t_o() -> @kernel.Constr {
-  @kernel.mk_construct({ ind: btdn_t_ind("nat"), idx: 1 })
+  @kernel.mk_construct({ ind: btdn_t_ind("nat"), idx: 1, })
 }
 
 ///|
 fn btdn_t_s(c : @kernel.Constr) -> @kernel.Constr {
-  @kernel.mk_app(@kernel.mk_construct({ ind: btdn_t_ind("nat"), idx: 2 }), [c])
+  @kernel.mk_app(@kernel.mk_construct({ ind: btdn_t_ind("nat"), idx: 2, }), [c])
 }
 
 ///|
 fn btdn_t_mk(a : @kernel.Constr, b : @kernel.Constr) -> @kernel.Constr {
-  @kernel.mk_app(@kernel.mk_construct({ ind: btdn_t_ind("pair"), idx: 1 }), [
+  @kernel.mk_app(@kernel.mk_construct({ ind: btdn_t_ind("pair"), idx: 1, }), [
     a, b,
   ])
 }
@@ -133,17 +133,20 @@ fn btdn_t_env() -> @kernel.Env raise {
   @kernel.env_of_safe_env(senv)
   .push_named(SecVar, NLocalAssum("x", Relevant, nat))
   .push_named(SecVar, NLocalDef("y", Relevant, btdn_t_o(), nat))
-  .push_named(SecVar, NLocalAssum("r", Relevant, @kernel.mk_ind(btdn_t_ind("pair"))))
+  .push_named(
+    SecVar,
+    NLocalAssum("r", Relevant, @kernel.mk_ind(btdn_t_ind("pair"))),
+  )
 }
 
 ///|
 fn btdn_t_pref_s() -> @pretyping.ConstrPattern {
-  PRef(ConstructRef({ ind: btdn_t_ind("nat"), idx: 2 }))
+  PRef(ConstructRef({ ind: btdn_t_ind("nat"), idx: 2, }))
 }
 
 ///|
 fn btdn_t_pref_o() -> @pretyping.ConstrPattern {
-  PRef(ConstructRef({ ind: btdn_t_ind("nat"), idx: 1 }))
+  PRef(ConstructRef({ ind: btdn_t_ind("nat"), idx: 1, }))
 }
 
 ///|
@@ -162,14 +165,14 @@ fn btdn_t_papp(
 ///|
 /// The net of the basic tests, with full transparency ([st = None]):
 ///   1 : S _      2 : O      3 : opq _      4 : plus_one _
-fn btdn_t_basic_net(env : @kernel.Env) -> @tactics.Btermdn[Int] {
+fn btdn_t_basic_net(env : @kernel.Env) -> @tactics.Btermdn[Int32] {
   let pats = [
     (1, btdn_t_papp(btdn_t_pref_s(), [btdn_t_hole()])),
     (2, btdn_t_pref_o()),
     (3, btdn_t_papp(PRef(ConstRef(btdn_t_kn("opq"))), [btdn_t_hole()])),
     (4, btdn_t_papp(PRef(ConstRef(btdn_t_kn("plus_one"))), [btdn_t_hole()])),
   ]
-  let mut dn : @tactics.Btermdn[Int] = @tactics.Btermdn::empty()
+  let mut dn : @tactics.Btermdn[Int32] = @tactics.Btermdn::empty()
   for p in pats {
     let (uid, pat) = p
     dn = dn.add(@tactics.btermdn_pattern(env, None, pat), uid)
@@ -179,13 +182,13 @@ fn btdn_t_basic_net(env : @kernel.Env) -> @tactics.Btermdn[Int] {
 
 ///|
 fn btdn_t_lookup(
-  dn : @tactics.Btermdn[Int],
+  dn : @tactics.Btermdn[Int32],
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-  approximate? : (@tactics.BtermdnCache, @tactics.BtermdnSyntactic)? = None,
-  st? : @kernel.TransparentState? = None,
-) -> Array[Int] {
+  approximate~ : (@tactics.BtermdnCache, @tactics.BtermdnSyntactic)? = None,
+  st~ : @kernel.TransparentState? = None,
+) -> Array[Int32] {
   dn.lookup(approximate~, env, sigma, st, c).to_array()
 }
 
@@ -197,16 +200,19 @@ test "btermdn: lookup by head constructor and constant" {
   // [plus_one _] is transparent: stored under a wildcard, found first.
   assert_eq(btdn_t_lookup(dn, env, sigma, btdn_t_s(btdn_t_o())), [4, 1])
   assert_eq(btdn_t_lookup(dn, env, sigma, btdn_t_o()), [4, 2])
-  assert_eq(
-    btdn_t_lookup(dn, env, sigma, btdn_t_const("opq", [btdn_t_o()])), [4, 3])
+  assert_eq(btdn_t_lookup(dn, env, sigma, btdn_t_const("opq", [btdn_t_o()])), [
+    4, 3,
+  ])
   // [S] not applied: the arity is part of the label.
   assert_eq(
     btdn_t_lookup(
       dn,
       env,
       sigma,
-      @kernel.mk_construct({ ind: btdn_t_ind("nat"), idx: 2 }),
-    ), [4])
+      @kernel.mk_construct({ ind: btdn_t_ind("nat"), idx: 2, }),
+    ),
+    [4],
+  )
   // A non-indexable term (Rel, LetIn, ...) only matches wildcards.
   assert_eq(btdn_t_lookup(dn, env, sigma, Rel(1)), [4])
   assert_eq(
@@ -215,11 +221,15 @@ test "btermdn: lookup by head constructor and constant" {
       env,
       sigma,
       LetIn(btdn_t_na("z"), btdn_t_o(), btdn_t_nat(), Rel(1)),
-    ), [4])
+    ),
+    [4],
+  )
   // A transparent constant (not approximated) matches everything, in the
   // order of the labels: wildcard, constants, then constructors.
   assert_eq(
-    btdn_t_lookup(dn, env, sigma, btdn_t_const("plus_one", [btdn_t_o()])), [4, 3, 2, 1])
+    btdn_t_lookup(dn, env, sigma, btdn_t_const("plus_one", [btdn_t_o()])),
+    [4, 3, 2, 1],
+  )
 }
 
 ///|
@@ -252,8 +262,7 @@ test "btermdn: rmv and several data on one pattern" {
   )
   // Data are returned in increasing order on a node.
   let dn2 = dn.add(s_pat, 0).add(s_pat, 7)
-  assert_eq(
-    btdn_t_lookup(dn2, env, sigma, btdn_t_s(btdn_t_o())), [4, 0, 1, 7])
+  assert_eq(btdn_t_lookup(dn2, env, sigma, btdn_t_s(btdn_t_o())), [4, 0, 1, 7])
   let dn3 = dn2.rmv(s_pat, 1).rmv(s_pat, 7)
   assert_eq(btdn_t_lookup(dn3, env, sigma, btdn_t_s(btdn_t_o())), [4, 0])
   // Removing data that is not there changes nothing.
@@ -274,17 +283,16 @@ test "btermdn: nested patterns" {
     btdn_t_papp(btdn_t_pref_s(), [btdn_t_hole()]),
   ])
   let so = btdn_t_papp(btdn_t_pref_s(), [btdn_t_pref_o()])
-  let dn : @tactics.Btermdn[Int] = @tactics.Btermdn::empty()
+  let dn : @tactics.Btermdn[Int32] = @tactics.Btermdn::empty()
     .add(@tactics.btermdn_pattern(env, None, ss), 1)
     .add(@tactics.btermdn_pattern(env, None, so), 2)
   assert_eq(btdn_t_lookup(dn, env, sigma, btdn_t_s(btdn_t_o())), [2])
-  assert_eq(
-    btdn_t_lookup(dn, env, sigma, btdn_t_s(btdn_t_s(btdn_t_o()))), [1])
+  assert_eq(btdn_t_lookup(dn, env, sigma, btdn_t_s(btdn_t_s(btdn_t_o()))), [1])
   assert_eq(btdn_t_lookup(dn, env, sigma, btdn_t_o()), [])
   // With a bounded depth of 1, both patterns are [S _].
   let saved = @tactics.dnet_depth.val
   @tactics.dnet_depth.val = 1
-  let dn1 : @tactics.Btermdn[Int] = @tactics.Btermdn::empty()
+  let dn1 : @tactics.Btermdn[Int32] = @tactics.Btermdn::empty()
     .add(@tactics.btermdn_pattern(env, None, ss), 1)
     .add(@tactics.btermdn_pattern(env, None, so), 2)
   let r = btdn_t_lookup(dn1, env, sigma, btdn_t_s(btdn_t_o()))
@@ -297,7 +305,7 @@ test "btermdn: label order of a wildcard lookup" {
   let env = btdn_t_env()
   let sigma = @engine.EvarMap::from_env(env)
   let (sigma, ev) = @engine.new_evar(env, sigma, @kernel.mk_set)
-  let pats : Array[(Int, @pretyping.ConstrPattern)] = [
+  let pats : Array[(Int32, @pretyping.ConstrPattern)] = [
     (1, btdn_t_pref_o()),
     (2, PRef(IndRef(btdn_t_ind("nat")))),
     (3, PSort(QSet)),
@@ -307,7 +315,7 @@ test "btermdn: label order of a wildcard lookup" {
     (7, PProj(btdn_t_fst(), btdn_t_hole())),
   ]
   let ts = Some(@kernel.transparent_state_empty)
-  let mut dn : @tactics.Btermdn[Int] = @tactics.Btermdn::empty()
+  let mut dn : @tactics.Btermdn[Int32] = @tactics.Btermdn::empty()
   for p in pats {
     dn = dn.add(@tactics.btermdn_pattern(env, ts, p.1), p.0)
   }
@@ -320,7 +328,7 @@ test "btermdn: label order of a wildcard lookup" {
 test "btermdn: variables" {
   let env = btdn_t_env()
   let sigma = @engine.EvarMap::from_env(env)
-  let dn : @tactics.Btermdn[Int] = @tactics.Btermdn::empty()
+  let dn : @tactics.Btermdn[Int32] = @tactics.Btermdn::empty()
     .add(@tactics.btermdn_pattern(env, None, PVar("x")), 1)
     .add(@tactics.btermdn_pattern(env, None, PVar("y")), 2)
   // [x] is an assumption: rigid; [y] is a let-in: transparent (wildcard).
@@ -330,7 +338,7 @@ test "btermdn: variables" {
   assert_eq(btdn_t_lookup(dn, env, sigma, Var("y")), [2, 1])
   // With an opaque transparent state, [y] is rigid too.
   let ts = Some(@kernel.transparent_state_empty)
-  let dn : @tactics.Btermdn[Int] = @tactics.Btermdn::empty()
+  let dn : @tactics.Btermdn[Int32] = @tactics.Btermdn::empty()
     .add(@tactics.btermdn_pattern(env, ts, PVar("x")), 1)
     .add(@tactics.btermdn_pattern(env, ts, PVar("y")), 2)
   assert_eq(btdn_t_lookup(dn, env, sigma, Var("y"), st=ts), [2])
@@ -353,15 +361,19 @@ test "btermdn: lambdas are eta-reduced" {
     PRef(IndRef(btdn_t_ind("nat"))),
     btdn_t_pref_o(),
   )
-  let dn : @tactics.Btermdn[Int] = @tactics.Btermdn::empty()
+  let dn : @tactics.Btermdn[Int32] = @tactics.Btermdn::empty()
     .add(@tactics.btermdn_pattern(env, None, eta_s), 1)
     .add(@tactics.btermdn_pattern(env, None, lam_o), 2)
-  let s = @kernel.mk_construct({ ind: btdn_t_ind("nat"), idx: 2 })
+  let s = @kernel.mk_construct({ ind: btdn_t_ind("nat"), idx: 2, })
   assert_eq(btdn_t_lookup(dn, env, sigma, s), [1])
   assert_eq(
-    btdn_t_lookup(dn, env, sigma, Lambda(btdn_t_na("m"), nat, btdn_t_s(Rel(1)))), [1])
+    btdn_t_lookup(dn, env, sigma, Lambda(btdn_t_na("m"), nat, btdn_t_s(Rel(1)))),
+    [1],
+  )
   assert_eq(
-    btdn_t_lookup(dn, env, sigma, Lambda(btdn_t_na("m"), nat, btdn_t_o())), [2])
+    btdn_t_lookup(dn, env, sigma, Lambda(btdn_t_na("m"), nat, btdn_t_o())),
+    [2],
+  )
   // [fun m => S O] is not an eta-expansion of [S], but the trailing
   // arguments are dropped without checking them (over-approximation).
   assert_eq(
@@ -370,7 +382,9 @@ test "btermdn: lambdas are eta-reduced" {
       env,
       sigma,
       Lambda(btdn_t_na("m"), nat, btdn_t_s(btdn_t_o())),
-    ), [1])
+    ),
+    [1],
+  )
 }
 
 ///|
@@ -387,7 +401,9 @@ test "btermdn: approximation of transparent constants" {
   assert_eq(btdn_t_lookup(dn, env, sigma, t, approximate=apx), [4, 1])
   // Partially applied: not enough arguments, matches everything.
   assert_eq(
-    btdn_t_lookup(dn, env, sigma, btdn_t_const("plus_one", []), approximate=apx), [4, 3, 2, 1])
+    btdn_t_lookup(dn, env, sigma, btdn_t_const("plus_one", []), approximate=apx),
+    [4, 3, 2, 1],
+  )
   // Patterns built from terms with approximation.
   let pat = @tactics.btermdn_constr_pattern(
     approximate=Some(cache),
@@ -396,13 +412,18 @@ test "btermdn: approximation of transparent constants" {
     None,
     t,
   )
-  let dn2 : @tactics.Btermdn[Int] = @tactics.Btermdn::empty().add(pat, 10)
-  assert_eq(
-    btdn_t_lookup(dn2, env, sigma, btdn_t_s(btdn_t_o())), [10])
+  let dn2 : @tactics.Btermdn[Int32] = @tactics.Btermdn::empty().add(pat, 10)
+  assert_eq(btdn_t_lookup(dn2, env, sigma, btdn_t_s(btdn_t_o())), [10])
   assert_eq(btdn_t_lookup(dn2, env, sigma, btdn_t_o()), [])
   // Without approximation, the pattern is a wildcard.
-  let pat = @tactics.btermdn_constr_pattern(approximate=None, env, sigma, None, t)
-  let dn3 : @tactics.Btermdn[Int] = @tactics.Btermdn::empty().add(pat, 11)
+  let pat = @tactics.btermdn_constr_pattern(
+    approximate=None,
+    env,
+    sigma,
+    None,
+    t,
+  )
+  let dn3 : @tactics.Btermdn[Int32] = @tactics.Btermdn::empty().add(pat, 11)
   assert_eq(btdn_t_lookup(dn3, env, sigma, btdn_t_o()), [11])
 }
 
@@ -420,8 +441,9 @@ test "btermdn: syntactic patterns" {
   // [plus_one] is a syntactic head: it is not approximated, so the goal is a
   // wildcard and finds the syntactic pattern.
   let cache = @tactics.btermdn_empty_cache()
-  assert_eq(
-    btdn_t_lookup(dn, env, sigma, t, approximate=Some((cache, syn))), [4, 3, 5, 2, 1])
+  assert_eq(btdn_t_lookup(dn, env, sigma, t, approximate=Some((cache, syn))), [
+    4, 3, 5, 2, 1,
+  ])
   // Without the syntactic table, [plus_one O] is approximated by [S O].
   assert_eq(
     btdn_t_lookup(
@@ -430,7 +452,9 @@ test "btermdn: syntactic patterns" {
       sigma,
       t,
       approximate=Some((cache, @tactics.btermdn_empty_syntactic)),
-    ), [4, 1])
+    ),
+    [4, 1],
+  )
 }
 
 ///|
@@ -438,7 +462,7 @@ test "btermdn: primitive records and projections" {
   let env = btdn_t_env()
   let sigma = @engine.EvarMap::from_env(env)
   let mk_pat = btdn_t_papp(
-    PRef(ConstructRef({ ind: btdn_t_ind("pair"), idx: 1 })),
+    PRef(ConstructRef({ ind: btdn_t_ind("pair"), idx: 1, })),
     [btdn_t_hole(), btdn_t_hole()],
   )
   let dn = btdn_t_basic_net(env).add(
@@ -453,13 +477,11 @@ test "btermdn: primitive records and projections" {
   let apx = Some(
     (@tactics.btermdn_empty_cache(), @tactics.btermdn_empty_syntactic),
   )
-  assert_eq(
-    btdn_t_lookup(dn, env, sigma, v, approximate=apx), [4, 3, 2, 6, 1])
+  assert_eq(btdn_t_lookup(dn, env, sigma, v, approximate=apx), [4, 3, 2, 6, 1])
   // [fst (mk O (S O))]: transparent projection, reduced when approximating.
   let p : @kernel.Constr = Proj(btdn_t_fst(), Relevant, v)
   assert_eq(btdn_t_lookup(dn, env, sigma, p, approximate=apx), [4, 2])
-  assert_eq(
-    btdn_t_lookup(dn, env, sigma, p, approximate=None), [4, 3, 2, 6, 1])
+  assert_eq(btdn_t_lookup(dn, env, sigma, p, approximate=None), [4, 3, 2, 6, 1])
   // A stuck projection on a variable.
   let px : @kernel.Constr = Proj(btdn_t_fst(), Relevant, Var("r"))
   let ppat = @tactics.btermdn_pattern(
@@ -478,7 +500,9 @@ test "btermdn: primitive records and projections" {
       p,
       approximate=None,
       st=Some(@kernel.transparent_state_empty),
-    ), [4, 8])
+    ),
+    [4, 8],
+  )
 }
 
 ///|
@@ -487,9 +511,11 @@ test "btermdn: dnet-decomp debug messages" {
   let sigma = @engine.EvarMap::from_env(env)
   let dn = btdn_t_basic_net(env)
   let msgs : Array[String] = []
-  let feeder = @lib.Feedback::add_feeder(fb => match fb.contents {
-    Message(Debug, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
-    _ => ()
+  let feeder = @lib.Feedback::add_feeder(fb => {
+    match fb.contents {
+      Message(Debug, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
+      _ => ()
+    }
   })
   @lib.CDebug::set_flags("dnet-decomp")
   let r = btdn_t_lookup(dn, env, sigma, btdn_t_o())
@@ -498,7 +524,9 @@ test "btermdn: dnet-decomp debug messages" {
   assert_eq(r, [4, 2])
   // One input and one output message for the term [O].
   assert_eq(msgs.length(), 2)
-  assert_true(msgs[0].has_prefix("[dnet-decomp] constr_val_discr.decomp input: "))
+  assert_true(
+    msgs[0].has_prefix("[dnet-decomp] constr_val_discr.decomp input: "),
+  )
   // [hv 2 (str "[dnet-decomp]" ++ spc () ++ msg)]: the break may be taken.
   inspect(
     msgs[1].replace_all(old="\n  ", new=" "),

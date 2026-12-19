@@ -14,7 +14,7 @@ pub fn generate_goal_names() -> Bool {
         key=["Generate", "Goal", "Names"],
         value=false,
       ) catch {
-        _ => { get: () => false }
+        _ => { get: () => false, }
       }
       generate_goal_names_getter.val = Some(g)
       (g.get)()
@@ -35,7 +35,7 @@ priv struct EvarQualid {
 fn EvarQualid::make(qid : @library.Qualid) -> EvarQualid {
   let (dp, id) = @library.repr_qualid(qid)
   // The kernel DirPath is outermost-first, the OCaml repr innermost-first.
-  { basename: id, path: list_of_array(dp.ids.rev()) }
+  { basename: id, path: list_of_array(dp.ids.rev()), }
 }
 
 ///|
@@ -54,7 +54,7 @@ fn EvarQualid::repr(self : EvarQualid) -> @library.FullPath {
 /// the trie is [{ A -> { true (?X1, ?X2), false (?X3) } }]. A qualified name
 /// is unambiguous iff its node has a single value.
 priv struct NameResolution {
-  value : @sorted_set.SortedSet[Int]
+  value : @sorted_set.SortedSet[Int32]
   children : @sorted_map.SortedMap[String, NameResolution]
 }
 
@@ -73,7 +73,7 @@ fn NameResolution::is_empty(self : NameResolution) -> Bool {
 fn NameResolution::add_path(
   self : NameResolution,
   path : @list.List[String],
-  ev : Int,
+  ev : Int32,
 ) -> NameResolution {
   match path {
     More(segment, tail=rest) => {
@@ -85,9 +85,9 @@ fn NameResolution::add_path(
             children: @sorted_map.SortedMap::empty(),
           }
       }
-      { ..self, children: self.children.insert(segment, child) }
+      { ..self, children: self.children.insert(segment, child), }
     }
-    Empty => { ..self, value: self.value.insert(ev) }
+    Empty => { ..self, value: self.value.insert(ev), }
   }
 }
 
@@ -98,7 +98,7 @@ fn NameResolution::add_path(
 fn NameResolution::add(
   self : NameResolution,
   q : EvarQualid,
-  ev : Int,
+  ev : Int32,
 ) -> NameResolution {
   self.add_path(q.path.prepend(q.basename), ev)
 }
@@ -107,8 +107,8 @@ fn NameResolution::add(
 fn NameResolution::transfer_path(
   self : NameResolution,
   path : @list.List[String],
-  ev : Int,
-  ev2 : Int,
+  ev : Int32,
+  ev2 : Int32,
 ) -> NameResolution {
   match path {
     More(segment, tail=rest) =>
@@ -123,7 +123,7 @@ fn NameResolution::transfer_path(
           }
         None => self
       }
-    Empty => { ..self, value: self.value.remove(ev).insert(ev2) }
+    Empty => { ..self, value: self.value.remove(ev).insert(ev2), }
   }
 }
 
@@ -132,8 +132,8 @@ fn NameResolution::transfer_path(
 fn NameResolution::transfer(
   self : NameResolution,
   q : EvarQualid,
-  ev : Int,
-  ev2 : Int,
+  ev : Int32,
+  ev2 : Int32,
 ) -> NameResolution {
   self.transfer_path(q.path.prepend(q.basename), ev, ev2)
 }
@@ -145,7 +145,7 @@ fn NameResolution::transfer(
 fn NameResolution::shortest_name(
   self : NameResolution,
   q : EvarQualid,
-  ev : Int,
+  ev : Int32,
 ) -> EvarQualid? {
   let acc : Array[String] = []
   let mut node = self
@@ -168,7 +168,7 @@ fn NameResolution::shortest_name(
   }
   let basename = acc[0]
   acc.remove(0) |> ignore
-  Some({ basename, path: list_of_array(acc) })
+  Some({ basename, path: list_of_array(acc), })
 }
 
 ///|
@@ -176,7 +176,7 @@ fn NameResolution::shortest_name(
 fn NameResolution::find(
   self : NameResolution,
   q : EvarQualid,
-) -> @sorted_set.SortedSet[Int] {
+) -> @sorted_set.SortedSet[Int32] {
   let mut node = self
   for segment in q.path.prepend(q.basename) {
     match node.children.get(segment) {
@@ -191,7 +191,7 @@ fn NameResolution::find(
 fn NameResolution::remove_path(
   self : NameResolution,
   path : @list.List[String],
-  ev : Int,
+  ev : Int32,
 ) -> NameResolution? {
   match path {
     More(segment, tail=rest) => {
@@ -212,7 +212,7 @@ fn NameResolution::remove_path(
       }
     }
     Empty => {
-      let node = { ..self, value: self.value.remove(ev) }
+      let node = { ..self, value: self.value.remove(ev), }
       if node.is_empty() {
         None
       } else {
@@ -227,7 +227,7 @@ fn NameResolution::remove_path(
 fn NameResolution::remove(
   self : NameResolution,
   q : EvarQualid,
-  ev : Int,
+  ev : Int32,
 ) -> NameResolution {
   match self.remove_path(q.path.prepend(q.basename), ev) {
     Some(t) => t
@@ -246,21 +246,21 @@ fn NameResolution::mem_basename(
 
 ///|
 /// Evarnames.t: an evar name map.
-pub struct EvarNames {
+struct EvarNames {
   /// Map from evar to basename.
-  priv basename_map : @sorted_map.SortedMap[Int, String]
+  basename_map : @sorted_map.SortedMap[Int32, String]
   /// Trie for resolving qualified names to evars.
-  priv name_resolution : NameResolution
+  name_resolution : NameResolution
   /// Fresh basename generator (to support [refine ?[?A]])
-  priv fresh_gen : Fresh
+  fresh_gen : Fresh
   /// Map from evar to its parent, if any.
-  priv parent_map : @sorted_map.SortedMap[Int, Int]
+  parent_map : @sorted_map.SortedMap[Int32, Int32]
   /// Map from an evar to its children that are pending. Essentially the
   /// reverse of [parent_map].
-  priv children_map : @sorted_map.SortedMap[Int, @sorted_set.SortedSet[Int]]
+  children_map : @sorted_map.SortedMap[Int32, @sorted_set.SortedSet[Int32]]
   /// Set of evars marked for removal, and thus unfocusable, whose names are
   /// still used as the parent of an open goal.
-  priv removed_evars : @sorted_set.SortedSet[Int]
+  removed_evars : @sorted_set.SortedSet[Int32]
 }
 
 ///|
@@ -283,7 +283,7 @@ pub fn EvarNames::empty() -> EvarNames {
 ///|
 /// Returns the absolute path of [ev], obtained by following the
 /// [parent_map].
-fn EvarNames::path(self : EvarNames, ev : Int) -> @list.List[String] {
+fn EvarNames::path(self : EvarNames, ev : Int32) -> @list.List[String] {
   let acc : Array[String] = []
   let mut ev = ev
   while true {
@@ -304,9 +304,9 @@ fn EvarNames::path(self : EvarNames, ev : Int) -> @list.List[String] {
 
 ///|
 /// Return the absolute qualified name of [ev].
-fn EvarNames::absolute_name(self : EvarNames, ev : Int) -> EvarQualid? {
+fn EvarNames::absolute_name(self : EvarNames, ev : Int32) -> EvarQualid? {
   match self.basename_map.get(ev) {
-    Some(basename) => Some({ basename, path: self.path(ev) })
+    Some(basename) => Some({ basename, path: self.path(ev), })
     None => None
   }
 }
@@ -314,7 +314,7 @@ fn EvarNames::absolute_name(self : EvarNames, ev : Int) -> EvarQualid? {
 ///|
 /// Returns the shortest name that resolves to [ev], or [None] if [ev] does
 /// not resolve to a name.
-fn EvarNames::shortest_name(self : EvarNames, ev : Int) -> EvarQualid? {
+fn EvarNames::shortest_name(self : EvarNames, ev : Int32) -> EvarQualid? {
   match self.absolute_name(ev) {
     Some(name) =>
       match self.name_resolution.shortest_name(name, ev) {
@@ -330,7 +330,7 @@ fn EvarNames::shortest_name(self : EvarNames, ev : Int) -> EvarQualid? {
 fn EvarNames::get_matching_evars(
   self : EvarNames,
   qualid : EvarQualid,
-) -> @sorted_set.SortedSet[Int] {
+) -> @sorted_set.SortedSet[Int32] {
   let evs = self.name_resolution.find(qualid)
   // Do not consider removed evars as conflicts for name resolution purposes
   evs.difference(self.removed_evars)
@@ -339,8 +339,8 @@ fn EvarNames::get_matching_evars(
 ///|
 fn EvarNames::register_parent(
   self : EvarNames,
-  ev : Int,
-  parent : Int,
+  ev : Int32,
+  parent : Int32,
 ) -> EvarNames {
   let children = match self.children_map.get(parent) {
     Some(children) => children.insert(ev)
@@ -359,14 +359,14 @@ fn EvarNames::register_parent(
 pub fn EvarNames::add(
   self : EvarNames,
   basename : String,
-  ev : Int,
-  parent? : Int,
+  ev : Int32,
+  parent? : Int32,
 ) -> EvarNames {
   let evn = match parent {
     Some(parent) => self.register_parent(ev, parent)
     None => self
   }
-  let qualid : EvarQualid = { basename, path: evn.path(ev) }
+  let qualid : EvarQualid = { basename, path: evn.path(ev), }
   {
     ..evn,
     basename_map: evn.basename_map.insert(ev, basename),
@@ -381,14 +381,14 @@ pub fn EvarNames::add(
 pub fn EvarNames::add_fresh(
   self : EvarNames,
   basename : String,
-  ev : Int,
-  parent? : Int,
+  ev : Int32,
+  parent? : Int32,
 ) -> EvarNames {
   let evn = match parent {
     Some(parent) => self.register_parent(ev, parent)
     None => self
   }
-  let qualid : EvarQualid = { basename, path: evn.path(ev) }
+  let qualid : EvarQualid = { basename, path: evn.path(ev), }
   let conflicts = evn.get_matching_evars(qualid)
   if conflicts.is_empty() {
     // No need to give the parent since it's already registered
@@ -403,7 +403,7 @@ pub fn EvarNames::add_fresh(
 ///|
 /// Evarnames.remove: removes the name of the given evar. This indicates that
 /// the evar was defined, and therefore is no longer accessible by name.
-pub fn EvarNames::remove(self : EvarNames, ev : Int) -> EvarNames {
+pub fn EvarNames::remove(self : EvarNames, ev : Int32) -> EvarNames {
   let evn = self
   match evn.basename_map.get(ev) {
     None => evn
@@ -445,13 +445,13 @@ pub fn EvarNames::remove(self : EvarNames, ev : Int) -> EvarNames {
           Some(parent) => {
             let evn3 = evn2.remove(parent)
             // Rollback if removal failed.
-            { ..evn3, removed_evars: evn3.removed_evars.remove(ev) }
+            { ..evn3, removed_evars: evn3.removed_evars.remove(ev), }
           }
           None => evn2
         }
       } else {
         // Mark [ev] as deleted.
-        { ..evn, removed_evars: evn.removed_evars.insert(ev) }
+        { ..evn, removed_evars: evn.removed_evars.insert(ev), }
       }
     }
   }
@@ -463,8 +463,8 @@ pub fn EvarNames::remove(self : EvarNames, ev : Int) -> EvarNames {
 /// children.
 pub fn EvarNames::transfer_name(
   self : EvarNames,
-  ev : Int,
-  ev2 : Int,
+  ev : Int32,
+  ev2 : Int32,
 ) -> EvarNames {
   let evn = self
   // Transfer the name.
@@ -490,18 +490,18 @@ pub fn EvarNames::transfer_name(
     }
     None => (evn.parent_map, evn.children_map)
   }
-  { ..evn, basename_map, name_resolution, parent_map, children_map }
+  { ..evn, basename_map, name_resolution, parent_map, children_map, }
 }
 
 ///|
 priv enum SetKind {
   SetEmpty
-  SetSingleton(Int)
+  SetSingleton(Int32)
   SetOther
 }
 
 ///|
-fn classify_set(s : @sorted_set.SortedSet[Int]) -> SetKind {
+fn classify_set(s : @sorted_set.SortedSet[Int32]) -> SetKind {
   match s.length() {
     0 => SetEmpty
     1 => SetSingleton(s.min())
@@ -512,7 +512,7 @@ fn classify_set(s : @sorted_set.SortedSet[Int]) -> SetKind {
 ///|
 /// Evarnames.name_of: returns the qualified name associated to the evar, if
 /// any.
-pub fn EvarNames::name_of(self : EvarNames, ev : Int) -> @library.FullPath? {
+pub fn EvarNames::name_of(self : EvarNames, ev : Int32) -> @library.FullPath? {
   match self.shortest_name(ev) {
     None => None
     Some(name) => {
@@ -536,7 +536,7 @@ pub fn EvarNames::name_of(self : EvarNames, ev : Int) -> @library.FullPath? {
           } else {
             name.basename + i.to_string()
           }
-          Some({ basename, path: name.path }.repr())
+          Some({ basename, path: name.path, }.repr())
         }
       }
     }
@@ -546,13 +546,13 @@ pub fn EvarNames::name_of(self : EvarNames, ev : Int) -> @library.FullPath? {
 ///|
 /// Evarnames.has_name: returns [true] if the evar has a name. Equivalent to
 /// [name_of(ev) != None] but faster.
-pub fn EvarNames::has_name(self : EvarNames, ev : Int) -> Bool {
+pub fn EvarNames::has_name(self : EvarNames, ev : Int32) -> Bool {
   !self.removed_evars.contains(ev) && self.basename_map.contains(ev)
 }
 
 ///|
 /// Evarnames.has_unambiguous_name
-pub fn EvarNames::has_unambiguous_name(self : EvarNames, ev : Int) -> Bool {
+pub fn EvarNames::has_unambiguous_name(self : EvarNames, ev : Int32) -> Bool {
   match self.shortest_name(ev) {
     None => false
     Some(name) =>
@@ -570,7 +570,7 @@ pub fn EvarNames::has_unambiguous_name(self : EvarNames, ev : Int) -> Bool {
 pub fn EvarNames::resolve(
   self : EvarNames,
   fp : @library.Qualid,
-) -> Int? raise @lib.UserError {
+) -> Int32? raise @lib.UserError {
   let qualid = EvarQualid::make(fp)
   let evs = self.get_matching_evars(qualid)
   match classify_set(evs) {

@@ -207,7 +207,7 @@ fn ssrip_mk_eq(
   cl : @kernel.Constr,
   c : @kernel.Constr,
   t : @kernel.Constr,
-  n : Int,
+  n : Int32,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
 ) -> (@kernel.Constr, @kernel.Constr, @engine.EvarMap) raise {
@@ -268,13 +268,12 @@ fn ssrip_tcl_last_gen(
         let pat = @ssrmatching.interp_cpattern(env, sigma, t, None)
         let cl = @engine.nf_evar(sigma, cl0)
         let (sigma, c, cl) = @ssrmatching.fill_rel_occ_pattern(
-          env,
-          sigma,
-          cl,
-          pat,
-          occ,
+          env, sigma, cl, pat, occ,
         )
-        let clr = interp_clr(sigma, (oclr, (@ssrmatching.tag_of_cpattern(t), c)))
+        let clr = interp_clr(
+          sigma,
+          (oclr, (@ssrmatching.tag_of_cpattern(t), c)),
+        )
         // Historically in Rocq, and hence in ssr, [case t] accepts [t] of
         // type [A.. -> Ind] and opens new goals for [A..] as well as for the
         // branches of [Ind], see the [~to_ind] argument
@@ -289,17 +288,19 @@ fn ssrip_tcl_last_gen(
                 NLocalDef(name, r, b, ty) =>
                   @engine.tcl_then(
                     @engine.PvUnsafe::tcl_evars(sigma),
-                    @engine.tcl_unit((
-                      true,
-                      @engine.mk_letin(
-                        @kernel.BinderAnnot::make(Name(name), r),
-                        b,
-                        ty,
-                        cl,
+                    @engine.tcl_unit(
+                      (
+                        true,
+                        @engine.mk_letin(
+                          @kernel.BinderAnnot::make(Name(name), r),
+                          b,
+                          ty,
+                          cl,
+                        ),
+                        c,
+                        clr,
                       ),
-                      c,
-                      clr,
-                    )),
+                    ),
                   )
               }
             }
@@ -375,25 +376,22 @@ fn ssrip_tac_view_then_grab(
   let (is_letin, new_concl, c, clear) = info
   tcl_with_fwd_views(simple_types~, subject=c, views=vs, conclusion=t => {
     @engine.tcl_bind(tac_constr_name(c), name => {
-      @engine.Goal::enter_one(
-        loc="plugins/ssr/ssripats.ml tacVIEW_THEN_GRAB",
-        g => {
-          let sigma = g.sigma()
-          @engine.tcl_bind(
-            // NOTE: we grab t here
-            ssrip_generalize_term(
-              sigma,
-              t,
-              @engine.prod_applist(sigma, new_concl, [c]),
-            ),
-            gt => {
-              @engine.tcl_bind(tac_mkprod(t, gt, name~), ccl => {
-                conclusion(is_letin, t, clear, ccl)
-              })
-            },
-          )
-        },
-      )
+      @engine.Goal::enter_one(loc="plugins/ssr/ssripats.ml tacVIEW_THEN_GRAB", g => {
+        let sigma = g.sigma()
+        @engine.tcl_bind(
+          // NOTE: we grab t here
+          ssrip_generalize_term(
+            sigma,
+            t,
+            @engine.prod_applist(sigma, new_concl, [c]),
+          ),
+          gt => {
+            @engine.tcl_bind(tac_mkprod(t, gt, name~), ccl => {
+              conclusion(is_letin, t, clear, ccl)
+            })
+          },
+        )
+      })
     })
   })
 }
@@ -429,9 +427,7 @@ pub fn ssrelimtac(arg : SsrMoveArg[SsrDgens]) -> @engine.Tactic[Unit] raise {
       Empty =>
         @engine.tcl_independent(ssrelim(deps, EGen(gen), eqid, elim_intro_tac))
       _ =>
-        errorstrm(
-          @lib.str("elim: only one elimination lemma can be provided"),
-        )
+        errorstrm(@lib.str("elim: only one elimination lemma can be provided"))
     }
   }
   ssrip_with_dgens(dgens, ndefectelimtac)
@@ -492,12 +488,7 @@ pub fn ssrcasetac(arg : SsrMoveArg[SsrDgens]) -> @engine.Tactic[Unit] raise {
       if view.is_empty() {
         conclusion(false, c, clear, c)
       } else {
-        ssrip_tac_view_then_grab(
-          simple_types=false,
-          view,
-          conclusion~,
-          info,
-        )
+        ssrip_tac_view_then_grab(simple_types=false, view, conclusion~, info)
       }
     })
   }
@@ -584,7 +575,10 @@ pub let ssrsmovetac : @engine.Tactic[Unit] = @engine.Goal::enter(g => {
 /// [ssrmovetac (view, (eqid, (dgens, ipats)))]: the [move] tactic.
 pub fn ssrmovetac(arg : SsrMoveArg[SsrDgens]) -> @engine.Tactic[Unit] raise {
   match arg {
-    (More(_, tail=_) as view, (_, ({ gens: More(lastgen, tail=gens), clr, .. }, ipats))) => {
+    (
+      More(_, tail=_) as view,
+      (_, ({ gens: More(lastgen, tail=gens), clr, .. }, ipats)),
+    ) => {
       let gentac = genstac((gens, @list.List([])))
       let conclusion : (Bool, @kernel.Constr, SsrHyps, @kernel.Constr) -> @engine.Tactic[
         Unit,
@@ -594,7 +588,9 @@ pub fn ssrmovetac(arg : SsrMoveArg[SsrDgens]) -> @engine.Tactic[Unit] raise {
           @tactics.clear(clear.map(hyp_id)),
         )
       }
-      let ipat_tac = tcl_ipat(tcl_compile_ipats(ipats).prepend(IOpClear(clr, None)))
+      let ipat_tac = tcl_ipat(
+        tcl_compile_ipats(ipats).prepend(IOpClear(clr, None)),
+      )
       @engine.tcl_then(
         @engine.tcl_then(
           gentac,
@@ -619,7 +615,7 @@ pub fn ssrmovetac(arg : SsrMoveArg[SsrDgens]) -> @engine.Tactic[Unit] raise {
       let pat = tcl_compile_ipats(@list.List([pat]))
       @engine.tcl_then(dgentac, tcl_ipat(ssrip_eqmoveipats(pat, ipats)))
     }
-    (_, (_, ({ gens: More(_, tail=_) as gens, dgens: Empty, clr }, ipats))) => {
+    (_, (_, ({ gens: More(_, tail=_) as gens, dgens: Empty, clr, }, ipats))) => {
       let gentac = genstac((gens, clr))
       @engine.tcl_then(gentac, tcl_ipat(tcl_compile_ipats(ipats)))
     }
@@ -642,11 +638,13 @@ fn ssrip_is_evar_or_casted_meta(
 ) -> Bool {
   @engine.is_evar(sigma, x) ||
   @engine.is_meta(sigma, x) ||
-  (@engine.is_cast(sigma, x) &&
-  (match @engine.kind(sigma, x) {
-    Cast(c, _, _) => ssrip_is_evar_or_casted_meta(sigma, c)
-    _ => false
-  }))
+  (
+    @engine.is_cast(sigma, x) &&
+    (match @engine.kind(sigma, x) {
+      Cast(c, _, _) => ssrip_is_evar_or_casted_meta(sigma, c)
+      _ => false
+    })
+  )
 }
 
 ///|
@@ -733,14 +731,18 @@ pub fn find_abstract_proof(
   sigma : @engine.EvarMap,
   check_lock : Bool,
   abstract_n : @kernel.Constr,
-) -> Int raise {
+) -> Int32 raise {
   let abstract_ = mk_ssr_ref("abstract")
   let l = sigma.fold_undefined(
-    (e, ei, l : @list.List[Int]) => {
+    (e, ei, l : @list.List[Int32]) => {
       match @engine.kind(sigma, @engine.evar_concl(ei)) {
-        App(hd, [ty, n, lock]) if (!check_lock ||
-          (ssrip_occur_existential_or_casted_meta(sigma, ty) &&
-          ssrip_is_evar_or_casted_meta(sigma, lock))) &&
+        App(hd, [ty, n, lock]) if (
+            !check_lock ||
+            (
+              ssrip_occur_existential_or_casted_meta(sigma, ty) &&
+              ssrip_is_evar_or_casted_meta(sigma, lock)
+            )
+          ) &&
           @engine.is_ref_x(env, sigma, abstract_, hd) &&
           @engine.eq_constr_nounivs(sigma, n, abstract_n) => l.prepend(e)
         _ => l
@@ -765,7 +767,7 @@ pub fn find_abstract_proof(
 fn ssrip_tac_find_abstract_proof(
   check_lock : Bool,
   abstract_n : @kernel.Constr,
-) -> @engine.Tactic[Int] {
+) -> @engine.Tactic[Int32] {
   @engine.Goal::enter_one(
     loc="plugins/ssr/ssripats.ml tacFIND_ABSTRACT_PROOF",
     g => {
@@ -794,67 +796,70 @@ fn ssrip_abstract_main(
           @engine.tcl_bind(ssrip_tac_examine_abstract(id), ans => {
             let (idty, args_id) = ans
             let abstract_n = args_id[1]
-            @engine.tcl_bind(
-              ssrip_tac_find_abstract_proof(true, abstract_n),
-              abstract_proof => {
-                let tac_find_hole = @engine.Goal::enter_one(
-                  loc="plugins/ssr/ssripats.ml ssrabstract",
-                  g => {
-                    let sigma = g.sigma()
-                    let env = g.env()
-                    let concl = g.concl()
-                    let t = args_id[0]
-                    match @engine.kind(sigma, t) {
-                      Evar(_) | Meta(_) =>
-                        @engine.tcl_then(tac_unify(concl, t), @engine.tcl_unit(id))
-                      Cast(m, _, _) if @engine.is_evar(sigma, m) ||
-                        @engine.is_meta(sigma, m) =>
-                        @engine.tcl_then(tac_unify(concl, t), @engine.tcl_unit(id))
-                      _ =>
-                        errorstrm(
-                          @lib.strbrk("abstract constant ") +
-                          @printing.pr_econstr_env(env, sigma, abstract_n) +
-                          @lib.strbrk(
-                            " has an unexpected shape. Did you tamper with it?",
-                          ),
-                        )
-                    }
-                  },
-                )
-                @engine.tcl_bind(tac_find_hole, proof => {
-                  @engine.tcl_bind(
-                    @engine.tcl_then(
-                      tac_unify(abstract_key, args_id[2]),
-                      tac_typeof(idty),
-                    ),
-                    _ => {
-                      @engine.tcl_bind(@engine.PvUnsafe::tcl_getgoals(), goals => {
-                        // Here we jump in the proof tree: we move from the
-                        // current goal to the evar that inhabits the
-                        // abstract variable with the current goal
-                        @engine.tcl_then(
-                          @engine.PvUnsafe::tcl_setgoals(
-                            goals.concat(
-                              @list.List([
-                                @engine.with_empty_state(abstract_proof),
-                              ]),
-                            ),
-                          ),
-                          @engine.tcl_dispatch(
+            @engine.tcl_bind(ssrip_tac_find_abstract_proof(true, abstract_n), abstract_proof => {
+              let tac_find_hole = @engine.Goal::enter_one(
+                loc="plugins/ssr/ssripats.ml ssrabstract",
+                g => {
+                  let sigma = g.sigma()
+                  let env = g.env()
+                  let concl = g.concl()
+                  let t = args_id[0]
+                  match @engine.kind(sigma, t) {
+                    Evar(_) | Meta(_) =>
+                      @engine.tcl_then(
+                        tac_unify(concl, t),
+                        @engine.tcl_unit(id),
+                      )
+                    Cast(m, _, _) if @engine.is_evar(sigma, m) ||
+                      @engine.is_meta(sigma, m) =>
+                      @engine.tcl_then(
+                        tac_unify(concl, t),
+                        @engine.tcl_unit(id),
+                      )
+                    _ =>
+                      errorstrm(
+                        @lib.strbrk("abstract constant ") +
+                        @printing.pr_econstr_env(env, sigma, abstract_n) +
+                        @lib.strbrk(
+                          " has an unexpected shape. Did you tamper with it?",
+                        ),
+                      )
+                  }
+                },
+              )
+              @engine.tcl_bind(tac_find_hole, proof => {
+                @engine.tcl_bind(
+                  @engine.tcl_then(
+                    tac_unify(abstract_key, args_id[2]),
+                    tac_typeof(idty),
+                  ),
+                  _ => {
+                    @engine.tcl_bind(@engine.PvUnsafe::tcl_getgoals(), goals => {
+                      // Here we jump in the proof tree: we move from the
+                      // current goal to the evar that inhabits the
+                      // abstract variable with the current goal
+                      @engine.tcl_then(
+                        @engine.PvUnsafe::tcl_setgoals(
+                          goals.concat(
                             @list.List([
-                              @tactics.tcl_solve(
-                                @list.List([@tactics.apply(proof)]),
-                              ),
-                              unfold(@list.List([abstract_, abstract_key])),
+                              @engine.with_empty_state(abstract_proof),
                             ]),
                           ),
-                        )
-                      })
-                    },
-                  )
-                })
-              },
-            )
+                        ),
+                        @engine.tcl_dispatch(
+                          @list.List([
+                            @tactics.tcl_solve(
+                              @list.List([@tactics.apply(proof)]),
+                            ),
+                            unfold(@list.List([abstract_, abstract_key])),
+                          ]),
+                        ),
+                      )
+                    })
+                  },
+                )
+              })
+            })
           })
         })
       })

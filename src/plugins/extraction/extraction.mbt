@@ -116,7 +116,8 @@ fn flag_of_type(
 ) -> (ExtrInfo, ExtrScheme) raise {
   let t = @pretyping.whd_all(env, sg, t)
   match @engine.kind(sg, t) {
-    Prod(x, t, c) => flag_of_type(@engine.push_rel(LocalAssum(x, t), env), sg, c)
+    Prod(x, t, c) =>
+      flag_of_type(@engine.push_rel(LocalAssum(x, t), env), sg, c)
     Sort(s) => (info_of_sort(@engine.ESorts::kind(sg, s)), TypeScheme)
     _ => (info_of_quality(sort_of(env, sg, t)), Default)
   }
@@ -181,7 +182,7 @@ fn push_rels_assum(
   env : @kernel.Env,
 ) -> @kernel.Env {
   @engine.push_rel_context(
-    { decls: assums.map(xt => @kernel.RelDecl::LocalAssum(xt.0, xt.1)) },
+    { decls: assums.map(xt => @kernel.RelDecl::LocalAssum(xt.0, xt.1)), },
     env,
   )
 }
@@ -227,16 +228,15 @@ fn applistc(
 /// [push_rec_types (lna, typarray, _) env]: same as
 /// [Environ.push_rec_types], but for [EConstr.t].
 fn push_rec_types(recd : @kernel.RecDecl, env : @kernel.Env) -> @kernel.Env {
-  let ctxt = recd.names.mapi((i, na) => @kernel.RelDecl::LocalAssum(
-    na,
-    @engine.Vars::lift(i, recd.types[i]),
-  ))
+  let ctxt = recd.names.mapi((i, na) => {
+    @kernel.RelDecl::LocalAssum(na, @engine.Vars::lift(i, recd.types[i]))
+  })
   ctxt.fold(init=env, (e, assum) => @engine.push_rel(assum, e))
 }
 
 ///|
 /// [nb_lam sg c]: same as [Termops.nb_lam], but for [EConstr.t].
-fn nb_lam(sg : @engine.EvarMap, c : @kernel.Constr) -> Int {
+fn nb_lam(sg : @engine.EvarMap, c : @kernel.Constr) -> Int32 {
   @engine.decompose_lambda_e(sg, c).0.length()
 }
 
@@ -245,12 +245,12 @@ fn nb_lam(sg : @engine.EvarMap, c : @kernel.Constr) -> Int {
 /// [EConstr.t].
 fn decompose_lambda_n(
   sg : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise {
   fn lamdec_rec(
     l : @list.List[(@kernel.BinderAnnot, @kernel.Constr)],
-    n : Int,
+    n : Int32,
     c : @kernel.Constr,
   ) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise {
     if n <= 0 {
@@ -292,7 +292,7 @@ fn type_scheme_nb_args(
   env : @kernel.Env,
   sg : @engine.EvarMap,
   c : @kernel.Constr,
-) -> Int raise {
+) -> Int32 raise {
   match @engine.kind(sg, @pretyping.whd_all(env, sg, c)) {
     Prod(n, t, d) => {
       let n_ = type_scheme_nb_args(push_rel_assum((n, t), env), sg, d)
@@ -308,12 +308,11 @@ fn type_scheme_nb_args(
 
 ///|
 /// [type_scheme_nb_args' env c]
-fn type_scheme_nb_args_prime(env : @kernel.Env, c : @kernel.Constr) -> Int raise {
-  type_scheme_nb_args(
-    env,
-    @engine.EvarMap::from_env(env),
-    @engine.of_constr(c),
-  )
+fn type_scheme_nb_args_prime(
+  env : @kernel.Env,
+  c : @kernel.Constr,
+) -> Int32 raise {
+  type_scheme_nb_args(env, @engine.EvarMap::from_env(env), @engine.of_constr(c))
 }
 
 ///|
@@ -368,7 +367,7 @@ fn nb_default_params(
   env : @kernel.Env,
   sg : @engine.EvarMap,
   c : @kernel.Constr,
-) -> Int raise {
+) -> Int32 raise {
   match @engine.kind(sg, @pretyping.whd_all(env, sg, c)) {
     Prod(n, t, d) => {
       let n_ = nb_default_params(push_rel_assum((n, t), env), sg, d)
@@ -385,9 +384,13 @@ fn nb_default_params(
 ///|
 /// [sign_with_implicits r s nb_params]: enriching a signature with
 /// implicit information.
-fn sign_with_implicits(r : Global, s : Signature, nb_params : Int) -> Signature {
+fn sign_with_implicits(
+  r : Global,
+  s : Signature,
+  nb_params : Int32,
+) -> Signature {
   let implicits = implicits_of_global(r)
-  fn add_impl(i : Int, s : Signature) -> Signature {
+  fn add_impl(i : Int32, s : Signature) -> Signature {
     match s {
       Empty => @list.List([])
       More(Keep, tail=s) if implicits.contains(i) =>
@@ -407,8 +410,12 @@ fn sign_with_implicits(r : Global, s : Signature, nb_params : Int) -> Signature 
 ///|
 /// [db_from_sign s]: from a type signature toward a type variable context
 /// (db).
-fn db_from_sign(s : Signature) -> @list.List[Int] {
-  fn make(i : Int, acc : @list.List[Int], s : Signature) -> @list.List[Int] {
+fn db_from_sign(s : Signature) -> @list.List[Int32] {
+  fn make(
+    i : Int32,
+    acc : @list.List[Int32],
+    s : Signature,
+  ) -> @list.List[Int32] {
     match s {
       Empty => acc
       More(Keep, tail=l) => make(i + 1, acc.prepend(i), l)
@@ -422,7 +429,10 @@ fn db_from_sign(s : Signature) -> @list.List[Int] {
 ///|
 /// [db_from_ind dbmap i]: create a type variable context from indications
 /// taken from an inductive type (see just below).
-fn db_from_ind(dbmap : @sorted_map.SortedMap[Int, Int], i : Int) -> @list.List[Int] {
+fn db_from_ind(
+  dbmap : @sorted_map.SortedMap[Int32, Int32],
+  i : Int32,
+) -> @list.List[Int32] {
   if i == 0 {
     @list.List([])
   } else {
@@ -443,9 +453,13 @@ fn db_from_ind(dbmap : @sorted_map.SortedMap[Int, Int], i : Int) -> @list.List[I
 fn parse_ind_args(
   si : Signature,
   args : Array[@kernel.Constr],
-  relmax : Int,
-) -> @sorted_map.SortedMap[Int, Int] {
-  fn parse(i : Int, j : Int, s : Signature) -> @sorted_map.SortedMap[Int, Int] {
+  relmax : Int32,
+) -> @sorted_map.SortedMap[Int32, Int32] {
+  fn parse(
+    i : Int32,
+    j : Int32,
+    s : Signature,
+  ) -> @sorted_map.SortedMap[Int32, Int32] {
     match s {
       Empty => @sorted_map.SortedMap::empty()
       More(Kill(_), tail=s) => parse(i + 1, j, s)
@@ -494,15 +508,14 @@ fn fake_match_projection(
   let indu : @kernel.Constr = Ind(ind, u)
   let (ctx, paramslet) = {
     let ntypes = mib.mind_packets.length()
-    let subst : Array[@kernel.Constr] = Array::makei(ntypes, i => Ind(
-      { mind: ind.mind, idx: ntypes - i - 1 },
-      u,
-    ))
+    let subst : Array[@kernel.Constr] = Array::makei(ntypes, i => {
+      Ind({ mind: ind.mind, idx: ntypes - i - 1, }, u)
+    })
     let (ctx, cty) = mip.mind_nf_lc[0]
     let cty = @kernel.it_mk_prod_or_letin(cty, ctx)
     let (rctx, _) = @kernel.decompose_prod_decls(@kernel.substl(subst, cty))
     let (a, b) = extr_chop(mip.mind_consnrealdecls[0], rctx.decls)
-    (({ decls: a } : @kernel.RelContext), ({ decls: b } : @kernel.RelContext))
+    (({ decls: a, } : @kernel.RelContext), ({ decls: b, } : @kernel.RelContext))
   }
   let ci : @kernel.CaseInfo = {
     ind,
@@ -514,12 +527,12 @@ fn fake_match_projection(
   let relevance = relevance_of_projection_repr(mip, p)
   let x : @kernel.BinderAnnot = match mip.mind_record {
     NotRecord | FakeRecord => abort("fake_match_projection: assert false")
-    PrimRecord(id~, ..) => { name: Name(id), relevance: mip.mind_relevance }
+    PrimRecord(id~, ..) => { name: Name(id), relevance: mip.mind_relevance, }
   }
   let indty = @kernel.mk_app(indu, paramslet.instance(0))
   fn fold(
-    arg : Int,
-    j : Int,
+    arg : Int32,
+    j : Int32,
     subst : @list.List[@kernel.Constr],
     l : @list.List[@kernel.RelDecl],
   ) -> @kernel.Constr {
@@ -528,15 +541,13 @@ fn fake_match_projection(
       More(LocalAssum(na, ty), tail=rem) => {
         let ty = @kernel.substl(subst.to_array(), @kernel.liftn(1, j, ty))
         if arg != proj_arg {
-          let kn : @kernel.ProjRepr = {
-            ind,
-            npars: mib.mind_nparams,
-            arg,
-          }
+          let kn : @kernel.ProjRepr = { ind, npars: mib.mind_nparams, arg, }
           fold(
             arg + 1,
             j + 1,
-            subst.prepend(Proj({ repr: kn, unfolded: false }, na.relevance, Rel(1))),
+            subst.prepend(
+              Proj({ repr: kn, unfolded: false, }, na.relevance, Rel(1)),
+            ),
             rem,
           )
         } else {
@@ -546,14 +557,14 @@ fn fake_match_projection(
           )
           let branch : @kernel.CaseBranch = {
             let nas = ctx.decls.rev_map(d => d.annot()).to_array()
-            { names: nas, body: Rel(ctx.length() - (j - 1)) }
+            { names: nas, body: Rel(ctx.length() - (j - 1)), }
           }
           let params = paramslet.instance(1)
           let body : @kernel.Constr = Case(
             ci,
             u,
             params,
-            { names: p.0, body: p.1, relevance },
+            { names: p.0, body: p.1, relevance, },
             NoInvert,
             Rel(1),
             [branch],
@@ -591,8 +602,8 @@ fn extract_type(
   table : State,
   env : @kernel.Env,
   sg : @engine.EvarMap,
-  db : @list.List[Int],
-  j : Int,
+  db : @list.List[Int32],
+  j : Int32,
   c : @kernel.Constr,
   args : @list.List[@kernel.Constr],
 ) -> MlType raise {
@@ -625,10 +636,7 @@ fn extract_type(
           match extr_expand(table, env, mld) {
             Tdummy(d) => Tdummy(d)
             _ =>
-              Tarr(
-                extract_type(table, env, sg, db, 0, t, @list.List([])),
-                mld,
-              )
+              Tarr(extract_type(table, env, sg, db, 0, t, @list.List([])), mld)
           }
         }
         (Info, TypeScheme) if j > 0 => {
@@ -684,8 +692,8 @@ fn extract_type_other(
   table : State,
   env : @kernel.Env,
   sg : @engine.EvarMap,
-  db : @list.List[Int],
-  j : Int,
+  db : @list.List[Int32],
+  j : Int32,
   k : @kernel.Constr,
   args : @list.List[@kernel.Constr],
 ) -> MlType raise {
@@ -710,7 +718,7 @@ fn extract_type_other(
       }
     Const(kn, u) => {
       let inst = InfvInst::ground(@engine.EInstance::kind(sg, u))
-      let r : Global = { glob: ConstRef(kn), inst }
+      let r : Global = { glob: ConstRef(kn), inst, }
       let typ = type_of(env, sg, @engine.mk_const_u(kn, u))
       match flag_of_type(env, sg, typ) {
         (Logic, _) => abort("extract_type: assert false") // Cf. logical cases above
@@ -741,7 +749,7 @@ fn extract_type_other(
     }
     Ind(ind, u) => {
       let inst = InfvInst::ground(@engine.EInstance::kind(sg, u))
-      let r : Global = { glob: IndRef(ind), inst }
+      let r : Global = { glob: IndRef(ind), inst, }
       let s = extract_ind(table, env, ind.mind, inst).ind_packets[ind.idx].ip_sign
       extract_type_app(table, env, sg, db, (r, s), args)
     }
@@ -769,7 +777,7 @@ fn extract_type_other(
             @list.List([]),
           )
         Some(NLocalAssum(_, _, ty)) => {
-          let r : Global = { glob: VarRef(v), inst: InfvInst::empty() }
+          let r : Global = { glob: VarRef(v), inst: InfvInst::empty(), }
           match flag_of_type(env, sg, ty) {
             (Logic, _) => abort("extract_type: assert false") // Cf. logical cases above
             (Info, TypeScheme) =>
@@ -808,7 +816,7 @@ fn extract_type_app(
   table : State,
   env : @kernel.Env,
   sg : @engine.EvarMap,
-  db : @list.List[Int],
+  db : @list.List[Int32],
   rs : (Global, Signature),
   args : @list.List[@kernel.Constr],
 ) -> MlType raise {
@@ -820,7 +828,7 @@ fn extract_type_app(
     let (b, c) = bcs[k]
     if b is Keep {
       let p = @pretyping.whd_decompose_prod(env, sg, type_of(env, sg, c)).0.length()
-      let db = extr_iterate((l : @list.List[Int]) => l.prepend(0), p, db)
+      let db = extr_iterate((l : @list.List[Int32]) => l.prepend(0), p, db)
       ml_args = ml_args.prepend(extract_type_scheme(table, env, sg, db, c, p))
     }
   }
@@ -842,9 +850,9 @@ fn extract_type_scheme(
   table : State,
   env : @kernel.Env,
   sg : @engine.EvarMap,
-  db : @list.List[Int],
+  db : @list.List[Int32],
   c : @kernel.Constr,
-  p : Int,
+  p : Int32,
 ) -> MlType raise {
   if p == 0 {
     extract_type(table, env, sg, db, 0, c, @list.List([]))
@@ -906,9 +914,7 @@ fn extract_really_ind(
     kn.canonical == kn.user {
     NoEquiv
   } else {
-    ignore(
-      extract_ind(table, env, @kernel.KerPair::make1(kn.canonical), inst),
-    )
+    ignore(extract_ind(table, env, @kernel.KerPair::make1(kn.canonical), inst))
     Equiv(kn.canonical)
   }
   let (env, u) = match mib.mind_universes {
@@ -941,10 +947,10 @@ fn extract_really_ind(
     let t : Array[@list.List[MlType]] = Array::make(ncons, @list.List([]))
     let p : MlIndPacket = {
       ip_typename: mip.mind_typename,
-      ip_typename_ref: { glob: IndRef({ mind: kn, idx: i }), inst },
+      ip_typename_ref: { glob: IndRef({ mind: kn, idx: i, }), inst, },
       ip_consnames: mip.mind_consnames,
       ip_consnames_ref: Array::makei(ncons, j => {
-        glob: ConstructRef({ ind: { mind: kn, idx: i }, idx: j + 1 }),
+        glob: ConstructRef({ ind: { mind: kn, idx: i, }, idx: j + 1, }),
         inst,
       }),
       ip_logical: !info,
@@ -965,7 +971,7 @@ fn extract_really_ind(
     let (p, u) = pu
     if !p.ip_logical {
       let types = @kernel.arities_of_constructors(
-        { mind: kn, idx: i },
+        { mind: kn, idx: i, },
         u,
         (mib, mib.mind_packets[i]),
       )
@@ -992,7 +998,9 @@ fn extract_really_ind(
     }
   }
   // Third pass: we determine special cases.
-  let ind_info = extr_ind_info(table, env, kn, inst, mib, mip0, npar, sg, packets)
+  let ind_info = extr_ind_info(
+    table, env, kn, inst, mib, mip0, npar, sg, packets,
+  )
   let i : MlInd = {
     ind_kind: ind_info,
     ind_nparams: npar,
@@ -1014,12 +1022,12 @@ fn extr_ind_info(
   inst : InfvInst,
   mib : @kernel.MutualInductiveBody,
   mip0 : @kernel.OneInductiveBody,
-  npar : Int,
+  npar : Int32,
   sg : @engine.EvarMap,
   packets : Array[(MlIndPacket, @kernel.Instance)],
 ) -> InductiveKind raise {
-  let ip : @kernel.Inductive = { mind: kn, idx: 0 }
-  let r : Global = { glob: IndRef(ip), inst }
+  let ip : @kernel.Inductive = { mind: kn, idx: 0, }
+  let r : Global = { glob: IndRef(ip), inst, }
   if is_custom(r) {
     return Standard
   }
@@ -1047,9 +1055,7 @@ fn extr_ind_info(
     return Standard
   }
   if mip0.mind_record is NotRecord {
-    if !keep_singleton() &&
-      l.length() == 1 &&
-      !type_mem_kn(kn, extr_hd(l)) {
+    if !keep_singleton() && l.length() == 1 && !type_mem_kn(kn, extr_hd(l)) {
       return Singleton
     } else {
       return Standard
@@ -1078,7 +1084,7 @@ fn extr_ind_info(
   let ty = @kernel.type_of_inductive((mib, mip0), u)
   let nparams = nb_default_params(env, sg, @engine.of_constr(ty))
   fn select_fields(
-    i : Int,
+    i : Int32,
     l : @list.List[@kernel.BinderAnnot],
     typs : @list.List[MlType],
   ) -> @list.List[Global?] raise {
@@ -1098,7 +1104,7 @@ fn extr_ind_info(
           add_projection(table.get_table(), nparams, knp, ip)
         }
         select_fields(i + 1, l, typs).prepend(
-          Some({ glob: ConstRef(knp), inst }),
+          Some({ glob: ConstRef(knp), inst, }),
         )
       }
       _ => abort("extract_really_ind: assert false")
@@ -1124,10 +1130,10 @@ fn extract_type_cons(
   table : State,
   env : @kernel.Env,
   sg : @engine.EvarMap,
-  db : @list.List[Int],
-  dbmap : @sorted_map.SortedMap[Int, Int],
+  db : @list.List[Int32],
+  dbmap : @sorted_map.SortedMap[Int32, Int32],
   c : @kernel.Constr,
-  i : Int,
+  i : Int32,
 ) -> @list.List[MlType] raise {
   match @engine.kind(sg, @pretyping.whd_all(env, sg, c)) {
     Prod(n, t, d) => {
@@ -1201,12 +1207,12 @@ fn extr_expand(table : State, env : @kernel.Env, t : MlType) -> MlType raise {
 fn filter_extracted_constructor_types(
   table : State,
   env : @kernel.Env,
-  ind_nparams : Int,
+  ind_nparams : Int32,
   r : Global,
   types : @list.List[MlType],
 ) -> @list.List[MlType] raise {
   let implicits = implicits_of_global(r)
-  fn filter(i : Int, l : @list.List[MlType]) -> @list.List[MlType] raise {
+  fn filter(i : Int32, l : @list.List[MlType]) -> @list.List[MlType] raise {
     match l {
       Empty => @list.List([])
       More(t, tail=l) => {
@@ -1280,7 +1286,7 @@ fn[T] extr_singleton_handler(f : () -> T raise) -> T raise {
 
 ///|
 /// [iterate f n x]: [f] applied [n] times to [x].
-fn[A] extr_iterate(f : (A) -> A, n : Int, x : A) -> A {
+fn[A] extr_iterate(f : (A) -> A, n : Int32, x : A) -> A {
   let mut x = x
   for _ in 0..<n {
     x = f(x)
@@ -1290,7 +1296,7 @@ fn[A] extr_iterate(f : (A) -> A, n : Int, x : A) -> A {
 
 ///|
 /// [List.interval n m]: [n; n+1; ...; m].
-fn extr_interval(n : Int, m : Int) -> @list.List[Int] {
+fn extr_interval(n : Int32, m : Int32) -> @list.List[Int32] {
   let mut l = @list.List([])
   let mut i = m
   while i >= n {
@@ -1324,7 +1330,7 @@ fn[A] extr_hd(l : @list.List[A]) -> A raise {
 ///|
 /// [List.chop n l]
 fn[A] extr_chop(
-  n : Int,
+  n : Int32,
   l : @list.List[A],
 ) -> (@list.List[A], @list.List[A]) raise {
   if n < 0 || n > l.length() {
@@ -1335,7 +1341,7 @@ fn[A] extr_chop(
 
 ///|
 /// [List.firstn n l]
-fn[A] extr_firstn(n : Int, l : @list.List[A]) -> @list.List[A] raise {
+fn[A] extr_firstn(n : Int32, l : @list.List[A]) -> @list.List[A] raise {
   if n < 0 || n > l.length() {
     raise Failure("firstn")
   }
@@ -1344,7 +1350,7 @@ fn[A] extr_firstn(n : Int, l : @list.List[A]) -> @list.List[A] raise {
 
 ///|
 /// [List.skipn n l]
-fn[A] extr_skipn(n : Int, l : @list.List[A]) -> @list.List[A] raise {
+fn[A] extr_skipn(n : Int32, l : @list.List[A]) -> @list.List[A] raise {
   if n < 0 || n > l.length() {
     raise Failure("List.skipn")
   }
@@ -1353,7 +1359,7 @@ fn[A] extr_skipn(n : Int, l : @list.List[A]) -> @list.List[A] raise {
 
 ///|
 /// [List.lastn n l]
-fn[A] extr_lastn(n : Int, l : @list.List[A]) -> @list.List[A] raise {
+fn[A] extr_lastn(n : Int32, l : @list.List[A]) -> @list.List[A] raise {
   let len = l.length()
   if len < n {
     raise Failure("lastn")

@@ -24,9 +24,9 @@ priv struct McProver[O, C, P, M] {
   /// the prover itself
   prover : (O, @list.List[@micromega_core.NFormula[C]]) -> CertificateRes[P, M] raise
   /// extract the indexes of the hypotheses really used in the proof
-  hyps : (P) -> @sorted_set.SortedSet[Int]
+  hyps : (P) -> @sorted_set.SortedSet[Int32]
   /// remap the hyp indexes according to function
-  compact : (P, (Int) -> Int raise) -> P raise
+  compact : (P, (Int32) -> Int32 raise) -> P raise
   /// pretty printing of proof
   pp_prf : (StringBuilder, P) -> Unit
 }
@@ -67,17 +67,22 @@ fn[O, C, P, M] witness_list(
 
 ///|
 /// [CList.equal]
-fn[A] mm_list_equal(eq : (A, A) -> Bool, l1 : @list.List[A], l2 : @list.List[A]) -> Bool {
+fn[A] mm_list_equal(
+  eq : (A, A) -> Bool,
+  l1 : @list.List[A],
+  l2 : @list.List[A],
+) -> Bool {
   match (l1, l2) {
     (Empty, Empty) => true
-    (More(x, tail=l1), More(y, tail=l2)) => eq(x, y) && mm_list_equal(eq, l1, l2)
+    (More(x, tail=l1), More(y, tail=l2)) =>
+      eq(x, y) && mm_list_equal(eq, l1, l2)
     _ => false
   }
 }
 
 ///|
 /// [List.nth l i] ([Failure "nth"] / [Invalid_argument "List.nth"]).
-fn[A] mm_nth(l : @list.List[A], i : Int) -> A raise {
+fn[A] mm_nth(l : @list.List[A], i : Int32) -> A raise {
   if i < 0 {
     raise @clib.InvalidArgument("List.nth")
   }
@@ -134,11 +139,11 @@ fn[O, C, P, M] compact_proof(
   new_cl : McClause[C],
 ) -> P raise {
   let new_cl = @list.List(new_cl.to_array().mapi((i, x) => (x.0, i)))
-  let remap = (i : Int) => {
+  let remap = (i : Int32) => {
     let formula = mm_nth(old_cl, i).0 catch {
-      Failure(_) => raise Failure("bad old index")
-      e => raise e
-    }
+        Failure(_) => raise Failure("bad old index")
+        e => raise e
+      }
     // [CList.assoc_f eq_formula formula new_cl]
     for p in new_cl {
       if mm_eq_formula(eq_cst, formula, p.0) {
@@ -186,11 +191,13 @@ fn[O, C, P, M] compact_proofs(
     // We do not have to compare [e1] with [e2] because [t1 = t2] ensures
     // by uid generation that they must be the same
     @micromega_core.is_sublist(
-      (x : (@micromega_core.NFormula[C], (Int, @kernel.Constr)), y : (
-        @micromega_core.NFormula[C],
-        (Int, @kernel.Constr),
-      )) => @micromega_core.Tag::compare(x.1.0, y.1.0) == 0 &&
-        mm_eq_formula(eq_cst, x.0, y.0),
+      (
+        x : (@micromega_core.NFormula[C], (Int32, @kernel.Constr)),
+        y : (@micromega_core.NFormula[C], (Int32, @kernel.Constr)),
+      ) => {
+        @micromega_core.Tag::compare(x.1.0, y.1.0) == 0 &&
+        mm_eq_formula(eq_cst, x.0, y.0)
+      },
       hyps,
       new_cl,
     )
@@ -260,60 +267,76 @@ fn[C] abstract_formula(
   // the closures of [to_constr] cannot raise: the first error is re-raised
   // after [Mc.abst_form]
   let err : Ref[Error?] = Ref(None)
-  let guarded = (f : () -> @kernel.Constr raise) => f() catch {
-    e => {
-      if err.val is None {
-        err.val = Some(e)
+  let guarded = (f : () -> @kernel.Constr raise) => {
+    f() catch {
+      e => {
+        if err.val is None {
+          err.val = Some(e)
+        }
+        @engine.mk_rel(1)
       }
-      @engine.mk_rel(1)
     }
   }
   let to_constr : @micromega_core.ToConstrT[
     @micromega_core.Formula[C],
-    (Int, @kernel.Constr),
+    (Int32, @kernel.Constr),
     @kernel.Constr,
   ] = {
-    mkTT: k => match k {
-      IsProp => c_True
-      IsBool => c_true
+    mkTT: k => {
+      match k {
+        IsProp => c_True
+        IsBool => c_true
+      }
     },
-    mkFF: k => match k {
-      IsProp => c_False
-      IsBool => c_false
+    mkFF: k => {
+      match k {
+        IsProp => c_False
+        IsBool => c_false
+      }
     },
     mkA: (_, _, tgt) => tgt.1,
-    mkAND: (k, x, y) => @kernel.mk_app(
-      match k {
-        IsProp => c_and
-        IsBool => c_andb
-      },
-      [x, y],
-    ),
-    mkOR: (k, x, y) => @kernel.mk_app(
-      match k {
-        IsProp => c_or
-        IsBool => c_orb
-      },
-      [x, y],
-    ),
-    mkIMPL: (k, x, y) => match k {
-      IsProp => @engine.mk_arrow(x, @engine.ERelevance::relevant(), y)
-      IsBool => guarded(() => mm_app(rocq_implb, [x, y]))
+    mkAND: (k, x, y) => {
+      @kernel.mk_app(
+        match k {
+          IsProp => c_and
+          IsBool => c_andb
+        },
+        [x, y],
+      )
     },
-    mkIFF: (k, x, y) => @kernel.mk_app(
+    mkOR: (k, x, y) => {
+      @kernel.mk_app(
+        match k {
+          IsProp => c_or
+          IsBool => c_orb
+        },
+        [x, y],
+      )
+    },
+    mkIMPL: (k, x, y) => {
       match k {
-        IsProp => c_iff
-        IsBool => c_eqb
-      },
-      [x, y],
-    ),
-    mkNOT: (k, x) => @kernel.mk_app(
-      match k {
-        IsProp => c_not
-        IsBool => c_negb
-      },
-      [x],
-    ),
+        IsProp => @engine.mk_arrow(x, @engine.ERelevance::relevant(), y)
+        IsBool => guarded(() => mm_app(rocq_implb, [x, y]))
+      }
+    },
+    mkIFF: (k, x, y) => {
+      @kernel.mk_app(
+        match k {
+          IsProp => c_iff
+          IsBool => c_eqb
+        },
+        [x, y],
+      )
+    },
+    mkNOT: (k, x) => {
+      @kernel.mk_app(
+        match k {
+          IsProp => c_not
+          IsBool => c_negb
+        },
+        [x],
+      )
+    },
     mkEQ: (x, y) => guarded(() => @kernel.mk_app(c_eq, [rocq_bool(), x, y])),
   }
   let res = @micromega_core.abst_form(
@@ -332,7 +355,10 @@ fn[C] abstract_formula(
 ///|
 /// [abstract_wrt_formula f1 f2]: used in contexts where [f1] is already an
 /// abstraction of [f2].
-fn[C, D] abstract_wrt_formula(f1 : McFormula[C], f2 : McFormula[D]) -> McFormula[D] raise {
+fn[C, D] abstract_wrt_formula(
+  f1 : McFormula[C],
+  f2 : McFormula[D],
+) -> McFormula[D] raise {
   match (f1, f2) {
     (X(b, c), _) => X(b, c)
     (A(_), A(_)) => f2
@@ -378,7 +404,9 @@ fn[C] formula_hyps_concl(
   hyps : @list.List[(String, McFormula[C])],
   concl : McFormula[C],
 ) -> (McFormula[C], @list.List[String]) {
-  hyps.to_array().rev_fold(init=(concl, @list.List([])), (acc, idf) => {
+  hyps
+  .to_array()
+  .rev_fold(init=(concl, @list.List([])), (acc, idf) => {
     let (cc, ids) = acc
     let (id, f) = idf
     match f {
@@ -390,7 +418,11 @@ fn[C] formula_hyps_concl(
 
 ///|
 /// [fold_trace f accu tr]
-fn[A, B] fold_trace(f : (B, A) -> B, accu : B, tr : @micromega_core.Trace[A]) -> B {
+fn[A, B] fold_trace(
+  f : (B, A) -> B,
+  accu : B,
+  tr : @micromega_core.Trace[A],
+) -> B {
   match tr {
     Null => accu
     Push(x, t) => fold_trace(f, f(accu, x), t)
@@ -415,7 +447,7 @@ fn[O, C, P, M] micromega_tauto_aux(
   pre_process : (@micromega_core.Positive, McFormula[C]) -> McFormula[C],
   cnf : (@micromega_core.Kind, McFormula[C]) -> (
     McCnf[C],
-    @micromega_core.Trace[(Int, @kernel.Constr)],
+    @micromega_core.Trace[(Int32, @kernel.Constr)],
   ),
   spec : DomainSpec[C, P],
   prover : McProver[O, C, P, M],
@@ -445,7 +477,9 @@ fn[O, C, P, M] micromega_tauto_aux(
           s.union(tags)
         },
         fold_trace(
-          (s : @micromega_core.TagSet, it : (Int, @kernel.Constr)) => s.insert(it.0),
+          (s : @micromega_core.TagSet, it : (Int32, @kernel.Constr)) => {
+            s.insert(it.0)
+          },
           @sorted_set.SortedSet::empty(),
           cnf_ff_tags,
         ),
@@ -493,11 +527,11 @@ fn[O, C, P, M] micromega_tauto_aux(
 ///|
 /// [micromega_tauto ?abstract pre_process cnf spec prover polys1 polys2]
 fn[O, C, P, M] micromega_tauto(
-  abstract_? : Bool = true,
+  abstract_~ : Bool = true,
   pre_process : (@micromega_core.Positive, McFormula[C]) -> McFormula[C],
   cnf : (@micromega_core.Kind, McFormula[C]) -> (
     McCnf[C],
-    @micromega_core.Trace[(Int, @kernel.Constr)],
+    @micromega_core.Trace[(Int32, @kernel.Constr)],
   ),
   spec : DomainSpec[C, P],
   prover : McProver[O, C, P, M],
@@ -552,7 +586,7 @@ fn[O, C, P, M] micromega_gen_aux(
   pre_process : (@micromega_core.Positive, McFormula[C]) -> McFormula[C],
   cnf : (@micromega_core.Kind, McFormula[C]) -> (
     McCnf[C],
-    @micromega_core.Trace[(Int, @kernel.Constr)],
+    @micromega_core.Trace[(Int32, @kernel.Constr)],
   ),
   spec : () -> DomainSpec[C, P] raise,
   dumpexpr : () -> DumpExpr[C] raise,
@@ -563,7 +597,7 @@ fn[O, C, P, M] micromega_gen_aux(
     let sigma = gl.sigma()
     let genv = gl.env()
     let concl = gl.concl()
-    let mgl : McGl = { env: genv, sigma }
+    let mgl : McGl = { env: genv, sigma, }
     let r = try {
       let (hyps, concl, env) = parse_goal(
         mgl,
@@ -587,7 +621,11 @@ fn[O, C, P, M] micromega_gen_aux(
           )
           let intro_vars = mm_intros(vars)
           let intro_props = mm_intros(props)
-          let goal_name = fresh_id(@sorted_set.SortedSet::empty(), "__arith", gl)
+          let goal_name = fresh_id(
+            @sorted_set.SortedSet::empty(),
+            "__arith",
+            gl,
+          )
           let envp = vars.map(p => (@engine.mk_var(p.0), p.1))
           let cert_typ = mm_app(rocq_list, [spec.proof_typ])
           let tac_arith = @tactics.tcl_thenlist(
@@ -635,7 +673,7 @@ fn[O, C, P, M] micromega_wit_gen(
   pre_process : (@micromega_core.Positive, McFormula[C]) -> McFormula[C],
   cnf : (@micromega_core.Kind, McFormula[C]) -> (
     McCnf[C],
-    @micromega_core.Trace[(Int, @kernel.Constr)],
+    @micromega_core.Trace[(Int32, @kernel.Constr)],
   ),
   spec : () -> DomainSpec[C, P] raise,
   prover : McProver[O, C, P, M],
@@ -683,7 +721,7 @@ fn[O, C, P, M] micromega_wit_gen(
 /// [micromega_order_changer cert env ff]
 fn micromega_order_changer(
   cert : @kernel.Constr,
-  env : @list.List[(@kernel.Constr, Int)],
+  env : @list.List[(@kernel.Constr, Int32)],
   ff : McFormula[@micromega_core.Rcst],
 ) -> @engine.Tactic[Unit] raise {
   let coeff = rocq_Rcst()
@@ -714,7 +752,12 @@ fn micromega_order_changer(
 ///|
 /// [micromega_genr prover tac] (the inner function)
 fn[O, M] micromega_genr_aux(
-  prover : McProver[O, @micromega_core.Q, @micromega_core.Psatz[@micromega_core.Q], M],
+  prover : McProver[
+    O,
+    @micromega_core.Q,
+    @micromega_core.Psatz[@micromega_core.Q],
+    M,
+  ],
   tac : @engine.Tactic[Unit],
 ) -> @engine.Tactic[Unit] {
   let parse_arith = parse_rarith
@@ -740,7 +783,7 @@ fn[O, M] micromega_genr_aux(
     let sigma = gl.sigma()
     let genv = gl.env()
     let concl = gl.concl()
-    let mgl : McGl = { env: genv, sigma }
+    let mgl : McGl = { env: genv, sigma, }
     try {
       let (hyps, concl, env) = parse_goal(
         mgl,
@@ -751,11 +794,13 @@ fn[O, M] micromega_genr_aux(
       )
       let env = McEnv::elements(env)
       let spec = spec()
-      let to_q = (f : McFormula[@micromega_core.Rcst]) => @micromega_core.map_bformula(
-        IsProp,
-        a => @micromega_core.map_formula(@micromega_core.q_of_rcst, a),
-        f,
-      )
+      let to_q = (f : McFormula[@micromega_core.Rcst]) => {
+        @micromega_core.map_bformula(
+          IsProp,
+          a => @micromega_core.map_formula(@micromega_core.q_of_rcst, a),
+          f,
+        )
+      }
       let hypsp = hyps.map(p => (p.0, to_q(p.1)))
       let conclp = to_q(concl)
       match
@@ -782,12 +827,18 @@ fn[O, M] micromega_genr_aux(
           )
           let intro_vars = mm_intros(vars)
           let intro_props = mm_intros(props)
-          let ipat_of_name = (id : String) => Some(
-            @lib.CAst::make(
-              @proofs.IntroPatternExpr::IntroNaming(IntroIdentifier(id)),
-            ),
+          let ipat_of_name = (id : String) => {
+            Some(
+              @lib.CAst::make(
+                @proofs.IntroPatternExpr::IntroNaming(IntroIdentifier(id)),
+              ),
+            )
+          }
+          let goal_name = fresh_id(
+            @sorted_set.SortedSet::empty(),
+            "__arith",
+            gl,
           )
-          let goal_name = fresh_id(@sorted_set.SortedSet::empty(), "__arith", gl)
           let envp = vars.map(p => (@engine.mk_var(p.0), p.1))
           let tac_arith = @tactics.tcl_thenlist(
             @list.List([
@@ -810,7 +861,12 @@ fn[O, M] micromega_genr_aux(
           let arith_args = goal_props.concat(goal_vars)
           let kill_arith = @tactics.tcl_then(tac_arith, tac)
           @tactics.tcl_thens(
-            @tactics.forward(true, Some(None), ipat_of_name(goal_name), arith_goal),
+            @tactics.forward(
+              true,
+              Some(None),
+              ipat_of_name(goal_name),
+              arith_goal,
+            ),
             @list.List([
               kill_arith,
               @tactics.tcl_thenlist(
@@ -858,8 +914,8 @@ type ProverName = @micromega_core.ProverName
 ///|
 /// [MakeCache (T)].memo_opt use_cache cache_file f
 fn[O : @clib.VoCodec, C : @clib.VoCodec, V : @clib.VoCodec] mm_memo_opt(
-  hash_prover_option : (Int, O) -> Int,
-  hash_coeff : (Int, C) -> Int,
+  hash_prover_option : (Int32, O) -> Int32,
+  hash_coeff : (Int32, C) -> Int32,
   eq_prover_option : (O, O) -> Bool,
   eq_coeff : (C, C) -> Bool,
   use_cache : () -> Bool,
@@ -869,37 +925,48 @@ fn[O : @clib.VoCodec, C : @clib.VoCodec, V : @clib.VoCodec] mm_memo_opt(
   let equal = (
     x : (O, @list.List[(@micromega_core.Pol[C], @micromega_core.Op1)]),
     y : (O, @list.List[(@micromega_core.Pol[C], @micromega_core.Op1)]),
-  ) => @micromega_core.McHash::eq_pair(
-    eq_prover_option,
-    (l1, l2) => mm_list_equal(
-      (a, b) => @micromega_core.McHash::eq_pair(
-        (p1, p2) => @micromega_core.McHash::eq_pol(eq_coeff, p1, p2),
-        @micromega_core.McHash::eq_op1,
-        a,
-        b,
-      ),
-      l1,
-      l2,
-    ),
-    x,
-    y,
-  )
-  let hash_cstr = (h : Int, c : (@micromega_core.Pol[C], @micromega_core.Op1)) => @micromega_core.McHash::hash_pair(
-    (h, p) => @micromega_core.McHash::hash_pol(hash_coeff, h, p),
-    @micromega_core.McHash::hash_op1,
-    h,
-    c,
-  )
-  let hash = (x : (O, @list.List[(@micromega_core.Pol[C], @micromega_core.Op1)])) => @micromega_core.McHash::hash_pair(
-    hash_prover_option,
-    (h, l : @list.List[(@micromega_core.Pol[C], @micromega_core.Op1)]) => l.fold(
-      init=h,
-      hash_cstr,
-    ),
-    0,
-    x,
-  )
-  let memof = PHashtable::memo(cache_file, { equal, hash }, f)
+  ) => {
+    @micromega_core.McHash::eq_pair(
+      eq_prover_option,
+      (l1, l2) => {
+        mm_list_equal(
+          (a, b) => {
+            @micromega_core.McHash::eq_pair(
+              (p1, p2) => @micromega_core.McHash::eq_pol(eq_coeff, p1, p2),
+              @micromega_core.McHash::eq_op1,
+              a,
+              b,
+            )
+          },
+          l1,
+          l2,
+        )
+      },
+      x,
+      y,
+    )
+  }
+  let hash_cstr = (h : Int32, c : (@micromega_core.Pol[C], @micromega_core.Op1)) => {
+    @micromega_core.McHash::hash_pair(
+      (h, p) => @micromega_core.McHash::hash_pol(hash_coeff, h, p),
+      @micromega_core.McHash::hash_op1,
+      h,
+      c,
+    )
+  }
+  let hash = (
+    x : (O, @list.List[(@micromega_core.Pol[C], @micromega_core.Op1)]),
+  ) => {
+    @micromega_core.McHash::hash_pair(
+      hash_prover_option,
+      (h, l : @list.List[(@micromega_core.Pol[C], @micromega_core.Op1)]) => {
+        l.fold(init=h, hash_cstr)
+      },
+      0,
+      x,
+    )
+  }
+  let memof = PHashtable::memo(cache_file, { equal, hash, }, f)
   x => if use_cache() { memof(x) } else { f(x) }
 }
 
@@ -918,9 +985,11 @@ fn really_call_csdpcert(
 ) -> @micromega_core.Positivstellensatz? raise {
   require_csdp()
   let cmdname = "csdpcert"
-  let r : @micromega_core.CsdpCertificate = @micromega_core.command(cmdname, [cmdname], (
-    provername, poly,
-  ))
+  let r : @micromega_core.CsdpCertificate = @micromega_core.command(
+    cmdname,
+    [cmdname],
+    (provername, poly),
+  )
   match r {
     F(str) => {
       if debug {
@@ -935,19 +1004,25 @@ fn really_call_csdpcert(
 ///|
 /// [xcall_csdpcert]: check the cache before calling the prover.
 let xcall_csdpcert : ((ProverName, MicromegaPolys)) -> @micromega_core.Positivstellensatz? raise = mm_memo_opt(
-  (h, o : ProverName) => @micromega_core.McHash::hash_pair(
-    @micromega_core.McHash::hash_string,
-    (h, x : Int?) => @micromega_core.McHash::hash_elt(
-      (o : Int?) => match o {
-        None => 0
-        Some(x) => x
+  (h, o : ProverName) => {
+    @micromega_core.McHash::hash_pair(
+      @micromega_core.McHash::hash_string,
+      (h, x : Int32?) => {
+        @micromega_core.McHash::hash_elt(
+          (o : Int32?) => {
+            match o {
+              None => 0
+              Some(x) => x
+            }
+          },
+          h,
+          x,
+        )
       },
       h,
-      x,
-    ),
-    h,
-    o,
-  ),
+      o,
+    )
+  },
   @micromega_core.McHash::hash_q,
   (a : ProverName, b : ProverName) => a.0 == b.0 && a.1 == b.1,
   @micromega_core.McHash::eq_q,
@@ -971,7 +1046,7 @@ fn z_to_q_pol(
   e : @micromega_core.Pol[@micromega_core.Z],
 ) -> @micromega_core.Pol[@micromega_core.Q] {
   match e {
-    Pc(z) => Pc({ qnum: z, qden: XH })
+    Pc(z) => Pc({ qnum: z, qden: XH, })
     Pinj(p, pol) => Pinj(p, z_to_q_pol(pol))
     PX(pol1, p, pol2) => PX(z_to_q_pol(pol1), p, z_to_q_pol(pol2))
   }
@@ -1021,10 +1096,10 @@ fn[M] call_csdpcert_z(
 ///|
 /// [xhyps_of_cone base acc prf]
 fn[C] xhyps_of_cone(
-  base : Int,
-  acc : @sorted_set.SortedSet[Int],
+  base : Int32,
+  acc : @sorted_set.SortedSet[Int32],
   prf : @micromega_core.Psatz[C],
-) -> @sorted_set.SortedSet[Int] {
+) -> @sorted_set.SortedSet[Int32] {
   match prf {
     PsatzC(_) | PsatzZ | PsatzSquare(_) => acc
     PsatzIn(n) => {
@@ -1035,7 +1110,8 @@ fn[C] xhyps_of_cone(
         acc
       }
     }
-    PsatzLet(e1, e2) => xhyps_of_cone(base + 1, xhyps_of_cone(base, acc, e1), e2)
+    PsatzLet(e1, e2) =>
+      xhyps_of_cone(base + 1, xhyps_of_cone(base, acc, e1), e2)
     PsatzMulC(_, c) => xhyps_of_cone(base, acc, c)
     PsatzAdd(e1, e2) | PsatzMulE(e1, e2) =>
       xhyps_of_cone(base, xhyps_of_cone(base, acc, e2), e1)
@@ -1044,17 +1120,19 @@ fn[C] xhyps_of_cone(
 
 ///|
 /// [hyps_of_cone prf]
-fn[C] hyps_of_cone(prf : @micromega_core.Psatz[C]) -> @sorted_set.SortedSet[Int] {
+fn[C] hyps_of_cone(
+  prf : @micromega_core.Psatz[C],
+) -> @sorted_set.SortedSet[Int32] {
   xhyps_of_cone(0, @sorted_set.SortedSet::empty(), prf)
 }
 
 ///|
 /// [xhyps] (local to [hyps_of_pt])
 fn xhyps_pt(
-  base : Int,
+  base : Int32,
   pt : @micromega_core.ZArithProof,
-  acc : @sorted_set.SortedSet[Int],
-) -> @sorted_set.SortedSet[Int] {
+  acc : @sorted_set.SortedSet[Int32],
+) -> @sorted_set.SortedSet[Int32] {
   match pt {
     DoneProof => acc
     RatProof(c, pt) => xhyps_pt(base + 1, pt, xhyps_of_cone(base, acc, c))
@@ -1070,7 +1148,7 @@ fn xhyps_pt(
 
 ///|
 /// [hyps_of_pt pt]
-fn hyps_of_pt(pt : @micromega_core.ZArithProof) -> @sorted_set.SortedSet[Int] {
+fn hyps_of_pt(pt : @micromega_core.ZArithProof) -> @sorted_set.SortedSet[Int32] {
   xhyps_pt(0, pt, @sorted_set.SortedSet::empty())
 }
 
@@ -1078,18 +1156,22 @@ fn hyps_of_pt(pt : @micromega_core.ZArithProof) -> @sorted_set.SortedSet[Int] {
 /// [compact_cone prf f]
 fn[C] compact_cone(
   prf : @micromega_core.Psatz[C],
-  f : (Int) -> Int raise,
+  f : (Int32) -> Int32 raise,
 ) -> @micromega_core.Psatz[C] raise {
-  let translate = (ofset : Int, x : Int) => if x < ofset {
-    x
-  } else {
-    f(x - ofset) + ofset
+  let translate = (ofset : Int32, x : Int32) => {
+    if x < ofset {
+      x
+    } else {
+      f(x - ofset) + ofset
+    }
   }
-  let np = (ofset : Int, n : @micromega_core.Nat) => @micromega_core.CamlToCoq::nat(
-    translate(ofset, @micromega_core.CoqToCaml::nat(n)),
-  )
+  let np = (ofset : Int32, n : @micromega_core.Nat) => {
+    @micromega_core.CamlToCoq::nat(
+      translate(ofset, @micromega_core.CoqToCaml::nat(n)),
+    )
+  }
   fn xinterp(
-    ofset : Int,
+    ofset : Int32,
     prf : @micromega_core.Psatz[C],
   ) -> @micromega_core.Psatz[C] raise {
     match prf {
@@ -1119,15 +1201,13 @@ fn[C] compact_cone(
 /// [compact_pt pt f]
 fn compact_pt(
   pt : @micromega_core.ZArithProof,
-  f : (Int) -> Int raise,
+  f : (Int32) -> Int32 raise,
 ) -> @micromega_core.ZArithProof raise {
-  let translate = (ofset : Int) => (x : Int) => if x < ofset {
-    x
-  } else {
-    f(x - ofset) + ofset
+  let translate = (ofset : Int32) => {
+    (x : Int32) => if x < ofset { x } else { f(x - ofset) + ofset }
   }
   fn compact_pt_rec(
-    ofset : Int,
+    ofset : Int32,
     pt : @micromega_core.ZArithProof,
   ) -> @micromega_core.ZArithProof raise {
     match pt {
@@ -1159,7 +1239,10 @@ fn compact_pt(
 ///|
 /// [Mc.map f l] for a raising [f] (the extracted [map] evaluates
 /// [f a :: map f l] right to left: the tail first).
-fn[A, B] mm_map_rl(f : (A) -> B raise, l : @list.List[A]) -> @list.List[B] raise {
+fn[A, B] mm_map_rl(
+  f : (A) -> B raise,
+  l : @list.List[A],
+) -> @list.List[B] raise {
   match l {
     Empty => @list.List([])
     More(a, tail=l) => {
@@ -1183,12 +1266,12 @@ fn[C, R] lift_pexpr_prover(
 fn cache_z_memo_opt(
   use_cache : () -> Bool,
   cache_file : String,
-  f : ((Int, @list.List[@micromega_core.NFormula[@micromega_core.Z]])) -> ZRes raise,
-) -> ((Int, @list.List[@micromega_core.NFormula[@micromega_core.Z]])) -> ZRes raise {
+  f : ((Int32, @list.List[@micromega_core.NFormula[@micromega_core.Z]])) -> ZRes raise,
+) -> ((Int32, @list.List[@micromega_core.NFormula[@micromega_core.Z]])) -> ZRes raise {
   mm_memo_opt(
-    (h, o : Int) => @micromega_core.McHash::hash_elt(x => x, h, o),
+    (h, o : Int32) => @micromega_core.McHash::hash_elt(x => x, h, o),
     @micromega_core.McHash::hash_z,
-    (a : Int, b : Int) => a == b,
+    (a : Int32, b : Int32) => a == b,
     @micromega_core.McHash::eq_z,
     use_cache,
     cache_file,
@@ -1201,12 +1284,12 @@ fn cache_z_memo_opt(
 fn cache_q_memo_opt(
   use_cache : () -> Bool,
   cache_file : String,
-  f : ((Int, @list.List[@micromega_core.NFormula[@micromega_core.Q]])) -> QRes raise,
-) -> ((Int, @list.List[@micromega_core.NFormula[@micromega_core.Q]])) -> QRes raise {
+  f : ((Int32, @list.List[@micromega_core.NFormula[@micromega_core.Q]])) -> QRes raise,
+) -> ((Int32, @list.List[@micromega_core.NFormula[@micromega_core.Q]])) -> QRes raise {
   mm_memo_opt(
-    (h, o : Int) => @micromega_core.McHash::hash_elt(x => x, h, o),
+    (h, o : Int32) => @micromega_core.McHash::hash_elt(x => x, h, o),
     @micromega_core.McHash::hash_q,
-    (a : Int, b : Int) => a == b,
+    (a : Int32, b : Int32) => a == b,
     @micromega_core.McHash::eq_q,
     use_cache,
     cache_file,
@@ -1216,27 +1299,27 @@ fn cache_q_memo_opt(
 
 ///|
 /// [memo_lia]
-let memo_lia : ((Int, @list.List[@micromega_core.NFormula[@micromega_core.Z]])) -> ZRes raise = cache_z_memo_opt(
-  use_lia_cache.get,
-  ".lia.cache",
-  bs => lift_pexpr_prover(s => Certificate::lia(bs.0, s), bs.1),
-)
+let memo_lia : (
+  (Int32, @list.List[@micromega_core.NFormula[@micromega_core.Z]]),
+) -> ZRes raise = cache_z_memo_opt(use_lia_cache.get, ".lia.cache", bs => {
+  lift_pexpr_prover(s => Certificate::lia(bs.0, s), bs.1)
+})
 
 ///|
 /// [memo_nlia]
-let memo_nlia : ((Int, @list.List[@micromega_core.NFormula[@micromega_core.Z]])) -> ZRes raise = cache_z_memo_opt(
-  use_nia_cache.get,
-  ".nia.cache",
-  bs => lift_pexpr_prover(s => Certificate::nlia(bs.0, s), bs.1),
-)
+let memo_nlia : (
+  (Int32, @list.List[@micromega_core.NFormula[@micromega_core.Z]]),
+) -> ZRes raise = cache_z_memo_opt(use_nia_cache.get, ".nia.cache", bs => {
+  lift_pexpr_prover(s => Certificate::nlia(bs.0, s), bs.1)
+})
 
 ///|
 /// [memo_nra]
-let memo_nra : ((Int, @list.List[@micromega_core.NFormula[@micromega_core.Q]])) -> QRes raise = cache_q_memo_opt(
-  use_nra_cache.get,
-  ".nra.cache",
-  os => lift_pexpr_prover(s => Certificate::nlinear_prover(os.0, s), os.1),
-)
+let memo_nra : (
+  (Int32, @list.List[@micromega_core.NFormula[@micromega_core.Q]]),
+) -> QRes raise = cache_q_memo_opt(use_nra_cache.get, ".nra.cache", os => {
+  lift_pexpr_prover(s => Certificate::nlinear_prover(os.0, s), os.1)
+})
 
 ///|
 /// The type of the provers over Q.
@@ -1244,7 +1327,7 @@ type QProver[O] = McProver[
   O,
   @micromega_core.Q,
   @micromega_core.Psatz[@micromega_core.Q],
-  (Int, @list.List[@micromega_core.Q]),
+  (Int32, @list.List[@micromega_core.Q]),
 ]
 
 ///|
@@ -1253,24 +1336,26 @@ type ZProver[O] = McProver[
   O,
   @micromega_core.Z,
   @micromega_core.ZArithProof,
-  (Int, @list.List[@micromega_core.Z]),
+  (Int32, @list.List[@micromega_core.Z]),
 ]
 
 ///|
 /// [pp_psatz pp_q]
-fn pp_psatz_q(o : StringBuilder, p : @micromega_core.Psatz[@micromega_core.Q]) -> Unit {
+fn pp_psatz_q(
+  o : StringBuilder,
+  p : @micromega_core.Psatz[@micromega_core.Q],
+) -> Unit {
   @micromega_core.McPrinter::pp_psatz(pp_q, o, p)
 }
 
 ///|
 /// [linear_prover_Q]
-fn linear_prover_q() -> QProver[Int] {
+fn linear_prover_q() -> QProver[Int32] {
   {
     get_option: lra_proof_depth.get,
-    prover: (o, l) => lift_pexpr_prover(
-      s => Certificate::linear_prover_with_cert(o, s),
-      l,
-    ),
+    prover: (o, l) => {
+      lift_pexpr_prover(s => Certificate::linear_prover_with_cert(o, s), l)
+    },
     hyps: hyps_of_cone,
     compact: compact_cone,
     pp_prf: pp_psatz_q,
@@ -1279,13 +1364,12 @@ fn linear_prover_q() -> QProver[Int] {
 
 ///|
 /// [linear_prover_R]
-fn linear_prover_r() -> QProver[Int] {
+fn linear_prover_r() -> QProver[Int32] {
   {
     get_option: lra_proof_depth.get,
-    prover: (o, l) => lift_pexpr_prover(
-      s => Certificate::linear_prover_with_cert(o, s),
-      l,
-    ),
+    prover: (o, l) => {
+      lift_pexpr_prover(s => Certificate::linear_prover_with_cert(o, s), l)
+    },
     hyps: hyps_of_cone,
     compact: compact_cone,
     pp_prf: pp_psatz_q,
@@ -1294,7 +1378,7 @@ fn linear_prover_r() -> QProver[Int] {
 
 ///|
 /// [nlinear_prover_R]
-fn nlinear_prover_r() -> QProver[Int] {
+fn nlinear_prover_r() -> QProver[Int32] {
   {
     get_option: lra_proof_depth.get,
     prover: (o, l) => memo_nra((o, l)),
@@ -1306,7 +1390,7 @@ fn nlinear_prover_r() -> QProver[Int] {
 
 ///|
 /// [non_linear_prover_Q str o]
-fn non_linear_prover_q(str : String, o : Int?) -> QProver[ProverName] {
+fn non_linear_prover_q(str : String, o : Int32?) -> QProver[ProverName] {
   {
     get_option: () => (str, o),
     prover: (o, l) => call_csdpcert_q(o, l),
@@ -1318,7 +1402,7 @@ fn non_linear_prover_q(str : String, o : Int?) -> QProver[ProverName] {
 
 ///|
 /// [non_linear_prover_R str o]
-fn non_linear_prover_r(str : String, o : Int?) -> QProver[ProverName] {
+fn non_linear_prover_r(str : String, o : Int32?) -> QProver[ProverName] {
   {
     get_option: () => (str, o),
     prover: (o, l) => call_csdpcert_q(o, l),
@@ -1330,13 +1414,19 @@ fn non_linear_prover_r(str : String, o : Int?) -> QProver[ProverName] {
 
 ///|
 /// [non_linear_prover_Z str o]
-fn non_linear_prover_z(str : String, o : Int?) -> ZProver[ProverName] {
+fn non_linear_prover_z(str : String, o : Int32?) -> ZProver[ProverName] {
   {
     get_option: () => (str, o),
-    prover: (o, l) => lift_ratproof(
-      l => (call_csdpcert_z(o, l) : CertificateRes[@micromega_core.Psatz[@micromega_core.Z], Unit]),
-      l,
-    ),
+    prover: (o, l) => {
+      lift_ratproof(
+        l => {
+          (
+            call_csdpcert_z(o, l) :
+            CertificateRes[@micromega_core.Psatz[@micromega_core.Z], Unit])
+        },
+        l,
+      )
+    },
     hyps: hyps_of_pt,
     compact: compact_pt,
     pp_prf: @micromega_core.McPrinter::pp_proof_term,
@@ -1345,7 +1435,7 @@ fn non_linear_prover_z(str : String, o : Int?) -> ZProver[ProverName] {
 
 ///|
 /// [linear_Z]
-fn linear_z() -> ZProver[Int] {
+fn linear_z() -> ZProver[Int32] {
   {
     get_option: get_lia_option,
     prover: (o, l) => memo_lia((o, l)),
@@ -1357,7 +1447,7 @@ fn linear_z() -> ZProver[Int] {
 
 ///|
 /// [nlinear_Z]
-fn nlinear_z() -> ZProver[Int] {
+fn nlinear_z() -> ZProver[Int32] {
   {
     get_option: get_lia_option,
     prover: (o, l) => memo_nlia((o, l)),
@@ -1392,7 +1482,7 @@ fn[O, C, P, M] micromega_gen(
   pre_process : (@micromega_core.Positive, McFormula[C]) -> McFormula[C],
   cnf : (@micromega_core.Kind, McFormula[C]) -> (
     McCnf[C],
-    @micromega_core.Trace[(Int, @kernel.Constr)],
+    @micromega_core.Trace[(Int32, @kernel.Constr)],
   ),
   spec : () -> DomainSpec[C, P] raise,
   dumpexpr : () -> DumpExpr[C] raise,
@@ -1401,17 +1491,27 @@ fn[O, C, P, M] micromega_gen(
 ) -> @engine.Tactic[Unit] {
   @tactics.tcl_then(
     exfalso_if_concl_not_prop(),
-    micromega_gen_aux(parse_arith, pre_process, cnf, spec, dumpexpr, prover, tac),
+    micromega_gen_aux(
+      parse_arith, pre_process, cnf, spec, dumpexpr, prover, tac,
+    ),
   )
 }
 
 ///|
 /// [micromega_genr prover tac]
 fn[O, M] micromega_genr(
-  prover : McProver[O, @micromega_core.Q, @micromega_core.Psatz[@micromega_core.Q], M],
+  prover : McProver[
+    O,
+    @micromega_core.Q,
+    @micromega_core.Psatz[@micromega_core.Q],
+    M,
+  ],
   tac : @engine.Tactic[Unit],
 ) -> @engine.Tactic[Unit] {
-  @tactics.tcl_then(exfalso_if_concl_not_prop(), micromega_genr_aux(prover, tac))
+  @tactics.tcl_then(
+    exfalso_if_concl_not_prop(),
+    micromega_genr_aux(prover, tac),
+  )
 }
 
 ///|
@@ -1419,7 +1519,7 @@ fn[O, M] micromega_genr(
 fn mm_cnf_q(
   k : @micromega_core.Kind,
   f : McFormula[@micromega_core.Q],
-) -> (McCnf[@micromega_core.Q], @micromega_core.Trace[(Int, @kernel.Constr)]) {
+) -> (McCnf[@micromega_core.Q], @micromega_core.Trace[(Int32, @kernel.Constr)]) {
   @micromega_core.cnf_q(k, f)
 }
 
@@ -1428,7 +1528,7 @@ fn mm_cnf_q(
 fn mm_cnf_z(
   k : @micromega_core.Kind,
   f : McFormula[@micromega_core.Z],
-) -> (McCnf[@micromega_core.Z], @micromega_core.Trace[(Int, @kernel.Constr)]) {
+) -> (McCnf[@micromega_core.Z], @micromega_core.Trace[(Int32, @kernel.Constr)]) {
   @micromega_core.cnf_z(k, f)
 }
 
@@ -1491,7 +1591,14 @@ pub fn xlia(tac : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
 ///|
 /// [wlia w t]
 pub fn wlia(w : String, t : @kernel.Constr) -> @engine.Tactic[Unit] {
-  micromega_wit_gen(mm_no_pre_process, mm_cnf_z, zz_domain_spec, linear_z(), w, t)
+  micromega_wit_gen(
+    mm_no_pre_process,
+    mm_cnf_z,
+    zz_domain_spec,
+    linear_z(),
+    w,
+    t,
+  )
 }
 
 ///|
@@ -1544,7 +1651,14 @@ pub fn xnia(tac : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
 ///|
 /// [wnia w t]
 pub fn wnia(w : String, t : @kernel.Constr) -> @engine.Tactic[Unit] {
-  micromega_wit_gen(mm_no_pre_process, mm_cnf_z, zz_domain_spec, nlinear_z(), w, t)
+  micromega_wit_gen(
+    mm_no_pre_process,
+    mm_cnf_z,
+    zz_domain_spec,
+    nlinear_z(),
+    w,
+    t,
+  )
 }
 
 ///|
@@ -1609,7 +1723,7 @@ pub fn wsos_z(w : String, t : @kernel.Constr) -> @engine.Tactic[Unit] {
 
 ///|
 /// [xpsatz_Q i tac]
-pub fn xpsatz_q(i : Int, tac : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
+pub fn xpsatz_q(i : Int32, tac : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
   micromega_gen(
     parse_qarith,
     mm_no_pre_process,
@@ -1623,7 +1737,11 @@ pub fn xpsatz_q(i : Int, tac : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
 
 ///|
 /// [wpsatz_Q i w t]
-pub fn wpsatz_q(i : Int, w : String, t : @kernel.Constr) -> @engine.Tactic[Unit] {
+pub fn wpsatz_q(
+  i : Int32,
+  w : String,
+  t : @kernel.Constr,
+) -> @engine.Tactic[Unit] {
   micromega_wit_gen(
     mm_no_pre_process,
     mm_cnf_q,
@@ -1636,13 +1754,13 @@ pub fn wpsatz_q(i : Int, w : String, t : @kernel.Constr) -> @engine.Tactic[Unit]
 
 ///|
 /// [xpsatz_R i tac]
-pub fn xpsatz_r(i : Int, tac : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
+pub fn xpsatz_r(i : Int32, tac : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
   micromega_genr(non_linear_prover_r("real_nonlinear_prover", Some(i)), tac)
 }
 
 ///|
 /// [xpsatz_Z i tac]
-pub fn xpsatz_z(i : Int, tac : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
+pub fn xpsatz_z(i : Int32, tac : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
   micromega_gen(
     parse_zarith,
     mm_no_pre_process,
@@ -1656,7 +1774,11 @@ pub fn xpsatz_z(i : Int, tac : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
 
 ///|
 /// [wpsatz_Z i w t]
-pub fn wpsatz_z(i : Int, w : String, t : @kernel.Constr) -> @engine.Tactic[Unit] {
+pub fn wpsatz_z(
+  i : Int32,
+  w : String,
+  t : @kernel.Constr,
+) -> @engine.Tactic[Unit] {
   micromega_wit_gen(
     mm_no_pre_process,
     mm_cnf_z,

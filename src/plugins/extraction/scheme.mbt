@@ -168,7 +168,10 @@ fn scheme_pp_expr(
       let (fl, a_) = collect_lams(a)
       let (fl, env_) = push_vars(fl.map(id_of_mlid), env)
       apply(
-        scheme_pp_abst(scheme_pp_expr(table, env_, @list.List([]), a_), fl.rev()),
+        scheme_pp_abst(
+          scheme_pp_expr(table, env_, @list.List([]), a_),
+          fl.rev(),
+        ),
       )
     }
     MLletin(id, a1, a2) => {
@@ -277,7 +280,9 @@ fn scheme_pp_expr(
         @lib.str(")\""),
       )
     MLuint(_) =>
-      scheme_paren(@lib.str("Prelude.error \"EXTRACTION OF UINT NOT IMPLEMENTED\""))
+      scheme_paren(
+        @lib.str("Prelude.error \"EXTRACTION OF UINT NOT IMPLEMENTED\""),
+      )
     MLfloat(_) =>
       scheme_paren(
         @lib.str("Prelude.error \"EXTRACTION OF FLOAT NOT IMPLEMENTED\""),
@@ -341,12 +346,19 @@ fn scheme_pp_one_pat(
 
 ///|
 /// [pp_pat table env pv]
-fn scheme_pp_pat(table : State, env : Env, pv : Array[MlBranch]) -> @lib.Pp raise {
+fn scheme_pp_pat(
+  table : State,
+  env : Env,
+  pv : Array[MlBranch],
+) -> @lib.Pp raise {
   bk_prvect_with_sep(
     fnl,
     x => {
       let (s1, s2) = scheme_pp_one_pat(table, env, x)
-      @lib.hov(2, @lib.str("((") + s1 + @lib.str(")") + @lib.spc() + s2 + @lib.str(")"))
+      @lib.hov(
+        2,
+        @lib.str("((") + s1 + @lib.str(")") + @lib.spc() + s2 + @lib.str(")"),
+      )
     },
     pv,
   )
@@ -358,7 +370,7 @@ fn scheme_pp_pat(table : State, env : Env, pv : Array[MlBranch]) -> @lib.Pp rais
 fn scheme_pp_fix(
   table : State,
   env : Env,
-  j : Int,
+  j : Int32,
   fix : (Array[String], Array[MlAst]),
   args : @list.List[@lib.Pp],
 ) -> @lib.Pp raise {
@@ -396,10 +408,12 @@ fn scheme_pp_decl(table : State, d : MlDecl) -> @lib.Pp raise {
     Dind(_) => @lib.mt()
     Dtype(_) => @lib.mt()
     Dfix(rv, defs, _) => {
-      let names = rv.map(r => if is_inline_custom(r) {
-        @lib.mt()
-      } else {
-        scheme_pp_global(table, Term, r)
+      let names = rv.map(r => {
+        if is_inline_custom(r) {
+          @lib.mt()
+        } else {
+          scheme_pp_global(table, Term, r)
+        }
       })
       bk_prvecti(
         (i, r) => {
@@ -417,7 +431,12 @@ fn scheme_pp_decl(table : State, d : MlDecl) -> @lib.Pp raise {
                 (if is_custom(r) {
                   @lib.str(find_custom(r))
                 } else {
-                  scheme_pp_expr(table, empty_env(table), @list.List([]), defs[i])
+                  scheme_pp_expr(
+                    table,
+                    empty_env(table),
+                    @list.List([]),
+                    defs[i],
+                  )
                 }),
               ) +
               fnl(),
@@ -469,7 +488,8 @@ fn scheme_pp_structure_elem(
 /// [pp_module_expr table me]
 fn scheme_pp_module_expr(table : State, me : MlModuleExpr) -> @lib.Pp raise {
   match me {
-    MEstruct(_, sel) => bk_prlist_strict(e => scheme_pp_structure_elem(table, e), sel)
+    MEstruct(_, sel) =>
+      bk_prlist_strict(e => scheme_pp_structure_elem(table, e), sel)
     MEfunctor(_) => @lib.mt() // for the moment we simply discard unapplied functors
     MEident(_) | MEapply(_) => abort("Scheme.pp_module_expr: assert false") // should be expanded in extract_env
   }
@@ -480,10 +500,9 @@ fn scheme_pp_module_expr(table : State, me : MlModuleExpr) -> @lib.Pp raise {
 fn scheme_pp_struct(table : State, s : MlStructure) -> @lib.Pp raise {
   let pp_sel = (x : (@kernel.ModPath, MlModuleStructure)) => {
     let (mp, sel) = x
-    table.with_visibility(mp, @list.List([]), table => bk_prlist_strict(
-      e => scheme_pp_structure_elem(table, e),
-      sel,
-    ))
+    table.with_visibility(mp, @list.List([]), table => {
+      bk_prlist_strict(e => scheme_pp_structure_elem(table, e), sel)
+    })
   }
   bk_prlist_strict(pp_sel, s)
 }

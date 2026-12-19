@@ -39,7 +39,7 @@ priv enum EntryType {
 
 ///|
 /// The index of the constructor (its OCaml representation).
-fn EntryType::tag(self : EntryType) -> Int {
+fn EntryType::tag(self : EntryType) -> Int32 {
   match self {
     Library => 0
     Module => 1
@@ -76,8 +76,7 @@ let current_library : Ref[String] = Ref("")
 ///|
 /// [deftable] stores only definitions and is used to build the index.
 let deftable : OHashtbl[String, (String, EntryType)] = OHashtbl::create(
-  97,
-  caml_hash_string,
+  97, caml_hash_string,
 )
 
 ///|
@@ -87,7 +86,7 @@ let byidtable : Map[String, (String, String, EntryType)] = Map([])
 
 ///|
 /// [reftable] stores references and definitions.
-let reftable : Map[(String, Int), IndexEntry] = Map([])
+let reftable : Map[(String, Int32), IndexEntry] = Map([])
 
 ///|
 fn full_ident(sp : String, id : String) -> String {
@@ -106,8 +105,8 @@ fn full_ident(sp : String, id : String) -> String {
 
 ///|
 fn hashtbl_append_def(
-  t : Map[(String, Int), IndexEntry],
-  k : (String, Int),
+  t : Map[(String, Int32), IndexEntry],
+  k : (String, Int32),
   v : (String, EntryType),
 ) -> Unit {
   match t.get(k) {
@@ -123,10 +122,16 @@ fn hashtbl_append_def(
 
 ///|
 /// [add_def loc1 loc2 entry_type sp id]
-fn add_def(loc1 : Int, loc2 : Int, ty : EntryType, sp : String, id : String) -> Unit {
+fn add_def(
+  loc1 : Int32,
+  loc2 : Int32,
+  ty : EntryType,
+  sp : String,
+  id : String,
+) -> Unit {
   let fullid = full_ident(sp, id)
   let def = (fullid, ty)
-  for loc in loc1..=loc2 {
+  for loc in loc1..<=loc2 {
     hashtbl_append_def(reftable, (current_library.val, loc), def)
   }
   deftable.add(current_library.val, (fullid, ty))
@@ -137,7 +142,7 @@ fn add_def(loc1 : Int, loc2 : Int, ty : EntryType, sp : String, id : String) -> 
 /// [add_ref cur_mod loc lib_dp sp id entry_type]
 fn add_ref(
   m : String,
-  loc : Int,
+  loc : Int32,
   m2 : String,
   sp : String,
   id : String,
@@ -155,7 +160,7 @@ fn add_ref(
 
 ///|
 /// [find m l]: what symbol coqtop said is located at [l] in [m].
-fn find(m : String, l : Int) -> IndexEntry? {
+fn find(m : String, l : Int32) -> IndexEntry? {
   reftable.get((m, l))
 }
 
@@ -249,7 +254,7 @@ fn find_module(m : String) -> ModuleKind {
 priv struct Idx[A] {
   idx_name : String
   idx_entries : Array[(Char, Array[(String, A)])]
-  idx_size : Int
+  idx_size : Int32
 }
 
 ///|
@@ -257,17 +262,16 @@ priv struct Idx[A] {
 fn[A, B] idx_map(f : (String, A) -> B, i : Idx[A]) -> Idx[B] {
   {
     idx_name: i.idx_name,
-    idx_entries: i.idx_entries.map(cl => (
-      cl.0,
-      cl.1.map(sx => (sx.0, f(sx.0, sx.1))),
-    )),
+    idx_entries: i.idx_entries.map(cl => {
+      (cl.0, cl.1.map(sx => (sx.0, f(sx.0, sx.1))))
+    }),
     idx_size: i.idx_size,
   }
 }
 
 ///|
 /// A stable merge sort (OCaml's [List.sort]).
-fn[A] stable_sort(l : Array[A], cmp : (A, A) -> Int) -> Array[A] {
+fn[A] stable_sort(l : Array[A], cmp : (A, A) -> Int32) -> Array[A] {
   let n = l.length()
   if n <= 1 {
     return l.copy()
@@ -299,15 +303,16 @@ fn[A] stable_sort(l : Array[A], cmp : (A, A) -> Int) -> Array[A] {
 }
 
 ///|
-fn caml_hash_char(c : Char) -> Int {
+fn caml_hash_char(c : Char) -> Int32 {
   caml_hash_int(c.to_int())
 }
 
 ///|
-fn[A] sort_entries(el : Array[(String, A)]) -> Array[(Char, Array[(String, A)])] raise {
+fn[A] sort_entries(
+  el : Array[(String, A)],
+) -> Array[(Char, Array[(String, A)])] raise {
   let t : OHashtbl[Char, Array[(String, A)]] = OHashtbl::create(
-    97,
-    caml_hash_char,
+    97, caml_hash_char,
   )
   for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ_*" {
     t.add(c, [])
@@ -325,7 +330,9 @@ fn[A] sort_entries(el : Array[(String, A)]) -> Array[(Char, Array[(String, A)])]
     t.replace(c, [e] + l)
   }
   let res = []
-  t.iter((c, l) => res.insert(0, (c, stable_sort(l, (a, b) => compare_string(a.0, b.0)))))
+  t.iter((c, l) => {
+    res.insert(0, (c, stable_sort(l, (a, b) => compare_string(a.0, b.0))))
+  })
   stable_sort(res, (a, b) => compare_char(a.0, b.0))
 }
 
@@ -438,7 +445,7 @@ fn include_entry(t : EntryType) -> Bool {
 }
 
 ///|
-fn caml_hash_entry_type(t : EntryType) -> Int {
+fn caml_hash_entry_type(t : EntryType) -> Int32 {
   caml_hash_int(t.tag())
 }
 
@@ -446,10 +453,11 @@ fn caml_hash_entry_type(t : EntryType) -> Int {
 /// [all_entries ()]: the global index and the per-kind indexes.
 fn all_entries() -> (Idx[(String, EntryType)], Array[(EntryType, Idx[String])]) raise {
   let gl : Array[(String, (String, EntryType))] = []
-  let add_g = (s : String, m : String, t : EntryType) => gl.insert(0, (s, (m, t)))
+  let add_g = (s : String, m : String, t : EntryType) => {
+    gl.insert(0, (s, (m, t)))
+  }
   let bt : OHashtbl[EntryType, Array[(String, String)]] = OHashtbl::create(
-    11,
-    caml_hash_entry_type,
+    11, caml_hash_entry_type,
   )
   let add_bt = (t : EntryType, s : String, m : String) => {
     let l = match bt.find_opt(t) {
@@ -481,10 +489,16 @@ fn all_entries() -> (Idx[(String, EntryType)], Array[(EntryType, Idx[String])]) 
   let bytype = []
   for te in items {
     let (t, e) = te
-    bytype.push((
-      t,
-      { idx_name: type_name(t), idx_entries: sort_entries(e), idx_size: e.length() },
-    ))
+    bytype.push(
+      (
+        t,
+        {
+          idx_name: type_name(t),
+          idx_entries: sort_entries(e),
+          idx_size: e.length(),
+        },
+      ),
+    )
   }
   (glob, bytype)
 }

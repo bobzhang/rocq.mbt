@@ -17,7 +17,7 @@ test "Control.timeout interrupts at check_for_interrupt" {
 
 ///|
 test "Control.timeout: the expired (outer) timeout catches the interruption" {
-  let inner_result : Ref[Result[Int, Unit]?] = Ref(None)
+  let inner_result : Ref[Result[Int32, Unit]?] = Ref(None)
   let r = @lib.Control::timeout(0.05, () => {
     inner_result.val = Some(
       @lib.Control::timeout(100.0, () => {
@@ -32,9 +32,9 @@ test "Control.timeout: the expired (outer) timeout catches the interruption" {
   assert_true(r is Err(_))
   assert_true(inner_result.val is None)
   // other errors go through
-  let r : Result[Result[Int, Unit], Error] = try
-    Ok(@lib.Control::timeout(10.0, () => raise Failure("x")))
-  catch {
+  let r : Result[Result[Int32, Unit], Error] = Ok(
+    @lib.Control::timeout(10.0, () => raise Failure("x")),
+  ) catch {
     e => Err(e)
   }
   assert_true(r is Err(Failure(_)))

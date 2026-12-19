@@ -128,15 +128,15 @@ priv enum SeqGoal {
 
 ///|
 /// [Sequent.t]
-pub struct Sequent {
-  priv redexes : @clib.FunctionalHeap[OrderedFormula]
-  priv state : FormulaEnv
-  priv latoms : @list.List[Atom]
-  priv gl : SeqGoal
-  priv cnt : Counter
-  priv history : @sorted_set.SortedSet[OrderedHItem]
-  priv hyps : @sorted_set.SortedSet[String]
-  priv depth : Int32
+struct Sequent {
+  redexes : @clib.FunctionalHeap[OrderedFormula]
+  state : FormulaEnv
+  latoms : @list.List[Atom]
+  gl : SeqGoal
+  cnt : Counter
+  history : @sorted_set.SortedSet[OrderedHItem]
+  hyps : @sorted_set.SortedSet[String]
+  depth : Int32
 }
 
 ///|

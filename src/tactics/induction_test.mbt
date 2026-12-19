@@ -62,7 +62,6 @@ test "induction: induction n on plus n O = n (nat_ind)" {
     content=(
       #| |- (eq nat (plus O O) O)
       #|n : nat, IHn : (eq nat (plus n O) n) |- (eq nat (plus (S n) O) (S n))
-
     ),
   )
   inspect(
@@ -105,20 +104,21 @@ test "induction: induction on a quantified hypothesis and with names" {
     content=(
       #| |- (eq nat (plus O O) O)
       #|m : nat, IH : (eq nat (plus m O) m) |- (eq nat (plus (S m) O) (S m))
-
     ),
   )
   // induction 1: the first non-dependent hypothesis of the goal
-  let err = tt_err(() => ignore(
-    tt_run(
-      tt_start(goal),
-      @tactics.induction_destruct(
-        true,
-        false,
-        (@list.List([((None, ElimOnAnonHyp(1)), (None, None), None)]), None),
+  let err = tt_err(() => {
+    ignore(
+      tt_run(
+        tt_start(goal),
+        @tactics.induction_destruct(
+          true,
+          false,
+          (@list.List([((None, ElimOnAnonHyp(1)), (None, None), None)]), None),
+        ),
       ),
-    ),
-  ))
+    )
+  })
   inspect(
     err,
     content="No 1st non dependent hypothesis in current goal even after head-reduction.",
@@ -143,10 +143,13 @@ test "induction: induction on a quantified hypothesis and with names" {
       (@list.List([((None, ElimOnAnonHyp(1)), (None, None), None)]), None),
     ),
   )
-  inspect(tt_goals(pr), content=(
-    #|n : nat |- (le n (S n))
-    #|n : nat, m : nat, H : (le n m), IHle : (le n (S m)) |- (le n (S (S m)))
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|n : nat |- (le n (S n))
+      #|n : nat, m : nat, H : (le n m), IHle : (le n (S m)) |- (le n (S (S m)))
+    ),
+  )
 }
 
 ///|
@@ -155,7 +158,11 @@ test "induction: destruct on bool, nat, and, or, ex" {
   let prop = @engine.mk_prop
   // forall b : bool, eq bool b b
   let bool_ = tt_c("bool")
-  let goal : @kernel.Constr = Prod(tt_na("b"), bool_, tt_app(tt_c("eq"), [bool_, Rel(1), Rel(1)]))
+  let goal : @kernel.Constr = Prod(
+    tt_na("b"),
+    bool_,
+    tt_app(tt_c("eq"), [bool_, Rel(1), Rel(1)]),
+  )
   let pr = tt_run(tt_start(goal), @tactics.intro())
   let pr = tt_run(
     pr,
@@ -166,7 +173,6 @@ test "induction: destruct on bool, nat, and, or, ex" {
     content=(
       #| |- (eq bool true true)
       #| |- (eq bool false false)
-
     ),
   )
   inspect(
@@ -193,7 +199,6 @@ test "induction: destruct on bool, nat, and, or, ex" {
     content=(
       #| |- (eq nat O O)
       #|p : nat |- (eq nat (S p) (S p))
-
     ),
   )
   // forall A B : Prop, and A B -> and B A; destruct H as [HA HB]
@@ -257,7 +262,6 @@ test "induction: destruct on bool, nat, and, or, ex" {
     content=(
       #|A : Prop, B : Prop, H1 : A |- (or B A)
       #|A : Prop, B : Prop, H2 : B |- (or B A)
-
     ),
   )
   // without names
@@ -271,7 +275,6 @@ test "induction: destruct on bool, nat, and, or, ex" {
     content=(
       #|A : Prop, B : Prop, H : A |- (or B A)
       #|A : Prop, B : Prop, H : B |- (or B A)
-
     ),
   )
   // ex: forall P : nat -> Prop, ex nat P -> True; destruct H as [x Hx]
@@ -327,38 +330,39 @@ test "induction: destruct ... eqn:" {
     content=(
       #|n : nat, E : (eq nat n O) |- (eq nat O O)
       #|n : nat, n0 : nat, E : (eq nat n (S n0)) |- (eq nat (S n0) (S n0))
-
     ),
   )
   // the name of the equation is already used
-  let err = tt_err(() => ignore(
-    tt_run(
+  let err = tt_err(() => {
+    ignore(
       tt_run(
-        tt_start(
-          Prod(
-            tt_na("H"),
-            tt_c("True"),
-            ind_t_nat_prod("n", tt_eq_nat(Rel(1), Rel(1))),
+        tt_run(
+          tt_start(
+            Prod(
+              tt_na("H"),
+              tt_c("True"),
+              ind_t_nat_prod("n", tt_eq_nat(Rel(1), Rel(1))),
+            ),
+          ),
+          @tactics.intros(),
+        ),
+        @tactics.induction_destruct(
+          false,
+          false,
+          (
+            @list.List([
+              (
+                ind_t_delayed(@engine.mk_var("n")),
+                (Some(@lib.CAst::make(IntroIdentifier("H"))), None),
+                None,
+              ),
+            ]),
+            None,
           ),
         ),
-        @tactics.intros(),
       ),
-      @tactics.induction_destruct(
-        false,
-        false,
-        (
-          @list.List([
-            (
-              ind_t_delayed(@engine.mk_var("n")),
-              (Some(@lib.CAst::make(IntroIdentifier("H"))), None),
-              None,
-            ),
-          ]),
-          None,
-        ),
-      ),
-    ),
-  ))
+    )
+  })
   inspect(err, content="H is already used.")
   // destruct on a term which is not a variable: destruct (plus n O)
   let goal = ind_t_nat_prod(
@@ -377,7 +381,9 @@ test "induction: destruct ... eqn:" {
       (
         @list.List([
           (
-            ind_t_delayed(tt_app(tt_c("plus"), [@engine.mk_var("n"), tt_c("O")])),
+            ind_t_delayed(
+              tt_app(tt_c("plus"), [@engine.mk_var("n"), tt_c("O")]),
+            ),
             (Some(@lib.CAst::make(IntroAnonymous)), None),
             None,
           ),
@@ -391,7 +397,6 @@ test "induction: destruct ... eqn:" {
     content=(
       #|n : nat, Heqn0 : (eq nat (plus n O) O) |- (eq nat O O)
       #|n : nat, n0 : nat, Heqn0 : (eq nat (plus n O) (S n0)) |- (eq nat (S n0) (S n0))
-
     ),
   )
 }
@@ -421,7 +426,6 @@ test "induction: lists and le" {
     content=(
       #|A : Set |- (eq (list A) (nil A) (nil A))
       #|A : Set, a : A, l : (list A), IHl : (eq (list A) l l) |- (eq (list A) (cons A a l) (cons A a l))
-
     ),
   )
   inspect(
@@ -455,7 +459,6 @@ test "induction: lists and le" {
     content=(
       #|n : nat |- (le n (S n))
       #|n : nat, m : nat, H : (le n m), IHle : (le n (S m)) |- (le n (S (S m)))
-
     ),
   )
   inspect(
@@ -496,7 +499,6 @@ test "induction: using a user scheme, and errors" {
     content=(
       #| |- (eq nat (plus O O) O)
       #|n : nat, IHn : (eq nat (plus n O) n) |- (eq nat (plus (S n) O) (S n))
-
     ),
   )
   inspect(
@@ -521,18 +523,20 @@ test "induction: using a user scheme, and errors" {
   )
   inspect(tt_goals(pr2) == tt_goals(pr1), content="true")
   // [plus] is not an induction scheme
-  let err = tt_err(() => ignore(
-    tt_run(
-      pr,
-      @tactics.induction(
-        false,
-        None,
-        @engine.mk_var("n"),
-        None,
-        Some((tt_c("plus"), NoBindings)),
+  let err = tt_err(() => {
+    ignore(
+      tt_run(
+        pr,
+        @tactics.induction(
+          false,
+          None,
+          @engine.mk_var("n"),
+          None,
+          Some((tt_c("plus"), NoBindings)),
+        ),
       ),
-    ),
-  ))
+    )
+  })
   inspect(err, content="Cannot recognize an induction scheme.")
   // destruct on a hypothesis whose type is not inductive
   let goal : @kernel.Constr = Prod(
@@ -541,88 +545,96 @@ test "induction: using a user scheme, and errors" {
     Prod(tt_na("H"), Rel(1), Rel(2)),
   )
   let pr = tt_run(tt_start(goal), @tactics.intros())
-  let err = tt_err(() => ignore(
-    tt_run(
-      pr,
-      @tactics.induction_destruct(
-        false,
-        false,
-        (
-          @list.List([
-            ((None, ElimOnIdent(@lib.CAst::make("H"))), (None, None), None),
-          ]),
-          None,
+  let err = tt_err(() => {
+    ignore(
+      tt_run(
+        pr,
+        @tactics.induction_destruct(
+          false,
+          false,
+          (
+            @list.List([
+              ((None, ElimOnIdent(@lib.CAst::make("H"))), (None, None), None),
+            ]),
+            None,
+          ),
         ),
       ),
-    ),
-  ))
+    )
+  })
   inspect(err, content="Not an inductive definition.")
   // 'eqn' on several arguments with a scheme
   let goal = ind_t_nat_prod("n", ind_t_nat_prod("m", tt_eq_nat(Rel(2), Rel(1))))
   let pr = tt_run(tt_start(goal), @tactics.intros())
-  let err = tt_err(() => ignore(
-    tt_run(
-      pr,
-      @tactics.induction_destruct(
-        true,
-        false,
-        (
-          @list.List([
-            (ind_t_delayed(@engine.mk_var("n")), (None, None), None),
-            (
-              ind_t_delayed(@engine.mk_var("m")),
-              (Some(@lib.CAst::make(IntroAnonymous)), None),
-              None,
-            ),
-          ]),
-          Some((my_ind, NoBindings)),
+  let err = tt_err(() => {
+    ignore(
+      tt_run(
+        pr,
+        @tactics.induction_destruct(
+          true,
+          false,
+          (
+            @list.List([
+              (ind_t_delayed(@engine.mk_var("n")), (None, None), None),
+              (
+                ind_t_delayed(@engine.mk_var("m")),
+                (Some(@lib.CAst::make(IntroAnonymous)), None),
+                None,
+              ),
+            ]),
+            Some((my_ind, NoBindings)),
+          ),
         ),
       ),
-    ),
-  ))
+    )
+  })
   inspect(err, content="'eqn' clause not supported here.")
   // 'as' on a non-last argument with a scheme
-  let err = tt_err(() => ignore(
-    tt_run(
-      pr,
-      @tactics.induction_destruct(
-        true,
-        false,
-        (
-          @list.List([
-            (
-              ind_t_delayed(@engine.mk_var("n")),
-              (None, Some(ind_t_or([[], ["p"]]))),
-              None,
-            ),
-            (ind_t_delayed(@engine.mk_var("m")), (None, None), None),
-          ]),
-          Some((my_ind, NoBindings)),
+  let err = tt_err(() => {
+    ignore(
+      tt_run(
+        pr,
+        @tactics.induction_destruct(
+          true,
+          false,
+          (
+            @list.List([
+              (
+                ind_t_delayed(@engine.mk_var("n")),
+                (None, Some(ind_t_or([[], ["p"]]))),
+                None,
+              ),
+              (ind_t_delayed(@engine.mk_var("m")), (None, None), None),
+            ]),
+            Some((my_ind, NoBindings)),
+          ),
         ),
       ),
-    ),
-  ))
+    )
+  })
   inspect(
     err,
     content="'as' clause with multiple arguments and 'using' clause can only occur last.",
   )
   // wrong number of arguments for the scheme
-  let err = tt_err(() => ignore(
-    tt_run(
-      pr,
-      @tactics.induction_destruct(
-        true,
-        false,
-        (
-          @list.List([
-            (ind_t_delayed(@engine.mk_var("n")), (None, None), None),
-            (ind_t_delayed(@engine.mk_var("m")), (None, None), None),
-          ]),
-          Some((my_ind, NoBindings)),
+  let err = tt_err(() => {
+    ignore(
+      tt_run(
+        pr,
+        @tactics.induction_destruct(
+          true,
+          false,
+          (
+            @list.List([
+              (ind_t_delayed(@engine.mk_var("n")), (None, None), None),
+              (ind_t_delayed(@engine.mk_var("m")), (None, None), None),
+            ]),
+            Some((my_ind, NoBindings)),
+          ),
         ),
       ),
-    ),
-  ))
+    )
+  })
   inspect(
     err,
     content="Not the right number of induction arguments (expected 1 argument).",
@@ -656,7 +668,6 @@ test "induction: several arguments without scheme" {
       #|m : nat |- (eq nat O (S m))
       #|n : nat |- (eq nat (S n) O)
       #|n : nat, m : nat |- (eq nat (S n) (S m))
-
     ),
   )
 }
@@ -714,8 +725,11 @@ test "induction: in clause" {
       ),
     ),
   )
-  inspect(tt_goals(pr), content=(
-    #|H : (eq nat O O) |- True
-    #|n : nat, H : (eq nat (S n) (S n)), IHn : (forall _ : eq nat n n, True) |- True
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|H : (eq nat O O) |- True
+      #|n : nat, H : (eq nat (S n) (S n)), IHn : (forall _ : eq nat n n, True) |- True
+    ),
+  )
 }

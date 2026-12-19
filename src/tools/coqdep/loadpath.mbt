@@ -54,7 +54,10 @@ fn reset_dir_logpath() -> Unit {
 
 ///|
 /// [register_dir_logpath physdir logpath]
-fn register_dir_logpath(physdir : String, logpath : Array[String]) -> Unit raise SysErr {
+fn register_dir_logpath(
+  physdir : String,
+  logpath : Array[String],
+) -> Unit raise SysErr {
   dir_logpath_tbl.set(absolute_dir(physdir), logpath)
 }
 
@@ -100,7 +103,10 @@ fn add_directory(
 ) -> Unit raise {
   let root = (phys_dir, log_dir)
   let (curdirfiles, subdirfiles) = add_directory_aux(recur, phys_dir, log_dir)
-  iter_subdir((x : (String, Array[String], String)) => add_file(root, x.0, x.1, x.2), subdirfiles)
+  iter_subdir(
+    (x : (String, Array[String], String)) => add_file(root, x.0, x.1, x.2),
+    subdirfiles,
+  )
   curdirfiles.each(x => add_file(root, x.0, x.1, x.2))
 }
 
@@ -162,7 +168,7 @@ fn suffixes(full : Bool, l : ArrayView[String]) -> Array[(Bool, Array[String])] 
   match l {
     [] => abort("assert false")
     [name] => [(full, [name])]
-    [_, .. suffix] => [(full, l.to_array()), ..suffixes(false, suffix)]
+    [_, .. suffix] => [(full, l.to_owned()), ..suffixes(false, suffix)]
   }
 }
 
@@ -177,11 +183,15 @@ fn cuts(
     [] => []
     [dir] => [([], [(true, [dir])])]
     [dir, .. tail] => {
-      let first = ([], if recur { suffixes(true, l) } else { [(true, l.to_array())] })
-      [
-        first,
-        ..cuts(true, tail).map(x => ([dir, ..x.0], x.1)),
-      ]
+      let first = (
+        [],
+        if recur {
+          suffixes(true, l)
+        } else {
+          [(true, l.to_owned())]
+        },
+      )
+      [first, ..cuts(true, tail).map(x => ([dir, ..x.0], x.1))]
     }
   }
 }
@@ -201,12 +211,12 @@ fn LFilename::make(s : String) -> LFilename raise SysErr {
   let dir = absolute_dir(@boot.Filename::dirname(s))
   // See the proviso in {!absolute_file_name}
   let basename = @boot.Filename::basename(s)
-  { user: s, dir, basename }
+  { user: s, dir, basename, }
 }
 
 ///|
 /// [Filename.compare]
-impl Compare for LFilename with compare(f1, f2) {
+impl Compare for LFilename with fn compare(f1, f2) {
   let c = @clib.CString::compare(f1.basename, f2.basename)
   if c != 0 {
     c
@@ -236,7 +246,7 @@ fn fileset_add(
   if s.contains(f) {
     s
   } else {
-    s.add(f)
+    s.insert(f)
   }
 }
 
@@ -300,24 +310,32 @@ fn get_worker_path(st : LpState) -> String raise {
 ///|
 /// [singleton f]
 fn fs_singleton(f : LFilename) -> Fileset {
-  { point: f, files: @sorted_set.SortedSet::singleton(f) }
+  { point: f, files: @sorted_set.SortedSet::singleton(f), }
 }
 
 ///|
 /// [add_set f l]
 fn fs_add_set(f : LFilename, l : Fileset) -> Fileset {
-  { point: f, files: fileset_add(f, l.files) }
+  { point: f, files: fileset_add(f, l.files), }
 }
 
 ///|
 /// [root = root']
-fn root_equal(r1 : (String, Array[String]), r2 : (String, Array[String])) -> Bool {
+fn root_equal(
+  r1 : (String, Array[String]),
+  r2 : (String, Array[String]),
+) -> Bool {
   r1.0 == r2.0 && r1.1 == r2.1
 }
 
 ///|
 /// [insert_key root (full, f) m]
-fn insert_key(root : (String, Array[String]), full : Bool, f : LFilename, m : LpResult) -> LpResult {
+fn insert_key(
+  root : (String, Array[String]),
+  full : Bool,
+  f : LFilename,
+  m : LpResult,
+) -> LpResult {
   // An exact match takes precedence over non-exact matches
   match (full, m) {
     (true, ExactMatches(l)) => ExactMatches(fs_add_set(f, l)) // We add a conflict
@@ -347,11 +365,14 @@ fn safe_add_key(
   match q.get(key) {
     Some(l) => q.set(key, insert_key(root, full, f, l))
     None =>
-      q.set(key, if full {
-        ExactMatches(fs_singleton(f))
-      } else {
-        PartialMatchesInSameRoot(root, fs_singleton(f))
-      })
+      q.set(
+        key,
+        if full {
+          ExactMatches(fs_singleton(f))
+        } else {
+          PartialMatchesInSameRoot(root, fs_singleton(f))
+        },
+      )
   }
 }
 
@@ -389,7 +410,11 @@ fn search_table(
 
 ///|
 /// [search_v_known st ?from s]
-fn search_v_known(st : LpState, from? : Array[String], s : Array[String]) -> LpResult? {
+fn search_v_known(
+  st : LpState,
+  from? : Array[String],
+  s : Array[String],
+) -> LpResult? {
   Some(search_table(st.vfiles, from?, s)) catch {
     _ => None
   }
@@ -421,7 +446,11 @@ fn is_in_coqlib(st : LpState, from? : Array[String], s : Array[String]) -> Bool 
 
 ///|
 /// [is_other_in_coqlib st ~from s]
-fn is_other_in_coqlib(st : LpState, from~ : Array[String], s : Array[String]) -> Bool {
+fn is_other_in_coqlib(
+  st : LpState,
+  from~ : Array[String],
+  s : Array[String],
+) -> Bool {
   st.coqlibother.get(tbl_key(from, s)) is Some(_)
 }
 
@@ -484,7 +513,12 @@ fn add_norec_dir_import(
   phys_dir : String,
   log_dir : Array[String],
 ) -> Unit raise {
-  add_directory(false, (r, p, l, f) => add_file(true, r, p, l, f), phys_dir, log_dir)
+  add_directory(
+    false,
+    (r, p, l, f) => add_file(true, r, p, l, f),
+    phys_dir,
+    log_dir,
+  )
 }
 
 ///|
@@ -495,7 +529,12 @@ fn add_rec_dir_no_import(
   phys_dir : String,
   log_dir : Array[String],
 ) -> Unit raise {
-  add_directory(true, (r, p, l, f) => add_file(false, r, p, l, f), phys_dir, log_dir)
+  add_directory(
+    true,
+    (r, p, l, f) => add_file(false, r, p, l, f),
+    phys_dir,
+    log_dir,
+  )
 }
 
 ///|
@@ -506,13 +545,18 @@ fn add_rec_dir_import(
   phys_dir : String,
   log_dir : Array[String],
 ) -> Unit raise {
-  add_directory(true, (r, p, l, f) => add_file(true, r, p, l, f), phys_dir, log_dir)
+  add_directory(
+    true,
+    (r, p, l, f) => add_file(true, r, p, l, f),
+    phys_dir,
+    log_dir,
+  )
 }
 
 ///|
 /// [split_period]: [Str.split (Str.regexp_string ".")] (no empty pieces).
 fn split_period(s : String) -> Array[String] {
-  s.split(".").filter(x => x != "").map(x => x.to_string()).to_array()
+  s.split(".").filter(x => x != "").map(x => x.to_owned()).to_array()
 }
 
 ///|

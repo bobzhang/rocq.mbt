@@ -522,16 +522,25 @@ pub fn Env::merge_elim_constraints(
 // ---------------- Judgments ----------------
 
 ///|
-pub fn on_judgment(f : (Constr) -> Constr raise?, j : Judgment) -> Judgment raise? {
+pub fn on_judgment(
+  f : (Constr) -> Constr raise?,
+  j : Judgment,
+) -> Judgment raise? {
   { uj_val: f(j.uj_val), uj_type: f(j.uj_type), }
 }
 
 ///|
-pub fn on_judgment_value(f : (Constr) -> Constr raise?, j : Judgment) -> Judgment raise? {
+pub fn on_judgment_value(
+  f : (Constr) -> Constr raise?,
+  j : Judgment,
+) -> Judgment raise? {
   { ..j, uj_val: f(j.uj_val), }
 }
 
 ///|
-pub fn on_judgment_type(f : (Constr) -> Constr raise?, j : Judgment) -> Judgment raise? {
+pub fn on_judgment_type(
+  f : (Constr) -> Constr raise?,
+  j : Judgment,
+) -> Judgment raise? {
   { ..j, uj_type: f(j.uj_type), }
 }

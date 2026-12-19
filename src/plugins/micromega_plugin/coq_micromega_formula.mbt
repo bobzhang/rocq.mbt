@@ -22,7 +22,11 @@ fn[C] mkformula_binary(
 
 ///|
 /// [is_prop env sigma term]
-fn is_prop(env : @kernel.Env, sigma : @engine.EvarMap, term : @kernel.Constr) -> Bool raise {
+fn is_prop(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  term : @kernel.Constr,
+) -> Bool raise {
   let sort = @pretyping.get_sort_of(env, sigma, term)
   @engine.ESorts::is_prop(sigma, sort)
 }
@@ -48,7 +52,7 @@ fn prop_op() -> FormulaOp raise {
   let op_iff = rocq_iff()
   let op_or = rocq_or()
   let op_and = rocq_and()
-  { op_impl: None, op_and, op_or, op_iff, op_not, op_tt, op_ff }
+  { op_impl: None, op_and, op_or, op_iff, op_not, op_tt, op_ff, }
 }
 
 ///|
@@ -61,12 +65,16 @@ fn bool_op() -> FormulaOp raise {
   let op_or = rocq_orb()
   let op_and = rocq_andb()
   let op_impl = Some(rocq_implb())
-  { op_impl, op_and, op_or, op_iff, op_not, op_tt, op_ff }
+  { op_impl, op_and, op_or, op_iff, op_not, op_tt, op_ff, }
 }
 
 ///|
 /// [is_implb sigma l o]
-fn is_implb(sigma : @engine.EvarMap, l : @kernel.Constr, o : @kernel.Constr?) -> Bool {
+fn is_implb(
+  sigma : @engine.EvarMap,
+  l : @kernel.Constr,
+  o : @kernel.Constr?,
+) -> Bool {
   match o {
     None => false
     Some(c) => mm_eq(sigma, l, c)
@@ -82,14 +90,14 @@ fn[C] parse_formula(
     McEnv,
   ) raise,
   env : McEnv,
-  tg : Int,
+  tg : Int32,
   term : @kernel.Constr,
-) -> (McFormula[C], McEnv, Int) raise {
+) -> (McFormula[C], McEnv, Int32) raise {
   let prop_op = prop_op()
   let bool_op = bool_op()
   let eq = rocq_eq()
   let bool = rocq_bool()
-  let ctx : FormulaCtx[C] = { gl, parse_atom, bool_op, eq, bool }
+  let ctx : FormulaCtx[C] = { gl, parse_atom, bool_op, eq, bool, }
   xparse_formula(ctx, prop_op, IsProp, env, tg, term)
 }
 
@@ -112,9 +120,9 @@ fn[C] mm_parse_atom(
   ctx : FormulaCtx[C],
   b : @micromega_core.Kind,
   env : McEnv,
-  tg : Int,
+  tg : Int32,
   t : @kernel.Constr,
-) -> (McFormula[C], McEnv, Int) raise {
+) -> (McFormula[C], McEnv, Int32) raise {
   let (at, env) = (ctx.parse_atom)(b, env, t, ctx.gl) catch {
     e if is_parse_error(e) => return (X(b, t), env, tg)
     e => raise e
@@ -129,9 +137,9 @@ fn[C] xparse_formula(
   op : FormulaOp,
   k : @micromega_core.Kind,
   env : McEnv,
-  tg : Int,
+  tg : Int32,
   term : @kernel.Constr,
-) -> (McFormula[C], McEnv, Int) raise {
+) -> (McFormula[C], McEnv, Int32) raise {
   let sigma = ctx.gl.sigma
   let binary = (
     op : FormulaOp,
@@ -148,7 +156,11 @@ fn[C] xparse_formula(
       match rst {
         [a, b] if is_implb(sigma, l, op.op_impl) => {
           let (f, g, env, tg) = binary(op, k, a, b)
-          (mkformula_binary(k, (f1, f2) => IMPL(k, f1, None, f2), term, f, g), env, tg)
+          (
+            mkformula_binary(k, (f1, f2) => IMPL(k, f1, None, f2), term, f, g),
+            env,
+            tg,
+          )
         }
         [a, b] if mm_eq(sigma, l, op.op_and) => {
           let (f, g, env, tg) = binary(op, k, a, b)
@@ -165,7 +177,11 @@ fn[C] xparse_formula(
         [ty, a, b] if mm_eq(sigma, l, ctx.eq) &&
           is_convertible(ctx.gl.env, sigma, ty, ctx.bool) => {
           let (f, g, env, tg) = binary(ctx.bool_op, IsBool, a, b)
-          (mkformula_binary(IsProp, (f1, f2) => EQ(f1, f2), term, f, g), env, tg)
+          (
+            mkformula_binary(IsProp, (f1, f2) => EQ(f1, f2), term, f, g),
+            env,
+            tg,
+          )
         }
         [a] if mm_eq(sigma, l, op.op_not) => {
           let (f, env, tg) = xparse_formula(ctx, op, k, env, tg, a)
@@ -178,7 +194,13 @@ fn[C] xparse_formula(
       let (f, env, tg) = xparse_formula(ctx, op, k, env, tg, a)
       let (g, env, tg) = xparse_formula(ctx, op, k, env, tg, b)
       (
-        mkformula_binary(IsProp, (f1, f2) => IMPL(IsProp, f1, None, f2), term, f, g),
+        mkformula_binary(
+          IsProp,
+          (f1, f2) => IMPL(IsProp, f1, None, f2),
+          term,
+          f,
+          g,
+        ),
         env,
         tg,
       )
@@ -196,7 +218,10 @@ fn[C] xparse_formula(
 
 ///|
 /// [undump_kind sigma k]
-fn undump_kind(sigma : @engine.EvarMap, k : @kernel.Constr) -> @micromega_core.Kind raise {
+fn undump_kind(
+  sigma : @engine.EvarMap,
+  k : @kernel.Constr,
+) -> @micromega_core.Kind raise {
   if mm_eq(sigma, k, rocq_IsProp()) {
     IsProp
   } else {
@@ -217,7 +242,7 @@ fn dump_kind(k : @micromega_core.Kind) -> @kernel.Constr raise {
 /// [undump_formula undump_atom tg sigma f]
 fn[C] undump_formula(
   undump_atom : (@engine.EvarMap, @kernel.Constr) -> @micromega_core.Formula[C] raise,
-  tg : (Int, @kernel.Constr),
+  tg : (Int32, @kernel.Constr),
   sigma : @engine.EvarMap,
   f : @kernel.Constr,
 ) -> McFormula[C] raise {
@@ -343,7 +368,9 @@ fn[C] prop_env_of_formula(gl : McGl, form : McFormula[C]) -> McEnv raise {
 
 ///|
 /// [vars_of_expr] (local to [var_env_of_formula])
-fn[C] vars_of_expr(e : @micromega_core.PExpr[C]) -> @sorted_set.SortedSet[Int] {
+fn[C] vars_of_expr(
+  e : @micromega_core.PExpr[C],
+) -> @sorted_set.SortedSet[Int32] {
   match e {
     PEX(n) => @sorted_set.singleton(@micromega_core.CoqToCaml::positive(n))
     PEc(_) => @sorted_set.SortedSet::empty()
@@ -355,12 +382,15 @@ fn[C] vars_of_expr(e : @micromega_core.PExpr[C]) -> @sorted_set.SortedSet[Int] {
 
 ///|
 /// [var_env_of_formula form]
-fn[C] var_env_of_formula(form : McFormula[C]) -> @sorted_set.SortedSet[Int] {
+fn[C] var_env_of_formula(form : McFormula[C]) -> @sorted_set.SortedSet[Int32] {
   match form {
     TT(_) | FF(_) | X(_) => @sorted_set.SortedSet::empty()
     A(_, a, _) => vars_of_expr(a.flhs).union(vars_of_expr(a.frhs))
-    AND(_, f1, f2) | OR(_, f1, f2) | IMPL(_, f1, _, f2) | IFF(_, f1, f2) | EQ(f1, f2) =>
-      var_env_of_formula(f1).union(var_env_of_formula(f2))
+    AND(_, f1, f2)
+    | OR(_, f1, f2)
+    | IMPL(_, f1, _, f2)
+    | IFF(_, f1, f2)
+    | EQ(f1, f2) => var_env_of_formula(f1).union(var_env_of_formula(f2))
     NOT(_, f) => var_env_of_formula(f)
   }
 }
@@ -414,9 +444,9 @@ fn dump_zexpr() -> DumpExpr[@micromega_core.Z] raise {
     dump_opp,
     dump_mul,
     dump_pow,
-    dump_pow_arg: n => dump_z(
-      @micromega_core.CamlToCoq::z(@micromega_core.CoqToCaml::n(n)),
-    ),
+    dump_pow_arg: n => {
+      dump_z(@micromega_core.CamlToCoq::z(@micromega_core.CoqToCaml::n(n)))
+    },
     dump_op_prop,
     dump_op_bool,
   }
@@ -441,9 +471,9 @@ fn dump_qexpr() -> DumpExpr[@micromega_core.Q] raise {
     dump_opp,
     dump_mul,
     dump_pow,
-    dump_pow_arg: n => dump_z(
-      @micromega_core.CamlToCoq::z(@micromega_core.CoqToCaml::n(n)),
-    ),
+    dump_pow_arg: n => {
+      dump_z(@micromega_core.CamlToCoq::z(@micromega_core.CoqToCaml::n(n)))
+    },
     dump_op_prop,
     dump_op_bool,
   }
@@ -521,9 +551,9 @@ fn dump_rexpr() -> DumpExpr[@micromega_core.Rcst] raise {
     dump_opp,
     dump_mul,
     dump_pow,
-    dump_pow_arg: n => dump_nat(
-      @micromega_core.CamlToCoq::nat(@micromega_core.CoqToCaml::n(n)),
-    ),
+    dump_pow_arg: n => {
+      dump_nat(@micromega_core.CamlToCoq::nat(@micromega_core.CoqToCaml::n(n)))
+    },
     dump_op_prop,
     dump_op_bool,
   }
@@ -532,7 +562,7 @@ fn dump_rexpr() -> DumpExpr[@micromega_core.Rcst] raise {
 ///|
 /// [prodn n env b]
 fn prodn(
-  n : Int,
+  n : Int32,
   env : @list.List[(@kernel.Name, @kernel.Constr)],
   b : @kernel.Constr,
 ) -> @kernel.Constr {
@@ -543,7 +573,7 @@ fn prodn(
         n - 1,
         l,
         @engine.mk_prod(
-          { name: v, relevance: @engine.ERelevance::relevant() },
+          { name: v, relevance: @engine.ERelevance::relevant(), },
           t,
           b,
         ),
@@ -563,7 +593,7 @@ fn ekind(k : @micromega_core.Kind) -> @kernel.Constr raise {
 
 ///|
 /// [List.assoc x l] on integers
-fn mm_assoc_int(x : Int, l : @list.List[(Int, Int)]) -> Int raise {
+fn mm_assoc_int(x : Int32, l : @list.List[(Int32, Int32)]) -> Int32 raise {
   for p in l {
     if p.0 == x {
       return p.1
@@ -585,15 +615,15 @@ fn[C] make_goal_of_formula(
 ) -> (
   @kernel.Constr,
   @list.List[(String, @kernel.Constr)],
-  @list.List[(String, Int)],
+  @list.List[(String, Int32)],
   McFormula[C],
 ) raise {
   let vars_idx = @list.List(
     var_env_of_formula(form).to_array().mapi((i, v) => (v, i + 1)),
   )
   let props = prop_env_of_formula(gl, form)
-  let fresh_var = (str : String, i : Int) => str + i.to_string()
-  let fresh_prop = (str : String, i : Int) => str + i.to_string()
+  let fresh_var = (str : String, i : Int32) => str + i.to_string()
+  let fresh_prop = (str : String, i : Int32) => str + i.to_string()
   let vars_n = vars_idx.map(p => (fresh_var("__x", p.1), dexpr.interp_typ))
   let props_n = @list.List(
     McEnv::elements(props)
@@ -615,7 +645,7 @@ fn[C] make_goal_of_formula(
     }
     acc
   }
-  let gctx : GoalCtx[C] = { dexpr, vars_idx, props }
+  let gctx : GoalCtx[C] = { dexpr, vars_idx, props, }
   let nb_vars = vars_n.length()
   let nb_props = props_n.length()
   let subst_prop = (p : @kernel.Constr) => {
@@ -625,12 +655,14 @@ fn[C] make_goal_of_formula(
   // [Mc.mapX] cannot raise: the error of [subst_prop] is re-raised after
   let err : Ref[Error?] = Ref(None)
   let formp = @micromega_core.map_x(
-    (_, p) => subst_prop(p) catch {
-      e => {
-        if err.val is None {
-          err.val = Some(e)
+    (_, p) => {
+      subst_prop(p) catch {
+        e => {
+          if err.val is None {
+            err.val = Some(e)
+          }
+          p
         }
-        p
       }
     },
     IsProp,
@@ -656,7 +688,7 @@ fn[C] make_goal_of_formula(
 /// The context of the local functions of [make_goal_of_formula].
 priv struct GoalCtx[C] {
   dexpr : DumpExpr[C]
-  vars_idx : @list.List[(Int, Int)]
+  vars_idx : @list.List[(Int32, Int32)]
   props : McEnv
 }
 
@@ -664,7 +696,7 @@ priv struct GoalCtx[C] {
 /// [dump_expr i e] (local to [make_goal_of_formula])
 fn[C] goal_dump_expr(
   g : GoalCtx[C],
-  i : Int,
+  i : Int32,
   e : @micromega_core.PExpr[C],
 ) -> @kernel.Constr raise {
   let d = g.dexpr
@@ -672,8 +704,7 @@ fn[C] goal_dump_expr(
   match e {
     PEX(n) =>
       @engine.mk_rel(
-        i +
-        mm_assoc_int(@micromega_core.CoqToCaml::positive(n), g.vars_idx),
+        i + mm_assoc_int(@micromega_core.CoqToCaml::positive(n), g.vars_idx),
       )
     PEc(z) => (d.dump_cst)(z)
     PEadd(e1, e2) => {
@@ -734,7 +765,7 @@ fn[C] goal_mkop(
 fn[C] goal_dump_cstr(
   g : GoalCtx[C],
   table : @list.List[(@micromega_core.Op2, @kernel.Constr)],
-  i : Int,
+  i : Int32,
   f : @micromega_core.Formula[C],
 ) -> @kernel.Constr raise {
   // OCaml evaluates the arguments of [mkop] right to left
@@ -747,8 +778,8 @@ fn[C] goal_dump_cstr(
 /// [xdump_prop pi xi f] (local to [make_goal_of_formula])
 fn[C] xdump_prop(
   g : GoalCtx[C],
-  pi : Int,
-  xi : Int,
+  pi : Int32,
+  xi : Int32,
   f : McFormula[C],
 ) -> @kernel.Constr raise {
   match f {
@@ -797,8 +828,8 @@ fn[C] xdump_prop(
 /// [xdump_bool pi xi f] (local to [make_goal_of_formula])
 fn[C] xdump_bool(
   g : GoalCtx[C],
-  pi : Int,
-  xi : Int,
+  pi : Int32,
+  xi : Int32,
   f : McFormula[C],
 ) -> @kernel.Constr raise {
   match f {
@@ -880,17 +911,19 @@ fn dump_varmap(
 ///|
 /// [vm_of_list env]
 fn vm_of_list(
-  env : @list.List[(@kernel.Constr, Int)],
+  env : @list.List[(@kernel.Constr, Int32)],
 ) -> @micromega_core.VarMap[@kernel.Constr] {
   match env {
     Empty => Empty
     More((d, _), ..) =>
-      env.fold(init=Empty, (vm, ci) => @micromega_core.vm_add(
-        d,
-        @micromega_core.CamlToCoq::positive(ci.1),
-        ci.0,
-        vm,
-      ))
+      env.fold(init=Empty, (vm, ci) => {
+        @micromega_core.vm_add(
+          d,
+          @micromega_core.CamlToCoq::positive(ci.1),
+          ci.0,
+          vm,
+        )
+      })
   }
 }
 
@@ -931,7 +964,7 @@ fn dump_proof_term_rec(t : @micromega_core.ZArithProof) -> @kernel.Constr raise 
 
 ///|
 /// [size_of_psatz]
-fn[C] size_of_psatz(p : @micromega_core.Psatz[C]) -> Int {
+fn[C] size_of_psatz(p : @micromega_core.Psatz[C]) -> Int32 {
   match p {
     PsatzIn(_) => 1
     PsatzSquare(_) => 1
@@ -945,7 +978,7 @@ fn[C] size_of_psatz(p : @micromega_core.Psatz[C]) -> Int {
 
 ///|
 /// [size_of_pf]
-fn size_of_pf(p : @micromega_core.ZArithProof) -> Int {
+fn size_of_pf(p : @micromega_core.ZArithProof) -> Int32 {
   match p {
     DoneProof => 1
     RatProof(p, a) => size_of_pf(a) + size_of_psatz(p)
@@ -985,9 +1018,9 @@ fn[C] parse_hyps(
     McEnv,
   ) raise,
   env : McEnv,
-  tg : Int,
+  tg : Int32,
   hyps : @list.List[@kernel.NamedDecl],
-) -> (@list.List[(String, McFormula[C])], McEnv, Int) raise {
+) -> (@list.List[(String, McFormula[C])], McEnv, Int32) raise {
   match hyps {
     Empty => (@list.List([]), env, tg)
     More(decl, tail=l) => {
@@ -1046,7 +1079,10 @@ priv struct DomainSpec[C, Prf] {
 
 ///|
 /// [zz_domain_spec ()]
-fn zz_domain_spec() -> DomainSpec[@micromega_core.Z, @micromega_core.ZArithProof] raise {
+fn zz_domain_spec() -> DomainSpec[
+  @micromega_core.Z,
+  @micromega_core.ZArithProof,
+] raise {
   let proof_typ = rocq_proofTerm()
   let coeff = rocq_Z()
   let typ = rocq_Z()
@@ -1083,11 +1119,11 @@ fn qq_domain_spec() -> DomainSpec[
 
 ///|
 /// [max_tag f]
-fn[C] max_tag(f : McFormula[C]) -> Int {
+fn[C] max_tag(f : McFormula[C]) -> Int32 {
   1 +
   @micromega_core.Tag::to_int(
     @micromega_core.fold_a(
-      (t1, t2 : (Int, @kernel.Constr)) => @micromega_core.Tag::max(t1, t2.0),
+      (t1, t2 : (Int32, @kernel.Constr)) => @micromega_core.Tag::max(t1, t2.0),
       IsProp,
       f,
       @micromega_core.Tag::from(0),
@@ -1102,11 +1138,15 @@ fn[C, Prf] micromega_order_change(
   spec : DomainSpec[C, Prf],
   cert : @kernel.Constr,
   cert_typ : @kernel.Constr,
-  env : @list.List[(@kernel.Constr, Int)],
+  env : @list.List[(@kernel.Constr, Int32)],
   ff : McFormula[C],
 ) -> @engine.Tactic[Unit] raise {
   let formula_typ = mm_app(rocq_Cstr, [spec.coeff])
-  let ff = dump_formula(formula_typ, f => dump_cstr(spec.coeff, spec.dump_coeff, f), ff)
+  let ff = dump_formula(
+    formula_typ,
+    f => dump_cstr(spec.coeff, spec.dump_coeff, f),
+    ff,
+  )
   let vm = dump_varmap(spec.typ, vm_of_list(env))
   // todo : directly generate the proof term - or generalize before conversion?
   @engine.Goal::enter(gl => {

@@ -468,12 +468,7 @@ fn compare_under(e1 : USubs, c1 : Constr, e2 : USubs, c2 : Constr) -> Bool {
 
 ///|
 /// The cases of [compare_under] (see there).
-fn compare_under_node(
-  e1 : USubs,
-  c1 : Constr,
-  e2 : USubs,
-  c2 : Constr,
-) -> Bool {
+fn compare_under_node(e1 : USubs, c1 : Constr, e2 : USubs, c2 : Constr) -> Bool {
   if physical_equal(c1, c2) && eq_usubs_fast(e1, e2) {
     return true
   }
@@ -692,11 +687,11 @@ fn[S, E] eqwhnf(
   while frames.pop() is Some(fr) {
     let i = fr.next
     if i > 0 {
-      frames.push({ ..fr, next: i - 1 })
+      frames.push({ ..fr, next: i - 1, })
     }
     // [conv_pair] of the arguments [i] ([ccnv CONV]), in the context of
     // the constructors
-    let infos = { ..infos, cnv_inf: fr.cnv_inf }
+    let infos = { ..infos, cnv_inf: fr.cnv_inf, }
     let t1 = fr.args1[i]
     let t2 = fr.args2[i]
     if !fast_test(fr.lft1, t1, fr.lft2, t2) {
@@ -729,7 +724,7 @@ priv struct ConvArgsFrame {
   lft2 : Lift
   args1 : Array[FConstr]
   args2 : Array[FConstr]
-  next : Int
+  next : Int32
 }
 
 ///|
@@ -908,10 +903,14 @@ fn[S, E] eqwhnf_step(
               }
               if unfold_left {
                 let (h1, s1) = whd_stack(ninfos, infos.lft_tab, t1, v1)
-                eqwhnf_step(cv_pb, l2r, infos, lft1, h1, s1, lft2, hd2, ov2, cuniv, frames)
+                eqwhnf_step(
+                  cv_pb, l2r, infos, lft1, h1, s1, lft2, hd2, ov2, cuniv, frames,
+                )
               } else {
                 let (h2, s2) = whd_stack(ninfos, infos.rgt_tab, t2, v2)
-                eqwhnf_step(cv_pb, l2r, infos, lft1, hd1, ov1, lft2, h2, s2, cuniv, frames)
+                eqwhnf_step(
+                  cv_pb, l2r, infos, lft1, hd1, ov1, lft2, h2, s2, cuniv, frames,
+                )
               }
             }
             (Some((t1, v1)), None) => {
@@ -921,7 +920,9 @@ fn[S, E] eqwhnf_step(
                 t1,
                 v1,
               )
-              eqwhnf_step(cv_pb, l2r, infos, lft1, h1, s1, lft2, hd2, v2, cuniv, frames)
+              eqwhnf_step(
+                cv_pb, l2r, infos, lft1, h1, s1, lft2, hd2, v2, cuniv, frames,
+              )
             }
             (None, Some((t2, v2))) => {
               let (h2, s2) = whd_stack(
@@ -930,7 +931,9 @@ fn[S, E] eqwhnf_step(
                 t2,
                 v2,
               )
-              eqwhnf_step(cv_pb, l2r, infos, lft1, hd1, v1, lft2, h2, s2, cuniv, frames)
+              eqwhnf_step(
+                cv_pb, l2r, infos, lft1, hd1, v1, lft2, h2, s2, cuniv, frames,
+              )
             }
           }
         }
@@ -946,7 +949,9 @@ fn[S, E] eqwhnf_step(
             hd2,
             v2,
           )
-          eqwhnf_step(cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv, frames)
+          eqwhnf_step(
+            cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv, frames,
+          )
         }
         None =>
           match unfold_projection(cinf, p2, r2) {
@@ -958,7 +963,9 @@ fn[S, E] eqwhnf_step(
                 c2,
                 v2.prepend(s2),
               )
-              eqwhnf_step(cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv, frames)
+              eqwhnf_step(
+                cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv, frames,
+              )
             }
             None =>
               if p1.repr == p2.repr && compare_stack_shape(v1, v2) {
@@ -981,7 +988,9 @@ fn[S, E] eqwhnf_step(
             hd2,
             v2,
           )
-          eqwhnf_step(cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv, frames)
+          eqwhnf_step(
+            cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv, frames,
+          )
         }
         None =>
           match t2 {
@@ -990,8 +999,7 @@ fn[S, E] eqwhnf_step(
                 Some((t2, v2)) => {
                   let (nh1, ns1, nh2, ns2) = eqappr_whd(infos, hd1, v1, t2, v2)
                   eqwhnf_step(
-                    cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv,
-                    frames,
+                    cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv, frames,
                   )
                 }
                 None => raise NotConvertible
@@ -1009,7 +1017,9 @@ fn[S, E] eqwhnf_step(
             c2,
             v2.prepend(s2),
           )
-          eqwhnf_step(cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv, frames)
+          eqwhnf_step(
+            cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv, frames,
+          )
         }
         None =>
           match t1 {
@@ -1018,8 +1028,7 @@ fn[S, E] eqwhnf_step(
                 Some((t1, v1)) => {
                   let (nh1, ns1, nh2, ns2) = eqappr_whd(infos, t1, v1, hd2, v2)
                   eqwhnf_step(
-                    cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv,
-                    frames,
+                    cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv, frames,
                   )
                 }
                 None => raise NotConvertible
@@ -1046,7 +1055,19 @@ fn[S, E] eqwhnf_step(
         let (nh1, ns1, nh2, ns2) = eqappr_whd(
           infos, bd1, empty_stack, bd2, empty_stack,
         )
-        eqwhnf_step(CONV, l2r, infos, el1, nh1, ns1, el2, nh2, ns2, cuniv, frames)
+        eqwhnf_step(
+          CONV,
+          l2r,
+          infos,
+          el1,
+          nh1,
+          ns1,
+          el2,
+          nh2,
+          ns2,
+          cuniv,
+          frames,
+        )
       }
     }
     (FProd(x1, c1, c2, e), FProd(_, c12, c22, e2)) => {
@@ -1069,7 +1090,9 @@ fn[S, E] eqwhnf_step(
         let (nh1, ns1, nh2, ns2) = eqappr_whd(
           infos, b1, empty_stack, b2, empty_stack,
         )
-        eqwhnf_step(cv_pb, l2r, infos, el1, nh1, ns1, el2, nh2, ns2, cuniv, frames)
+        eqwhnf_step(
+          cv_pb, l2r, infos, el1, nh1, ns1, el2, nh2, ns2, cuniv, frames,
+        )
       }
     }
     // Eta-expansion on the fly
@@ -1137,7 +1160,9 @@ fn[S, E] eqwhnf_step(
             def1,
             v1,
           )
-          eqwhnf_step(cv_pb, l2r, infos, lft1, h1, s1, lft2, hd2, v2, cuniv, frames)
+          eqwhnf_step(
+            cv_pb, l2r, infos, lft1, h1, s1, lft2, hd2, v2, cuniv, frames,
+          )
         }
         None =>
           match c2 {
@@ -1162,7 +1187,9 @@ fn[S, E] eqwhnf_step(
             def2,
             v2,
           )
-          eqwhnf_step(cv_pb, l2r, infos, lft1, hd1, v1, lft2, h2, s2, cuniv, frames)
+          eqwhnf_step(
+            cv_pb, l2r, infos, lft1, hd1, v1, lft2, h2, s2, cuniv, frames,
+          )
         }
         None =>
           match c1 {
@@ -1216,7 +1243,9 @@ fn[S, E] eqwhnf_step(
               let hd1 = eta_expand_ind(env, ind1, u1)
               let hd2 = eta_expand_ind(env, ind2, u2)
               let (nh1, ns1, nh2, ns2) = eqappr_whd(infos, hd1, v1, hd2, v2)
-              eqwhnf_step(cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv, frames)
+              eqwhnf_step(
+                cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv, frames,
+              )
             }
           }
         }
@@ -1239,7 +1268,14 @@ fn[S, E] eqwhnf_step(
             (infos.cmp.compare_instances)(false, u1, u2, cuniv),
           )
           eqwhnf_push_args(
-            infos.cnv_inf, l2r, lft1, lft2, args1, args2, cuniv, frames,
+            infos.cnv_inf,
+            l2r,
+            lft1,
+            lft2,
+            args1,
+            args2,
+            cuniv,
+            frames,
           )
         } else {
           let mind = cinf.env().lookup_mind(c1.ind.mind)
@@ -1263,7 +1299,14 @@ fn[S, E] eqwhnf_step(
             Some(r) => {
               let cuniv = fail_check(infos, r)
               eqwhnf_push_args(
-                infos.cnv_inf, l2r, lft1, lft2, args1, args2, cuniv, frames,
+                infos.cnv_inf,
+                l2r,
+                lft1,
+                lft2,
+                args1,
+                args2,
+                cuniv,
+                frames,
               )
             }
             None => {
@@ -1271,7 +1314,9 @@ fn[S, E] eqwhnf_step(
               let hd1 = eta_expand_constructor(env, c1, u1)
               let hd2 = eta_expand_constructor(env, c2, u2)
               let (nh1, ns1, nh2, ns2) = eqappr_whd(infos, hd1, v1, hd2, v2)
-              eqwhnf_step(cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv, frames)
+              eqwhnf_step(
+                cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv, frames,
+              )
             }
           }
         }

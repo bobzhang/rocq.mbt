@@ -56,11 +56,7 @@ fn[A] t2print_prlist_sep_lastsep(
   for x in l {
     elems.push(elem(x))
   }
-  let filtered = if no_empty {
-    elems.filter(e => !@lib.ismt(e))
-  } else {
-    elems
-  }
+  let filtered = if no_empty { elems.filter(e => !@lib.ismt(e)) } else { elems }
   fn insert_seps(es : ArrayView[@lib.Pp]) -> @lib.Pp {
     match es {
       [] => @lib.mt()
@@ -135,7 +131,7 @@ fn[A, B] t2print_list_combine(
 
 ///|
 /// [List.nth]
-fn[A] t2print_list_nth(l : @list.List[A], n : Int) -> A raise {
+fn[A] t2print_list_nth(l : @list.List[A], n : Int32) -> A raise {
   guard n >= 0 else { raise @clib.InvalidArgument("List.nth") }
   match l.nth(n) {
     Some(x) => x
@@ -166,7 +162,10 @@ pub fn pr_tacref(
 
 ///|
 /// [change_kn_label kn id]
-fn t2print_change_kn_label(kn : @kernel.KerName, id : String) -> @kernel.KerName {
+fn t2print_change_kn_label(
+  kn : @kernel.KerName,
+  id : String,
+) -> @kernel.KerName {
   let mp = kn.get_modpath()
   @kernel.KerName::make(mp, id)
 }
@@ -307,18 +306,18 @@ pub fn[A] pr_glbtype(name : (A) -> String, t : GlbTypexpr[A]) -> @lib.Pp raise {
 ///|
 /// [int_name ()]: creates a function that gives names to integers. The
 /// names are generated on the fly, in the order they are encountered.
-pub fn int_name() -> (Int) -> String {
-  let vars : Ref[@sorted_map.SortedMap[Int, String]] = Ref(
+pub fn int_name() -> (Int32) -> String {
+  let vars : Ref[@sorted_map.SortedMap[Int32, String]] = Ref(
     @sorted_map.SortedMap::empty(),
   )
-  fn(n : Int) -> String {
+  fn(n : Int32) -> String {
     match vars.val.get(n) {
       Some(name) => name
       None => {
         let num = vars.val.length()
         let base = num % 26
         let rem = num / 26
-        let name = Int::unsafe_to_char(97 + base).to_string()
+        let name = Int32::unsafe_to_char(97 + base).to_string()
         let suff = if rem == 0 { "" } else { rem.to_string() }
         let name = name + suff
         vars.val = vars.val.insert(n, name)
@@ -363,10 +362,10 @@ fn t2print_pr_name(na : @kernel.Name) -> @lib.Pp {
 ///|
 /// [find_constructor n empty def]
 fn t2print_find_constructor(
-  n : Int,
+  n : Int32,
   empty : Bool,
-  def : @list.List[(@lib.UserWarn?, String, @list.List[GlbTypexpr[Int]])],
-) -> (@lib.UserWarn?, String, @list.List[GlbTypexpr[Int]]) {
+  def : @list.List[(@lib.UserWarn?, String, @list.List[GlbTypexpr[Int32]])],
+) -> (@lib.UserWarn?, String, @list.List[GlbTypexpr[Int32]]) {
   let mut n = n
   let mut def = def
   while true {
@@ -406,18 +405,14 @@ fn t2print_find_constructor(
 /// [pr_internal_constructor tpe n is_const]
 pub fn pr_internal_constructor(
   tpe : @kernel.KerName,
-  n : Int,
+  n : Int32,
   is_const : Bool,
 ) -> @lib.Pp raise {
   let data = match interp_type(tpe) {
     (_, GTydAlg(data)) => data
     _ => abort("Tac2print.pr_internal_constructor: assertion failed")
   }
-  let (_, id, _) = t2print_find_constructor(
-    n,
-    is_const,
-    data.galg_constructors,
-  )
+  let (_, id, _) = t2print_find_constructor(n, is_const, data.galg_constructors)
   let kn = t2print_change_kn_label(tpe, id)
   pr_constructor(kn)
 }
@@ -427,12 +422,12 @@ pub fn pr_internal_constructor(
 fn t2print_order_branches(
   cbr : Array[GlbTacexpr],
   nbr : Array[(Array[@kernel.Name], GlbTacexpr)],
-  def : @list.List[(@lib.UserWarn?, String, @list.List[GlbTypexpr[Int]])],
+  def : @list.List[(@lib.UserWarn?, String, @list.List[GlbTypexpr[Int32]])],
 ) -> @list.List[(String, @list.List[@kernel.Name], GlbTacexpr)] {
   fn order(
-    cidx : Int,
-    nidx : Int,
-    def : @list.List[(@lib.UserWarn?, String, @list.List[GlbTypexpr[Int]])],
+    cidx : Int32,
+    nidx : Int32,
+    def : @list.List[(@lib.UserWarn?, String, @list.List[GlbTypexpr[Int32]])],
   ) -> @list.List[(String, @list.List[@kernel.Name], GlbTacexpr)] {
     match def {
       Empty => @list.List([])
@@ -465,7 +460,7 @@ fn[A] t2print_pr_factorized_constructor(
   pr_rec : (ExpLevel, A) -> @lib.Pp raise,
   lvl : ExpLevel,
   tpe : @kernel.KerName,
-  f : T2printFactorization[A, (Int, @list.List[A])],
+  f : T2printFactorization[A, (Int32, @list.List[A])],
 ) -> @lib.Pp raise {
   match f {
     FullList(l) => {
@@ -506,18 +501,17 @@ fn[A] t2print_pr_factorized_constructor(
         }
         GTydRec(def) => {
           let args = t2print_list_combine(def, cl)
-          let pr_arg = (p : ((String, Bool, GlbTypexpr[Int]), A)) => {
+          let pr_arg = (p : ((String, Bool, GlbTypexpr[Int32]), A)) => {
             let ((id, _, _), arg) = p
             let kn = t2print_change_kn_label(tpe, id)
             let pparg = pr_rec(E1, arg)
-            pr_projection(kn) +
-            @lib.spc() +
-            @lib.str(":=") +
-            @lib.spc() +
-            pparg
+            pr_projection(kn) + @lib.spc() + @lib.str(":=") + @lib.spc() + pparg
           }
           let args = t2print_prlist_with_sep(@lib.pr_semicolon, pr_arg, args)
-          @lib.hv(0, @lib.str("{") + @lib.spc() + args + @lib.spc() + @lib.str("}"))
+          @lib.hv(
+            0,
+            @lib.str("{") + @lib.spc() + args + @lib.spc() + @lib.str("}"),
+          )
         }
         GTydDef(_) | GTydOpn =>
           abort("Tac2print.pr_factorized_constructor: assertion failed")
@@ -539,10 +533,7 @@ fn t2print_pr_pat(lvl : ExpLevel, pat : PartialPat) -> @lib.Pp raise {
       }
       let pp = t2print_pr_pat(E1, p)
       paren(
-        @lib.hv(
-          0,
-          pp + @lib.spc() + @lib.str("as") + @lib.spc() + @lib.str(x),
-        ),
+        @lib.hv(0, pp + @lib.spc() + @lib.str("as") + @lib.spc() + @lib.str(x)),
       )
     }
     PPRef({ ctyp: None, cnargs: 0, .. }, _) => @lib.str("()")
@@ -551,7 +542,9 @@ fn t2print_pr_pat(lvl : ExpLevel, pat : PartialPat) -> @lib.Pp raise {
         E0 | E1 => t2print_paren
         E2 | E3 | E4 | E5 => t2print_noparen
       }
-      paren(t2print_prlist_with_sep(@lib.pr_comma, p => t2print_pr_pat(E1, p), args))
+      paren(
+        t2print_prlist_with_sep(@lib.pr_comma, p => t2print_pr_pat(E1, p), args),
+      )
     }
     PPRef({ cindx: Open(kn), .. }, args) => {
       let paren = match lvl {
@@ -707,10 +700,9 @@ fn t2print_pr_glbexpr(
         E5 => t2print_noparen
       }
       let pprec = if isrec { @lib.str("rec ") } else { @lib.mt() }
-      let avoidbnd = bnd.fold(init=avoid, (avoid, b) => @engine.add_vname(
-        avoid,
-        b.0,
-      ))
+      let avoidbnd = bnd.fold(init=avoid, (avoid, b) => {
+        @engine.add_vname(avoid, b.0)
+      })
       let pr_bnd = (b : (@kernel.Name, GlbTacexpr)) => {
         let (na, e) = b
         let avoid = if isrec { avoidbnd } else { avoid }
@@ -763,11 +755,9 @@ fn t2print_pr_glbexpr(
               abort("Tac2print.pr_glbexpr: assertion failed")
             (_, GTydAlg({ galg_constructors: def, .. })) => {
               let br = t2print_order_branches(cst_br, ncst_br, def)
-              let pr_branch = (b : (
-                String,
-                @list.List[@kernel.Name],
-                GlbTacexpr,
-              )) => {
+              let pr_branch = (
+                b : (String, @list.List[@kernel.Name], GlbTacexpr),
+              ) => {
                 let (cstr, vars, p) = b
                 let cstr = t2print_change_kn_label(kn, cstr)
                 let cstr = pr_constructor(cstr)
@@ -845,25 +835,23 @@ fn t2print_pr_glbexpr(
         ) +
         @lib.spc()
       }
-      let pr_branch = (b : (
-        @kernel.KerName,
-        (@kernel.Name, Array[@kernel.Name], GlbTacexpr),
-      )) => {
+      let pr_branch = (
+        b : (@kernel.KerName, (@kernel.Name, Array[@kernel.Name], GlbTacexpr)),
+      ) => {
         let (cstr, (self, vars, p)) = b
         let cstr = pr_constructor(cstr)
         let avoid = vars.fold(init=avoid, @engine.add_vname)
         let vars = match vars {
           [] => @lib.mt()
           vars =>
-            @lib.spc() +
-            @lib.pr_sequence(t2print_pr_name, @list.List(vars[:]))
+            @lib.spc() + @lib.pr_sequence(t2print_pr_name, @list.List(vars[:]))
         }
         pr_pattern(cstr, self, vars, avoid, p)
       }
       // [KerName.Map.bindings]: the reverse of the iteration order
-      let bindings = wth.opn_branch.fold(init=@list.List([]), (acc, k, v) => acc.prepend(
-        (k, v),
-      ))
+      let bindings = wth.opn_branch.fold(init=@list.List([]), (acc, k, v) => {
+        acc.prepend((k, v))
+      })
       let br = t2print_prlist(pr_branch, bindings)
       let (def_as, def_p) = wth.opn_default
       let def = pr_pattern(@lib.str("_"), def_as, @lib.mt(), avoid, def_p)
@@ -984,7 +972,7 @@ fn t2print_pr_applied_constructor(
   lvl : ExpLevel,
   avoid : @sorted_set.SortedSet[String],
   tpe : @kernel.KerName,
-  n : Int,
+  n : Int32,
   cl : @list.List[GlbTacexpr],
 ) -> @lib.Pp raise {
   let factorized = if tpe == t2print_t_list {

@@ -3,12 +3,12 @@
 
 ///|
 fn pb_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
 fn pb_anon() -> @kernel.BinderAnnot {
-  { name: Anonymous, relevance: Relevant }
+  { name: Anonymous, relevance: Relevant, }
 }
 
 ///|
@@ -32,12 +32,12 @@ suberror PbNext
 
 ///|
 suberror PbFail {
-  PbFail(Int)
+  PbFail(Int32)
 }
 
 ///|
 fn pb_penv() -> @engine.PEnv {
-  { trace: false, name: "test", poly: @engine.poly_flags_default }
+  { trace: false, name: "test", poly: @engine.poly_flags_default, }
 }
 
 ///|
@@ -102,7 +102,9 @@ test "termops: dependent, occur_var and free_rels" {
   // Rel(1) under the binder is the lifted Rel(2): Rel(1) itself does not
   // occur.
   assert_false(@engine.dependent(sigma, Rel(1), t))
-  assert_true(@engine.dependent(sigma, Rel(1), Lambda(pb_na("y"), Sort(Set), Rel(2))))
+  assert_true(
+    @engine.dependent(sigma, Rel(1), Lambda(pb_na("y"), Sort(Set), Rel(2))),
+  )
   // partial applications are matched
   let f = @kernel.Constr::Var("f")
   assert_true(@engine.dependent(sigma, App(f, [x]), App(f, [x, Var("w")])))
@@ -110,9 +112,15 @@ test "termops: dependent, occur_var and free_rels" {
   assert_false(@engine.occur_var(env, sigma, "w", t))
   assert_true(@engine.local_occur_var(sigma, "x", t))
   assert_eq(@engine.collect_vars(sigma, t).to_array(), ["x"])
-  let fr = @engine.free_rels(sigma, Lambda(pb_na("y"), Rel(3), App(Rel(1), [Rel(2), Rel(5)])))
+  let fr = @engine.free_rels(
+    sigma,
+    Lambda(pb_na("y"), Rel(3), App(Rel(1), [Rel(2), Rel(5)])),
+  )
   assert_eq(fr.to_array(), [1, 3, 4])
-  assert_eq(@engine.count_occurrences(sigma, x, App(f, [x, x, Lambda(pb_anon(), x, x)])), 4)
+  assert_eq(
+    @engine.count_occurrences(sigma, x, App(f, [x, x, Lambda(pb_anon(), x, x)])),
+    4,
+  )
 }
 
 ///|
@@ -143,19 +151,39 @@ test "termops: products, lambdas and eta" {
   let s = @kernel.Constr::Sort(Set)
   let p = @kernel.Constr::Prod(pb_na("a"), s, Prod(pb_na("b"), s, Rel(2)))
   assert_eq(@engine.nb_prod(sigma, p), 2)
-  assert_eq(@engine.nb_lam(sigma, Lambda(pb_na("a"), s, Cast(Lambda(pb_na("b"), s, Rel(1)), DEFAULTcast, s))), 2)
+  assert_eq(
+    @engine.nb_lam(
+      sigma,
+      Lambda(pb_na("a"), s, Cast(Lambda(pb_na("b"), s, Rel(1)), DEFAULTcast, s)),
+    ),
+    2,
+  )
   assert_eq(@engine.prod_applist(sigma, p, [Var("u"), Var("v")]), Var("u"))
   assert_eq(
-    @engine.nb_prod_modulo_zeta(sigma, LetIn(pb_na("d"), s, Sort(Type(@kernel.type1)), Prod(pb_anon(), Rel(1), Rel(2)))),
+    @engine.nb_prod_modulo_zeta(
+      sigma,
+      LetIn(
+        pb_na("d"),
+        s,
+        Sort(Type(@kernel.type1)),
+        Prod(pb_anon(), Rel(1), Rel(2)),
+      ),
+    ),
     1,
   )
   // fun x => f x  ~>  f
   let f = @kernel.Constr::Var("f")
-  assert_eq(@engine.eta_reduce_head(sigma, Lambda(pb_na("x"), s, App(f, [Rel(1)]))), f)
+  assert_eq(
+    @engine.eta_reduce_head(sigma, Lambda(pb_na("x"), s, App(f, [Rel(1)]))),
+    f,
+  )
   // fun x => x x is not an eta-redex
   let t = @kernel.Constr::Lambda(pb_na("x"), s, App(Rel(1), [Rel(1)]))
   assert_eq(@engine.eta_reduce_head(sigma, t), t)
-  assert_eq(@engine.strip_outer_cast(sigma, Cast(Cast(f, DEFAULTcast, s), VMcast, s)), f)
+  assert_eq(
+    @engine.strip_outer_cast(sigma, Cast(Cast(f, DEFAULTcast, s), VMcast, s)),
+    f,
+  )
   // it_mkLambda_or_LetIn over a context (outermost declaration first)
   let ctx : @kernel.RelContext = {
     decls: @list.List([LocalAssum(pb_na("b"), s), LocalAssum(pb_na("a"), s)]),
@@ -180,7 +208,9 @@ test "termops: products, lambdas and eta" {
     ),
   )
   assert_eq(
-    @engine.ConstrData::hash(Lambda(pb_na("x"), s, Cast(Rel(1), DEFAULTcast, s))),
+    @engine.ConstrData::hash(
+      Lambda(pb_na("x"), s, Cast(Rel(1), DEFAULTcast, s)),
+    ),
     @engine.ConstrData::hash(Lambda(pb_na("y"), s, Rel(1))),
   )
   assert_true(@engine.ConstrData::compare(Rel(1), Rel(2)) < 0)
@@ -191,7 +221,10 @@ test "termops: names and section variables" {
   let env = pb_env_x().push_rel(LocalAssum(pb_na("y"), Sort(Set)))
   assert_eq(@engine.ids_of_context(env).to_array(), ["y", "x"])
   assert_eq(@engine.names_of_rel_context(env).to_array(), [Name("y")])
-  assert_eq(@engine.lookup_rel_of_name("y", @engine.names_of_rel_context(env)), 1)
+  assert_eq(
+    @engine.lookup_rel_of_name("y", @engine.names_of_rel_context(env)),
+    1,
+  )
   assert_false(@engine.is_section_variable_env(env, "x"))
   assert_true(@engine.is_section_variable(env, "x"))
   let env2 = @engine.clear_named_body("x", env)
@@ -228,12 +261,12 @@ test "namegen: next_ident_away and next_name_away" {
     @engine.next_name_away_with_default("z", Anonymous, pb_set(["z", "z0"])),
     "z1",
   )
-  assert_eq(
-    @engine.next_ident_away_in_goal(pb_env(), "h", pb_set(["h"])),
-    "h0",
-  )
+  assert_eq(@engine.next_ident_away_in_goal(pb_env(), "h", pb_set(["h"])), "h0")
   // Generators
-  let (id, avoid) = @engine.Generator::idset().next_name_away(Name("a"), pb_set(["a"]))
+  let (id, avoid) = @engine.Generator::idset().next_name_away(
+    Name("a"),
+    pb_set(["a"]),
+  )
   assert_eq(id, "a0")
   assert_true(avoid.contains("a0"))
   let (id2, _) = @engine.Generator::fresh().next_name_away(
@@ -253,13 +286,22 @@ test "namegen: hdchar of various terms" {
   assert_eq(@engine.hdchar(env, sigma, Var("Foo")), "f")
   assert_eq(@engine.hdchar(env, sigma, App(Var("List"), [Sort(Set)])), "l")
   // a product whose head is its own bound variable
-  assert_eq(@engine.hdchar(env, sigma, Prod(pb_na("A"), Sort(Set), Rel(1))), "p")
+  assert_eq(
+    @engine.hdchar(env, sigma, Prod(pb_na("A"), Sort(Set), Rel(1))),
+    "p",
+  )
   assert_eq(@engine.hdchar(env, sigma, Int(3L)), "i")
   assert_eq(@engine.lowercase_first_char("Nat"), "n")
   assert_eq(@engine.lowercase_first_char("_Nat"), "_n")
   assert_eq(@engine.lowercase_first_char("__"), "x")
-  assert_eq(@engine.id_of_name_using_hdchar(env, sigma, Sort(Set), Anonymous), "S")
-  assert_eq(@engine.id_of_name_using_hdchar(env, sigma, Sort(Set), Name("q")), "q")
+  assert_eq(
+    @engine.id_of_name_using_hdchar(env, sigma, Sort(Set), Anonymous),
+    "S",
+  )
+  assert_eq(
+    @engine.id_of_name_using_hdchar(env, sigma, Sort(Set), Name("q")),
+    "q",
+  )
   // named contexts and displayed names
   let env2 = pb_env().push_rel(LocalAssum(pb_anon(), Sort(Set)))
   let env3 = @engine.make_all_name_different(env2, sigma)
@@ -303,7 +345,9 @@ test "evarutil: new_evar in an env with named and rel contexts" {
   assert_false(@engine.is_ground_term(sigma, ev))
   assert_true(@engine.has_undefined_evars(sigma, App(Var("f"), [ev])))
   assert_eq(@engine.undefined_evars_of_term(sigma, ev).to_array(), [evk])
-  assert_true(@engine.occur_evar_upto(sigma, evk, Lambda(pb_anon(), ev, Rel(1))))
+  assert_true(
+    @engine.occur_evar_upto(sigma, evk, Lambda(pb_anon(), ev, Rel(1))),
+  )
   assert_eq(@engine.advance(sigma, evk), Some(evk))
   // define it as y: the normal form of the evar in the env is Rel 1
   let sigma = sigma.define(evk, Var("y"))
@@ -315,29 +359,48 @@ test "evarutil: new_evar in an env with named and rel contexts" {
 
 ///|
 test "evarutil: clear_hyps_in_evi" {
-  let env = pb_env_x().push_named(ProofVar, NLocalAssum("z", Relevant, Sort(Prop)))
+  let env = pb_env_x().push_named(
+    ProofVar,
+    NLocalAssum("z", Relevant, Sort(Prop)),
+  )
   let sigma = @engine.EvarMap::from_env(env)
   let hyps = env.named_context_val()
   // z does not occur: it can be cleared
-  let (_, nhyps, concl) = @engine.clear_hyps_in_evi(env, sigma, hyps, Var("x"), pb_set(["z"]))
+  let (_, nhyps, concl) = @engine.clear_hyps_in_evi(
+    env,
+    sigma,
+    hyps,
+    Var("x"),
+    pb_set(["z"]),
+  )
   assert_eq(nhyps.ids().to_array(), ["x"])
   assert_eq(concl, Var("x"))
   // x occurs in the conclusion: error
   let r = try {
-    @engine.clear_hyps_in_evi(env, sigma, hyps, Var("x"), pb_set(["x"])) |> ignore
+    @engine.clear_hyps_in_evi(env, sigma, hyps, Var("x"), pb_set(["x"]))
+    |> ignore
     None
   } catch {
-    @engine.ClearDependencyError(id, @engine.OccurHypInSimpleClause(None), _) => Some(id)
+    @engine.ClearDependencyError(id, @engine.OccurHypInSimpleClause(None), _) =>
+      Some(id)
     _ => None
   }
   assert_eq(r, Some("x"))
   // clearing x inside an evar of the conclusion restricts the evar
   let (sigma, ev) = @engine.new_evar(env, sigma, Sort(Set))
   guard ev is Evar(evk, _) else { fail("not an evar") }
-  let (sigma2, _, concl2) = @engine.clear_hyps_in_evi(env, sigma, hyps, ev, pb_set(["z"]))
+  let (sigma2, _, concl2) = @engine.clear_hyps_in_evi(
+    env,
+    sigma,
+    hyps,
+    ev,
+    pb_set(["z"]),
+  )
   guard concl2 is Evar(evk2, _) else { fail("not an evar") }
   assert_true(evk2 != evk)
-  assert_eq(@engine.evar_filtered_hyps(sigma2.find(evk2)).ids().to_array(), ["x"])
+  assert_eq(@engine.evar_filtered_hyps(sigma2.find(evk2)).ids().to_array(), [
+    "x",
+  ])
   assert_eq(@engine.advance(sigma2, evk), Some(evk2))
   assert_eq(
     @engine.reachable_from_evars(sigma2, @sorted_set.SortedSet::singleton(evk)).to_array(),
@@ -353,7 +416,10 @@ test "evarutil: metas, whd_head_evar, unification problems" {
   let sigma = @engine.EvarMap::empty()
   let f = @kernel.Constr::Var("f")
   assert_eq(
-    @engine.whd_head_evar(sigma, App(Cast(App(f, [Var("a")]), DEFAULTcast, Sort(Set)), [Var("b")])),
+    @engine.whd_head_evar(
+      sigma,
+      App(Cast(App(f, [Var("a")]), DEFAULTcast, Sort(Set)), [Var("b")]),
+    ),
     App(f, [Var("a"), Var("b")]),
   )
   let env = pb_env()
@@ -377,40 +443,67 @@ test "econstr: eq/leq_constr_universes generate constraints" {
   let t1 = @kernel.Constr::Sort(s1)
   let t2 = @kernel.Constr::Sort(s2)
   // syntactically equal: no constraints
-  assert_eq(@engine.eq_constr_universes(env, sigma, t1, t1).map(c => c.is_empty()), Some(true))
+  assert_eq(
+    @engine.eq_constr_universes(env, sigma, t1, t1).map(c => c.is_empty()),
+    Some(true),
+  )
   match @engine.eq_constr_universes(env, sigma, t1, t2) {
     Some(cstrs) => assert_true(cstrs.elements().iter().any(c => c is UEq(_, _)))
     None => fail("expected constraints")
   }
-  match @engine.leq_constr_universes(env, sigma, Prod(pb_anon(), Sort(Set), t1), Prod(pb_anon(), Sort(Set), t2)) {
+  match
+    @engine.leq_constr_universes(
+      env,
+      sigma,
+      Prod(pb_anon(), Sort(Set), t1),
+      Prod(pb_anon(), Sort(Set), t2),
+    ) {
     Some(cstrs) => assert_true(cstrs.elements().iter().any(c => c is ULe(_, _)))
     None => fail("expected constraints")
   }
   // different heads: no unification
-  assert_eq(@engine.eq_constr_universes(env, sigma, Var("a"), Var("b")).map(_ => ()), None)
+  assert_eq(
+    @engine.eq_constr_universes(env, sigma, Var("a"), Var("b")).map(_ => ()),
+    None,
+  )
   // the constraints can be added
   let cstrs = @engine.eq_constr_universes(env, sigma, t1, t2).unwrap()
   let _ = sigma.add_constraints(cstrs)
-
 }
 
 ///|
 test "evd: Filter and restrict" {
   let filter = @engine.Filter::make([true, false])
   assert_eq(filter.filter_list(@list.List(["a", "b"])).to_array(), ["a"])
-  let env = pb_env_x().push_named(ProofVar, NLocalAssum("z", Relevant, Sort(Prop)))
+  let env = pb_env_x().push_named(
+    ProofVar,
+    NLocalAssum("z", Relevant, Sort(Prop)),
+  )
   let sigma = @engine.EvarMap::from_env(env)
   let (sigma, ev) = @engine.new_evar(env, sigma, Sort(Set))
   guard ev is Evar(evk, _) else { fail("not an evar") }
   // the context is [z; x] (most recent first): keep x only
-  let (sigma, evk2) = @engine.restrict_evar(sigma, evk, @engine.Filter::make([false, true]), None)
+  let (sigma, evk2) = @engine.restrict_evar(
+    sigma,
+    evk,
+    @engine.Filter::make([false, true]),
+    None,
+  )
   assert_eq(@engine.evar_filtered_hyps(sigma.find(evk2)).ids().to_array(), ["x"])
   assert_true(sigma.is_defined(evk))
   // the candidates using a cleared variable are dropped
-  let (sigma, ev3) = @engine.new_evar(env, sigma, Sort(Set), candidates=[Var("z")])
+  let (sigma, ev3) = @engine.new_evar(env, sigma, Sort(Set), candidates=[
+    Var("z"),
+  ])
   guard ev3 is Evar(evk3, _) else { fail("not an evar") }
   let r = try {
-    @engine.restrict_evar(sigma, evk3, @engine.Filter::make([false, true]), Some([Var("z")])) |> ignore
+    @engine.restrict_evar(
+      sigma,
+      evk3,
+      @engine.Filter::make([false, true]),
+      Some([Var("z")]),
+    )
+    |> ignore
     false
   } catch {
     @engine.ClearDependencyError(_, @engine.NoCandidatesLeft(_), _) => true
@@ -425,20 +518,25 @@ test "evd: Filter and restrict" {
 test "proofview: monad laws and backtracking" {
   let (pv, env) = pb_pv2()
   // left unit
-  let (r, _) = pb_run(@engine.tcl_bind(@engine.tcl_unit(1), x => @engine.tcl_unit(x + 1)), pv, env)
+  let (r, _) = pb_run(
+    @engine.tcl_bind(@engine.tcl_unit(1), x => @engine.tcl_unit(x + 1)),
+    pv,
+    env,
+  )
   assert_eq(r, 2)
   // tclOR (tclZERO e) t = t e
-  let t = @engine.tcl_or(@engine.tcl_zero(PbFail(1)), e => match e {
-    PbFail(n) => @engine.tcl_unit(n + 10)
-    _ => @engine.tcl_unit(0)
+  let t = @engine.tcl_or(@engine.tcl_zero(PbFail(1)), e => {
+    match e {
+      PbFail(n) => @engine.tcl_unit(n + 10)
+      _ => @engine.tcl_unit(0)
+    }
   })
   let (r, _) = pb_run(t, pv, env)
   assert_eq(r, 11)
   // multiple successes, enumerated lazily
-  let t3 = @engine.tcl_or(@engine.tcl_unit(1), _ => @engine.tcl_or(
-    @engine.tcl_unit(2),
-    _ => @engine.tcl_unit(3),
-  ))
+  let t3 = @engine.tcl_or(@engine.tcl_unit(1), _ => {
+    @engine.tcl_or(@engine.tcl_unit(2), _ => @engine.tcl_unit(3))
+  })
   let (all, last) = pb_all(t3, pv, env)
   assert_eq(all, [1, 2, 3])
   assert_true(last is PbNext)
@@ -446,10 +544,12 @@ test "proofview: monad laws and backtracking" {
   let (all, _) = pb_all(@engine.tcl_once(t3), pv, env)
   assert_eq(all, [1])
   // bind distributes over plus; failures backtrack into t3
-  let t4 = @engine.tcl_bind(t3, x => if x < 3 {
-    @engine.tcl_zero(PbFail(x))
-  } else {
-    @engine.tcl_unit(x * 10)
+  let t4 = @engine.tcl_bind(t3, x => {
+    if x < 3 {
+      @engine.tcl_zero(PbFail(x))
+    } else {
+      @engine.tcl_unit(x * 10)
+    }
   })
   let (r, _) = pb_run(t4, pv, env)
   assert_eq(r, 30)
@@ -457,7 +557,9 @@ test "proofview: monad laws and backtracking" {
   let t5 = @engine.tcl_orelse(t3, _ => @engine.tcl_unit(100))
   let (all, _) = pb_all(t5, pv, env)
   assert_eq(all, [1, 2, 3])
-  let t6 = @engine.tcl_orelse(@engine.tcl_zero(PbFail(0)), _ => @engine.tcl_unit(100))
+  let t6 = @engine.tcl_orelse(@engine.tcl_zero(PbFail(0)), _ => {
+    @engine.tcl_unit(100)
+  })
   let (all, _) = pb_all(t6, pv, env)
   assert_eq(all, [100])
   // exactly_once
@@ -469,7 +571,11 @@ test "proofview: monad laws and backtracking" {
     _ => false
   }
   assert_true(r)
-  let (r, _) = pb_run(@engine.tcl_exactly_once(PbFail(0), @engine.tcl_unit(7)), pv, env)
+  let (r, _) = pb_run(
+    @engine.tcl_exactly_once(PbFail(0), @engine.tcl_unit(7)),
+    pv,
+    env,
+  )
   assert_eq(r, 7)
   // tclCASE and tclBREAK
   let (c, _) = pb_run(@engine.tcl_case(t3), pv, env)
@@ -481,13 +587,18 @@ test "proofview: monad laws and backtracking" {
     }
     Err(_) => fail("tclCASE")
   }
-  let tb = @engine.tcl_break(e => if e is PbNext { Some(PbFail(9)) } else { None }, t3)
+  let tb = @engine.tcl_break(
+    e => if e is PbNext { Some(PbFail(9)) } else { None },
+    t3,
+  )
   let (all, last) = pb_all(tb, pv, env)
   assert_eq(all, [1])
   assert_true(last is PbFail(9))
   // tclIFCATCH
   let (all, _) = pb_all(
-    @engine.tcl_ifcatch(t3, x => @engine.tcl_unit(x * 2), _ => @engine.tcl_unit(0)),
+    @engine.tcl_ifcatch(t3, x => @engine.tcl_unit(x * 2), _ => {
+      @engine.tcl_unit(0)
+    }),
     pv,
     env,
   )
@@ -513,11 +624,21 @@ test "proofview: dispatch, focus, shelve and goal manipulation" {
   let (n, _) = pb_run(@engine.numgoals(), pv, env)
   assert_eq(n, 2)
   let seen : Array[String] = []
-  let record = (tag : String) => @engine.Goal::enter(gl => {
-    seen.push(tag + ":" + @lib.string_of_ppcmds(@kernel.Constr::debug_print(gl.concl())))
-    @engine.tcl_unit(())
-  })
-  let _ = pb_run(@engine.tcl_dispatch(@list.List([record("a"), record("b")])), pv, env)
+  let record = (tag : String) => {
+    @engine.Goal::enter(gl => {
+      seen.push(
+        tag +
+        ":" +
+        @lib.string_of_ppcmds(@kernel.Constr::debug_print(gl.concl())),
+      )
+      @engine.tcl_unit(())
+    })
+  }
+  let _ = pb_run(
+    @engine.tcl_dispatch(@list.List([record("a"), record("b")])),
+    pv,
+    env,
+  )
   assert_eq(seen, ["a:Set", "b:Prop"])
   // size mismatch
   let r = try {
@@ -530,7 +651,11 @@ test "proofview: dispatch, focus, shelve and goal manipulation" {
   assert_true(r)
   // tclEXTEND
   seen.clear()
-  let _ = pb_run(@engine.tcl_extend(@list.List([]), record("r"), @list.List([])), pv, env)
+  let _ = pb_run(
+    @engine.tcl_extend(@list.List([]), record("r"), @list.List([])),
+    pv,
+    env,
+  )
   assert_eq(seen, ["r:Set", "r:Prop"])
   // focus on the second goal
   seen.clear()
@@ -594,11 +719,15 @@ test "proofview: solving goals and errors in Goal.enter" {
   assert_eq(pv2.comb.length(), 1)
   // an error raised by the goal function is a tactic failure, caught by
   // tclORELSE
-  let boom = @engine.Goal::enter(_ => raise @lib.UserError(None, @lib.str("boom")))
+  let boom = @engine.Goal::enter(_ => {
+    raise @lib.UserError(None, @lib.str("boom"))
+  })
   let (r, _) = pb_run(
-    @engine.tcl_orelse(@engine.tcl_then(boom, @engine.tcl_unit(0)), e => match e {
-      @lib.UserError(_) => @engine.tcl_unit(1)
-      _ => @engine.tcl_unit(2)
+    @engine.tcl_orelse(@engine.tcl_then(boom, @engine.tcl_unit(0)), e => {
+      match e {
+        @lib.UserError(_) => @engine.tcl_unit(1)
+        _ => @engine.tcl_unit(2)
+      }
     }),
     pv,
     env,
@@ -618,10 +747,12 @@ test "proofview: solving goals and errors in Goal.enter" {
   // tclINDEPENDENT on two goals
   let count = Ref(0)
   let _ = pb_run(
-    @engine.tcl_independent(@engine.Goal::enter(_ => {
-      count.val += 1
-      @engine.tcl_unit(())
-    })),
+    @engine.tcl_independent(
+      @engine.Goal::enter(_ => {
+        count.val += 1
+        @engine.tcl_unit(())
+      }),
+    ),
     pv,
     env,
   )
@@ -640,7 +771,10 @@ test "proofview: info trace" {
   let t = @engine.PvTrace::record_info_trace(
     @engine.PvTrace::name_tactic(
       () => @lib.str("foo"),
-      @engine.tcl_then(@engine.PvTrace::log(() => @lib.str("hello")), @engine.tcl_unit(())),
+      @engine.tcl_then(
+        @engine.PvTrace::log(() => @lib.str("hello")),
+        @engine.tcl_unit(()),
+      ),
     ),
   )
   let (_, _, _, _, info) = @engine.apply(
@@ -650,9 +784,13 @@ test "proofview: info trace" {
     t,
     pv,
   )
-  let s = @lib.string_of_ppcmds(@engine.PvTrace::pr_info(env, pv.solution, info))
+  let s = @lib.string_of_ppcmds(
+    @engine.PvTrace::pr_info(env, pv.solution, info),
+  )
   assert_eq(s, "foo")
-  let s1 = @lib.string_of_ppcmds(@engine.PvTrace::pr_info(env, pv.solution, lvl=1, info))
+  let s1 = @lib.string_of_ppcmds(
+    @engine.PvTrace::pr_info(env, pv.solution, lvl=1, info),
+  )
   assert_eq(s1, "(* hello *)")
 }
 
@@ -662,13 +800,19 @@ test "proofview: info trace" {
 test "profile_tactic: profiling a tactic sends results" {
   let (pv, env) = pb_pv2()
   let received : Array[String] = []
-  let _ = @lib.Feedback::add_feeder(fb => match fb.contents {
-    Custom(_, "ltacprof_results", xml) => received.push(xml)
-    _ => ()
+  let _ = @lib.Feedback::add_feeder(fb => {
+    match fb.contents {
+      Custom(_, "ltacprof_results", xml) => received.push(xml)
+      _ => ()
+    }
   })
   @engine.reset_profile()
   @engine.set_profiling(true)
-  let t = @engine.do_profile_gen(x => Some(@lib.str(x)), "mytac", @engine.tcl_unit(3))
+  let t = @engine.do_profile_gen(
+    x => Some(@lib.str(x)),
+    "mytac",
+    @engine.tcl_unit(3),
+  )
   let (r, _) = pb_run(t, pv, env)
   @engine.set_profiling(false)
   assert_eq(r, 3)

@@ -40,8 +40,8 @@ pub type StoreField[A] = @clib.DynTag[A]
 
 ///|
 /// [Store.t]: extra information carried by [glob_sign].
-pub struct Store {
-  priv map : @sorted_map.SortedMap[Int, @clib.Dyn]
+struct Store {
+  map : @sorted_map.SortedMap[Int32, @clib.Dyn]
 }
 
 ///|
@@ -56,13 +56,13 @@ pub fn[A] Store::field(name : String) -> @clib.DynTag[A] {
 ///|
 /// [Store.empty]
 pub fn Store::empty() -> Store {
-  { map: @sorted_map.SortedMap::empty() }
+  { map: @sorted_map.SortedMap::empty(), }
 }
 
 ///|
 /// [Store.set]
 pub fn[A] Store::set(self : Store, field : @clib.DynTag[A], v : A) -> Store {
-  { map: self.map.insert(field.id(), @clib.Dyn::inj(v, field)) }
+  { map: self.map.insert(field.id(), @clib.Dyn::inj(v, field)), }
 }
 
 ///|
@@ -77,7 +77,7 @@ pub fn[A] Store::get(self : Store, field : @clib.DynTag[A]) -> A? {
 ///|
 /// [Store.remove]
 pub fn[A] Store::remove(self : Store, field : @clib.DynTag[A]) -> Store {
-  { map: self.map.remove(field.id()) }
+  { map: self.map.remove(field.id()), }
 }
 
 ///|
@@ -87,7 +87,7 @@ pub fn Store::merge(self : Store, other : Store) -> Store {
   for k, v in other.map {
     m = m.insert(k, v)
   }
-  { map: m }
+  { map: m, }
 }
 
 ///|
@@ -196,7 +196,7 @@ pub(all) struct ConstrInternInfo {
 }
 
 ///|
-let gint_default_info : ConstrInternInfo = { passthrough_impls: false }
+let gint_default_info : ConstrInternInfo = { passthrough_impls: false, }
 
 ///|
 fn[R, G] gint_wrap_constr_intern(
@@ -331,7 +331,7 @@ pub fn generic_intern(
   g : @pretyping.GenericArgument[@pretyping.RLevel],
 ) -> (GlobSign, @pretyping.GenericArgument[@pretyping.GLevel]) raise {
   match @pretyping.Genarg::genarg_tag(g) {
-    ExtraArgType(s) => (gint_intern_register.obj_of_tag(s))(ist, g)
+    ExtraArgType(s) => gint_intern_register.obj_of_tag(s)(ist, g)
     _ => abort("Assert_failure: Genarg.get_arg_tag on a non-base type")
   }
 }
@@ -404,8 +404,7 @@ pub fn[R, G] substitute_notation(
     let g = f(avoid, env, @pretyping.GenConstr::glb(tag, v))
     match g.prj(tag) {
       Some(v) => v
-      None =>
-        abort("Anomaly: Genintern.substitute_notation: ill-typed result")
+      None => abort("Anomaly: Genintern.substitute_notation: ill-typed result")
     }
   }
 }
@@ -456,17 +455,15 @@ pub fn[A] with_used_ntnvars(
     status.ntnvar_used = status.ntnvar_used.prepend(false)
   }
   let mut finished = false
-  defer {
-    if !finished {
-      // exception case: pop the pushed marks before re-raising
-      for _, status in ntnvars {
-        status.ntnvar_used = match status.ntnvar_used {
-          More(_, tail=rest) => rest
-          Empty => abort("Failure: tl")
-        }
+  defer (if !finished {
+    // exception case: pop the pushed marks before re-raising
+    for _, status in ntnvars {
+      status.ntnvar_used = match status.ntnvar_used {
+        More(_, tail=rest) => rest
+        Empty => abort("Failure: tl")
       }
     }
-  }
+  })
   let v = f()
   finished = true
   let mut used : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty()

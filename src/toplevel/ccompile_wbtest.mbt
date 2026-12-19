@@ -259,19 +259,17 @@ test "compile: a library whose .vo file does not exist is not found" {
   tc_write(dir + "/C.v", "Check Lib.A.ta.\n")
   inspect(
     tc_hide(
-      tc_compile(
-        [
-          "-noinit",
-          "-R",
-          dir,
-          "Lib",
-          "-ri",
-          "Lib.A",
-          "-w",
-          "+nonexistent-warning",
-          dir + "/C.v",
-        ],
-      ),
+      tc_compile([
+        "-noinit",
+        "-R",
+        dir,
+        "Lib",
+        "-ri",
+        "Lib.A",
+        "-w",
+        "+nonexistent-warning",
+        dir + "/C.v",
+      ]),
       dir,
     ),
     content=(
@@ -363,17 +361,15 @@ test "compile: a .glob file that cannot be opened is a system error" {
   let dir = tc_tmpdir("glob")
   defer tc_rm_rf(dir)
   tc_write(dir + "/C.v", "Definition c := Prop.\n")
-  let out = tc_compile(
-    [
-      "-noinit",
-      "-R",
-      dir,
-      "Lib",
-      "-dump-glob",
-      dir + "/nodir/x.glob",
-      dir + "/C.v",
-    ],
-  )
+  let out = tc_compile([
+    "-noinit",
+    "-R",
+    dir,
+    "Lib",
+    "-dump-glob",
+    dir + "/nodir/x.glob",
+    dir + "/C.v",
+  ])
   inspect(
     tc_hide(out, dir),
     content=(
@@ -383,9 +379,15 @@ test "compile: a .glob file that cannot be opened is a system error" {
       #|
     ),
   )
-  let out = tc_compile(
-    ["-noinit", "-R", dir, "Lib", "-o", dir + "/nodir/C.vo", dir + "/C.v"],
-  )
+  let out = tc_compile([
+    "-noinit",
+    "-R",
+    dir,
+    "Lib",
+    "-o",
+    dir + "/nodir/C.vo",
+    dir + "/C.v",
+  ])
   inspect(
     tc_hide(out, dir),
     content=(
@@ -616,7 +618,7 @@ test "compile: .glob order of notation arguments and match binders" {
   inspect(tc_compile(["-noinit", "-R", dir, "Lib", dir + "/G.v"]), content="")
   let glob = tc_read(dir + "/G.glob")
   inspect(
-    glob.split("\n").drop(1).map(s => s.to_string()).collect().join("\n"),
+    glob.split("\n").drop(1).map(s => s.to_owned()).collect().join("\n"),
     content=(
       #|FLib.G
       #|ind 10:12 <> nat

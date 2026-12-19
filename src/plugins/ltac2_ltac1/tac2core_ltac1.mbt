@@ -32,7 +32,7 @@ fn t2core1_pname(
   plugin~ : String = ltac2_ltac1_plugin,
   s : String,
 ) -> @ltac2.MlTacticName {
-  { mltac_plugin: plugin, mltac_tactic: s }
+  { mltac_plugin: plugin, mltac_tactic: s, }
 }
 
 ///|
@@ -84,7 +84,8 @@ fn init_tac2core_ltac1_1() -> Unit {
           let path = @kernel.DirPath::make(rpath.rev().to_array())
           let fp = @library.make_path(path, id)
           if @ltac.exists_tactic(fp) {
-            match @ltac.locate_extended_all_tactic(@library.qualid_of_path(fp)) {
+            match
+              @ltac.locate_extended_all_tactic(@library.qualid_of_path(fp)) {
               More(kn, ..) => kn
               Empty => raise Failure("hd")
             }
@@ -96,11 +97,9 @@ fn init_tac2core_ltac1_1() -> Unit {
       @ltac.Value::of_closure(@ltac.default_ist(), @ltac.interp_ltac(r))
     },
   )
-  t2core1_define(
-    "ltac1_run",
-    @ltac2.arrow(ltac1, @ltac2.tac(@ltac2.unit)),
-    v => @ltac.tactic_of_val(@ltac.default_ist(), v),
-  )
+  t2core1_define("ltac1_run", @ltac2.arrow(ltac1, @ltac2.tac(@ltac2.unit)), v => {
+    @ltac.tactic_of_val(@ltac.default_ist(), v)
+  })
   t2core1_define(
     "ltac1_apply",
     @ltac2.arrow(
@@ -110,45 +109,47 @@ fn init_tac2core_ltac1_1() -> Unit {
         @ltac2.arrow(@ltac2.closure, @ltac2.tac(@ltac2.unit)),
       ),
     ),
-    f => args => k => {
-      let k = (ret : @pretyping.Val) => {
-        @engine.tcl_ignore(
-          @ltac2.apply(k, @list.List([@ltac2.repr_of(ltac1, ret)])),
-        )
+    f => {
+      args => {
+        k => {
+          let k = (ret : @pretyping.Val) => {
+            @engine.tcl_ignore(
+              @ltac2.apply(k, @list.List([@ltac2.repr_of(ltac1, ret)])),
+            )
+          }
+          let fold = (
+            arg : @pretyping.Val,
+            acc : (
+              Int32,
+              @list.List[@ltac.GlobTacticArg],
+              @sorted_map.SortedMap[String, @pretyping.Val],
+            ),
+          ) => {
+            let (i, vars, lfun) = acc
+            let id = "x" + i.to_string()
+            let x : @ltac.GlobTacticArg = Reference(ArgVar(@lib.CAst::make(id)))
+            (i + 1, vars.prepend(x), lfun.insert(id, arg))
+          }
+          let mut acc = (0, @list.List::new(), @sorted_map.SortedMap::empty())
+          for arg in args.rev() {
+            acc = fold(arg, acc)
+          }
+          let (_, args, lfun) = acc
+          let lfun = lfun.insert("F", f)
+          let ist = { ..@ltac.default_ist(), lfun, }
+          let tac : @ltac.GlobTacticExpr = @lib.CAst::make(
+            TacArg(
+              TacCall(@lib.CAst::make((ArgVar(@lib.CAst::make("F")), args))),
+            ),
+          )
+          @ltac.val_interp(ist, tac, k)
+        }
       }
-      let fold = (
-        arg : @pretyping.Val,
-        acc : (
-          Int,
-          @list.List[@ltac.GlobTacticArg],
-          @sorted_map.SortedMap[String, @pretyping.Val],
-        ),
-      ) => {
-        let (i, vars, lfun) = acc
-        let id = "x" + i.to_string()
-        let x : @ltac.GlobTacticArg = Reference(ArgVar(@lib.CAst::make(id)))
-        (i + 1, vars.prepend(x), lfun.add(id, arg))
-      }
-      let mut acc = (0, @list.List::new(), @sorted_map.SortedMap::new())
-      for arg in args.rev() {
-        acc = fold(arg, acc)
-      }
-      let (_, args, lfun) = acc
-      let lfun = lfun.add("F", f)
-      let ist = { ..@ltac.default_ist(), lfun, }
-      let tac : @ltac.GlobTacticExpr = @lib.CAst::make(
-        TacArg(
-          TacCall(@lib.CAst::make((ArgVar(@lib.CAst::make("F")), args))),
-        ),
-      )
-      @ltac.val_interp(ist, tac, k)
     },
   )
-  t2core1_define(
-    "ltac1_of_int",
-    @ltac2.arrow(@ltac2.int, @ltac2.ret(ltac1)),
-    n => @ltac.Value::of_int(n),
-  )
+  t2core1_define("ltac1_of_int", @ltac2.arrow(@ltac2.int, @ltac2.ret(ltac1)), n => {
+    @ltac.Value::of_int(n)
+  })
   t2core1_define(
     "ltac1_to_int",
     @ltac2.arrow(ltac1, @ltac2.ret(@ltac2.option(@ltac2.int))),
@@ -241,14 +242,14 @@ fn t2core1_intern_ltac1(
   x : (@list.List[@lib.CAst[String]], @ltac.RawTacticExpr),
 ) -> (
   @ltac2.OrGlbTacexpr[(@list.List[String], @ltac.GlobTacticExpr)],
-  @ltac2.GlbTypexpr[Int],
+  @ltac2.GlbTypexpr[Int32],
 ) raise {
   let (ids, tac) = x
   let ids = ids.map(id => id.v)
   // Prevent inner calls to Ltac2 values
   let extra = @ltac2.drop_ltac2_env(ist.extra)
-  let ltacvars = ids.rev().fold(init=ist.ltacvars, (s, id) => s.add(id))
-  let ist = { ..ist, extra, ltacvars }
+  let ltacvars = ids.rev().fold(init=ist.ltacvars, (s, id) => s.insert(id))
+  let ist = { ..ist, extra, ltacvars, }
   let (_, tac) = @interp.intern(@ltac.wit_tactic)(ist, tac)
   let ty = ids.fold(init=t2core1_gtypref(ret), (ty, _) => {
     GTypArrow(t2core1_gtypref(t2core1_t_ltac1), ty)
@@ -269,10 +270,10 @@ fn t2core1_ltac1_ist(
     v : @ltac2.Valexpr,
   ) => {
     let v = @ltac2.repr_to(ltac1, v)
-    lfun.add(id, v)
+    lfun.insert(id, v)
   }
-  let lfun = t2core1_fold_left2(add, @sorted_map.SortedMap::new(), ids, args)
-  let ist : @ltac2.Environment = { env_ist: @sorted_map.SortedMap::new() }
+  let lfun = t2core1_fold_left2(add, @sorted_map.SortedMap::empty(), ids, args)
+  let ist : @ltac2.Environment = { env_ist: @sorted_map.SortedMap::empty(), }
   let lfun = @ltac2.set_env(ist, lfun)
   let ist = @ltac.default_ist()
   { ..ist, lfun, }
@@ -335,10 +336,7 @@ fn init_tac2core_ltac1_2() -> Unit {
     ml_print: (env, _sigma, x) => {
       let (ids, tac) = x
       let ids = t2core1_pr_ids_glb(ids)
-      @lib.str("ltac1:(") +
-      ids +
-      @ltac.pr_glob_tactic(env, tac) +
-      @lib.str(")")
+      @lib.str("ltac1:(") + ids + @ltac.pr_glob_tactic(env, tac) + @lib.str(")")
     },
     ml_raw_print: (env, sigma, x) => {
       let (ids, tac) = x
@@ -363,9 +361,7 @@ fn init_tac2core_ltac1_2() -> Unit {
       let (ids, tac) = x
       let clos = (args : @list.List[@ltac2.Valexpr]) => {
         let ist = t2core1_ltac1_ist(ids, args)
-        t2core1_return(
-          @ltac2.repr_of(ltac1, @ltac.Value::of_closure(ist, tac)),
-        )
+        t2core1_return(@ltac2.repr_of(ltac1, @ltac.Value::of_closure(ist, tac)))
       }
       let len = ids.length()
       if len == 0 {
@@ -455,7 +451,7 @@ fn t2core1_pr_ltac2in1_ids(ids : @list.List[String]) -> @lib.Pp {
 fn t2core1_id_set_of_list(
   ids : @list.List[String],
 ) -> @sorted_set.SortedSet[String] {
-  ids.fold(init=@sorted_set.SortedSet::new(), (s, id) => s.add(id))
+  ids.fold(init=@sorted_set.SortedSet::empty(), (s, id) => s.insert(id))
 }
 
 ///|
@@ -478,7 +474,12 @@ fn[G, T] t2core1_create_quotation(
       @pretyping.Genarg::in_gen(@pretyping.Genarg::rawwit(wit), v),
     )
   }
-  @ltac.create_ltac_quotation(plugin=ltac2_ltac1_plugin, name, inject, (e, None))
+  @ltac.create_ltac_quotation(
+    plugin=ltac2_ltac1_plugin,
+    name,
+    inject,
+    (e, None),
+  )
 }
 
 ///|
@@ -503,10 +504,7 @@ fn init_tac2core_ltac1_3() -> Unit {
     })
   }
   @printing.register_print0(
-    wit_ltac2in1,
-    pr_raw,
-    pr_glb,
-    @printing.generic_val_print,
+    wit_ltac2in1, pr_raw, pr_glb, @printing.generic_val_print,
   )
   let pr_raw : ((@list.List[@lib.CAst[String]], @ltac2.RawTacexpr)) -> @printing.PrinterResult raise = x => {
     let (ids, e) = x
@@ -518,14 +516,11 @@ fn init_tac2core_ltac1_3() -> Unit {
   }
   let pr_glb : (@ltac2.GlbTacexpr) -> @printing.PrinterResult raise = e => {
     @printing.PrinterBasic((_env, _sigma) => {
-      @ltac2.pr_glbexpr(avoid=@sorted_set.SortedSet::new(), e)
+      @ltac2.pr_glbexpr(avoid=@sorted_set.SortedSet::empty(), e)
     })
   }
   @printing.register_print0(
-    wit_ltac2in1_val,
-    pr_raw,
-    pr_glb,
-    @printing.generic_val_print,
+    wit_ltac2in1_val, pr_raw, pr_glb, @printing.generic_val_print,
   )
   // [Genintern.register_intern0 wit_ltac2in1]
   let intern = (
@@ -533,7 +528,9 @@ fn init_tac2core_ltac1_3() -> Unit {
     x : (@list.List[@lib.CAst[String]], @ltac2.RawTacexpr),
   ) => {
     let (ids, tac) = x
-    let t_ltac1 = @ltac2.monomorphic(GTypRef(Other(t2core1_t_ltac1), @list.List::new()))
+    let t_ltac1 = @ltac2.monomorphic(
+      GTypRef(Other(t2core1_t_ltac1), @list.List::new()),
+    )
     let bnd = ids.map(id => (@kernel.Name::Name(id.v), t_ltac1))
     let tac = @ltac2.genintern_warn_not_unit(ist, bnd, tac)
     (ist, (ids.map(id => id.v), tac))
@@ -693,7 +690,7 @@ fn t2core1_make_ltac2_eval() -> @ltac.MlTacticEntry {
     }
   }
   @ltac.register_ml_tactic(ml_name, [eval_fun])
-  { mltac_name: ml_name, mltac_index: 0 }
+  { mltac_name: ml_name, mltac_index: 0, }
 }
 
 ///|
@@ -713,10 +710,12 @@ fn init_tac2core_ltac1_5() -> Unit {
       Empty => {
         // Evaluate the Ltac2 quotation eagerly
         let idtac = @ltac.Value::of_closure(
-          { ..ist, lfun: @sorted_map.SortedMap::new() },
+          { ..ist, lfun: @sorted_map.SortedMap::empty(), },
           @lib.CAst::make(TacId(@list.List::new())),
         )
-        let ist : @ltac2.Environment = { env_ist: @sorted_map.SortedMap::new() }
+        let ist : @ltac2.Environment = {
+          env_ist: @sorted_map.SortedMap::empty(),
+        }
         @engine.tcl_bind(@ltac2.interp(ist, tac), _ => {
           let v = idtac
           @ltac.ftactic_return(v)
@@ -747,7 +746,7 @@ fn init_tac2core_ltac1_5() -> Unit {
           tac,
         )
         let self_ = @ltac2.interp_value(
-          { env_ist: @sorted_map.SortedMap::new() },
+          { env_ist: @sorted_map.SortedMap::empty(), },
           self_,
         )
         let self_ = @pretyping.Geninterp::val_inject(
@@ -764,7 +763,7 @@ fn init_tac2core_ltac1_5() -> Unit {
   }
   @ltac.register_interp0(wit_ltac2in1, interp)
   let interp = (_ist : @ltac.InterpSign, tac : @ltac2.GlbTacexpr) => {
-    let ist : @ltac2.Environment = { env_ist: @sorted_map.SortedMap::new() }
+    let ist : @ltac2.Environment = { env_ist: @sorted_map.SortedMap::empty(), }
     @engine.tcl_bind(@ltac2.interp(ist, tac), v => {
       let v = @ltac2.repr_to(ltac1, v)
       @ltac.ftactic_return(v)

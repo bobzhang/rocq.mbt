@@ -55,22 +55,22 @@
 ///
 /// This allows using it as a cache key while typechecking. Hash-consing
 /// information of subterms is also kept.
-pub struct HConstr {
-  priv self_ : Constr
-  priv kind : KindOfTerm[HConstr]
+struct HConstr {
+  self_ : Constr
+  kind : KindOfTerm[HConstr]
   /// 0: not a rel, otherwise unique identifier of that binder
-  priv is_rel : Int
-  priv hash : Int
+  is_rel : Int32
+  hash : Int32
   /// unique identity of the node
-  priv tag : Int
-  priv mut refcount : Int
+  tag : Int32
+  mut refcount : Int32
 }
 
 ///|
-let hconstr_tag_counter : Ref[Int] = { val: 0 }
+let hconstr_tag_counter : Ref[Int32] = { val: 0, }
 
 ///|
-fn fresh_hconstr_tag() -> Int {
+fn fresh_hconstr_tag() -> Int32 {
   hconstr_tag_counter.val += 1
   hconstr_tag_counter.val
 }
@@ -90,19 +90,19 @@ pub fn HConstr::kind(self : HConstr) -> KindOfTerm[HConstr] {
 ///|
 /// HConstr.refcount: how many times this term appeared as a subterm of the
 /// argument to [of_constr].
-pub fn HConstr::refcount(self : HConstr) -> Int {
+pub fn HConstr::refcount(self : HConstr) -> Int32 {
   self.refcount
 }
 
 ///|
 /// The hash of the node (compatible with [HConstr::equal]).
-pub fn HConstr::hash(self : HConstr) -> Int {
+pub fn HConstr::hash(self : HConstr) -> Int32 {
   self.hash
 }
 
 ///|
 /// The unique identity of the node.
-pub fn HConstr::tag(self : HConstr) -> Int {
+pub fn HConstr::tag(self : HConstr) -> Int32 {
   self.tag
 }
 
@@ -114,36 +114,36 @@ pub fn HConstr::equal(a : HConstr, b : HConstr) -> Bool {
 }
 
 ///|
-fn raw_equal(a : HConstr, is_rel : Int, kind : KindOfTerm[HConstr]) -> Bool {
+fn raw_equal(a : HConstr, is_rel : Int32, kind : KindOfTerm[HConstr]) -> Bool {
   a.is_rel == is_rel && hasheq_kind(a.kind, kind)
 }
 
 ///|
-impl HConsNode for HConstr with hc_kind(self) {
+impl HConsNode for HConstr with fn hc_kind(self) {
   self.kind
 }
 
 ///|
-impl HConsNode for HConstr with hc_self(self) {
+impl HConsNode for HConstr with fn hc_self(self) {
   self.self_
 }
 
 ///|
-impl HConsNode for HConstr with hc_refcount(self) {
+impl HConsNode for HConstr with fn hc_refcount(self) {
   self.refcount
 }
 
 ///|
 /// HConstr.Tbl.t: imperative tables indexed by [HConstr]. The interface is
 /// the one of [Hashtbl] (lookups use [HConstr::equal]).
-pub struct HConstrTbl[V] {
-  priv tbl : Map[Int, Array[(HConstr, V)]]
+struct HConstrTbl[V] {
+  tbl : Map[Int32, Array[(HConstr, V)]]
 }
 
 ///|
 /// HConstr.Tbl.create
 pub fn[V] HConstrTbl::create() -> HConstrTbl[V] {
-  { tbl: {} }
+  { tbl: {}, }
 }
 
 ///|
@@ -159,7 +159,7 @@ pub fn[V] HConstrTbl::add(self : HConstrTbl[V], key : HConstr, v : V) -> Unit {
 /// The most recent binding of hash [h] whose key satisfies [p].
 fn[V] HConstrTbl::raw_find(
   self : HConstrTbl[V],
-  h : Int,
+  h : Int32,
   p : (HConstr) -> Bool,
 ) -> V? {
   match self.tbl.get(h) {
@@ -185,7 +185,7 @@ pub fn[V] HConstrTbl::find_opt(self : HConstrTbl[V], key : HConstr) -> V? {
 ///|
 /// HConstr.Tbl.stats: number of hashes, of bindings, and the size of the
 /// largest bucket.
-pub fn[V] HConstrTbl::stats(self : HConstrTbl[V]) -> (Int, Int, Int) {
+pub fn[V] HConstrTbl::stats(self : HConstrTbl[V]) -> (Int32, Int32, Int32) {
   let mut hashes = 0
   let mut bindings = 0
   let mut most_collisions = 0
@@ -206,18 +206,18 @@ priv struct HEnv {
   /// table of reified terms
   tbl : HConstrTbl[HConstr]
   /// debug counter
-  steps : Ref[Int]
+  steps : Ref[Int32]
   /// unique identifiers for each binder crossed
-  rels : @clib.Range[Int]
+  rels : @clib.Range[Int32]
   /// length of [rels]
-  nrels : Int
+  nrels : Int32
   /// counter to generate uids for binders
-  binder_cnt : Ref[Int]
+  binder_cnt : Ref[Int32]
   /// how many unknown_rel we have seen
-  unknown_cnt : Ref[Int]
-  assum_uids : HConstrTbl[Int]
+  unknown_cnt : Ref[Int32]
+  assum_uids : HConstrTbl[Int32]
   /// the surrounding table is for the body, the inner table for the type
-  letin_uids : HConstrTbl[HConstrTbl[Int]]
+  letin_uids : HConstrTbl[HConstrTbl[Int32]]
 }
 
 ///|
@@ -225,19 +225,19 @@ fn HEnv::empty(env : Env) -> HEnv {
   {
     globals: env,
     tbl: HConstrTbl::create(),
-    steps: { val: 0 },
+    steps: { val: 0, },
     rels: @clib.Range::empty(),
     nrels: 0,
-    binder_cnt: { val: 0 },
-    unknown_cnt: { val: 0 },
+    binder_cnt: { val: 0, },
+    unknown_cnt: { val: 0, },
     assum_uids: HConstrTbl::create(),
     letin_uids: HConstrTbl::create(),
   }
 }
 
 ///|
-fn HEnv::push_uid(self : HEnv, uid : Int) -> HEnv {
-  { ..self, rels: @clib.Range::cons(uid, self.rels), nrels: self.nrels + 1 }
+fn HEnv::push_uid(self : HEnv, uid : Int32) -> HEnv {
+  { ..self, rels: @clib.Range::cons(uid, self.rels), nrels: self.nrels + 1, }
 }
 
 ///|
@@ -298,19 +298,19 @@ fn HEnv::push_letin(self : HEnv, body : HConstr, typ : HConstr) -> HEnv {
 }
 
 ///|
-fn[T] hash_array(hashf : (T) -> Int, a : Array[T]) -> Int {
+fn[T] hash_array(hashf : (T) -> Int32, a : Array[T]) -> Int32 {
   a.fold(init=0, (hash, x) => combine(hash, hashf(x)))
 }
 
 ///|
-fn hash_hctx(p : (Array[BinderAnnot], HConstr)) -> Int {
+fn hash_hctx(p : (Array[BinderAnnot], HConstr)) -> Int32 {
   let (bnd, c) = p
   bnd.fold(init=c.hash, (hash, na) => combine(na.hash(), hash))
 }
 
 ///|
 /// HConstr.hash_kind
-fn hash_kind(k : KindOfTerm[HConstr]) -> Int {
+fn hash_kind(k : KindOfTerm[HConstr]) -> Int32 {
   match k {
     KVar(i) => combinesmall(1, id_hash(i))
     KSort(s) => combinesmall(2, s.hash())
@@ -321,7 +321,10 @@ fn hash_kind(k : KindOfTerm[HConstr]) -> Int {
     KLetIn(na, b, t, c) =>
       combinesmall(6, combine4(na.hash(), b.hash, t.hash, c.hash))
     KApp(h, args) =>
-      combinesmall(7, args.fold(init=h.hash, (hash, c) => combine(hash, c.hash)))
+      combinesmall(
+        7,
+        args.fold(init=h.hash, (hash, c) => combine(hash, c.hash)),
+      )
     KEvar(_, _) => abort("HConstr.hash_kind: Evar")
     KConst(c, u) => combinesmall(9, combine(c.user_hash(), u.hash()))
     KInd(ind, u) => combinesmall(10, combine(ind.hash(), u.hash()))
@@ -394,22 +397,22 @@ fn kind_to_constr(k : KindOfTerm[HConstr]) -> Constr {
         ci,
         u,
         pms.map(hself),
-        { names: p.0, body: p.1.self_, relevance: r },
+        { names: p.0, body: p.1.self_, relevance: r, },
         iv,
         c.self_,
-        bl.map(br => { names: br.0, body: br.1.self_ }),
+        bl.map(br => { names: br.0, body: br.1.self_, }),
       )
     }
     KFix(ln, i, lna, tl, bl) =>
       Fix({
         recindxs: ln,
         index: i,
-        decl: { names: lna, types: tl.map(hself), bodies: bl.map(hself) },
+        decl: { names: lna, types: tl.map(hself), bodies: bl.map(hself), },
       })
     KCoFix(ln, lna, tl, bl) =>
       CoFix({
         index: ln,
-        decl: { names: lna, types: tl.map(hself), bodies: bl.map(hself) },
+        decl: { names: lna, types: tl.map(hself), bodies: bl.map(hself), },
       })
     KProj(p, r, c) => Proj(p, r, c.self_)
     KInt(i) => Int(i)
@@ -431,7 +434,7 @@ pub fn HConstr::of_kind_nohashcons(kind : KindOfTerm[HConstr]) -> HConstr {
     _ => {
       let self_ = kind_to_constr(kind)
       let hash = hash_kind(kind)
-      { self_, kind, hash, is_rel: 0, tag: fresh_hconstr_tag(), refcount: 1 }
+      { self_, kind, hash, is_rel: 0, tag: fresh_hconstr_tag(), refcount: 1, }
     }
   }
 }
@@ -498,7 +501,11 @@ fn of_constr_rec(henv : HEnv, c : Constr) -> HConstr {
 
 ///|
 /// The node of [c], of kind [kind] (see [of_constr_rec]).
-fn of_constr_node(henv : HEnv, c : Constr, kind : KindOfTerm[HConstr]) -> HConstr {
+fn of_constr_node(
+  henv : HEnv,
+  c : Constr,
+  kind : KindOfTerm[HConstr],
+) -> HConstr {
   let hash = hash_kind(kind)
   let (is_rel, hash) = match kind {
     KRel(n) => {
@@ -603,12 +610,9 @@ fn of_constr_aux(henv : HEnv, c : Constr) -> KindOfTerm[HConstr] {
           KCaseInvert(indices.map(x => of_constr_rec(henv, x)))
       }
       let c = of_constr_rec(henv, c)
-      let bl = Array::makei(bl.length(), i => of_constr_ctx(
-        henv,
-        bl[i].names,
-        bl[i].body,
-        blctx[i],
-      ))
+      let bl = Array::makei(bl.length(), i => {
+        of_constr_ctx(henv, bl[i].names, bl[i].body, blctx[i])
+      })
       KCase(ci, u, pms, hp, p.relevance, iv, c, bl)
     }
     Fix(f) => {
@@ -669,8 +673,8 @@ let hconstr_dbg : @lib.CDebugT = @lib.CDebug::create(name="hconstr") catch {
 
 ///|
 /// [tree_size c]: the number of nodes of [c].
-fn hconstr_tree_size(c : Constr) -> Int {
-  fn aux(size : Int, c : Constr) -> Int {
+fn hconstr_tree_size(c : Constr) -> Int32 {
+  fn aux(size : Int32, c : Constr) -> Int32 {
     fold_constr(aux, size + 1, c)
   }
 
@@ -723,13 +727,13 @@ pub fn HConstr::of_constr(env : Env, c : Constr) -> HConstr {
 /// HConstr.hcons: hash-cons the underlying term (see [Constr::hcons]),
 /// reusing the sharing information of [x]: subterms occurring several times
 /// are hash-consed once.
-pub fn HConstr::hcons(self : HConstr) -> (Int, Constr) {
-  let tbl : HConstrTbl[(Int, Constr)] = HConstrTbl::create()
+pub fn HConstr::hcons(self : HConstr) -> (Int32, Constr) {
+  let tbl : HConstrTbl[(Int32, Constr)] = HConstrTbl::create()
   let g : GenHCons[HConstr] = {
     find_opt: x => tbl.find_opt(x),
     add: (x, y) => tbl.add(x, y),
     via_hconstr: true,
-    steps: { val: 0 },
+    steps: { val: 0, },
   }
   gen_hcons(g, self)
 }

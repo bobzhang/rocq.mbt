@@ -28,15 +28,15 @@
 
 ///|
 priv enum T2tenvNode[A] {
-  UFCanon(Int, A?)
-  UFEquiv(Int)
+  UFCanon(Int32, A?)
+  UFEquiv(Int32)
 }
 
 ///|
 /// [UF.t]
 priv struct T2tenvUF[A] {
   mut uf_data : Array[T2tenvNode[A]]
-  mut uf_size : Int
+  mut uf_size : Int32
 }
 
 ///|
@@ -54,12 +54,12 @@ fn[A] t2tenv_uf_resize(p : T2tenvUF[A]) -> Unit {
 ///|
 /// [UF.create ()]
 fn[A] t2tenv_uf_create() -> T2tenvUF[A] {
-  { uf_data: [], uf_size: 0 }
+  { uf_data: [], uf_size: 0, }
 }
 
 ///|
 /// [UF.fresh p]
-fn[A] t2tenv_uf_fresh(p : T2tenvUF[A]) -> Int {
+fn[A] t2tenv_uf_fresh(p : T2tenvUF[A]) -> Int32 {
   t2tenv_uf_resize(p)
   let n = p.uf_size
   p.uf_data[n] = UFCanon(1, None)
@@ -69,7 +69,7 @@ fn[A] t2tenv_uf_fresh(p : T2tenvUF[A]) -> Int {
 
 ///|
 /// [UF.lookup n p]
-fn[A] t2tenv_uf_lookup(n : Int, p : T2tenvUF[A]) -> (Int, Int, A?) {
+fn[A] t2tenv_uf_lookup(n : Int32, p : T2tenvUF[A]) -> (Int32, Int32, A?) {
   match p.uf_data[n] {
     UFCanon(size, v) => (n, size, v)
     UFEquiv(y) => {
@@ -85,14 +85,14 @@ fn[A] t2tenv_uf_lookup(n : Int, p : T2tenvUF[A]) -> (Int, Int, A?) {
 
 ///|
 /// [UF.find n p]
-fn[A] t2tenv_uf_find(n : Int, p : T2tenvUF[A]) -> (Int, A?) {
+fn[A] t2tenv_uf_find(n : Int32, p : T2tenvUF[A]) -> (Int32, A?) {
   let (x, _, v) = t2tenv_uf_lookup(n, p)
   (x, v)
 }
 
 ///|
 /// [UF.union x y p]
-fn[A] t2tenv_uf_union(x : Int, y : Int, p : T2tenvUF[A]) -> Unit {
+fn[A] t2tenv_uf_union(x : Int32, y : Int32, p : T2tenvUF[A]) -> Unit {
   let xcan = t2tenv_uf_lookup(x, p)
   let (_, size1, _) = xcan
   let ycan = t2tenv_uf_lookup(y, p)
@@ -100,15 +100,19 @@ fn[A] t2tenv_uf_union(x : Int, y : Int, p : T2tenvUF[A]) -> Unit {
   let (xcan, ycan) = if size1 < size2 { (xcan, ycan) } else { (ycan, xcan) }
   let (x, _, xnode) = xcan
   let (y, _, ynode) = ycan
-  guard xnode is None else { abort("Tac2typing_env.UF.union: assertion failed") }
-  guard ynode is None else { abort("Tac2typing_env.UF.union: assertion failed") }
+  guard xnode is None else {
+    abort("Tac2typing_env.UF.union: assertion failed")
+  }
+  guard ynode is None else {
+    abort("Tac2typing_env.UF.union: assertion failed")
+  }
   p.uf_data[x] = UFEquiv(y)
   p.uf_data[y] = UFCanon(size1 + size2, None)
 }
 
 ///|
 /// [UF.set x v p]
-fn[A] t2tenv_uf_set(x : Int, v : A, p : T2tenvUF[A]) -> Unit {
+fn[A] t2tenv_uf_set(x : Int32, v : A, p : T2tenvUF[A]) -> Unit {
   let (x, s, v_) = t2tenv_uf_lookup(x, p)
   guard v_ is None else { abort("Tac2typing_env.UF.set: assertion failed") }
   p.uf_data[x] = UFCanon(s, Some(v))
@@ -118,19 +122,19 @@ fn[A] t2tenv_uf_set(x : Int, v : A, p : T2tenvUF[A]) -> Unit {
 
 ///|
 /// [TVar.t] (= [UF.elt])
-pub type TVar = Int
+pub type TVar = Int32
 
 ///|
 /// [mix_var]
 #derive(Eq, Debug)
 pub(all) enum MixVar {
-  GVar(Int)
-  LVar(Int)
+  GVar(Int32)
+  LVar(Int32)
 }
 
 ///|
 /// [mix_type_scheme]
-pub type MixTypeScheme = (Int, GlbTypexpr[MixVar])
+pub type MixTypeScheme = (Int32, GlbTypexpr[MixVar])
 
 ///|
 /// [used]: changing the APIs enough to get which variables are used in
@@ -147,13 +151,13 @@ struct TypingEnv {
   /// Currently open scopes
   env_scopes : @list.List[@kernel.KerName]
   /// Unification state
-  env_cst : T2tenvUF[GlbTypexpr[Int]]
+  env_cst : T2tenvUF[GlbTypexpr[Int32]]
   /// Map user-facing type variables to unification variables
-  env_als : Ref[@sorted_map.SortedMap[String, Int]]
+  env_als : Ref[@sorted_map.SortedMap[String, Int32]]
   /// Accept unbound type variables
   env_opn : Bool
   /// Recursive type definitions
-  env_rec : @sorted_map.SortedMap[String, (@kernel.KerName, Int)]
+  env_rec : @sorted_map.SortedMap[String, (@kernel.KerName, Int32)]
   /// True iff in strict mode
   env_strict : Bool
   /// [None] if raise on first error, [Some] if accumulate errors
@@ -165,8 +169,8 @@ struct TypingEnv {
 ///|
 /// [empty_env ?strict ?accumulate_errors univs ()]
 pub fn empty_env(
-  strict? : Bool = true,
-  accumulate_errors? : Bool = false,
+  strict~ : Bool = true,
+  accumulate_errors~ : Bool = false,
   univs : @engine.UniverseBinders,
 ) -> TypingEnv {
   {
@@ -177,7 +181,11 @@ pub fn empty_env(
     env_opn: true,
     env_rec: @sorted_map.SortedMap::empty(),
     env_strict: strict,
-    env_errs: if accumulate_errors { Some(Ref(@list.List([]))) } else { None },
+    env_errs: if accumulate_errors {
+      Some(Ref(@list.List([])))
+    } else {
+      None
+    },
     env_univs: univs,
   }
 }
@@ -223,21 +231,21 @@ pub fn scopes(env : TypingEnv) -> @list.List[@kernel.KerName] {
 ///|
 /// [set_rec self env]
 pub fn set_rec(
-  self_ : @sorted_map.SortedMap[String, (@kernel.KerName, Int)],
+  self_ : @sorted_map.SortedMap[String, (@kernel.KerName, Int32)],
   env : TypingEnv,
 ) -> TypingEnv {
-  { ..env, env_rec: self_ }
+  { ..env, env_rec: self_, }
 }
 
 ///|
 /// [reject_unbound_tvar env]
 pub fn reject_unbound_tvar(env : TypingEnv) -> TypingEnv {
-  { ..env, env_opn: false }
+  { ..env, env_opn: false, }
 }
 
 ///|
 /// [find_rec_var id env]
-pub fn find_rec_var(id : String, env : TypingEnv) -> (@kernel.KerName, Int)? {
+pub fn find_rec_var(id : String, env : TypingEnv) -> (@kernel.KerName, Int32)? {
   env.env_rec.get(id)
 }
 
@@ -264,7 +272,10 @@ pub fn find_var(
 
 ///|
 /// [is_used_var id env]: raises [@library.NotFound].
-pub fn is_used_var(id : String, env : TypingEnv) -> Bool raise @library.NotFound {
+pub fn is_used_var(
+  id : String,
+  env : TypingEnv,
+) -> Bool raise @library.NotFound {
   match env.env_var.get(id) {
     Some((_, used)) => used.used
     None => raise @library.NotFound
@@ -316,11 +327,11 @@ pub fn get_variable(
 
 ///|
 /// [env_name env]: generate names according to a provided environment.
-pub fn env_name(env : TypingEnv) -> (Int) -> String {
-  let mk = (num : Int) => {
+pub fn env_name(env : TypingEnv) -> (Int32) -> String {
+  let mk = (num : Int32) => {
     let base = num % 26
     let rem = num / 26
-    let name = Int::unsafe_to_char(97 + base).to_string()
+    let name = Int32::unsafe_to_char(97 + base).to_string()
     let suff = if rem == 0 { "" } else { rem.to_string() }
     name + suff
   }
@@ -329,8 +340,8 @@ pub fn env_name(env : TypingEnv) -> (Int) -> String {
     id,
     elt,
   ) => acc.insert(elt, id))
-  let vars : Ref[@sorted_map.SortedMap[Int, String]] = Ref(vars)
-  fn fresh(n : Int) -> String {
+  let vars : Ref[@sorted_map.SortedMap[Int32, String]] = Ref(vars)
+  fn fresh(n : Int32) -> String {
     let name = mk(n)
     if vars.val.iter().any(p => p.1 == name) {
       fresh(n + 1)
@@ -339,25 +350,27 @@ pub fn env_name(env : TypingEnv) -> (Int) -> String {
     }
   }
 
-  n => match vars.val.get(n) {
-    Some(name) => name
-    None => {
-      let ans = fresh(0)
-      vars.val = vars.val.insert(n, ans)
-      ans
+  n => {
+    match vars.val.get(n) {
+      Some(name) => name
+      None => {
+        let ans = fresh(0)
+        vars.val = vars.val.insert(n, ans)
+        ans
+      }
     }
   }
 }
 
 ///|
 /// [fresh_id env]
-pub fn fresh_id(env : TypingEnv) -> Int {
+pub fn fresh_id(env : TypingEnv) -> Int32 {
   t2tenv_uf_fresh(env.env_cst)
 }
 
 ///|
 /// [get_alias {loc; v = id} env]
-pub fn get_alias(lid : @vernac.Lident, env : TypingEnv) -> Int raise {
+pub fn get_alias(lid : @vernac.Lident, env : TypingEnv) -> Int32 raise {
   let id = lid.v
   match env.env_als.val.get(id) {
     Some(n) => n
@@ -385,7 +398,7 @@ pub fn push_name(
   match id {
     Anonymous => env
     Name(id) =>
-      { ..env, env_var: env.env_var.insert(id, (t, { used: false })) }
+      { ..env, env_var: env.env_var.insert(id, (t, { used: false, })), }
   }
 }
 
@@ -396,7 +409,7 @@ pub fn push_ids(
   env : TypingEnv,
 ) -> TypingEnv {
   let env_var = ids.fold(init=env.env_var, (acc, id, x) => {
-    acc.insert(id, (x, { used: false }))
+    acc.insert(id, (x, { used: false, }))
   })
   { ..env, env_var, }
 }
@@ -434,21 +447,21 @@ fn t2tenv_is_unfoldable(kn : @kernel.KerName) -> Bool raise {
 /// [unfold kn args]
 fn t2tenv_unfold(
   kn : @kernel.KerName,
-  args : @list.List[GlbTypexpr[Int]],
-) -> GlbTypexpr[Int] raise {
+  args : @list.List[GlbTypexpr[Int32]],
+) -> GlbTypexpr[Int32] raise {
   let (_nparams, def) = interp_type(kn)
   let def = match def {
     GTydDef(Some(t)) => t
     _ => abort("Tac2typing_env.unfold: assertion failed")
   }
   let args = args.to_array()
-  let subst = (n : Int) => args[n]
+  let subst = (n : Int32) => args[n]
   typing_env_subst_type(subst, def)
 }
 
 ///|
 /// [kind env t]: view function, allows to ensure head normal forms.
-pub fn kind(env : TypingEnv, t : GlbTypexpr[Int]) -> GlbTypexpr[Int] raise {
+pub fn kind(env : TypingEnv, t : GlbTypexpr[Int32]) -> GlbTypexpr[Int32] raise {
   match t {
     GTypVar(id) => {
       let (id, v) = t2tenv_uf_find(id, env.env_cst)
@@ -470,7 +483,7 @@ pub fn kind(env : TypingEnv, t : GlbTypexpr[Int]) -> GlbTypexpr[Int] raise {
 ///|
 /// [nf env t]: normalize unification variables without unfolding type
 /// aliases.
-fn t2tenv_nf(env : TypingEnv, t : GlbTypexpr[Int]) -> GlbTypexpr[Int] {
+fn t2tenv_nf(env : TypingEnv, t : GlbTypexpr[Int32]) -> GlbTypexpr[Int32] {
   match t {
     GTypVar(id) => {
       let (id, v) = t2tenv_uf_find(id, env.env_cst)
@@ -495,7 +508,7 @@ fn t2tenv_nf(env : TypingEnv, t : GlbTypexpr[Int]) -> GlbTypexpr[Int] {
 /// [pr_glbtype env t]
 pub fn typing_env_pr_glbtype(
   env : TypingEnv,
-  t : GlbTypexpr[Int],
+  t : GlbTypexpr[Int32],
 ) -> @lib.Pp raise {
   let t = t2tenv_nf(env, t)
   let name = env_name(env)
@@ -506,23 +519,28 @@ pub fn typing_env_pr_glbtype(
 /// [normalize env (count, vars) t]
 pub fn normalize(
   env : TypingEnv,
-  count_vars : (Ref[Int], Ref[@sorted_map.SortedMap[Int, GlbTypexpr[Int]]]),
-  t : GlbTypexpr[Int],
-) -> GlbTypexpr[Int] {
+  count_vars : (
+    Ref[Int32],
+    Ref[@sorted_map.SortedMap[Int32, GlbTypexpr[Int32]]],
+  ),
+  t : GlbTypexpr[Int32],
+) -> GlbTypexpr[Int32] {
   let (count, vars) = count_vars
-  let get_var = (id : Int) => match vars.val.get(id) {
-    Some(n) => n
-    None => {
-      guard env.env_opn else {
-        abort("Tac2typing_env.normalize: assertion failed")
+  let get_var = (id : Int32) => {
+    match vars.val.get(id) {
+      Some(n) => n
+      None => {
+        guard env.env_opn else {
+          abort("Tac2typing_env.normalize: assertion failed")
+        }
+        let n = GTypVar(count.val)
+        count.val += 1
+        vars.val = vars.val.insert(id, n)
+        n
       }
-      let n = GTypVar(count.val)
-      count.val += 1
-      vars.val = vars.val.insert(id, n)
-      n
     }
   }
-  fn subst(id : Int) -> GlbTypexpr[Int] {
+  fn subst(id : Int32) -> GlbTypexpr[Int32] {
     match t2tenv_uf_find(id, env.env_cst) {
       (id, None) => get_var(id)
       (_, Some(t)) => typing_env_subst_type(subst, t)
@@ -540,8 +558,8 @@ priv suberror T2tenvOccur
 /// [occur_check env id t]
 fn t2tenv_occur_check(
   env : TypingEnv,
-  id : Int,
-  t : GlbTypexpr[Int],
+  id : Int32,
+  t : GlbTypexpr[Int32],
 ) -> Unit raise {
   match kind(env, t) {
     GTypVar(id_) => if id == id_ { raise T2tenvOccur }
@@ -556,12 +574,16 @@ fn t2tenv_occur_check(
 ///|
 /// [CannotUnify]
 pub suberror CannotUnify {
-  CannotUnify(GlbTypexpr[Int], GlbTypexpr[Int])
+  CannotUnify(GlbTypexpr[Int32], GlbTypexpr[Int32])
 }
 
 ///|
 /// [unify_var env id t]
-fn t2tenv_unify_var(env : TypingEnv, id : Int, t : GlbTypexpr[Int]) -> Unit raise {
+fn t2tenv_unify_var(
+  env : TypingEnv,
+  id : Int32,
+  t : GlbTypexpr[Int32],
+) -> Unit raise {
   match kind(env, t) {
     GTypVar(id_) => if id != id_ { t2tenv_uf_union(id, id_, env.env_cst) }
     GTypArrow(_) | GTypRef(_) => {
@@ -592,8 +614,8 @@ pub fn[A, B] eq_or_tuple(
 /// [unify0 env t1 t2]: raises [CannotUnify].
 pub fn unify0(
   env : TypingEnv,
-  t1 : GlbTypexpr[Int],
-  t2 : GlbTypexpr[Int],
+  t1 : GlbTypexpr[Int32],
+  t2 : GlbTypexpr[Int32],
 ) -> Unit raise {
   // [match kind env t1, kind env t2 with]: the scrutinee of a match on a
   // tuple is evaluated from the left
@@ -632,8 +654,8 @@ pub fn unify0(
 pub fn typing_env_unify(
   loc? : @lib.Loc,
   env : TypingEnv,
-  t1 : GlbTypexpr[Int],
-  t2 : GlbTypexpr[Int],
+  t1 : GlbTypexpr[Int32],
+  t2 : GlbTypexpr[Int32],
 ) -> Unit raise {
   unify0(env, t1, t2) catch {
     CannotUnify(_) =>
@@ -657,15 +679,15 @@ pub fn typing_env_unify(
 pub fn unify_arrow(
   loc? : @lib.Loc,
   env : TypingEnv,
-  ft : GlbTypexpr[Int],
-  args : @list.List[(@lib.Loc?, GlbTypexpr[Int])],
-) -> GlbTypexpr[Int] raise {
+  ft : GlbTypexpr[Int32],
+  args : @list.List[(@lib.Loc?, GlbTypexpr[Int32])],
+) -> GlbTypexpr[Int32] raise {
   let ft0 = ft
   fn iter(
-    ft : GlbTypexpr[Int],
-    args : @list.List[(@lib.Loc?, GlbTypexpr[Int])],
+    ft : GlbTypexpr[Int32],
+    args : @list.List[(@lib.Loc?, GlbTypexpr[Int32])],
     is_fun : Bool,
-  ) -> GlbTypexpr[Int] raise {
+  ) -> GlbTypexpr[Int32] raise {
     match (kind(env, ft), args) {
       (t, Empty) => t
       (GTypArrow(t1, ft), More((loc, t2), tail=args)) => {
@@ -709,23 +731,22 @@ pub fn unify_arrow(
 
 ///|
 /// [fv_type f t accu]
-fn[A, B] t2tenv_fv_type(
-  f : (A, B) -> B,
-  t : GlbTypexpr[A],
-  accu : B,
-) -> B {
+fn[A, B] t2tenv_fv_type(f : (A, B) -> B, t : GlbTypexpr[A], accu : B) -> B {
   match t {
     GTypVar(id) => f(id, accu)
-    GTypArrow(t1, t2) =>
-      t2tenv_fv_type(f, t1, t2tenv_fv_type(f, t2, accu))
-    GTypRef(_, tl) => tl.fold(init=accu, (accu, t) => t2tenv_fv_type(f, t, accu))
+    GTypArrow(t1, t2) => t2tenv_fv_type(f, t1, t2tenv_fv_type(f, t2, accu))
+    GTypRef(_, tl) =>
+      tl.fold(init=accu, (accu, t) => t2tenv_fv_type(f, t, accu))
   }
 }
 
 ///|
 /// [fv_env env]
-fn t2tenv_fv_env(env : TypingEnv) -> @sorted_set.SortedSet[Int] {
-  fn f(id : Int, accu : @sorted_set.SortedSet[Int]) -> @sorted_set.SortedSet[Int] {
+fn t2tenv_fv_env(env : TypingEnv) -> @sorted_set.SortedSet[Int32] {
+  fn f(
+    id : Int32,
+    accu : @sorted_set.SortedSet[Int32],
+  ) -> @sorted_set.SortedSet[Int32] {
     match t2tenv_uf_find(id, env.env_cst) {
       (id, None) => accu.insert(id)
       (_, Some(t)) => t2tenv_fv_type(f, t, accu)
@@ -738,9 +759,11 @@ fn t2tenv_fv_env(env : TypingEnv) -> @sorted_set.SortedSet[Int] {
     v,
   ) => {
     let ((_, t), _) = v
-    let fmix = (id : MixVar, accu) => match id {
-      LVar(_) => accu
-      GVar(id) => f(id, accu)
+    let fmix = (id : MixVar, accu) => {
+      match id {
+        LVar(_) => accu
+        GVar(id) => f(id, accu)
+      }
     }
     t2tenv_fv_type(fmix, t, accu)
   })
@@ -749,13 +772,13 @@ fn t2tenv_fv_env(env : TypingEnv) -> @sorted_set.SortedSet[Int] {
 
 ///|
 /// [abstract_var env t]
-pub fn abstract_var(env : TypingEnv, t : GlbTypexpr[Int]) -> MixTypeScheme {
+pub fn abstract_var(env : TypingEnv, t : GlbTypexpr[Int32]) -> MixTypeScheme {
   let fv = t2tenv_fv_env(env)
   let count = Ref(0)
-  let vars : Ref[@sorted_map.SortedMap[Int, GlbTypexpr[MixVar]]] = Ref(
+  let vars : Ref[@sorted_map.SortedMap[Int32, GlbTypexpr[MixVar]]] = Ref(
     @sorted_map.SortedMap::empty(),
   )
-  fn subst(id : Int) -> GlbTypexpr[MixVar] {
+  fn subst(id : Int32) -> GlbTypexpr[MixVar] {
     let (id, t) = t2tenv_uf_find(id, env.env_cst)
     match t {
       None =>
@@ -783,15 +806,15 @@ pub fn abstract_var(env : TypingEnv, t : GlbTypexpr[Int]) -> MixTypeScheme {
 
 ///|
 /// [monomorphic t]
-pub fn monomorphic(t : GlbTypexpr[Int]) -> MixTypeScheme {
-  let subst = (id : Int) => GTypVar(GVar(id))
+pub fn monomorphic(t : GlbTypexpr[Int32]) -> MixTypeScheme {
+  let subst = (id : Int32) => GTypVar(GVar(id))
   (0, typing_env_subst_type(subst, t))
 }
 
 ///|
 /// [polymorphic (n, t)]
-pub fn polymorphic(t : (Int, GlbTypexpr[Int])) -> MixTypeScheme {
+pub fn polymorphic(t : (Int32, GlbTypexpr[Int32])) -> MixTypeScheme {
   let (n, t) = t
-  let subst = (id : Int) => GTypVar(LVar(id))
+  let subst = (id : Int32) => GTypVar(LVar(id))
   (n, typing_env_subst_type(subst, t))
 }

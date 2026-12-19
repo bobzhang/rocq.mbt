@@ -37,19 +37,19 @@ fn[E, A] LCell::force(self : LCell[E, A], e : E) -> Unit raise {
 
 ///|
 /// `('e, 'a) LStream.t`.
-pub struct LStream[E, A] {
-  priv mut strm : LCell[E, A]
-  priv mut loc : Loc
-  priv mut count : Int32
+struct LStream[E, A] {
+  mut strm : LCell[E, A]
+  mut loc : Loc
+  mut count : Int32
 }
 
 ///|
 /// `LStream.position`: a snapshot of the stream (offset, location of the
 /// last consumed element, and the remaining stream).
-pub struct LPosition[E, A] {
-  priv offset : Int32
-  priv cur : Loc
-  priv strm : LCell[E, A]
+struct LPosition[E, A] {
+  offset : Int32
+  cur : Loc
+  strm : LCell[E, A]
 }
 
 ///|

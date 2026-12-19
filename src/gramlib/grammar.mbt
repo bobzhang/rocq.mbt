@@ -132,16 +132,16 @@ pub(all) enum Rule[P] {
 ///|
 /// `'a Rules.t` (`TRules`): a rule and its curried action, used inside
 /// `Symbol::rules` (anonymous sub-rules).
-pub struct Rules[P] {
-  priv rule : Rule[P]
-  priv act : Obj
+struct Rules[P] {
+  rule : Rule[P]
+  act : Obj
 }
 
 ///|
 /// `'a Production.t` (`TProd`): a rule of an entry and its curried action.
-pub struct Production[P] {
-  priv rule : Rule[P]
-  priv act : Obj
+struct Production[P] {
+  rule : Rule[P]
+  act : Obj
 }
 
 ///|
@@ -195,8 +195,8 @@ priv struct EntryData[K, T, P] {
 
 ///|
 /// The entry state (`EState.t`): maps entries to their data.
-pub struct EState[K, T, P] {
-  priv map : @sorted_map.SortedMap[Int32, EntryData[K, T, P]]
+struct EState[K, T, P] {
+  map : @sorted_map.SortedMap[Int32, EntryData[K, T, P]]
 }
 
 ///|
@@ -1186,7 +1186,9 @@ fn[K, T] interval_loc(bpos : LPosition[K, T], epos : LPosition[K, T]) -> Loc {
     let next = bpos.next()
     let last = epos.current()
     // both locations come from the same stream: mergeable
-    next.merge(last) catch { _ => abort("unreachable") }
+    next.merge(last) catch {
+      _ => abort("unreachable")
+    }
   }
 }
 
@@ -1896,9 +1898,9 @@ pub fn[K, T, P, S] Grammar::safe_extend(
 
 ///|
 /// `Parsable.t`: a token stream together with the lexer state.
-pub struct Parsable[K, T, S] {
-  priv pa_tok_strm : LStream[K, T]
-  priv lexer_state : Ref[S]
+struct Parsable[K, T, S] {
+  pa_tok_strm : LStream[K, T]
+  lexer_state : Ref[S]
 }
 
 ///|
@@ -1981,7 +1983,9 @@ fn[K, T, P, S] Grammar::parse_parsable0(
     let loc1 = ts.max_peek_loc()
     let loc = relative_loc0(ts)
     // both locations come from the same stream: mergeable
-    loc.merge(loc1) catch { _ => abort("unreachable") }
+    loc.merge(loc1) catch {
+      _ => abort("unreachable")
+    }
   }
 
   let r = start_parser_of_entry(gstate, entry, 0, ts) catch {

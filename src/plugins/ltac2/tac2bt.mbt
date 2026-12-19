@@ -41,7 +41,7 @@ pub(all) struct ExnInfo {
 
 ///|
 /// [Exninfo.null]
-pub let exninfo_null : ExnInfo = { backtrace: None, fatal: false }
+pub let exninfo_null : ExnInfo = { backtrace: None, fatal: false, }
 
 ///|
 /// [Exninfo.iexn]
@@ -52,7 +52,7 @@ pub type IExn = (Error, ExnInfo)
 let t2bt_infos : Ref[@list.List[(Error, ExnInfo)]] = Ref(@list.List([]))
 
 ///|
-let t2bt_max_infos : Int = 64
+let t2bt_max_infos : Int32 = 64
 
 ///|
 fn t2bt_strip(e : Error) -> Error {
@@ -184,7 +184,7 @@ pub fn ExnInfo::get_backtrace(self : ExnInfo) -> Backtrace? {
 ///|
 /// [Exninfo.add info backtrace bt]
 pub fn ExnInfo::add_backtrace(self : ExnInfo, bt : Backtrace) -> ExnInfo {
-  { ..self, backtrace: Some(bt) }
+  { ..self, backtrace: Some(bt), }
 }
 
 // Backtraces ----------------------------------------------------------------
@@ -281,7 +281,10 @@ fn t2bt_pr_frame_get(f : Frame) -> @lib.Pp raise {
 
 ///|
 /// [with_frame frame tac]
-pub fn[A] with_frame(frame : Frame, tac : @engine.Tactic[A]) -> @engine.Tactic[A] {
+pub fn[A] with_frame(
+  frame : Frame,
+  tac : @engine.Tactic[A],
+) -> @engine.Tactic[A] {
   let tac = if print_ltac2_backtrace.val {
     @engine.tcl_bind(get_backtrace(), bt => {
       @engine.tcl_bind(t2bt_set_backtrace(bt.prepend(frame)), _ => {
@@ -296,9 +299,9 @@ pub fn[A] with_frame(frame : Frame, tac : @engine.Tactic[A]) -> @engine.Tactic[A
             }
             tcl_zero_info(e, info)
           }),
-          ans => @engine.tcl_bind(t2bt_set_backtrace(bt), _ => {
-            @engine.tcl_unit(ans)
-          }),
+          ans => {
+            @engine.tcl_bind(t2bt_set_backtrace(bt), _ => @engine.tcl_unit(ans))
+          },
         )
       })
     })

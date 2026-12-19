@@ -8,12 +8,12 @@ let pm_names_pushed : Ref[Bool] = Ref(false)
 
 ///|
 fn pm_pnat_ind() -> @kernel.Inductive {
-  { mind: pt_kn("pnat"), idx: 0 }
+  { mind: pt_kn("pnat"), idx: 0, }
 }
 
 ///|
 fn pm_pmk_c() -> @kernel.Constructor {
-  { ind: pm_pnat_ind(), idx: 1 }
+  { ind: pm_pnat_ind(), idx: 1, }
 }
 
 ///|
@@ -161,7 +161,7 @@ fn pm_match(
 fn pm_understand(
   env : @kernel.Env,
   c : @pretyping.GlobConstr,
-  expected_type? : @pretyping.TypingConstraint = WithoutTypeConstraint,
+  expected_type~ : @pretyping.TypingConstraint = WithoutTypeConstraint,
 ) -> (@kernel.Constr, @engine.EvarMap) raise {
   let sigma = @engine.EvarMap::from_env(env)
   let (t, ustate) = @pretyping.understand(expected_type~, env, sigma, c)
@@ -175,7 +175,7 @@ fn pm_whd(env : @kernel.Env, c : @kernel.Constr) -> @kernel.Constr raise {
 
 ///|
 fn pm_arrow(a : @kernel.Constr, b : @kernel.Constr) -> @kernel.Constr {
-  Prod({ name: Anonymous, relevance: Relevant }, a, @kernel.lift(1, b))
+  Prod({ name: Anonymous, relevance: Relevant, }, a, @kernel.lift(1, b))
 }
 
 ///|
@@ -266,7 +266,9 @@ test "pretyping: two-branch match on nat (compile_cases)" {
   let (_, ty) = @pretyping.type_of(env, sigma, t)
   assert_true(pm_conv(env, ty, pm_arrow(pt_nat(), pt_nat())))
   assert_true(pm_whd(env, @kernel.mk_app(t, [pt_o()])) == pt_o())
-  assert_true(pm_whd(env, @kernel.mk_app(t, [pt_s(pt_s(pt_o()))])) == pt_s(pt_o()))
+  assert_true(
+    pm_whd(env, @kernel.mk_app(t, [pt_s(pt_s(pt_o()))])) == pt_s(pt_o()),
+  )
 }
 
 ///|
@@ -428,7 +430,6 @@ test "pretyping: fixpoint checked by the guard" {
   // a single possible decreasing argument: the guard error itself
   let k = pm_kind(() => {
     let _ = pm_understand(env, c)
-
   })
   assert_true(k is Some(TypingError(IllFormedRecBody(_))))
   // two possible decreasing arguments: no guess
@@ -489,7 +490,6 @@ test "pretyping: cast" {
   )
   let k = pm_kind(() => {
     let _ = pm_understand(env, c)
-
   })
   assert_true(k is Some(ActualTypeNotCoercible(_)))
 }
@@ -501,19 +501,16 @@ test "pretyping: ill-typed term raises a PretypeError" {
   let c = pm_gs(pm_gnat())
   let k = pm_kind(() => {
     let _ = pm_understand(env, c)
-
   })
   assert_true(k is Some(ActualTypeNotCoercible(_)))
   // an unbound variable
   let k = pm_kind(() => {
     let _ = pm_understand(env, gvar("undefined_variable"))
-
   })
   assert_true(k is Some(VarNotFound("undefined_variable")))
   // O applied to an argument
   let k = pm_kind(() => {
     let _ = pm_understand(env, gapp(pm_go(), [pm_go()]))
-
   })
   assert_true(k is Some(TypingError(CantApplyNonFunctional(_))))
 }
@@ -526,18 +523,20 @@ test "pretyping: unsolved hole makes check_evars_are_solved fail" {
   let hole_nat = g(GCast(ghole(), None, pm_gnat()))
   let (sigma, c) = @pretyping.understand_tcc(env, sigma0, hole_nat)
   assert_true(c is Evar(_))
-  let k = pm_kind(() => @pretyping.check_evars_are_solved(
-    program_mode=false,
-    env,
-    sigma,
-  ))
+  let k = pm_kind(() => {
+    @pretyping.check_evars_are_solved(program_mode=false, env, sigma)
+  })
   assert_true(k is Some(UnsolvableImplicit(_)))
   // with [initial] containing nothing new, nothing is checked
-  @pretyping.check_evars_are_solved(program_mode=false, env, initial=sigma, sigma)
+  @pretyping.check_evars_are_solved(
+    program_mode=false,
+    env,
+    initial=sigma,
+    sigma,
+  )
   // understand fails directly
   let k = pm_kind(() => {
     let _ = pm_understand(env, hole_nat)
-
   })
   assert_true(k is Some(UnsolvableImplicit(_)))
   // check_evars on the term
@@ -547,11 +546,9 @@ test "pretyping: unsolved hole makes check_evars_are_solved fail" {
   // a bare [_] has an evar type, hence is a typeclass candidate: it is
   // reported as an unsatisfiable constraint
   let (sigma, _) = @pretyping.understand_tcc(env, sigma0, ghole())
-  let k = pm_kind(() => @pretyping.check_evars_are_solved(
-    program_mode=false,
-    env,
-    sigma,
-  ))
+  let k = pm_kind(() => {
+    @pretyping.check_evars_are_solved(program_mode=false, env, sigma)
+  })
   assert_true(k is Some(UnsatisfiableConstraints(_)))
 }
 
@@ -559,9 +556,7 @@ test "pretyping: unsolved hole makes check_evars_are_solved fail" {
 test "pretyping: coercion inserted during pretyping" {
   // The coercion tables are global: restore them afterwards.
   let frozen = @library.InterpFrozen::freeze_summaries()
-  defer (try @library.InterpFrozen::unfreeze_summaries(frozen) catch {
-    _ => ()
-  })
+  defer (@library.InterpFrozen::unfreeze_summaries(frozen) catch { _ => () })
   let env = coe2_env()
   // a0 : A, expected B: mkB a0
   let a0 = coe2_cstr_c("A")
@@ -594,8 +589,7 @@ test "pretyping: bidirectionality hints and inference flags" {
     ),
   )
   assert_true(
-    t ==
-    @kernel.mk_app(@kernel.mk_construct(pt_some_c()), [pt_nat(), pt_o()]),
+    t == @kernel.mk_app(@kernel.mk_construct(pt_some_c()), [pt_nat(), pt_o()]),
   )
   @pretyping.clear_bidirectionality_hint(env, gr)
   assert_true(@pretyping.get_bidirectionality_hint(env, gr) is None)
@@ -651,5 +645,7 @@ test "pretyping: esearch_guard sees the located TypeError of search_guard" {
   }
   guard e2 is Some(e2) else { fail("esearch_guard: no error") }
   assert_eq(@lib.Loc::get_loc(e2), Some(loc))
-  assert_true(@lib.Loc::strip(e2) is @pretyping.PretypeError(_, _, TypingError(_)))
+  assert_true(
+    @lib.Loc::strip(e2) is @pretyping.PretypeError(_, _, TypingError(_)),
+  )
 }

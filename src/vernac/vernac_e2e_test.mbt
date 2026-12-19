@@ -897,6 +897,7 @@ test "e2e: quality graph (ShowUnivs.v, sort_poly_elab.v)" {
     ),
   )
 }
+
 ///|
 /// test-suite/output/DebugFlags.v: [Set Debug "Cbv"] turns on the CDebug
 /// printer of Cbv.
@@ -961,7 +962,10 @@ test "e2e: universe inconsistencies (UnivBinders.v, sort_poly_elab.v)" {
   t.quiet([
     "Unset Collapse Sorts ToType.", "Set Printing Universes.", "Set Printing Sort Qualities.",
   ])
-  inspect(t.run("Definition zog (A:Univ) := A."), content="Info: |zog is defined")
+  inspect(
+    t.run("Definition zog (A:Univ) := A."),
+    content="Info: |zog is defined",
+  )
   inspect(
     t.run("Fail Definition zog'@{s s'; |} (A:Univ@{s;Set}) := zog@{s';Set} A."),
     content=(
@@ -1044,83 +1048,120 @@ test "e2e: vm_compute and VMcast" {
   defer (@vernac.unfreeze_full_state(s0) catch { _ => () })
   let t = e2e_new("E2eVm")
   t.prelude()
-  for c in [
-    "Fixpoint mul n m := match n with O => O | S p => m + mul p m end.",
-    "Fixpoint fact n := match n with O => S O | S p => mul n (fact p) end.",
-    "Inductive bool : Set := true : bool | false : bool.",
-    "Inductive prod (A B : Type) : Type := pair : A -> B -> prod A B.",
-    "Arguments pair {A B} _ _.",
-    "CoInductive stream := Cons : nat -> stream -> stream.",
-    "CoFixpoint from n := Cons n (from (S n)).",
-    "Definition hd s := match s with Cons x _ => x end.",
-    "Definition tl s := match s with Cons _ s => s end.",
-  ] {
+  for
+    c in [
+      "Fixpoint mul n m := match n with O => O | S p => m + mul p m end.", "Fixpoint fact n := match n with O => S O | S p => mul n (fact p) end.",
+      "Inductive bool : Set := true : bool | false : bool.", "Inductive prod (A B : Type) : Type := pair : A -> B -> prod A B.",
+      "Arguments pair {A B} _ _.", "CoInductive stream := Cons : nat -> stream -> stream.",
+      "CoFixpoint from n := Cons n (from (S n)).", "Definition hd s := match s with Cons x _ => x end.",
+      "Definition tl s := match s with Cons _ s => s end.",
+    ] {
     ignore(t.run(c))
   }
-  inspect(t.run("Eval vm_compute in fact (S (S (S O)))."), content=(
-    #||     = S (S (S (S (S (S O)))))
-    #|     : nat
-  ))
-  inspect(t.run("Eval vm_compute in fun n => S (S O) + n."), content=(
-    #||     = fun n : nat => S (S n)
-    #|     : nat -> nat
-  ))
-  inspect(t.run("Eval vm_compute in fun n => n + S O."), content=(
-    #||     = fun n : nat =>
-    #|       (fix Ffix (x x0 : nat) {struct x} : nat :=
-    #|          match x with
-    #|          | O => x0
-    #|          | S x1 => S (Ffix x1 x0)
-    #|          end)
-    #|         n (S O)
-    #|     : nat -> nat
-  ))
-  inspect(t.run("Eval vm_compute in fun b : bool => match b with true => O | false => S O end."), content=(
-    #||     = fun b : bool => match b with
-    #|                       | true => O
-    #|                       | false => S O
-    #|                       end
-    #|     : bool -> nat
-  ))
-  inspect(t.run("Eval vm_compute in hd (tl (tl (from O)))."), content=(
-    #||     = S (S O)
-    #|     : nat
-  ))
-  inspect(t.run("Eval vm_compute in from O."), content=(
-    #||     = (cofix Fcofix (x : nat) : stream := Cons x (Fcofix (S x))) O
-    #|     : stream
-  ))
+  inspect(
+    t.run("Eval vm_compute in fact (S (S (S O)))."),
+    content=(
+      #||     = S (S (S (S (S (S O)))))
+      #|     : nat
+    ),
+  )
+  inspect(
+    t.run("Eval vm_compute in fun n => S (S O) + n."),
+    content=(
+      #||     = fun n : nat => S (S n)
+      #|     : nat -> nat
+    ),
+  )
+  inspect(
+    t.run("Eval vm_compute in fun n => n + S O."),
+    content=(
+      #||     = fun n : nat =>
+      #|       (fix Ffix (x x0 : nat) {struct x} : nat :=
+      #|          match x with
+      #|          | O => x0
+      #|          | S x1 => S (Ffix x1 x0)
+      #|          end)
+      #|         n (S O)
+      #|     : nat -> nat
+    ),
+  )
+  inspect(
+    t.run(
+      "Eval vm_compute in fun b : bool => match b with true => O | false => S O end.",
+    ),
+    content=(
+      #||     = fun b : bool => match b with
+      #|                       | true => O
+      #|                       | false => S O
+      #|                       end
+      #|     : bool -> nat
+    ),
+  )
+  inspect(
+    t.run("Eval vm_compute in hd (tl (tl (from O)))."),
+    content=(
+      #||     = S (S O)
+      #|     : nat
+    ),
+  )
+  inspect(
+    t.run("Eval vm_compute in from O."),
+    content=(
+      #||     = (cofix Fcofix (x : nat) : stream := Cons x (Fcofix (S x))) O
+      #|     : stream
+    ),
+  )
   ignore(t.run("Section S."))
   ignore(t.run("Variable x : nat."))
-  inspect(t.run("Eval vm_compute in x + S O."), content=(
-    #||     = (fix Ffix (x x0 : nat) {struct x} : nat :=
-    #|          match x with
-    #|          | O => x0
-    #|          | S x1 => S (Ffix x1 x0)
-    #|          end)
-    #|         x (S O)
-    #|     : nat
-  ))
-  inspect(t.run("Eval vm_compute in S O + x."), content=(
-    #||     = S x
-    #|     : nat
-  ))
+  inspect(
+    t.run("Eval vm_compute in x + S O."),
+    content=(
+      #||     = (fix Ffix (x x0 : nat) {struct x} : nat :=
+      #|          match x with
+      #|          | O => x0
+      #|          | S x1 => S (Ffix x1 x0)
+      #|          end)
+      #|         x (S O)
+      #|     : nat
+    ),
+  )
+  inspect(
+    t.run("Eval vm_compute in S O + x."),
+    content=(
+      #||     = S x
+      #|     : nat
+    ),
+  )
   ignore(t.run("End S."))
-  inspect(t.run("Definition c1 := eq_refl (S (S O)) <: S O + S O = S (S O)."), content=(
-    #|Info: |c1 is defined
-  ))
-  inspect(t.err("Definition c2 := eq_refl (S O) <: S O + S O = S O."), content=(
-    #|[17-49] The term "eq_refl" has type "S O = S O" while it is expected to have type
-    #| "S O + S O = S O".
-  ))
-  inspect(t.run("Definition c3 := eq_refl (S (S (S (S (S (S O)))))) <: fact (S (S (S O))) = mul (S (S O)) (S (S (S O)))."), content=(
-    #|Info: |c3 is defined
-  ))
-  inspect(t.run("Print c3."), content=(
-    #||c3 =
-    #|eq_refl <: fact (S (S (S O))) = mul (S (S O)) (S (S (S O)))
-    #|     : fact (S (S (S O))) = mul (S (S O)) (S (S (S O)))
-  ))
+  inspect(
+    t.run("Definition c1 := eq_refl (S (S O)) <: S O + S O = S (S O)."),
+    content=(
+      #|Info: |c1 is defined
+    ),
+  )
+  inspect(
+    t.err("Definition c2 := eq_refl (S O) <: S O + S O = S O."),
+    content=(
+      #|[17-49] The term "eq_refl" has type "S O = S O" while it is expected to have type
+      #| "S O + S O = S O".
+    ),
+  )
+  inspect(
+    t.run(
+      "Definition c3 := eq_refl (S (S (S (S (S (S O)))))) <: fact (S (S (S O))) = mul (S (S O)) (S (S (S O))).",
+    ),
+    content=(
+      #|Info: |c3 is defined
+    ),
+  )
+  inspect(
+    t.run("Print c3."),
+    content=(
+      #||c3 =
+      #|eq_refl <: fact (S (S (S O))) = mul (S (S O)) (S (S (S O)))
+      #|     : fact (S (S (S O))) = mul (S (S O)) (S (S (S O)))
+    ),
+  )
 }
 
 ///|
@@ -1136,28 +1177,38 @@ test "e2e: vm_compute reads back cofixpoints under binders" {
   let t = e2e_new("E2eVmCofix")
   t.prelude()
   ignore(
-    t.run(
-      "CoInductive Stream (A : Type) := SCons : A -> Stream A -> Stream A.",
-    ),
+    t.run("CoInductive Stream (A : Type) := SCons : A -> Stream A -> Stream A."),
   )
   let term = "(fun (A : Type) (x : A) => cofix g (y : A) : Stream A := SCons A x (g y))"
-  inspect(t.run("Eval vm_compute in \{term}."), content=(
-    #||     = fun (A : Type) (x : A) =>
-    #|       cofix Fcofix (x0 : A) : Stream A := SCons A x (Fcofix x0)
-    #|     : forall A : Type, A -> A -> Stream A
-  ))
-  inspect(t.run("Eval cbv in \{term}."), content=(
-    #||     = fun (A : Type) (x : A) =>
-    #|       cofix g (y : A) : Stream A := SCons A x (g y)
-    #|     : forall A : Type, A -> A -> Stream A
-  ))
-  inspect(t.run("Definition t := Eval vm_compute in \{term}."), content=(
-    #|Info: |t is defined
-  ))
-  inspect(t.run("Check t."), content=(
-    #||t
-    #|     : forall A : Type, A -> A -> Stream A
-  ))
+  inspect(
+    t.run("Eval vm_compute in \{term}."),
+    content=(
+      #||     = fun (A : Type) (x : A) =>
+      #|       cofix Fcofix (x0 : A) : Stream A := SCons A x (Fcofix x0)
+      #|     : forall A : Type, A -> A -> Stream A
+    ),
+  )
+  inspect(
+    t.run("Eval cbv in \{term}."),
+    content=(
+      #||     = fun (A : Type) (x : A) =>
+      #|       cofix g (y : A) : Stream A := SCons A x (g y)
+      #|     : forall A : Type, A -> A -> Stream A
+    ),
+  )
+  inspect(
+    t.run("Definition t := Eval vm_compute in \{term}."),
+    content=(
+      #|Info: |t is defined
+    ),
+  )
+  inspect(
+    t.run("Check t."),
+    content=(
+      #||t
+      #|     : forall A : Type, A -> A -> Stream A
+    ),
+  )
 }
 
 ///|
@@ -1173,18 +1224,20 @@ test "e2e: vm_compute caches the constants of a module alias" {
   defer (@vernac.unfreeze_full_state(s0) catch { _ => () })
   let t = e2e_new("E2eVmAlias")
   t.prelude()
-  for c in [
-    "Inductive prod (A B : Type) : Type := pair : A -> B -> prod A B.",
-    "Arguments pair {A B} _ _.",
-    "Module M.", "Definition f : nat := S O + S O.", "End M.",
-    "Module N := M.",
-  ] {
+  for
+    c in [
+      "Inductive prod (A B : Type) : Type := pair : A -> B -> prod A B.", "Arguments pair {A B} _ _.",
+      "Module M.", "Definition f : nat := S O + S O.", "End M.", "Module N := M.",
+    ] {
     ignore(t.run(c))
   }
-  inspect(t.run("Eval vm_compute in pair M.f N.f."), content=(
-    #||     = pair (S (S O)) (S (S O))
-    #|     : prod nat nat
-  ))
+  inspect(
+    t.run("Eval vm_compute in pair M.f N.f."),
+    content=(
+      #||     = pair (S (S O)) (S (S O))
+      #|     : prod nat nat
+    ),
+  )
   let n = @kernel.vm_global_table_length()
   for _ in 0..<3 {
     ignore(t.run("Eval vm_compute in pair M.f N.f."))
@@ -1230,7 +1283,9 @@ test "e2e: conversion of constructor arguments under binders and deep" {
   )
   assert_true(t.err("Definition t4 : big = S big := eq_refl.") != "no error")
   assert_true(
-    t.err("Definition t5 : (fun x : nat => S (S x)) = (fun x : nat => S x) := eq_refl.") !=
+    t.err(
+      "Definition t5 : (fun x : nat => S (S x)) = (fun x : nat => S x) := eq_refl.",
+    ) !=
     "no error",
   )
 }

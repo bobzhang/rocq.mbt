@@ -64,7 +64,7 @@ fn rew2_t_class(
     cl_context: @kernel.RelContext::of_oldest_first(ctx),
     cl_trivial: false,
     cl_props: @kernel.empty_rel_context.push(LocalAssum(tt_na(meth), meth_ty)),
-    cl_projs: @list.List([{ meth_name: Name(meth), meth_const: Some(meth_kn) }]),
+    cl_projs: @list.List([{ meth_name: Name(meth), meth_const: Some(meth_kn), }]),
     cl_strict: false,
     cl_unique: false,
   }
@@ -106,19 +106,13 @@ fn rew2_t_setup() -> @kernel.Env raise {
   rew2_t_started.val = true
   if !@tactics.current_db_names().contains(@tactics.typeclasses_db) {
     @tactics.create_hint_db(
-      false,
-      @tactics.typeclasses_db,
-      @kernel.transparent_state_full,
-      true,
+      false, @tactics.typeclasses_db, @kernel.transparent_state_full, true,
     )
   }
   @tactics.check_typeclasses_db()
   if !@tactics.current_db_names().contains("rewrite") {
     @tactics.create_hint_db(
-      false,
-      "rewrite",
-      @kernel.transparent_state_full,
-      true,
+      false, "rewrite", @kernel.transparent_state_full, true,
     )
   }
   let ty = tt_type_u()
@@ -129,7 +123,11 @@ fn rew2_t_setup() -> @kernel.Env raise {
   // Program.Basics
   let impl_kn = tt_add_def(
     "rew2_t_impl",
-    Lambda(tt_na("A"), prop, Lambda(tt_na("B"), prop, Prod(anon, Rel(2), Rel(2)))),
+    Lambda(
+      tt_na("A"),
+      prop,
+      Lambda(tt_na("B"), prop, Prod(anon, Rel(2), Rel(2))),
+    ),
   )
   rew2_t_reg("core.impl", ConstRef(impl_kn))
   let flip = tt_add_def(
@@ -214,7 +212,11 @@ fn rew2_t_setup() -> @kernel.Env raise {
     Prod(
       tt_na("y"),
       Rel(4),
-      Prod(anon, tt_app(Rel(4), [Rel(2), Rel(1)]), tt_app(Rel(4), [Rel(3), Rel(2)])),
+      Prod(
+        anon,
+        tt_app(Rel(4), [Rel(2), Rel(1)]),
+        tt_app(Rel(4), [Rel(3), Rel(2)]),
+      ),
     ),
   )
   let subrel_cls = tt_app(c(subrelation), [Rel(3), Rel(2), Rel(1)])
@@ -261,12 +263,20 @@ fn rew2_t_setup() -> @kernel.Env raise {
     Prod(
       tt_na("A"),
       ty,
-      Prod(tt_na("R"), rel(Rel(1)), tt_app(c(subrelation), [Rel(2), Rel(1), Rel(1)])),
+      Prod(
+        tt_na("R"),
+        rel(Rel(1)),
+        tt_app(c(subrelation), [Rel(2), Rel(1), Rel(1)]),
+      ),
     ),
   )
   rew2_t_instance(subrelation, subrel_refl)
   // Reflexive / reflexivity
-  let refl_prop : @kernel.Constr = Prod(tt_na("x"), Rel(2), tt_app(Rel(2), [Rel(1), Rel(1)]))
+  let refl_prop : @kernel.Constr = Prod(
+    tt_na("x"),
+    Rel(2),
+    tt_app(Rel(2), [Rel(1), Rel(1)]),
+  )
   let reflexive = tt_add_def(
     "rew2_t_Reflexive",
     Lambda(tt_na("A"), ty, Lambda(tt_na("R"), rel(Rel(1)), refl_prop)),
@@ -400,7 +410,9 @@ fn rew2_t_setup() -> @kernel.Env raise {
       ),
     ),
   )
-  rew2_t_class(transitive, ar_ctx, "rew2_t_transitivity", trans_prop, transitivity)
+  rew2_t_class(
+    transitive, ar_ctx, "rew2_t_transitivity", trans_prop, transitivity,
+  )
   rew2_t_reg("rewrite.prop.Transitive", ConstRef(transitive))
   rew2_t_reg("rewrite.prop.transitivity", ConstRef(transitivity))
   // Classes.Morphisms
@@ -525,7 +537,7 @@ fn rew2_t_setup() -> @kernel.Env raise {
   rew2_t_reg("rewrite.prop.apply_subrelation", IndRef(apply_sub))
   rew2_t_reg(
     "rewrite.prop.do_subrelation",
-    ConstructRef({ ind: apply_sub, idx: 1 }),
+    ConstructRef({ ind: apply_sub, idx: 1, }),
   )
   // Proper / ProperProxy
   let amr_ctx : Array[@kernel.RelDecl] = [
@@ -536,17 +548,17 @@ fn rew2_t_setup() -> @kernel.Env raise {
   let rmm = tt_app(Rel(2), [Rel(1), Rel(1)])
   let amr_lam = fn(body : @kernel.Constr) -> @kernel.Constr {
     Lambda(
-    tt_na("A"),
-    ty,
-    Lambda(tt_na("R"), rel(Rel(1)), Lambda(tt_na("m"), Rel(2), body)),
-  )
+      tt_na("A"),
+      ty,
+      Lambda(tt_na("R"), rel(Rel(1)), Lambda(tt_na("m"), Rel(2), body)),
+    )
   }
   let amr_prod = fn(body : @kernel.Constr) -> @kernel.Constr {
     Prod(
-    tt_na("A"),
-    ty,
-    Prod(tt_na("R"), rel(Rel(1)), Prod(tt_na("m"), Rel(2), body)),
-  )
+      tt_na("A"),
+      ty,
+      Prod(tt_na("R"), rel(Rel(1)), Prod(tt_na("m"), Rel(2), body)),
+    )
   }
   let proper = tt_add_def("rew2_t_Proper", amr_lam(rmm))
   let proper_cls = tt_app(c(proper), [Rel(3), Rel(2), Rel(1)])
@@ -585,11 +597,18 @@ fn rew2_t_setup() -> @kernel.Env raise {
   )
   let eq_nat = tt_app(tt_c("eq"), [nat])
   let flip_impl = tt_app(c(flip), [prop, prop, prop, c(impl_kn)])
-  let resp = (a : @kernel.Constr, b : @kernel.Constr, ra : @kernel.Constr, rb : @kernel.Constr) => tt_app(
-    c(respectful),
-    [a, b, ra, rb],
-  )
-  let proper_inst = (name : String, a : @kernel.Constr, sig_ : @kernel.Constr, m : @kernel.Constr) => {
+  let resp = (
+    a : @kernel.Constr,
+    b : @kernel.Constr,
+    ra : @kernel.Constr,
+    rb : @kernel.Constr,
+  ) => tt_app(c(respectful), [a, b, ra, rb])
+  let proper_inst = (
+    name : String,
+    a : @kernel.Constr,
+    sig_ : @kernel.Constr,
+    m : @kernel.Constr,
+  ) => {
     let kn = rew2_t_ax(name, tt_app(c(proper), [a, sig_, m]))
     rew2_t_instance(proper, kn)
   }
@@ -599,7 +618,12 @@ fn rew2_t_setup() -> @kernel.Env raise {
     resp(nat, prop, eq_nat, flip_impl),
     c(p),
   )
-  proper_inst("rew2_t_P_eq_impl", nat_prop, resp(nat, prop, eq_nat, c(impl_kn)), c(p))
+  proper_inst(
+    "rew2_t_P_eq_impl",
+    nat_prop,
+    resp(nat, prop, eq_nat, c(impl_kn)),
+    c(p),
+  )
   proper_inst("rew2_t_f_eq", nat_nat, resp(nat, nat, eq_nat, eq_nat), c(f))
   proper_inst("rew2_t_S_eq", nat_nat, resp(nat, nat, eq_nat, eq_nat), tt_c("S"))
   proper_inst("rew2_t_f_R", nat_nat, resp(nat, nat, c(r), c(r)), c(f))
@@ -748,7 +772,10 @@ test "rewrite: setoid_rewrite right to left and in a hypothesis" {
       None,
     ),
   )
-  inspect(tt_goals(pr), content="x : nat, y : nat, H : (eq nat x y) |- (rew2_t_P x)")
+  inspect(
+    tt_goals(pr),
+    content="x : nat, y : nat, H : (eq nat x y) |- (rew2_t_P x)",
+  )
 }
 
 ///|
@@ -759,32 +786,36 @@ test "rewrite: setoid_rewrite errors" {
   let pr = tt_start(rew2_t_xy_goal(tt_app(p, [tt_num(0)])))
   let pr = tt_run(pr, @tactics.intros())
   inspect(
-    tt_err(() => ignore(
-      tt_run(
-        pr,
-        @tactics.cl_rewrite_clause(
-          rew2_t_cb(@engine.mk_var("H")),
-          true,
-          AllOccurrences,
-          None,
+    tt_err(() => {
+      ignore(
+        tt_run(
+          pr,
+          @tactics.cl_rewrite_clause(
+            rew2_t_cb(@engine.mk_var("H")),
+            true,
+            AllOccurrences,
+            None,
+          ),
         ),
-      ),
-    )),
+      )
+    }),
     content="Tactic failure: setoid rewrite failed: Nothing to rewrite.",
   )
   // the lemma is not a relation
   inspect(
-    tt_err(() => ignore(
-      tt_run(
-        pr,
-        @tactics.cl_rewrite_clause(
-          rew2_t_cb(@engine.mk_var("x")),
-          true,
-          AllOccurrences,
-          None,
+    tt_err(() => {
+      ignore(
+        tt_run(
+          pr,
+          @tactics.cl_rewrite_clause(
+            rew2_t_cb(@engine.mk_var("x")),
+            true,
+            AllOccurrences,
+            None,
+          ),
         ),
-      ),
-    )),
+      )
+    }),
     content="Cannot find a relation to rewrite.",
   )
 }
@@ -877,7 +908,7 @@ test "rewrite: setoid_rewrite under a morphism for a declared relation" {
 test "rewrite: setoid reflexivity, symmetry, transitivity" {
   ignore(rew2_t_setup())
   let r = tt_c("rew2_t_R")
-  let rn = (a : Int, b : Int) => tt_app(r, [tt_num(a), tt_num(b)])
+  let rn = (a : Int32, b : Int32) => tt_app(r, [tt_num(a), tt_num(b)])
   // reflexivity (Tactics falls back to setoid_reflexivity)
   let pr = tt_run(tt_start(rn(2, 2)), @tactics.reflexivity())
   inspect(tt_goals(pr), content="")
@@ -910,7 +941,10 @@ test "rewrite: setoid reflexivity, symmetry, transitivity" {
   let pr = tt_start(Prod(tt_na("H"), rn(1, 2), rn(2, 1)))
   let pr = tt_run(pr, @tactics.intros())
   let pr = tt_run(pr, @tactics.setoid_symmetry_in("H"))
-  inspect(tt_goals(pr), content="H : (rew2_t_R (S (S O)) (S O)) |- (rew2_t_R (S (S O)) (S O))")
+  inspect(
+    tt_goals(pr),
+    content="H : (rew2_t_R (S (S O)) (S O)) |- (rew2_t_R (S (S O)) (S O))",
+  )
   let pr = tt_run(pr, @tactics.assumption())
   inspect(tt_goals(pr), content="")
   // get_reflexive_proof
@@ -947,10 +981,9 @@ fn rew2_t_strat(s : @tactics.Strategy) -> String raise {
 ///|
 test "rewrite: rewrite_strat strategies" {
   ignore(rew2_t_setup())
-  let lem : @proofs.DelayedOpenConstr = (_, sigma) => (
-    sigma,
-    tt_c("rew2_t_lem"),
-  )
+  let lem : @proofs.DelayedOpenConstr = (_, sigma) => {
+    (sigma, tt_c("rew2_t_lem"))
+  }
   let lemmas = @tactics.Strategies::lemmas(@list.List([(lem, true, None)]))
   inspect(
     rew2_t_strat(@tactics.Strategies::outermost(lemmas)),
@@ -978,7 +1011,9 @@ test "rewrite: rewrite_strat strategies" {
     content=" |- (rew2_t_P (S (S O)))",
   )
   inspect(
-    rew2_t_strat(@tactics.Strategies::repeat(@tactics.Strategies::outermost(lemmas))),
+    rew2_t_strat(
+      @tactics.Strategies::repeat(@tactics.Strategies::outermost(lemmas)),
+    ),
     content=" |- (rew2_t_P (S (S O)))",
   )
   // the identity leaves the goal unchanged; fail fails

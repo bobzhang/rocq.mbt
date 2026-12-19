@@ -59,35 +59,35 @@ priv enum FvOrUniv {
 /// Vmbytegen.vm_env: the free variables of a closure.
 priv struct VmFvEnv {
   /// length of the list [n]
-  size : Int
+  size : Int32
   /// [fvn; ... ;fv1]
   fv_rev : @list.List[FvOrUniv]
   /// reverse mapping
-  fv_fwd : @sorted_map.SortedMap[FvElem, Int]
+  fv_fwd : @sorted_map.SortedMap[FvElem, Int32]
   /// position of the universe instance
-  fv_unv : Int?
+  fv_unv : Int32?
 }
 
 ///|
 /// Vmbytegen.comp_env
 priv struct CompEnv {
   /// arity of the current function, 0 if none
-  arity : Int
+  arity : Int32
   /// is the toplevel instance on the stack; universes are always at the
   /// bottom
   toplevel_univs : Bool
   /// number of variables on the stack
-  nb_stack : Int
+  nb_stack : Int32
   /// position in the stack
-  in_stack : @clib.Range[Int]
+  in_stack : @clib.Range[Int32]
   /// instruction to access mutually-defined functions
   pos_rec : Array[Instruction]
-  offset : Int
+  offset : Int32
   /// the free variables of the expression
   in_env : Ref[VmFvEnv]
   /// maximal stack size reached during the current function body. Used to
   /// reallocate the stack if we lack space.
-  max_stack_size : Ref[Int]
+  max_stack_size : Ref[Int32]
 }
 
 ///|
@@ -96,7 +96,7 @@ priv enum VmUInstance {
   /// Treat all levels as globally bound
   UInstGlobal
   /// Size of the local universe instance
-  UInstBound(Int, Int)
+  UInstBound(Int32, Int32)
 }
 
 ///|
@@ -116,23 +116,28 @@ fn push_fun(env : GlobEnv, c : @list.List[Instruction]) -> Unit {
 
 ///|
 /// Vmbytegen.Config.stack_threshold (see byterun/rocq_memory.h)
-let vm_stack_threshold : Int = 256
+let vm_stack_threshold : Int32 = 256
 
 ///|
 /// Vmbytegen.Config.stack_safety_margin
-let vm_stack_safety_margin : Int = 15
+let vm_stack_safety_margin : Int32 = 15
 
 ///|
 /// Vmbytegen.argument
 priv enum VmArgument {
-  ArgLambda(Lambda[(Int, Value)])
+  ArgLambda(Lambda[(Int32, Value)])
   ArgInstance(Instance)
 }
 
 ///|
 /// Vmbytegen.empty_fv
 fn empty_fv() -> VmFvEnv {
-  { size: 0, fv_rev: @list.List([]), fv_fwd: @sorted_map.SortedMap([]), fv_unv: None }
+  {
+    size: 0,
+    fv_rev: @list.List([]),
+    fv_fwd: @sorted_map.SortedMap([]),
+    fv_unv: None,
+  }
 }
 
 ///|
@@ -169,7 +174,7 @@ fn empty_comp_env() -> CompEnv {
 
 ///|
 /// Vmbytegen.set_max_stack_size
-fn set_max_stack_size(cenv : CompEnv, stack_size : Int) -> Unit {
+fn set_max_stack_size(cenv : CompEnv, stack_size : Int32) -> Unit {
   if stack_size > cenv.max_stack_size.val {
     cenv.max_stack_size.val = stack_size
   }
@@ -193,7 +198,11 @@ fn ensure_stack_capacity(
 
 ///|
 /// Vmbytegen.add_param
-fn add_param(n : Int, sz : Int, l : @clib.Range[Int]) -> @clib.Range[Int] {
+fn add_param(
+  n : Int32,
+  sz : Int32,
+  l : @clib.Range[Int32],
+) -> @clib.Range[Int32] {
   let mut n = n
   let mut l = l
   while n != 0 {
@@ -205,7 +214,7 @@ fn add_param(n : Int, sz : Int, l : @clib.Range[Int]) -> @clib.Range[Int] {
 
 ///|
 /// Vmbytegen.comp_env_fun
-fn comp_env_fun(univs? : Bool = false, arity : Int) -> CompEnv {
+fn comp_env_fun(univs~ : Bool = false, arity : Int32) -> CompEnv {
   {
     arity,
     toplevel_univs: univs,
@@ -235,7 +244,7 @@ fn comp_env_fix_type(rfv : Ref[VmFvEnv]) -> CompEnv {
 
 ///|
 /// Vmbytegen.comp_env_fix
-fn comp_env_fix(ndef : Int, arity : Int, rfv : Ref[VmFvEnv]) -> CompEnv {
+fn comp_env_fix(ndef : Int32, arity : Int32, rfv : Ref[VmFvEnv]) -> CompEnv {
   {
     arity,
     toplevel_univs: false,
@@ -250,7 +259,7 @@ fn comp_env_fix(ndef : Int, arity : Int, rfv : Ref[VmFvEnv]) -> CompEnv {
 
 ///|
 /// Vmbytegen.comp_env_cofix_type
-fn comp_env_cofix_type(ndef : Int, rfv : Ref[VmFvEnv]) -> CompEnv {
+fn comp_env_cofix_type(ndef : Int32, rfv : Ref[VmFvEnv]) -> CompEnv {
   {
     arity: 0,
     toplevel_univs: false,
@@ -265,7 +274,7 @@ fn comp_env_cofix_type(ndef : Int, rfv : Ref[VmFvEnv]) -> CompEnv {
 
 ///|
 /// Vmbytegen.comp_env_cofix
-fn comp_env_cofix(ndef : Int, arity : Int, rfv : Ref[VmFvEnv]) -> CompEnv {
+fn comp_env_cofix(ndef : Int32, arity : Int32, rfv : Ref[VmFvEnv]) -> CompEnv {
   {
     arity,
     toplevel_univs: false,
@@ -280,13 +289,13 @@ fn comp_env_cofix(ndef : Int, arity : Int, rfv : Ref[VmFvEnv]) -> CompEnv {
 
 ///|
 /// Vmbytegen.push_param: add function parameters on the stack
-fn push_param(n : Int, sz : Int, r : CompEnv) -> CompEnv {
-  { ..r, nb_stack: r.nb_stack + n, in_stack: add_param(n, sz, r.in_stack) }
+fn push_param(n : Int32, sz : Int32, r : CompEnv) -> CompEnv {
+  { ..r, nb_stack: r.nb_stack + n, in_stack: add_param(n, sz, r.in_stack), }
 }
 
 ///|
 /// Vmbytegen.push_local: add a new variable on the stack at position [sz]
-fn push_local(sz : Int, r : CompEnv) -> CompEnv {
+fn push_local(sz : Int32, r : CompEnv) -> CompEnv {
   {
     ..r,
     nb_stack: r.nb_stack + 1,
@@ -298,7 +307,7 @@ fn push_local(sz : Int, r : CompEnv) -> CompEnv {
 
 ///|
 /// Vmbytegen.find_at
-fn find_at(fv : FvElem, env : VmFvEnv) -> Int? {
+fn find_at(fv : FvElem, env : VmFvEnv) -> Int32? {
   env.fv_fwd.get(fv)
 }
 
@@ -319,7 +328,7 @@ fn pos_named(id : String, r : CompEnv) -> Instruction {
 
 ///|
 /// Vmbytegen.pos_rel
-fn pos_rel(i : Int, r : CompEnv, sz : Int) -> Instruction {
+fn pos_rel(i : Int32, r : CompEnv, sz : Int32) -> Instruction {
   if i <= r.nb_stack {
     Kacc(sz - r.in_stack.get(i - 1))
   } else {
@@ -345,7 +354,7 @@ fn pos_rel(i : Int, r : CompEnv, sz : Int) -> Instruction {
 
 ///|
 /// Vmbytegen.pos_instance
-fn pos_instance(r : CompEnv, sz : Int) -> Instruction {
+fn pos_instance(r : CompEnv, sz : Int32) -> Instruction {
   // Compilation of a universe variable can happen either at toplevel (the
   // current closure correspond to a constant and has local universes) or in
   // a local closure (which has no local universes).
@@ -376,7 +385,7 @@ fn pos_instance(r : CompEnv, sz : Int) -> Instruction {
 }
 
 ///|
-fn vm_quality_var_index(q : Quality) -> Int? {
+fn vm_quality_var_index(q : Quality) -> Int32? {
   match q {
     QVar(v) => v.var_index()
     _ => None
@@ -409,7 +418,7 @@ fn is_toplevel_inst(env : GlobEnv, u : Instance) -> Bool {
 
 ///|
 /// The [check] of [is_closed_inst] and [is_closed_sort].
-fn vm_check_closed(len : Int, j : Int?) -> Bool {
+fn vm_check_closed(len : Int32, j : Int32?) -> Bool {
   match j {
     None => true
     Some(j) => {
@@ -470,7 +479,9 @@ fn discard_dead_code(c : @list.List[Instruction]) -> @list.List[Instruction] {
 /// Vmbytegen.label_code: return a label to the beginning of the given
 /// continuation. If the sequence starts with a branch, use the target of
 /// that branch as the label, thus avoiding a jump to a jump.
-fn label_code(cont : @list.List[Instruction]) -> (Int, @list.List[Instruction]) {
+fn label_code(
+  cont : @list.List[Instruction],
+) -> (Int32, @list.List[Instruction]) {
   match cont {
     More(Klabel(lbl), ..) => (lbl, cont)
     More(Kbranch(lbl), ..) => (lbl, cont)
@@ -484,8 +495,8 @@ fn label_code(cont : @list.List[Instruction]) -> (Int, @list.List[Instruction]) 
 ///|
 /// Vmbytegen.make_branch_2
 fn make_branch_2(
-  lbl : Int?,
-  n : Int,
+  lbl : Int32?,
+  n : Int32,
   cont : @list.List[Instruction],
   c : @list.List[Instruction],
 ) -> (Instruction, @list.List[Instruction]) {
@@ -529,7 +540,7 @@ fn make_branch(
 
 ///|
 /// Vmbytegen.is_tailcall: check if we're in tailcall position
-fn is_tailcall(c : @list.List[Instruction]) -> Int? {
+fn is_tailcall(c : @list.List[Instruction]) -> Int32? {
   let mut c = c
   while true {
     match c {
@@ -543,7 +554,7 @@ fn is_tailcall(c : @list.List[Instruction]) -> Int? {
 
 ///|
 /// Vmbytegen.add_pop: add a Kpop n instruction in front of a continuation
-fn add_pop(n : Int, c : @list.List[Instruction]) -> @list.List[Instruction] {
+fn add_pop(n : Int32, c : @list.List[Instruction]) -> @list.List[Instruction] {
   let mut n = n
   let mut c = c
   while true {
@@ -562,8 +573,8 @@ fn add_pop(n : Int, c : @list.List[Instruction]) -> @list.List[Instruction] {
 ///|
 /// Vmbytegen.add_grab
 fn add_grab(
-  arity : Int,
-  lbl : Int,
+  arity : Int32,
+  lbl : Int32,
   cont : @list.List[Instruction],
 ) -> @list.List[Instruction] {
   guard arity >= 1 else { abort("Vmbytegen.add_grab") }
@@ -577,9 +588,9 @@ fn add_grab(
 ///|
 /// Vmbytegen.add_grabrec
 fn add_grabrec(
-  rec_arg : Int,
-  arity : Int,
-  lbl : Int,
+  rec_arg : Int32,
+  arity : Int32,
+  lbl : Int32,
   cont : @list.List[Instruction],
 ) -> @list.List[Instruction] {
   // Genlambda ensures that fixpoints are expanded enough
@@ -598,24 +609,26 @@ fn add_grabrec(
 
 ///|
 /// Vmbytegen.cont_cofix: continuation of a cofix
-fn cont_cofix(arity : Int) -> @list.List[Instruction] {
-  // accu = res
-  // stk  = ai::args::ra::...
-  // ai   = [At|accumulate|envofs|[Cfx_t|fcofix]|args]
-  @list.List([
-    Kpush,
-    Kpush, // stk = res::res::ai::args::ra::...
-    Kacc(2),
-    Kfield(2),
-    Kfield(0),
-    Kmakeblock(2, COFIX_EVALUATED_TAG),
-    Kpush, // stk = [Cfxe_t|fcofix|res]::res::ai::args::ra::...
-    Kacc(2),
-    Ksetfield(2), // ai = [At|accumulate|envofs|[Cfxe_t|fcofix|res]|args]
-    // stk = res::ai::args::ra::...
-    Kacc(0), // accu = res
-    Kreturn(arity + 2),
-  ])
+fn cont_cofix(arity : Int32) -> @list.List[Instruction] {
+  @list.List(
+    // accu = res
+    // stk  = ai::args::ra::...
+    // ai   = [At|accumulate|envofs|[Cfx_t|fcofix]|args]
+    [
+      Kpush,
+      Kpush, // stk = res::res::ai::args::ra::...
+      Kacc(2),
+      Kfield(2),
+      Kfield(0),
+      Kmakeblock(2, COFIX_EVALUATED_TAG),
+      Kpush, // stk = [Cfxe_t|fcofix|res]::res::ai::args::ra::...
+      Kacc(2),
+      Ksetfield(2), // ai = [At|accumulate|envofs|[Cfxe_t|fcofix|res]|args]
+      // stk = res::ai::args::ra::...
+      Kacc(0), // accu = res
+      Kreturn(arity + 2),
+    ],
+  )
 }
 
 // Compilation of constructors and inductive types --------------------------------
@@ -630,8 +643,8 @@ fn cont_cofix(arity : Int) -> @list.List[Instruction] {
 ///|
 /// Vmbytegen.nest_block
 fn nest_block(
-  tag : Int,
-  arity : Int,
+  tag : Int32,
+  arity : Int32,
   cont : @list.List[Instruction],
 ) -> @list.List[Instruction] {
   cont
@@ -643,9 +656,9 @@ fn nest_block(
 /// Vmbytegen.code_makeblock
 fn code_makeblock(
   cenv : CompEnv,
-  stack_size~ : Int,
-  arity~ : Int,
-  tag~ : Int,
+  stack_size~ : Int32,
+  arity~ : Int32,
+  tag~ : Int32,
   cont : @list.List[Instruction],
 ) -> @list.List[Instruction] {
   if tag < LAST_NON_CONSTANT_CONSTRUCTOR_TAG {
@@ -661,7 +674,7 @@ fn code_makeblock(
 fn compile_structured_constant(
   cenv : CompEnv,
   sc : StructuredConstant,
-  sz : Int,
+  sz : Int32,
   cont : @list.List[Instruction],
 ) -> @list.List[Instruction] {
   set_max_stack_size(cenv, sz)
@@ -671,17 +684,17 @@ fn compile_structured_constant(
 ///|
 /// Vmbytegen.comp_args: compiling application
 fn[B] comp_args(
-  comp_expr : (CompEnv, B, Int, @list.List[Instruction]) -> @list.List[
+  comp_expr : (CompEnv, B, Int32, @list.List[Instruction]) -> @list.List[
     Instruction,
   ] raise @clib.NotFound,
   cenv : CompEnv,
   args : Array[B],
-  sz : Int,
+  sz : Int32,
   cont : @list.List[Instruction],
 ) -> @list.List[Instruction] raise @clib.NotFound {
   let nargs_m_1 = args.length() - 1
   let mut c = comp_expr(cenv, args[0], sz + nargs_m_1, cont)
-  for i in 1..=nargs_m_1 {
+  for i in 1..<=nargs_m_1 {
     c = comp_expr(cenv, args[i], sz + nargs_m_1 - i, c.prepend(Kpush))
   }
   c
@@ -690,16 +703,16 @@ fn[B] comp_args(
 ///|
 /// Vmbytegen.comp_app
 fn[A, B] comp_app(
-  comp_fun : (CompEnv, A, Int, @list.List[Instruction]) -> @list.List[
+  comp_fun : (CompEnv, A, Int32, @list.List[Instruction]) -> @list.List[
     Instruction,
   ] raise @clib.NotFound,
-  comp_arg : (CompEnv, B, Int, @list.List[Instruction]) -> @list.List[
+  comp_arg : (CompEnv, B, Int32, @list.List[Instruction]) -> @list.List[
     Instruction,
   ] raise @clib.NotFound,
   cenv : CompEnv,
   f : A,
   args : Array[B],
-  sz : Int,
+  sz : Int32,
   cont : @list.List[Instruction],
 ) -> @list.List[Instruction] raise @clib.NotFound {
   let nargs = args.length()
@@ -718,11 +731,21 @@ fn[A, B] comp_app(
       }
       None =>
         if nargs <= 4 {
-          let c = comp_fun(cenv, f, sz + nargs, cont.prepend(Kshort_apply(nargs)))
+          let c = comp_fun(
+            cenv,
+            f,
+            sz + nargs,
+            cont.prepend(Kshort_apply(nargs)),
+          )
           comp_args(comp_arg, cenv, args, sz, c.prepend(Kpush))
         } else {
           let (lbl, cont1) = label_code(cont)
-          let c = comp_fun(cenv, f, sz + 3 + nargs, cont1.prepend(Kapply(nargs)))
+          let c = comp_fun(
+            cenv,
+            f,
+            sz + 3 + nargs,
+            cont1.prepend(Kapply(nargs)),
+          )
           comp_args(comp_arg, cenv, args, sz + 3, c.prepend(Kpush)).prepend(
             Kpush_retaddr(lbl),
           )
@@ -738,7 +761,7 @@ fn[A, B] comp_app(
 fn compile_fv_elem(
   cenv : CompEnv,
   fv : FvOrUniv,
-  sz : Int,
+  sz : Int32,
   cont : @list.List[Instruction],
 ) -> @list.List[Instruction] {
   match fv {
@@ -754,7 +777,7 @@ fn compile_fv_elem(
 fn compile_fv(
   cenv : CompEnv,
   l : @list.List[FvOrUniv],
-  sz : Int,
+  sz : Int32,
   cont : @list.List[Instruction],
 ) -> @list.List[Instruction] {
   let elems = l.to_array()
@@ -776,7 +799,11 @@ fn compile_fv(
 /// Vmbytegen.get_alias: the constant whose code is used for [kn],
 /// following the aliases of the VM code (computed by [constant_body_code]
 /// rather than read from [cb.const_body_code]).
-fn vm_get_alias(env : Env, sigma : GenlambdaEvars, kn : Constant) -> Constant raise {
+fn vm_get_alias(
+  env : Env,
+  sigma : GenlambdaEvars,
+  kn : Constant,
+) -> Constant raise {
   let mut kn = kn
   while true {
     let cb = lookup_constant_handler(env, sigma.evars_val, kn)
@@ -814,15 +841,16 @@ fn get_caml_prim(op : CPrimitive) -> CamlPrim? {
 fn compile_lam(
   env : GlobEnv,
   cenv : CompEnv,
-  lam : Lambda[(Int, Value)],
-  sz : Int,
+  lam : Lambda[(Int32, Value)],
+  sz : Int32,
   cont : @list.List[Instruction],
 ) -> @list.List[Instruction] raise @clib.NotFound {
   set_max_stack_size(cenv, sz)
   match lam.node {
     Lrel(_, i) => cont.prepend(pos_rel(i, cenv, sz))
     Lint(i) => compile_structured_constant(cenv, Const_b0(i), sz, cont)
-    Lval(v) => compile_structured_constant(cenv, Const_val(get_lval(v)), sz, cont)
+    Lval(v) =>
+      compile_structured_constant(cenv, Const_val(get_lval(v)), sz, cont)
     Luint(i) => compile_structured_constant(cenv, Const_uint(i), sz, cont)
     Lfloat(f) => compile_structured_constant(cenv, Const_float(f), sz, cont)
     Lstring(s) => compile_structured_constant(cenv, Const_string(s), sz, cont)
@@ -845,7 +873,9 @@ fn compile_lam(
         let args = args.copy()
         args.rev_in_place()
         comp_app(
-          (cenv, sc, sz, cont) => compile_structured_constant(cenv, sc, sz, cont),
+          (cenv, sc, sz, cont) => {
+            compile_structured_constant(cenv, sc, sz, cont)
+          },
           (cenv, l, sz, cont) => compile_lam(env, cenv, l, sz, cont),
           cenv,
           Const_evar(evk),
@@ -860,7 +890,9 @@ fn compile_lam(
         compile_structured_constant(cenv, Const_ind(ind), sz, cont)
       } else {
         comp_app(
-          (cenv, sc, sz, cont) => compile_structured_constant(cenv, sc, sz, cont),
+          (cenv, sc, sz, cont) => {
+            compile_structured_constant(cenv, sc, sz, cont)
+          },
           (cenv, u, sz, cont) => compile_instance(env, cenv, u, sz, cont),
           cenv,
           Const_ind(ind),
@@ -873,9 +905,12 @@ fn compile_lam(
       // We represent universes as a global constant with local universes
       // passed as the local universe instance, where we will substitute
       // (after evaluation) [Var 0,...,Var n] with values of [arg0,...,argn]
-      let compile_instance = (cenv : CompEnv, _u : Unit, sz : Int, cont : @list.List[
-        Instruction,
-      ]) => {
+      let compile_instance = (
+        cenv : CompEnv,
+        _u : Unit,
+        sz : Int32,
+        cont : @list.List[Instruction],
+      ) => {
         set_max_stack_size(cenv, sz)
         cont.prepend(pos_instance(cenv, sz))
       }
@@ -883,7 +918,9 @@ fn compile_lam(
         compile_structured_constant(cenv, Const_sort(s), sz, cont)
       } else {
         comp_app(
-          (cenv, sc, sz, cont) => compile_structured_constant(cenv, sc, sz, cont),
+          (cenv, sc, sz, cont) => {
+            compile_structured_constant(cenv, sc, sz, cont)
+          },
           (cenv, u, sz, cont) => compile_instance(cenv, u, sz, cont),
           cenv,
           Const_sort(s),
@@ -1009,7 +1046,13 @@ fn compile_lam(
         let lbl = label_create()
         // 4 stack slots are needed to update the cofix when forced
         set_max_stack_size(env_body, arity + 4)
-        let cont = compile_lam(env, env_body, body, arity + 1, cont_cofix(arity))
+        let cont = compile_lam(
+          env,
+          env_body,
+          body,
+          arity + 1,
+          cont_cofix(arity),
+        )
         let cont = ensure_stack_capacity(env_body, cont)
         lbl_bodies[i] = lbl
         push_fun(env, add_grab(arity + 1, lbl, cont))
@@ -1128,10 +1171,10 @@ fn compile_case(
   env : GlobEnv,
   cenv : CompEnv,
   annot : CaseAnnot,
-  t : Lambda[(Int, Value)],
-  a : Lambda[(Int, Value)],
-  branches : LamBranches[(Int, Value)],
-  sz : Int,
+  t : Lambda[(Int32, Value)],
+  a : Lambda[(Int32, Value)],
+  branches : LamBranches[(Int32, Value)],
+  sz : Int32,
   cont : @list.List[Instruction],
 ) -> @list.List[Instruction] raise @clib.NotFound {
   let ci = annot.ci
@@ -1156,7 +1199,7 @@ fn compile_case(
   let lbl_eblocks = Array::make(neblock, LABEL_NO)
   let (branch1, cont) = make_branch(cont)
   // Compilation of the return type
-  let ret_env = { ..cenv, max_stack_size: Ref(0) }
+  let ret_env = { ..cenv, max_stack_size: Ref(0), }
   let fcode = compile_lam(env, ret_env, t, sz, @list.List([Kpop(sz), Kstop]))
   let fcode = ensure_stack_capacity(ret_env, fcode)
   let (lbl_typ, fcode) = label_code(fcode)
@@ -1252,7 +1295,7 @@ fn compile_get_global(
   cenv : CompEnv,
   kn : Constant,
   u : Instance,
-  sz : Int,
+  sz : Int32,
   cont : @list.List[Instruction],
 ) -> @list.List[Instruction] raise @clib.NotFound {
   set_max_stack_size(cenv, sz)
@@ -1260,9 +1303,9 @@ fn compile_get_global(
     cont.prepend(Kgetglobal(kn))
   } else {
     comp_app(
-      (_, _ : Unit, _, cont : @list.List[Instruction]) => cont.prepend(
-        Kgetglobal(kn),
-      ),
+      (_, _ : Unit, _, cont : @list.List[Instruction]) => {
+        cont.prepend(Kgetglobal(kn))
+      },
       (cenv, u, sz, cont) => compile_instance(env, cenv, u, sz, cont),
       cenv,
       (),
@@ -1279,7 +1322,7 @@ fn compile_instance(
   env : GlobEnv,
   cenv : CompEnv,
   u : Instance,
-  sz : Int,
+  sz : Int32,
   cont : @list.List[Instruction],
 ) -> @list.List[Instruction] {
   set_max_stack_size(cenv, sz)
@@ -1301,8 +1344,8 @@ fn compile_constant(
   cenv : CompEnv,
   kn : Constant,
   u : Instance,
-  args : Array[Lambda[(Int, Value)]],
-  sz : Int,
+  args : Array[Lambda[(Int32, Value)]],
+  sz : Int32,
   cont : @list.List[Instruction],
 ) -> @list.List[Instruction] raise @clib.NotFound {
   set_max_stack_size(cenv, sz)
@@ -1318,20 +1361,23 @@ fn compile_constant(
       cont,
     )
   } else {
-    let compile_arg = (cenv, constr_or_uni : VmArgument, sz, cont) => match
-      constr_or_uni {
-      ArgLambda(t) => compile_lam(env, cenv, t, sz, cont)
-      ArgInstance(u) => compile_instance(env, cenv, u, sz, cont)
+    let compile_arg = (cenv, constr_or_uni : VmArgument, sz, cont) => {
+      match constr_or_uni {
+        ArgLambda(t) => compile_lam(env, cenv, t, sz, cont)
+        ArgInstance(u) => compile_instance(env, cenv, u, sz, cont)
+      }
     }
-    let all = Array::makei(args.length() + 1, i => if i == 0 {
-      ArgInstance(u)
-    } else {
-      ArgLambda(args[i - 1])
+    let all = Array::makei(args.length() + 1, i => {
+      if i == 0 {
+        ArgInstance(u)
+      } else {
+        ArgLambda(args[i - 1])
+      }
     })
     comp_app(
-      (_, _ : Unit, _, cont : @list.List[Instruction]) => cont.prepend(
-        Kgetglobal(kn),
-      ),
+      (_, _ : Unit, _, cont : @list.List[Instruction]) => {
+        cont.prepend(Kgetglobal(kn))
+      },
       compile_arg,
       cenv,
       (),
@@ -1344,7 +1390,7 @@ fn compile_constant(
 
 ///|
 /// Vmbytegen.is_univ_copy
-fn is_univ_copy(max : (Int, Int), u : Instance) -> Bool {
+fn is_univ_copy(max : (Int32, Int32), u : Instance) -> Bool {
   let (maxq, maxu) = max
   u.quals.length() == maxq &&
   u.quals.mapi((i, q) => vm_quality_var_index(q) == Some(i)).iter().all(b => b) &&
@@ -1374,7 +1420,8 @@ fn dump_bytecodes(
   code : @list.List[Instruction],
   fvs : @list.List[FvElem],
 ) -> Unit raise {
-  (vmbytegen_dump.1)(() => @lib.str("code =") +
+  (vmbytegen_dump.1)(() => {
+    @lib.str("code =") +
     @lib.fnl() +
     pp_bytecodes(init) +
     @lib.fnl() +
@@ -1382,7 +1429,8 @@ fn dump_bytecodes(
     @lib.fnl() +
     @lib.str("fv = ") +
     @lib.prlist_with_sep(() => @lib.str("; "), pp_fv_elem, fvs) +
-    @lib.fnl())
+    @lib.fnl()
+  })
 }
 
 ///|
@@ -1421,7 +1469,7 @@ fn vm_compile_main(
   }
   let (cenv, init_code, fun_code) = if uclosed {
     let cenv = empty_comp_env()
-    let env = { env, fun_code: @list.List([]), uinstance }
+    let env = { env, fun_code: @list.List([]), uinstance, }
     let cont = compile_lam(env, cenv, lam, 0, cont)
     let cont = ensure_stack_capacity(cenv, cont)
     (cenv, cont, env.fun_code)
@@ -1432,7 +1480,7 @@ fn vm_compile_main(
     let full_arity = arity + 1
     let r_fun = comp_env_fun(univs=true, arity)
     let lbl_fun = label_create()
-    let env = { env, fun_code: @list.List([]), uinstance }
+    let env = { env, fun_code: @list.List([]), uinstance, }
     let cont_fun = compile_lam(
       env,
       r_fun,
@@ -1452,9 +1500,11 @@ fn vm_compile_main(
     let init_code = ensure_stack_capacity(cenv, init_code)
     (cenv, init_code, env.fun_code)
   }
-  let fv = cenv.in_env.val.fv_rev.rev_map(fv => match fv {
-    FV(fv) => fv
-    FUniv => abort("Vmbytegen.compile: universe free variable")
+  let fv = cenv.in_env.val.fv_rev.rev_map(fv => {
+    match fv {
+      FV(fv) => fv
+      FUniv => abort("Vmbytegen.compile: universe free variable")
+    }
   })
   dump_bytecodes(init_code, fun_code, fv)
   let res = init_code.concat(fun_code)

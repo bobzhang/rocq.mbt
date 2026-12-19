@@ -56,7 +56,7 @@ pub fn format_float_g(f : Double, prec : Int32) -> String {
   let bits = f.reinterpret_as_int64()
   let sign = if bits < 0L { "-" } else { "" }
   let bexp = ((f.reinterpret_as_int64() >> 52) & 0x7FFL).to_int()
-  let mant = (f.reinterpret_as_int64() & 0xFFFFFFFFFFFFFL)
+  let mant = f.reinterpret_as_int64() & 0xFFFFFFFFFFFFFL
   if bexp == 0 && mant == 0L {
     return sign + "0"
   }
@@ -177,4 +177,3 @@ pub fn format_float_g(f : Double, prec : Int32) -> String {
   }
   buf.to_string()
 }
-

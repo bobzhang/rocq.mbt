@@ -67,11 +67,13 @@ fn[A] register_grammar_obj(
     entry: e.entry,
     to_gen: o => @pretyping.Genarg::in_gen(t, (e.codec.prj)(o)),
     // kept: non-raising closure type ([GrammarObj] fields cannot raise)
-    of_gen: g => (e.codec.inj)(
-      @pretyping.Genarg::out_gen(t, g) catch {
-        _ => abort("Failure: out_gen")
-      },
-    ),
+    of_gen: g => {
+      (e.codec.inj)(
+        @pretyping.Genarg::out_gen(t, g) catch {
+          _ => abort("Failure: out_gen")
+        },
+      )
+    },
   }
   grammar_objs.val = grammar_objs.val.insert(s, obj)
 }
@@ -103,8 +105,10 @@ pub fn[R, G, T] Procq::genarg_grammar(
     codec: {
       inj: r => (obj.of_gen)(@pretyping.Genarg::in_gen(t, r)),
       // kept: non-raising closure type ([Codec] fields cannot raise)
-      prj: o => @pretyping.Genarg::out_gen(t, (obj.to_gen)(o)) catch {
-        _ => abort("Failure: out_gen")
+      prj: o => {
+        @pretyping.Genarg::out_gen(t, (obj.to_gen)(o)) catch {
+          _ => abort("Failure: out_gen")
+        }
       },
     },
   }
@@ -123,7 +127,7 @@ pub fn Procq::genarg_grammar_any(
     Some(o) => o
     None => abort("Anomaly: grammar function not found: " + a.repr() + ".")
   }
-  { entry: obj.entry, codec: { inj: obj.of_gen, prj: obj.to_gen } }
+  { entry: obj.entry, codec: { inj: obj.of_gen, prj: obj.to_gen, }, }
 }
 
 ///|
@@ -371,9 +375,9 @@ pub(all) struct GrammarExtension[A] {
 
 ///|
 /// ['a grammar_command]: type of synchronized parsing extensions.
-pub struct GrammarCommand[A] {
-  priv tag : @clib.DynTag[A]
-  priv interp : GrammarExtension[A]
+struct GrammarCommand[A] {
+  tag : @clib.DynTag[A]
+  interp : GrammarExtension[A]
 }
 
 ///|
@@ -464,10 +468,10 @@ pub fn Procq::find_grammars_by_name(
 
 ///|
 /// [frozen_t]
-pub struct FrozenT {
-  priv frozen_sync : @list.List[GrammarEntry]
-  priv frozen_base_kw : KeywordState
-  priv frozen_kw : KeywordState
+struct FrozenT {
+  frozen_sync : @list.List[GrammarEntry]
+  frozen_base_kw : KeywordState
+  frozen_kw : KeywordState
 }
 
 ///|

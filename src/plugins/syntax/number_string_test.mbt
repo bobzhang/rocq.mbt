@@ -83,8 +83,8 @@ fn nstr_test_byte_names() -> Array[String] {
   for i in 0..<256 {
     names.push(
       "x" +
-      hex[i / 16:i / 16 + 1].to_string() +
-      hex[i % 16:i % 16 + 1].to_string(),
+      hex[i / 16:i / 16 + 1].to_owned() +
+      hex[i % 16:i % 16 + 1].to_owned(),
     )
   }
   names

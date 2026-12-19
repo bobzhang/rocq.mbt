@@ -32,9 +32,12 @@ fn gen_t_plus_n_o() -> @kernel.Constr raise {
 ///|
 test "generalize: generalize a term, the proof term" {
   let pr = gen_t_start()
-  inspect(tt_goals(pr), content=(
-    #|n : nat, H : (eq nat n O) |- (eq nat (plus n O) n)
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|n : nat, H : (eq nat n O) |- (eq nat (plus n O) n)
+    ),
+  )
   // generalize (plus n O): an anonymous term gets a name from its type
   let pr1 = tt_run(pr, @tactics.generalize(@list.List([gen_t_plus_n_o()])))
   inspect(
@@ -70,9 +73,7 @@ test "generalize: generalize a term, the proof term" {
   // several terms: the first one is the outermost product
   let pr4 = tt_run(
     pr,
-    @tactics.generalize(
-      @list.List([gen_t_plus_n_o(), @engine.mk_var("H")]),
-    ),
+    @tactics.generalize(@list.List([gen_t_plus_n_o(), @engine.mk_var("H")])),
   )
   inspect(
     tt_goals(pr4),
@@ -82,10 +83,13 @@ test "generalize: generalize a term, the proof term" {
   )
   let pr4 = tt_run(pr4, @tactics.intros())
   let pr4 = tt_run(pr4, @tactics.exact_no_check(@engine.mk_var("H")))
-  inspect(tt_term(pr4), content=(
-    #|(fun (n : nat) (H : eq nat n O) =>
-    #| (fun (_ : nat) (_ : eq nat n O) => H) (plus n O) H)
-  ))
+  inspect(
+    tt_term(pr4),
+    content=(
+      #|(fun (n : nat) (H : eq nat n O) =>
+      #| (fun (_ : nat) (_ : eq nat n O) => H) (plus n O) H)
+    ),
+  )
 }
 
 ///|
@@ -118,7 +122,9 @@ test "generalize: generalize_gen with names, occurrences and errors" {
   let pr2 = tt_run(
     pr,
     @tactics.generalize_gen(
-      @list.List([((OnlyOccurrences(@list.List([2])), @engine.mk_var("n")), Name("m"))]),
+      @list.List([
+        ((OnlyOccurrences(@list.List([2])), @engine.mk_var("n")), Name("m")),
+      ]),
     ),
   )
   inspect(
@@ -131,7 +137,9 @@ test "generalize: generalize_gen with names, occurrences and errors" {
   let pr3 = tt_run(
     pr,
     @tactics.new_generalize_gen(
-      @list.List([((OnlyOccurrences(@list.List([1])), @engine.mk_var("n")), Name("m"))]),
+      @list.List([
+        ((OnlyOccurrences(@list.List([1])), @engine.mk_var("n")), Name("m")),
+      ]),
     ),
   )
   inspect(
@@ -163,9 +171,12 @@ test "generalize: generalize dependent, revert, bring_hyps" {
     ),
   )
   let pr1 = tt_run(pr1, @tactics.intros())
-  inspect(tt_goals(pr1), content=(
-    #|n : nat, H : (eq nat n O) |- (eq nat (plus n O) n)
-  ))
+  inspect(
+    tt_goals(pr1),
+    content=(
+      #|n : nat, H : (eq nat n O) |- (eq nat (plus n O) n)
+    ),
+  )
   // generalize dependent of a term: the hypotheses mentioning it
   let pr2 = tt_run(pr, @tactics.generalize_dep(gen_t_plus_n_o()))
   inspect(
@@ -213,28 +224,48 @@ test "generalize: generalize dependent, revert, bring_hyps" {
       #|n : nat, H : (eq nat n O) |- (forall _ : eq nat n O, eq nat (plus n O) n)
     ),
   )
-  inspect(tt_term(pr5), content=(
-    #|(fun (n : nat) (H : eq nat n O) => ?Goal H)
-  ))
+  inspect(
+    tt_term(pr5),
+    content=(
+      #|(fun (n : nat) (H : eq nat n O) => ?Goal H)
+    ),
+  )
 }
 
 ///|
 test "generalize: generalize dependent ~with_let keeps the let-in" {
   ignore(tt_setup())
   // let x := O in eq nat x x
-  let goal : @kernel.Constr = LetIn(tt_na("x"), tt_c("O"), tt_nat(), tt_eq_nat(Rel(1), Rel(1)))
+  let goal : @kernel.Constr = LetIn(
+    tt_na("x"),
+    tt_c("O"),
+    tt_nat(),
+    tt_eq_nat(Rel(1), Rel(1)),
+  )
   let pr = tt_run(tt_start(goal), @tactics.intro())
-  inspect(tt_goals(pr), content=(
-    #|x := O : nat |- (eq nat x x)
-  ))
-  let pr1 = tt_run(pr, @tactics.generalize_dep(with_let=true, @engine.mk_var("x")))
-  inspect(tt_goals(pr1), content=(
-    #| |- (let x := O in eq nat x x)
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|x := O : nat |- (eq nat x x)
+    ),
+  )
+  let pr1 = tt_run(
+    pr,
+    @tactics.generalize_dep(with_let=true, @engine.mk_var("x")),
+  )
+  inspect(
+    tt_goals(pr1),
+    content=(
+      #| |- (let x := O in eq nat x x)
+    ),
+  )
   let pr2 = tt_run(pr, @tactics.generalize_dep(@engine.mk_var("x")))
-  inspect(tt_goals(pr2), content=(
-    #| |- (forall x : nat, eq nat x x)
-  ))
+  inspect(
+    tt_goals(pr2),
+    content=(
+      #| |- (forall x : nat, eq nat x x)
+    ),
+  )
 }
 
 ///|
@@ -248,9 +279,12 @@ test "generalize: abstract_generalize" {
   )
   let pr = tt_run(tt_start(goal), @tactics.intro())
   let pr1 = tt_run(pr, @tactics.abstract_generalize("H"))
-  inspect(tt_goals(pr1), content=(
-    #|gen_x : nat, H : (le O gen_x) |- (forall _ : eq nat gen_x (S O), True)
-  ))
+  inspect(
+    tt_goals(pr1),
+    content=(
+      #|gen_x : nat, H : (le O gen_x) |- (forall _ : eq nat gen_x (S O), True)
+    ),
+  )
   // a non-linear index is generalized
   let goal2 : @kernel.Constr = Prod(
     tt_na("n"),
@@ -259,16 +293,22 @@ test "generalize: abstract_generalize" {
   )
   let pr2 = tt_run(tt_start(goal2), @tactics.intros())
   let pr2b = tt_run(pr2, @tactics.abstract_generalize("H"))
-  inspect(tt_goals(pr2b), content=(
-    #|n : nat, gen_x : nat, H : (le n gen_x) |- (forall _ : eq nat gen_x n, True)
-  ))
+  inspect(
+    tt_goals(pr2b),
+    content=(
+      #|n : nat, gen_x : nat, H : (le n gen_x) |- (forall _ : eq nat gen_x n, True)
+    ),
+  )
   // no argument: nothing to do
   let goal4 : @kernel.Constr = Prod(tt_na("H"), tt_c("True"), tt_c("True"))
   let pr4 = tt_run(tt_start(goal4), @tactics.intros())
   let pr4b = tt_run(pr4, @tactics.abstract_generalize("H"))
-  inspect(tt_goals(pr4b), content=(
-    #|H : True |- True
-  ))
+  inspect(
+    tt_goals(pr4b),
+    content=(
+      #|H : True |- True
+    ),
+  )
   // variable arguments in index position: nothing to do
   let goal5 : @kernel.Constr = Prod(
     tt_na("n"),
@@ -277,9 +317,12 @@ test "generalize: abstract_generalize" {
   )
   let pr5 = tt_run(tt_start(goal5), @tactics.intros())
   let pr5b = tt_run(pr5, @tactics.abstract_generalize("H"))
-  inspect(tt_goals(pr5b), content=(
-    #|n : nat, H : (le O n) |- True
-  ))
+  inspect(
+    tt_goals(pr5b),
+    content=(
+      #|n : nat, H : (le O n) |- True
+    ),
+  )
   // the conclusion depends on the hypothesis
   let goal3 : @kernel.Constr = Prod(
     tt_na("H"),
@@ -292,7 +335,10 @@ test "generalize: abstract_generalize" {
   )
   // (the heterogeneous equality JMeq is needed, it is not registered here)
   let pr3 = tt_run(tt_start(goal3), @tactics.intro())
-  inspect(gen_t_run_err(pr3, @tactics.abstract_generalize("H")), content=(
-    #|not found in table: core.JMeq.type
-  ))
+  inspect(
+    gen_t_run_err(pr3, @tactics.abstract_generalize("H")),
+    content=(
+      #|not found in table: core.JMeq.type
+    ),
+  )
 }

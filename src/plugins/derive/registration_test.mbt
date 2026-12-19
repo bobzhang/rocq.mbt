@@ -9,4 +9,3 @@ test "registration: warning of a top-level let" {
     @lib.CWarnings::get_warning("deprecated-derive-suchthat") is There(_),
   )
 }
-

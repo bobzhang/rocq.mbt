@@ -15,9 +15,10 @@
 
 ///|
 /// [Sys_error msg]: the message is OCaml's ("FILE: strerror(errno)").
+#derive(Show)
 pub(all) suberror SysError {
   SysError(String)
-} derive(Show)
+}
 
 ///|
 fn sysio_cstring(s : String) -> Bytes {
@@ -27,11 +28,11 @@ fn sysio_cstring(s : String) -> Bytes {
 
 ///|
 #borrow(buf)
-extern "C" fn sysio_write_stdout_ffi(buf : Bytes, len : Int) = "rocq_sysio_write_stdout"
+extern "C" fn sysio_write_stdout_ffi(buf : Bytes, len : Int32) = "rocq_sysio_write_stdout"
 
 ///|
 #borrow(buf)
-extern "C" fn sysio_write_stderr_ffi(buf : Bytes, len : Int) = "rocq_sysio_write_stderr"
+extern "C" fn sysio_write_stderr_ffi(buf : Bytes, len : Int32) = "rocq_sysio_write_stderr"
 
 ///|
 extern "C" fn sysio_flush_stdout_ffi() = "rocq_sysio_flush_stdout"
@@ -41,46 +42,47 @@ extern "C" fn sysio_getcwd_ffi() -> Bytes = "rocq_sysio_getcwd"
 
 ///|
 #borrow(path)
-extern "C" fn sysio_chdir_ffi(path : Bytes) -> Int = "rocq_sysio_chdir"
+extern "C" fn sysio_chdir_ffi(path : Bytes) -> Int32 = "rocq_sysio_chdir"
 
 ///|
-extern "C" fn sysio_strerror_ffi(err : Int) -> Bytes = "rocq_sysio_strerror"
+extern "C" fn sysio_strerror_ffi(err : Int32) -> Bytes = "rocq_sysio_strerror"
 
 ///|
-extern "C" fn sysio_isatty_ffi(fd : Int) -> Int = "rocq_sysio_isatty"
+extern "C" fn sysio_isatty_ffi(fd : Int32) -> Int32 = "rocq_sysio_isatty"
 
 ///|
 #borrow(cmd)
-extern "C" fn sysio_command_ffi(cmd : Bytes) -> Int = "rocq_sysio_command"
+extern "C" fn sysio_command_ffi(cmd : Bytes) -> Int32 = "rocq_sysio_command"
 
 ///|
 #borrow(templ)
-extern "C" fn sysio_mkstemps_ffi(templ : Bytes, suffixlen : Int) -> Int = "rocq_sysio_mkstemps"
+extern "C" fn sysio_mkstemps_ffi(templ : Bytes, suffixlen : Int32) -> Int32 = "rocq_sysio_mkstemps"
 
 ///|
 #borrow(buf)
-extern "C" fn sysio_read_stdin_ffi(buf : Bytes, len : Int) -> Int = "rocq_sysio_read_stdin"
+extern "C" fn sysio_read_stdin_ffi(buf : Bytes, len : Int32) -> Int32 = "rocq_sysio_read_stdin"
 
 ///|
 #borrow(path)
-extern "C" fn sysio_open_rdonly_ffi(path : Bytes) -> Int = "rocq_sysio_open_rdonly"
+extern "C" fn sysio_open_rdonly_ffi(path : Bytes) -> Int32 = "rocq_sysio_open_rdonly"
 
 ///|
 #borrow(buf)
-extern "C" fn sysio_read_fd_ffi(fd : Int, buf : Bytes, len : Int) -> Int = "rocq_sysio_read_fd"
+extern "C" fn sysio_read_fd_ffi(fd : Int32, buf : Bytes, len : Int32) -> Int32 = "rocq_sysio_read_fd"
 
 ///|
-extern "C" fn sysio_close_fd_ffi(fd : Int) = "rocq_sysio_close_fd"
+extern "C" fn sysio_close_fd_ffi(fd : Int32) = "rocq_sysio_close_fd"
 
 ///|
 /// The [Sys_error]s of [read_file], with OCaml's messages: [OpenError] for
 /// [open_in f] ("f: strerror(errno)", e.g. ENOENT, ENOTDIR, EACCES),
 /// [InputError] for reading the channel ("strerror(errno)", e.g. EISDIR:
 /// [open_in] succeeds on a directory, the first [input] fails).
+#derive(Show)
 pub(all) suberror ReadFileError {
   OpenError(String)
   InputError(String)
-} derive(Show)
+}
 
 ///|
 /// The bytes of the file [f], read as [open_in_bin f] then [input] up to
@@ -143,7 +145,7 @@ pub fn flush_stdout() -> Unit {
 
 ///|
 /// [strerror errno]
-pub fn strerror(errno : Int) -> String {
+pub fn strerror(errno : Int32) -> String {
   @utf8.decode_lossy(sysio_strerror_ffi(errno))
 }
 
@@ -164,7 +166,7 @@ pub fn chdir(dir : String) -> Unit raise SysError {
 
 ///|
 /// [Unix.isatty fd]
-pub fn isatty(fd : Int) -> Bool {
+pub fn isatty(fd : Int32) -> Bool {
   sysio_isatty_ffi(fd) != 0
 }
 
@@ -172,7 +174,7 @@ pub fn isatty(fd : Int) -> Bool {
 /// [Sys.command cmd]: run [cmd] with /bin/sh and return its exit code (255
 /// if it was killed by a signal). The standard output and error are
 /// flushed first.
-pub fn command(cmd : String) -> Int {
+pub fn command(cmd : String) -> Int32 {
   sysio_command_ffi(sysio_cstring(cmd))
 }
 
@@ -236,7 +238,7 @@ pub fn read_line() -> String? {
     match sysio_stdin_pending.search(b'\n') {
       Some(i) => {
         let line = Bytes::from_array(sysio_stdin_pending[0:i])
-        let rest = sysio_stdin_pending[i + 1:].to_array()
+        let rest = sysio_stdin_pending[i + 1:].to_owned()
         sysio_stdin_pending.clear()
         sysio_stdin_pending.append(rest)
         return Some(@utf8.decode_lossy(line))

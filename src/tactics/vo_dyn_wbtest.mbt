@@ -4,13 +4,13 @@
 // ill-typed value that aborts when projected.
 
 ///|
-let vdtt_tac_a : GentacticTag[Int, String] = Gentactic::make("vo_dyn_test_ta")
+let vdtt_tac_a : GentacticTag[Int32, String] = Gentactic::make("vo_dyn_test_ta")
 
 ///|
-let vdtt_tac_b : GentacticTag[Int, String] = Gentactic::make("vo_dyn_test_tb")
+let vdtt_tac_b : GentacticTag[Int32, String] = Gentactic::make("vo_dyn_test_tb")
 
 ///|
-fn vdtt_spec() -> UserRedSpec[Int, String] {
+fn vdtt_spec() -> UserRedSpec[Int32, String] {
   {
     ured_intern: (_, n) => n.to_string(),
     ured_subst: (_, s) => s,
@@ -21,13 +21,13 @@ fn vdtt_spec() -> UserRedSpec[Int, String] {
 }
 
 ///|
-let vdtt_red_a : UserRed[Int, String] = RedexprUser::create(
+let vdtt_red_a : UserRed[Int32, String] = RedexprUser::create(
   "vo_dyn_test_ra",
   vdtt_spec(),
 )
 
 ///|
-let vdtt_red_b : UserRed[Int, String] = RedexprUser::create(
+let vdtt_red_b : UserRed[Int32, String] = RedexprUser::create(
   "vo_dyn_test_rb",
   vdtt_spec(),
 )
@@ -64,9 +64,7 @@ test "generic tactics: payloads of another tag are rejected" {
   }
   inspect(
     vdtt_err(() => {
-      ignore(
-        (@clib.vo_of_bytes(@clib.vo_to_bytes(forged)) : GlobGenericTactic),
-      )
+      ignore((@clib.vo_of_bytes(@clib.vo_to_bytes(forged)) : GlobGenericTactic))
     }),
     content="ill-typed generic tactic: vo_dyn_test_ta instead of vo_dyn_test_tb",
   )
@@ -93,10 +91,8 @@ test "user reductions: payloads of another reduction or level are rejected" {
     vdtt_err(() => {
       ignore(
         (
-          @clib.vo_of_bytes(@clib.vo_to_bytes(forged)) : UserRedExpr[
-            @pretyping.RLevel,
-          ]
-        ),
+          @clib.vo_of_bytes(@clib.vo_to_bytes(forged)) :
+          UserRedExpr[@pretyping.RLevel]),
       )
     }),
     content="ill-typed user reduction: vo_dyn_test_rb(raw) instead of vo_dyn_test_ra(raw)",

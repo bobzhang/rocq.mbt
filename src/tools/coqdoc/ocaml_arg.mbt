@@ -11,7 +11,7 @@
 priv enum ArgSpec {
   ArgUnit(() -> Unit raise)
   ArgString((String) -> Unit raise)
-  ArgInt((Int) -> Unit raise)
+  ArgInt((Int32) -> Unit raise)
 }
 
 ///|
@@ -38,7 +38,7 @@ priv suberror ArgStopError {
 
 ///|
 /// [Arg.current]
-let arg_current : Ref[Int] = Ref(0)
+let arg_current : Ref[Int32] = Ref(0)
 
 ///|
 fn arg_assoc3(x : String, l : Array[(String, ArgSpec, String)]) -> ArgSpec? {
@@ -61,7 +61,9 @@ fn arg_add_help(
 ) -> Array[(String, ArgSpec, String)] {
   let res = speclist.copy()
   if arg_assoc3("-help", speclist) is None {
-    res.push(("-help", ArgUnit(arg_help_action), " Display this list of options"))
+    res.push(
+      ("-help", ArgUnit(arg_help_action), " Display this list of options"),
+    )
   }
   if arg_assoc3("--help", speclist) is None {
     res.push(
@@ -87,9 +89,9 @@ fn arg_usage_b(
 }
 
 ///|
-fn arg_second_word(s : String) -> Int {
+fn arg_second_word(s : String) -> Int32 {
   let len = s.length()
-  let lp = (n : Int) => {
+  let lp = (n : Int32) => {
     let mut n = n
     while n < len && bch(s, n) == ' ' {
       n += 1
@@ -155,7 +157,7 @@ fn arg_align(
 
 ///|
 /// OCaml's [int_of_string_opt] (see the header).
-fn ocaml_int_of_string_opt(s : String) -> Int? {
+fn ocaml_int_of_string_opt(s : String) -> Int32? {
   let n = s.length()
   let mut p = 0
   let mut neg = false
@@ -279,14 +281,16 @@ fn arg_parse_argv(
               None => raise ArgStopError(Unknown(s))
             }
         }
-        let get_arg = () => match follow {
-          None =>
-            if current.val + 1 < argv.length() {
-              argv[current.val + 1]
-            } else {
-              raise ArgStopError(Missing(s))
-            }
-          Some(arg) => arg
+        let get_arg = () => {
+          match follow {
+            None =>
+              if current.val + 1 < argv.length() {
+                argv[current.val + 1]
+              } else {
+                raise ArgStopError(Missing(s))
+              }
+            Some(arg) => arg
+          }
         }
         let consume_arg = () => if follow is None { current.val += 1 }
         match action {

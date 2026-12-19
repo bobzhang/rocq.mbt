@@ -2,7 +2,7 @@
 
 ///|
 fn ert_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -10,12 +10,12 @@ test "is_arity_e does not zeta-reduce let-ins (EConstr.isArity)" {
   let sigma = @engine.EvarMap::empty()
   let prop = @kernel.Constr::Sort(Prop)
   // let x := Prop in x : not an arity (the body is a variable)
-  assert_false(@engine.is_arity_e(sigma, LetIn(ert_na("x"), prop, prop, Rel(1))))
+  assert_false(
+    @engine.is_arity_e(sigma, LetIn(ert_na("x"), prop, prop, Rel(1))),
+  )
   // let x := Prop in Prop : an arity
   assert_true(@engine.is_arity_e(sigma, LetIn(ert_na("x"), prop, prop, prop)))
-  assert_true(
-    @engine.is_arity_e(sigma, Prod(ert_na("A"), prop, Sort(Prop))),
-  )
+  assert_true(@engine.is_arity_e(sigma, Prod(ert_na("A"), prop, Sort(Prop))))
 }
 
 ///|

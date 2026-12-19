@@ -47,10 +47,10 @@ fn typing_t_pred_case(env : @kernel.Env, c : @kernel.Constr) -> @kernel.Constr {
     ci,
     @kernel.empty_instance,
     [],
-    { names: [pt_na("x")], body: pt_nat(), relevance: Relevant },
+    { names: [pt_na("x")], body: pt_nat(), relevance: Relevant, },
     NoInvert,
     c,
-    [{ names: [], body: pt_o() }, { names: [pt_na("m")], body: Rel(1) }],
+    [{ names: [], body: pt_o(), }, { names: [pt_na("m")], body: Rel(1), }],
   )
 }
 
@@ -110,12 +110,12 @@ test "typing: type_of on well-typed terms" {
       ci,
       @kernel.empty_instance,
       [],
-      { names: [pt_na("x")], body: pt_nat(), relevance: Relevant },
+      { names: [pt_na("x")], body: pt_nat(), relevance: Relevant, },
       NoInvert,
       Rel(1),
       [
-        { names: [], body: pt_o() },
-        { names: [pt_na("m")], body: App(Rel(3), [Rel(1)]) },
+        { names: [], body: pt_o(), },
+        { names: [pt_na("m")], body: App(Rel(3), [Rel(1)]), },
       ],
     ),
   )
@@ -123,19 +123,14 @@ test "typing: type_of on well-typed terms" {
   let fix : @kernel.Constr = Fix({
     recindxs: [0],
     index: 0,
-    decl: { names: [pt_na("f")], types: [fty], bodies: [body] },
+    decl: { names: [pt_na("f")], types: [fty], bodies: [body], },
   })
   let (_, t) = @pretyping.type_of(env, sigma, fix)
   assert_eq(t, fty)
   let (_, t) = @pretyping.type_of(env, sigma, @kernel.mk_app(fix, [pt_o()]))
   assert_eq(t, pt_nat())
   // refresh
-  let (_, t) = @pretyping.type_of(
-    refresh=false,
-    env,
-    sigma,
-    pt_s(pt_s(pt_o())),
-  )
+  let (_, t) = @pretyping.type_of(refresh=false, env, sigma, pt_s(pt_s(pt_o())))
   assert_eq(t, pt_nat())
 }
 
@@ -155,10 +150,7 @@ test "typing: check and sort_of" {
   let (_, s) = @pretyping.sort_of(env, sigma, @kernel.mk_prop)
   assert_true(s is Type(_))
   // check against a convertible type: (fun x : Set => x) nat
-  let ty = @kernel.mk_app(
-    Lambda(pt_na("A"), @kernel.mk_set, Rel(1)),
-    [pt_nat()],
-  )
+  let ty = @kernel.mk_app(Lambda(pt_na("A"), @kernel.mk_set, Rel(1)), [pt_nat()])
   let _ = @pretyping.check(env, sigma, pt_o(), ty)
   // checked_appvect / checked_applist / judge_of_apply
   let (_, c) = @pretyping.checked_appvect(env, sigma, typing_t_s(), [pt_o()])
@@ -174,7 +166,7 @@ test "typing: check and sort_of" {
   let _ = @pretyping.check_actual_type(
     env,
     sigma,
-    { uj_val: pt_o(), uj_type: pt_nat() },
+    { uj_val: pt_o(), uj_type: pt_nat(), },
     pt_nat(),
   )
   // judgments of sorts
@@ -228,13 +220,20 @@ test "typing: ill-typed terms" {
   let sigma = @engine.EvarMap::from_env(env)
   // S S: bad argument type (explained by the unifier)
   let e = try {
-    ignore(@pretyping.type_of(env, sigma, @kernel.mk_app(typing_t_s(), [typing_t_s()])))
+    ignore(
+      @pretyping.type_of(
+        env,
+        sigma,
+        @kernel.mk_app(typing_t_s(), [typing_t_s()]),
+      ),
+    )
     None
   } catch {
     e => typing_t_kind(e)
   }
   match e {
-    Some(CantApplyBadTypeExplained(((1, _, _), _, _), ConversionFailed(_))) => ()
+    Some(CantApplyBadTypeExplained(((1, _, _), _, _), ConversionFailed(_))) =>
+      ()
     _ => fail("expected CantApplyBadTypeExplained")
   }
   // O O: not a function
@@ -286,7 +285,9 @@ test "typing: ill-typed terms" {
   }
   // cast to an incompatible type
   let e = try {
-    ignore(@pretyping.type_of(env, sigma, Cast(pt_o(), DEFAULTcast, @kernel.mk_set)))
+    ignore(
+      @pretyping.type_of(env, sigma, Cast(pt_o(), DEFAULTcast, @kernel.mk_set)),
+    )
     None
   } catch {
     e => typing_t_kind(e)
@@ -297,7 +298,9 @@ test "typing: ill-typed terms" {
   }
   // matching on a non-inductive: match Set with ...
   let e = try {
-    ignore(@pretyping.type_of(env, sigma, typing_t_pred_case(env, @kernel.mk_set)))
+    ignore(
+      @pretyping.type_of(env, sigma, typing_t_pred_case(env, @kernel.mk_set)),
+    )
     None
   } catch {
     e => typing_t_kind(e)
@@ -344,7 +347,9 @@ test "typing: terms with evars" {
     _ => fail("expected CantApplyBadTypeExplained with an evar")
   }
   // ?z : ?S with ?S : Type: sort_of ?z refines ?S to a sort
-  let (sigma, (s_ev, _)) = @engine.new_type_evar(env, sigma, @engine.univ_flexible)
+  let (sigma, (s_ev, _)) = @engine.new_type_evar(
+    env, sigma, @engine.univ_flexible,
+  )
   let (sigma, z) = @engine.new_evar(env, sigma, s_ev)
   let (sigma, _) = @pretyping.sort_of(env, sigma, z)
   let evk = match s_ev {

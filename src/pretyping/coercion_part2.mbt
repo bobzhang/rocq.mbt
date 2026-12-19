@@ -39,18 +39,18 @@ enum CoercionTrace {
     proj~ : @kernel.ProjRepr,
     relevance~ : @kernel.Relevance,
     args~ : @list.List[@kernel.Constr],
-    previous~ : CoercionTrace
+    previous~ : CoercionTrace,
   )
   Coe(
     head~ : @kernel.Constr,
     args~ : @list.List[@kernel.Constr],
-    previous~ : CoercionTrace
+    previous~ : CoercionTrace,
   )
   ProdCoe(
     na~ : @kernel.BinderAnnot,
     ty~ : @kernel.Constr,
     dom~ : CoercionTrace,
-    body~ : CoercionTrace
+    body~ : CoercionTrace,
   )
   ReplaceCoe(@kernel.Constr)
 }
@@ -78,7 +78,7 @@ pub fn reapply_coercions(
         More(hd, tail=tl) => (hd, tl)
       }
       @engine.applist(
-        @engine.mk_proj({ repr: proj, unfolded: false }, relevance, head),
+        @engine.mk_proj({ repr: proj, unfolded: false, }, relevance, head),
         args,
       )
     }
@@ -193,12 +193,9 @@ fn mu(
       (
         sigma,
         (
-          Some((sigma, x) => app_opt(
-            env,
-            sigma,
-            f,
-            @engine.mk_app_e(p1, [u, p, x]),
-          )),
+          Some((sigma, x) => {
+            app_opt(env, sigma, f, @engine.mk_app_e(p1, [u, p, x]))
+          }),
           ct,
           Coe(head=p1, args=@list.List([u, p]), previous=trace),
         ),
@@ -231,17 +228,13 @@ fn unify_product(
     }
     _ => {
       let (sigma, (domain_hole, s)) = @engine.new_type_evar(
-        env,
-        sigma,
-        @engine.univ_flexible,
+        env, sigma, @engine.univ_flexible,
       )
       let r = @engine.ESorts::relevance_of_sort(s)
-      let na : @kernel.BinderAnnot = { name: Anonymous, relevance: r }
+      let na : @kernel.BinderAnnot = { name: Anonymous, relevance: r, }
       let env2 = env.push_rel(LocalAssum(na, domain_hole))
       let (sigma, (codomain_hole, _)) = @engine.new_type_evar(
-        env2,
-        sigma,
-        @engine.univ_flexible,
+        env2, sigma, @engine.univ_flexible,
       )
       let prod = @engine.mk_prod(na, domain_hole, codomain_hole)
       // NB: unification needs the un-reduced type to do heuristics like
@@ -267,7 +260,7 @@ fn unify_product(
 struct DelayedAppBody {
   mut head : @kernel.Constr
   mut rev_args : @list.List[@kernel.Constr]
-  args_len : Int
+  args_len : Int32
   proj : (@kernel.ProjRepr, @kernel.Relevance)?
 }
 
@@ -283,7 +276,7 @@ pub fn force_app_body(body : DelayedAppBody) -> @kernel.Constr {
 ///|
 /// [push_arg body arg]
 pub fn push_arg(body : DelayedAppBody, arg : @kernel.Constr) -> DelayedAppBody {
-  let { head, rev_args, args_len, proj } = body
+  let { head, rev_args, args_len, proj, } = body
   match proj {
     None =>
       {
@@ -296,18 +289,13 @@ pub fn push_arg(body : DelayedAppBody, arg : @kernel.Constr) -> DelayedAppBody {
       let npars = p.npars
       if args_len == npars {
         {
-          head: @engine.mk_proj({ repr: p, unfolded: false }, r, arg),
+          head: @engine.mk_proj({ repr: p, unfolded: false, }, r, arg),
           rev_args: @list.List([]),
           args_len: 0,
           proj: None,
         }
       } else {
-        {
-          head,
-          rev_args: rev_args.prepend(arg),
-          args_len: args_len + 1,
-          proj,
-        }
+        { head, rev_args: rev_args.prepend(arg), args_len: args_len + 1, proj, }
       }
     }
   }
@@ -323,7 +311,7 @@ pub fn start_app_body(
     Const(p, u) => PrimitiveProjections::find_opt_with_relevance((p, u))
     _ => None
   }
-  { head, rev_args: @list.List([]), args_len: 0, proj }
+  { head, rev_args: @list.List([]), args_len: 0, proj, }
 }
 
 ///|
@@ -377,15 +365,13 @@ let coe_all_hooks : Ref[@sorted_map.SortedMap[String, CoercionHook]] = Ref(
 /// [override] is [true]. This addition is not persistent.
 pub fn coercion_register_hook(
   name~ : String,
-  override_? : Bool = false,
+  override_~ : Bool = false,
   h : CoercionHook,
 ) -> Unit raise @lib.Anomaly {
   if !override_ && coe_all_hooks.val.contains(name) {
     @lib.anomaly(
       label="Coercion.register_hook",
-      @lib.str("Hook already registered: \"") +
-      @lib.str(name) +
-      @lib.str("\"."),
+      @lib.str("Hook already registered: \"") + @lib.str(name) + @lib.str("\"."),
     )
   }
   coe_all_hooks.val = coe_all_hooks.val.insert(name, h)
@@ -450,7 +436,7 @@ fn coe_default_flags() -> UnifyFlags {
 /// to coerce to a funclass; raises [NoCoercion] if not possible.
 fn inh_app_fun_core(
   program_mode~ : Bool,
-  use_coercions? : Bool = true,
+  use_coercions~ : Bool = true,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   body : DelayedAppBody,
@@ -498,10 +484,10 @@ fn inh_app_fun_core(
 pub fn inh_app_fun(
   program_mode~ : Bool,
   resolve_tc~ : Bool,
-  use_coercions? : Bool = true,
+  use_coercions~ : Bool = true,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  flags? : UnifyFlags = coe_default_flags(),
+  flags~ : UnifyFlags = coe_default_flags(),
   body : DelayedAppBody,
   typ : @kernel.Constr,
 ) -> (@engine.EvarMap, DelayedAppBody, @kernel.Constr, CoercionTrace) raise {
@@ -545,7 +531,7 @@ fn coe_type_judgment(
   j : @kernel.Judgment,
 ) -> @kernel.TypeJudgment raise {
   match @engine.kind(sigma, whd_all(env, sigma, j.uj_type)) {
-    Sort(s) => { utj_val: j.uj_val, utj_type: s }
+    Sort(s) => { utj_val: j.uj_val, utj_type: s, }
     _ => error_not_a_type(env, sigma, j)
   }
 }
@@ -556,10 +542,10 @@ fn inh_tosort_force(
   loc? : @lib.Loc,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  flags? : UnifyFlags = coe_default_flags(),
+  flags~ : UnifyFlags = coe_default_flags(),
   j : @kernel.Judgment,
 ) -> (@engine.EvarMap, @kernel.TypeJudgment) raise {
-  let { uj_val, uj_type } = j
+  let { uj_val, uj_type, } = j
   try {
     guard lookup_path_to_sort_from(env, sigma, uj_type) is Some(p) else {
       raise CoercionNotFound
@@ -571,8 +557,7 @@ fn inh_tosort_force(
     (sigma, coe_type_judgment(env, sigma, j2))
   } catch {
     CoercionNotFound | NoCoercion =>
-      match
-        coe_apply_hooks(env, sigma, flags, uj_val, uj_type, ExpectedSort) {
+      match coe_apply_hooks(env, sigma, flags, uj_val, uj_type, ExpectedSort) {
         Some((sigma, r, typ)) => {
           let j2 = @kernel.make_judge(r, @engine.whd_evar(sigma, typ))
           (sigma, coe_type_judgment(env, sigma, j2))
@@ -589,17 +574,17 @@ fn inh_tosort_force(
 /// gets as type a sort; it fails if no coercion is applicable.
 pub fn inh_coerce_to_sort(
   loc? : @lib.Loc,
-  use_coercions? : Bool = true,
+  use_coercions~ : Bool = true,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   j : @kernel.Judgment,
 ) -> (@engine.EvarMap, @kernel.TypeJudgment) raise {
   let typ = whd_all(env, sigma, j.uj_type)
   match @engine.kind(sigma, typ) {
-    Sort(s) => (sigma, { utj_val: j.uj_val, utj_type: s })
+    Sort(s) => (sigma, { utj_val: j.uj_val, utj_type: s, })
     Evar(ev, args) => {
       let (sigma, s) = define_evar_as_sort(env, sigma, (ev, args))
-      (sigma, { utj_val: j.uj_val, utj_type: s })
+      (sigma, { utj_val: j.uj_val, utj_type: s, })
     }
     _ =>
       if use_coercions {
@@ -660,7 +645,7 @@ fn lookup_path_between_class_reflexive(
 /// OCaml's [List.stable_sort cmp l], ported verbatim so that a non-total
 /// [cmp] yields the same order.
 fn coe_ocaml_stable_sort(
-  cmp : (ClTyp, ClTyp) -> Int,
+  cmp : (ClTyp, ClTyp) -> Int32,
   l : @list.List[ClTyp],
 ) -> @list.List[ClTyp] {
   fn rev_append(
@@ -712,13 +697,15 @@ fn coe_ocaml_stable_sort(
   // [rev_sort] (the comparisons are flipped and the merge is [rev_merge]).
   fn sort(
     rev : Bool,
-    n : Int,
+    n : Int32,
     l : @list.List[ClTyp],
   ) -> (@list.List[ClTyp], @list.List[ClTyp]) {
-    let le = (a : ClTyp, b : ClTyp) => if rev {
-      cmp(a, b) > 0
-    } else {
-      cmp(a, b) <= 0
+    let le = (a : ClTyp, b : ClTyp) => {
+      if rev {
+        cmp(a, b) > 0
+      } else {
+        cmp(a, b) <= 0
+      }
     }
     match (n, l) {
       (2, More(x1, tail=More(x2, tail=tl))) => {
@@ -864,7 +851,7 @@ fn add_reverse_coercion(
 /// [inh_coerce_to_fail ?use_coercions flags env sigma rigidonly v v_ty
 /// target_type]
 fn inh_coerce_to_fail(
-  use_coercions? : Bool = true,
+  use_coercions~ : Bool = true,
   flags : UnifyFlags,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
@@ -934,14 +921,7 @@ fn inh_coerce_to_fail(
       }
       // 3 if none of the above works, try hook
       match
-        coe_apply_hooks(
-          env,
-          sigma,
-          flags,
-          v,
-          v_ty,
-          ExpectedType(target_type),
-        ) {
+        coe_apply_hooks(env, sigma, flags, v, v_ty, ExpectedType(target_type)) {
         Some((sigma, r, _)) => (sigma, r, ReplaceCoe(r))
         None => raise NoCoercion
       }
@@ -954,10 +934,10 @@ fn inh_coerce_to_fail(
 /// v t c1]
 fn inh_conv_coerce_to_fail(
   loc? : @lib.Loc,
-  use_coercions? : Bool = true,
+  use_coercions~ : Bool = true,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  flags? : UnifyFlags = coe_default_flags(),
+  flags~ : UnifyFlags = coe_default_flags(),
   rigidonly : Bool,
   v : @kernel.Constr,
   t : @kernel.Constr,
@@ -1009,10 +989,10 @@ fn inh_conv_coerce_to_fail(
                     @engine.Vars::lift(1, u1),
                     @engine.Vars::lift(1, t1),
                   )
-                  let v2 = beta_applist(sigma, (
-                    @engine.Vars::lift(1, v),
-                    @list.List([v1]),
-                  ))
+                  let v2 = beta_applist(
+                    sigma,
+                    (@engine.Vars::lift(1, v), @list.List([v1])),
+                  )
                   let t2 = get_type_of(env1, sigma, v2)
                   let (sigma, v2_, trace2) = inh_conv_coerce_to_fail(
                     loc?,
@@ -1045,11 +1025,11 @@ fn inh_conv_coerce_to_gen_aux(
   loc? : @lib.Loc,
   program_mode~ : Bool,
   resolve_tc~ : Bool,
-  use_coercions? : Bool = true,
+  use_coercions~ : Bool = true,
   rigidonly : Bool,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  flags? : UnifyFlags = coe_default_flags(),
+  flags~ : UnifyFlags = coe_default_flags(),
   cj : @kernel.Judgment,
   t : @kernel.Constr,
 ) -> (@engine.EvarMap, @kernel.Judgment, CoercionTrace?) raise {
@@ -1083,8 +1063,7 @@ fn inh_conv_coerce_to_gen_aux(
           raise NoSubtacCoercion
         }
       } catch {
-        NoSubtacCoercion if !resolve_tc ||
-          !get_use_typeclasses_for_conversion() =>
+        NoSubtacCoercion if !resolve_tc || !get_use_typeclasses_for_conversion() =>
           error_actual_type(loc?, env, best_failed_sigma, cj, t, e)
         NoSubtacCoercion => {
           let sigma2 = saturate_evd(env, sigma)
@@ -1125,7 +1104,7 @@ fn inh_conv_coerce_to_gen(
   loc? : @lib.Loc,
   program_mode~ : Bool,
   resolve_tc~ : Bool,
-  use_coercions? : Bool = true,
+  use_coercions~ : Bool = true,
   rigidonly : Bool,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
@@ -1167,7 +1146,7 @@ pub fn inh_conv_coerce_to(
   loc? : @lib.Loc,
   program_mode~ : Bool,
   resolve_tc~ : Bool,
-  use_coercions? : Bool = true,
+  use_coercions~ : Bool = true,
   env : @kernel.Env,
   evd : @engine.EvarMap,
   flags? : UnifyFlags,
@@ -1195,7 +1174,7 @@ pub fn inh_conv_coerce_rigid_to(
   loc? : @lib.Loc,
   program_mode~ : Bool,
   resolve_tc~ : Bool,
-  use_coercions? : Bool = true,
+  use_coercions~ : Bool = true,
   env : @kernel.Env,
   evd : @engine.EvarMap,
   flags? : UnifyFlags,

@@ -5,7 +5,7 @@
 
 ///|
 fn prnc_name(f : () -> Unit raise) -> String {
-  f() catch {
+  try f() catch {
     @clib.NotFound => "Not_found"
     @clib.InvalidArgument(msg) => "Invalid_argument(" + msg + ")"
     Failure(msg) => "Failure(" + msg + ")"

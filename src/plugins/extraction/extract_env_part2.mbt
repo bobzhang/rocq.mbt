@@ -173,7 +173,8 @@ fn xenv_formatter(
   } else {
     match file {
       Some(f) => @vernac.with_output_to(f)
-      None => @vernac.Formatter::of_out_channel(@vernac.OutChannel::of_buffer(buf))
+      None =>
+        @vernac.Formatter::of_out_channel(@vernac.OutChannel::of_buffer(buf))
     }
   }
   // XXX: Fixme, this shouldn't depend on Topfmt
@@ -285,11 +286,9 @@ fn print_structure_to_file(
     }
     // The real printing of the implementation
     let table = table.set_phase(Impl)
-    xenv_print_two(
-      ft,
-      (d.preamble)(table, mo, comment, opened, unsafe_needs),
-      () => (d.pp_struct)(table, struc),
-    )
+    xenv_print_two(ft, (d.preamble)(table, mo, comment, opened, unsafe_needs), () => {
+      (d.pp_struct)(table, struc)
+    })
   }
   if cout is Some(c) {
     (c.close)()
@@ -332,7 +331,7 @@ fn print_structure_to_file(
 ///|
 /// [init ?(inner=false) ~modular ~library ()]
 fn xenv_init(
-  inner? : Bool = false,
+  inner~ : Bool = false,
   modular~ : Bool,
   library~ : Bool,
 ) -> State raise {
@@ -367,14 +366,14 @@ priv enum XenvLocated {
 /// [locate_ref qid]: for a qualid, let's retrieve whether it corresponds
 /// to a module or globref. If both, Warn the user and return the module.
 fn locate_ref(qid : @library.Qualid) -> XenvLocated raise {
-  let mpo = try Some(@library.Nametab::locate_module(qid)) catch {
+  let mpo = Some(@library.Nametab::locate_module(qid)) catch {
     @clib.NotFound => None
     e => raise e
   }
   let ro = try {
     let gr = @interp.global_with_alias(qid)
     let inst = @library.Global::env().universes_of_global(gr)
-    Some(InfvInst::generate(inst).map(inst => { glob: gr, inst }))
+    Some(InfvInst::generate(inst).map(inst => { glob: gr, inst, }))
   } catch {
     e =>
       match @lib.Loc::strip(e) {
@@ -502,7 +501,8 @@ pub fn simple_extraction(
   r : @library.Qualid,
 ) -> Unit raise {
   match locate_ref(r) {
-    Right(mp) => full_extr(opaque_access, None, (@list.List([]), @list.List([mp])))
+    Right(mp) =>
+      full_extr(opaque_access, None, (@list.List([]), @list.List([mp])))
     Left(More(r, ..)) => {
       // locate_ref returns all sort poly instantiations, should we extract all or just the Type one?
       // (currently just the Type one)
@@ -540,7 +540,7 @@ pub fn extraction_library(
   let dir_m = {
     // XXX WTF is going on here?
     let q = @library.qualid_of_ident(m.v)
-    try @library.Nametab::full_name_module(q) catch {
+    @library.Nametab::full_name_module(q) catch {
       @clib.NotFound => error_unknown_module(loc?, q)
       e => raise e
     }
@@ -556,7 +556,10 @@ pub fn extraction_library(
     let (mp, s) = e
     if venv.needed_mp(mp) {
       struc = struc.prepend(
-        (mp, extract_structure(table, opaque_access, venv, env, mp, all=true, s)),
+        (
+          mp,
+          extract_structure(table, opaque_access, venv, env, mp, all=true, s),
+        ),
       )
     }
   }
@@ -581,7 +584,7 @@ pub fn extraction_library(
 ///|
 /// The counter of the names of [Filename.temp_file "testextraction"
 /// ".ml"] (see the header).
-let xenv_temp_counter : Ref[Int] = Ref(0)
+let xenv_temp_counter : Ref[Int32] = Ref(0)
 
 ///|
 /// [Filename.temp_file prefix suffix] (see the header: no file is created).
@@ -591,7 +594,10 @@ fn xenv_temp_file(prefix : String, suffix : String) -> String {
     _ => "/tmp"
   }
   xenv_temp_counter.val += 1
-  @boot.Filename::concat(dir, prefix + xenv_temp_counter.val.to_string() + suffix)
+  @boot.Filename::concat(
+    dir,
+    prefix + xenv_temp_counter.val.to_string() + suffix,
+  )
 }
 
 ///|
@@ -600,9 +606,11 @@ fn xenv_temp_file(prefix : String, suffix : String) -> String {
 let warn_extraction_test_compile_skipped : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
   name="extraction-test-compile-skipped",
   category=@lib.CoreCategories::extraction(),
-  _ => @lib.strbrk(
-    "The code was extracted but not compiled: running ocamlfind is not supported.",
-  ),
+  _ => {
+    @lib.strbrk(
+      "The code was extracted but not compiled: running ocamlfind is not supported.",
+    )
+  },
 )
 
 ///|

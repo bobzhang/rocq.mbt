@@ -229,9 +229,9 @@ pub fn[A, B, C, V, U] pr_red_expr(
     Unfold(l) => {
       let pl = ppred_prlist_with_sep(
         @lib.pr_comma,
-        (x : (@pretyping.OccurrencesGen[V], B)) => pr_with_occurrences(
-          prvar, pr_ref, keyword, x,
-        ),
+        (x : (@pretyping.OccurrencesGen[V], B)) => {
+          pr_with_occurrences(prvar, pr_ref, keyword, x)
+        },
         l,
       )
       @lib.hov(1, keyword("unfold") + @lib.spc() + pl)
@@ -243,9 +243,9 @@ pub fn[A, B, C, V, U] pr_red_expr(
     Pattern(l) => {
       let pl = ppred_prlist_with_sep(
         @lib.pr_comma,
-        (x : (@pretyping.OccurrencesGen[V], A)) => pr_with_occurrences(
-          prvar, pr_constr, keyword, x,
-        ),
+        (x : (@pretyping.OccurrencesGen[V], A)) => {
+          pr_with_occurrences(prvar, pr_constr, keyword, x)
+        },
         l,
       )
       @lib.hov(1, keyword("pattern") + @lib.spc() + pl)

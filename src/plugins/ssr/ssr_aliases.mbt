@@ -18,12 +18,12 @@
 ///|
 /// [Procq.Prim.natural] (opened by ssrvernac.mlg and ssrparser.mlg)
 #warnings("-unused_value")
-let natural : @parsing.Entry[Int] = @parsing.natural
+let natural : @parsing.Entry[Int32] = @parsing.natural
 
 ///|
 /// [Procq.Prim.integer] (opened by ssrparser.mlg)
 #warnings("-unused_value")
-let integer : @parsing.Entry[Int] = @parsing.integer
+let integer : @parsing.Entry[Int32] = @parsing.integer
 
 ///|
 /// [Procq.Prim.ident] (opened by ssrparser.mlg)
@@ -53,7 +53,9 @@ let pattern : @parsing.Entry[@interp.CasesPatternExpr] = @parsing.pattern
 ///|
 /// [Pvernac.Vernac_.gallina_ext] (opened by ssrvernac.mlg)
 #warnings("-unused_value")
-let gallina_ext : @parsing.Entry[@vernac.VernacExprGen[@vernac.SynterpVernacExpr]] = @vernac.gallina_ext
+let gallina_ext : @parsing.Entry[
+  @vernac.VernacExprGen[@vernac.SynterpVernacExpr],
+] = @vernac.gallina_ext
 
 ///|
 /// [Pltac.ltac_expr] (opened by ssrparser.mlg, which also defines
@@ -114,7 +116,7 @@ let wit_bool : @pretyping.GenargType[Bool, Bool, Bool] = @tactics.wit_bool
 ///|
 /// [Stdarg.wit_int]
 #warnings("-unused_value")
-let wit_int : @pretyping.GenargType[Int, Int, Int] = @tactics.wit_int
+let wit_int : @pretyping.GenargType[Int32, Int32, Int32] = @tactics.wit_int
 
 ///|
 /// [Stdarg.wit_string]
@@ -129,7 +131,11 @@ let wit_ident : @pretyping.GenargType[String, String, String] = @tactics.wit_ide
 ///|
 /// [Stdarg.wit_hyp]
 #warnings("-unused_value")
-let wit_hyp : @pretyping.GenargType[@lib.CAst[String], @lib.CAst[String], String] = @tactics.wit_hyp
+let wit_hyp : @pretyping.GenargType[
+  @lib.CAst[String],
+  @lib.CAst[String],
+  String,
+] = @tactics.wit_hyp
 
 ///|
 /// [Tacarg.wit_tactic] (opened by ssrparser.mlg)
@@ -163,7 +169,7 @@ let wit_lcpattern : @pretyping.GenargType[
 ///|
 /// [Pltac.nat_or_var] (opened by ssrtacs.mlg)
 #warnings("-unused_value")
-let nat_or_var : @parsing.Entry[@pretyping.OrVar[Int]] = @ltac.nat_or_var
+let nat_or_var : @parsing.Entry[@pretyping.OrVar[Int32]] = @ltac.nat_or_var
 
 ///|
 /// [G_ssrmatching.rpattern] (opened by ssrtacs.mlg)
@@ -183,7 +189,7 @@ let wit_rpattern : @pretyping.GenargType[
 /// [Extraargs.wit_natural] (ssrtacs.mlg opens Extraargs after Stdarg, so
 /// its [wit_natural] is Extraargs')
 #warnings("-unused_value")
-let wit_natural : @pretyping.GenargType[Int, Int, Int] = @ltac.wit_natural
+let wit_natural : @pretyping.GenargType[Int32, Int32, Int32] = @ltac.wit_natural
 
 ///|
 /// [Extraargs.wit_lconstr] (opened by ssrtacs.mlg)

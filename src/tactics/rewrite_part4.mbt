@@ -58,10 +58,12 @@ fn rew2_rewrite_with(
         rew_unify_eqn(rew, l2r, flags, env, (sigma, cstrs), None, t)
       }
       let app = rew_apply_rule(unify)
-      let strat = Strategies::fix(aux => Strategies::choice(
-        Strategies::progress(app),
-        rew2_subterm(true, rew_default_flags, aux),
-      ))
+      let strat = Strategies::fix(aux => {
+        Strategies::choice(
+          Strategies::progress(app),
+          rew2_subterm(true, rew_default_flags, aux),
+        )
+      })
       let (occs, res) = (strat.strategy)({
         state: @pretyping.initialize_occurrence_counter(occs),
         env: input.env,
@@ -126,7 +128,7 @@ fn rew2_solve_constraints(
 ///|
 /// [exception UnsolvedConstraints of Environ.env * evar_map * Evar.t]
 priv suberror Rew2UnsolvedConstraints {
-  Rew2UnsolvedConstraints(@kernel.Env, @engine.EvarMap, Int)
+  Rew2UnsolvedConstraints(@kernel.Env, @engine.EvarMap, Int32)
 }
 
 ///|
@@ -138,39 +140,43 @@ priv suberror Rew2RelationNotDeclared {
 
 ///|
 fn init_rewrite_part4() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    Rew2UnsolvedConstraints(env, evars, ev) =>
-      Some(
-        (fn() -> @lib.Pp raise {
-          @lib.str("Unsolved constraint remaining: ") +
-          @lib.spc() +
-          @engine.pr_evar_info(env, evars, evars.find_undefined(ev)) +
-          @lib.str(".")
-        })() catch {
-          _ => @lib.str("<in exception printer>")
-        },
-      )
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      Rew2UnsolvedConstraints(env, evars, ev) =>
+        Some(
+          (fn() -> @lib.Pp raise {
+            @lib.str("Unsolved constraint remaining: ") +
+            @lib.spc() +
+            @engine.pr_evar_info(env, evars, evars.find_undefined(ev)) +
+            @lib.str(".")
+          })() catch {
+            _ => @lib.str("<in exception printer>")
+          },
+        )
+      _ => None
+    }
   })
-  @lib.CErrors::register_handler(e => match e {
-    Rew2RelationNotDeclared(env, sigma, ty, concl) =>
-      Some(
-        (fn() -> @lib.Pp raise {
-          let (rel, _, _, _, _, _) = rew_decompose_app_rel_error(
-            env, sigma, concl,
-          )
-          @lib.str(" The relation ") +
-          @printing.pr_econstr_env(env, sigma, rel) +
-          @lib.str(" is not a declared ") +
-          @lib.str(ty) +
-          @lib.str(
-            " relation. Maybe you need to require the Corelib.Classes.RelationClasses library",
-          )
-        })() catch {
-          _ => @lib.str("<in exception printer>")
-        },
-      )
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      Rew2RelationNotDeclared(env, sigma, ty, concl) =>
+        Some(
+          (fn() -> @lib.Pp raise {
+            let (rel, _, _, _, _, _) = rew_decompose_app_rel_error(
+              env, sigma, concl,
+            )
+            @lib.str(" The relation ") +
+            @printing.pr_econstr_env(env, sigma, rel) +
+            @lib.str(" is not a declared ") +
+            @lib.str(ty) +
+            @lib.str(
+              " relation. Maybe you need to require the Corelib.Classes.RelationClasses library",
+            )
+          })() catch {
+            _ => @lib.str("<in exception printer>")
+          },
+        )
+      _ => None
+    }
   })
 }
 
@@ -185,7 +191,7 @@ fn rew2_cl_rewrite_clause_aux(
   sigma : @engine.EvarMap,
   concl : @kernel.Constr,
   is_hyp : String?,
-) -> ((@engine.EvarMap, @kernel.Constr?, @kernel.Constr)?)? raise {
+) -> (@engine.EvarMap, @kernel.Constr?, @kernel.Constr)?? raise {
   let sort = @pretyping.get_sort_of(env, sigma, concl)
   let evars : Evars = (sigma, @sorted_set.SortedSet::empty())
   let (evars, cstr) = {
@@ -243,7 +249,10 @@ fn rew2_cl_rewrite_clause_aux(
             Some((_, ty)) =>
               @engine.push_rel(
                 LocalAssum(
-                  { name: Name("lemma"), relevance: @engine.ERelevance::relevant() },
+                  {
+                    name: Name("lemma"),
+                    relevance: @engine.ERelevance::relevant(),
+                  },
                   ty,
                 ),
                 env,
@@ -273,7 +282,10 @@ fn rew2_cl_rewrite_clause_aux(
                 env,
                 evars,
                 @engine.mk_lambda(
-                  { name: Name("lemma"), relevance: @engine.ERelevance::relevant() },
+                  {
+                    name: Name("lemma"),
+                    relevance: @engine.ERelevance::relevant(),
+                  },
                   ty,
                   p,
                 ),
@@ -318,7 +330,7 @@ fn rew2_assert_replacing(
 
 ///|
 /// [newfail n s]
-fn rew2_newfail(n : Int, s : @lib.Pp) -> @engine.Tactic[Unit] {
+fn rew2_newfail(n : Int32, s : @lib.Pp) -> @engine.Tactic[Unit] {
   @engine.tcl_zero(FailError(n, () => s))
 }
 
@@ -337,88 +349,96 @@ fn rew2_cl_rewrite_clause_newtac(
     check=false,
     ((env, sigma, c) => @pretyping.nf_betaiota(env, sigma, c), DEFAULTcast),
   )
-  let beta_hyp = (id : String) => reduct_in_hyp(
-    check=false,
-    reorder=false,
-    (env, sigma, c) => @pretyping.nf_betaiota(env, sigma, c),
-    (id, InHyp),
-  )
+  let beta_hyp = (id : String) => {
+    reduct_in_hyp(
+      check=false,
+      reorder=false,
+      (env, sigma, c) => @pretyping.nf_betaiota(env, sigma, c),
+      (id, InHyp),
+    )
+  }
   let treat = (
     sigma : @engine.EvarMap,
-    res : ((@engine.EvarMap, @kernel.Constr?, @kernel.Constr)?)?,
+    res : (@engine.EvarMap, @kernel.Constr?, @kernel.Constr)??,
     state : @engine.Store,
-  ) => match res {
-    None => rew2_newfail(0, @lib.str("Nothing to rewrite"))
-    Some(None) =>
-      if progress {
-        rew2_newfail(0, @lib.str("Failed to progress"))
-      } else {
-        @engine.tcl_unit(())
-      }
-    Some(Some(res)) => {
-      let (undef, prf, newt) = res
-      let gls = undef.fold_undefined(
-        (ev, _, accu : @list.List[Int]) => if sigma.mem(ev) {
-          accu
+  ) => {
+    match res {
+      None => rew2_newfail(0, @lib.str("Nothing to rewrite"))
+      Some(None) =>
+        if progress {
+          rew2_newfail(0, @lib.str("Failed to progress"))
         } else {
-          accu.prepend(ev)
-        },
-        @list.List([]),
-      )
-      let gls = gls.rev()
-      let gls = gls.map(gl => @engine.goal_with_state(gl, state))
-      match (clause, prf) {
-        (Some(id), Some(p)) => {
-          let tac = tcl_thenlist(
-            @list.List([
-              @proofs.refine(typecheck=false, h => (h, p)),
-              @engine.PvUnsafe::tcl_newgoals(gls),
-            ]),
-          )
-          @engine.tcl_then(
-            @engine.PvUnsafe::tcl_evars(undef),
-            tcl_thenfirst(rew2_assert_replacing(id, newt, tac), beta_hyp(id)),
-          )
+          @engine.tcl_unit(())
         }
-        (Some(id), None) =>
-          @engine.tcl_then(
+      Some(Some(res)) => {
+        let (undef, prf, newt) = res
+        let gls = undef.fold_undefined(
+          (ev, _, accu : @list.List[Int32]) => {
+            if sigma.mem(ev) {
+              accu
+            } else {
+              accu.prepend(ev)
+            }
+          },
+          @list.List([]),
+        )
+        let gls = gls.rev()
+        let gls = gls.map(gl => @engine.goal_with_state(gl, state))
+        match (clause, prf) {
+          (Some(id), Some(p)) => {
+            let tac = tcl_thenlist(
+              @list.List([
+                @proofs.refine(typecheck=false, h => (h, p)),
+                @engine.PvUnsafe::tcl_newgoals(gls),
+              ]),
+            )
             @engine.tcl_then(
               @engine.PvUnsafe::tcl_evars(undef),
-              convert_hyp(
-                check=false,
-                reorder=false,
-                NLocalAssum(id, @engine.ERelevance::relevant(), newt),
-              ),
-            ),
-            beta_hyp(id),
-          )
-        (None, Some(p)) =>
-          @engine.tcl_then(
-            @engine.PvUnsafe::tcl_evars(undef),
-            @engine.Goal::enter(gl => {
-              let env = gl.env()
-              let concl = gl.concl()
-              let make = (sigma : @engine.EvarMap) => {
-                let (sigma, ev) = @engine.new_evar(env, sigma, newt)
-                let (sigma, c) = @pretyping.checked_appvect(env, sigma, p, [ev])
-                let j = @kernel.make_judge(
-                  c,
-                  @pretyping.get_type_of(env, sigma, c),
-                )
-                let sigma = @pretyping.check_actual_type(env, sigma, j, concl)
-                (sigma, c)
-              }
+              tcl_thenfirst(rew2_assert_replacing(id, newt, tac), beta_hyp(id)),
+            )
+          }
+          (Some(id), None) =>
+            @engine.tcl_then(
               @engine.tcl_then(
-                @proofs.refine(typecheck=false, make),
-                @engine.PvUnsafe::tcl_newgoals(gls),
-              )
-            }),
-          )
-        (None, None) =>
-          @engine.tcl_then(
-            @engine.PvUnsafe::tcl_evars(undef),
-            convert_concl(cast=false, check=false, newt, DEFAULTcast),
-          )
+                @engine.PvUnsafe::tcl_evars(undef),
+                convert_hyp(
+                  check=false,
+                  reorder=false,
+                  NLocalAssum(id, @engine.ERelevance::relevant(), newt),
+                ),
+              ),
+              beta_hyp(id),
+            )
+          (None, Some(p)) =>
+            @engine.tcl_then(
+              @engine.PvUnsafe::tcl_evars(undef),
+              @engine.Goal::enter(gl => {
+                let env = gl.env()
+                let concl = gl.concl()
+                let make = (sigma : @engine.EvarMap) => {
+                  let (sigma, ev) = @engine.new_evar(env, sigma, newt)
+                  let (sigma, c) = @pretyping.checked_appvect(env, sigma, p, [
+                    ev,
+                  ])
+                  let j = @kernel.make_judge(
+                    c,
+                    @pretyping.get_type_of(env, sigma, c),
+                  )
+                  let sigma = @pretyping.check_actual_type(env, sigma, j, concl)
+                  (sigma, c)
+                }
+                @engine.tcl_then(
+                  @proofs.refine(typecheck=false, make),
+                  @engine.PvUnsafe::tcl_newgoals(gls),
+                )
+              }),
+            )
+          (None, None) =>
+            @engine.tcl_then(
+              @engine.PvUnsafe::tcl_evars(undef),
+              convert_concl(cast=false, check=false, newt, DEFAULTcast),
+            )
+        }
       }
     }
   }
@@ -448,9 +468,11 @@ fn rew2_cl_rewrite_clause_newtac(
                 try @engine.dest_ref(sigma, c) catch {
                   _ => {
                     let found = Ref(false)
-                    @engine.iter_e(sigma, c => if !found.val && occur(c) {
-                      found.val = true
-                    }, c)
+                    @engine.iter_e(
+                      sigma,
+                      c => if !found.val && occur(c) { found.val = true },
+                      c,
+                    )
                     found.val
                   }
                 } noraise {
@@ -462,22 +484,24 @@ fn rew2_cl_rewrite_clause_newtac(
 
           occur(c)
         }
-        let (nctx, _) = ctx.to_array().rev_fold(
-          init=(@list.List([]), @sorted_set.SortedSet::singleton(id)),
-          (acc, d) => {
-            let (nctx, ids) = acc
-            let (_, decl) = d
-            let ex = match decl {
-              NLocalAssum(_, _, ty) => occur(ids, ty)
-              NLocalDef(_, _, v, ty) => occur(ids, v) || occur(ids, ty)
-            }
-            if ex {
-              (nctx, ids.insert(decl.id()))
-            } else {
-              (nctx.prepend(d), ids)
-            }
-          },
-        )
+        let (nctx, _) = ctx
+          .to_array()
+          .rev_fold(
+            init=(@list.List([]), @sorted_set.SortedSet::singleton(id)),
+            (acc, d) => {
+              let (nctx, ids) = acc
+              let (_, decl) = d
+              let ex = match decl {
+                NLocalAssum(_, _, ty) => occur(ids, ty)
+                NLocalDef(_, _, v, ty) => occur(ids, v) || occur(ids, ty)
+              }
+              if ex {
+                (nctx, ids.insert(decl.id()))
+              } else {
+                (nctx.prepend(d), ids)
+              }
+            },
+          )
         env.reset_with_named_context(@kernel.val_of_named_context(nctx))
       }
     }
@@ -498,7 +522,7 @@ fn rew2_cl_rewrite_clause_newtac(
           @pretyping.PretypeError(env, evd, UnsatisfiableConstraints(_, _) as k) =>
             if rew_do_rewrite_output_constraints() {
               let gls = evd.fold_undefined(
-                (ev, _, accu : @list.List[Int]) => accu.prepend(ev),
+                (ev, _, accu : @list.List[Int32]) => accu.prepend(ev),
                 @list.List([]),
               )
               let gls = gls.rev()
@@ -542,10 +566,12 @@ fn rew2_cl_rewrite_clause_strat_gen(
 ) -> @engine.Tactic[Unit] {
   let tac = @engine.tcl_or(
     rew2_cl_rewrite_clause_newtac(progress~, None, strat, clause),
-    e => match e {
-      FailError(n, pp) =>
-        tcl_failn(n, @lib.str("setoid rewrite failed: ") + pp())
-      e => @engine.tcl_zero(e)
+    e => {
+      match e {
+        FailError(n, pp) =>
+          tcl_failn(n, @lib.str("setoid rewrite failed: ") + pp())
+        e => @engine.tcl_zero(e)
+      }
     },
   )
   @engine.tcl_then(
@@ -594,9 +620,9 @@ fn rew2_proper_projection(
   r : @kernel.Constr,
   ty : @kernel.Constr,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
-  let rel_vect = (n : Int, m : Int) => Array::makei(m, i => @engine.mk_rel(
-    n + m - i,
-  ))
+  let rel_vect = (n : Int32, m : Int32) => {
+    Array::makei(m, i => @engine.mk_rel(n + m - i))
+  }
   let (ctx, inst) = @engine.decompose_prod_decls_e(sigma, ty)
   let (_mor, args) = @engine.dest_app(sigma, inst) catch {
     _ => abort("Rewrite.proper_projection: destApp")
@@ -618,7 +644,9 @@ fn rew2_build_morphism_signature(
   let sigma = @engine.EvarMap::from_ustate(ctx)
   let t = @pretyping.get_type_of(env, sigma, m)
   let cstrs : @list.List[(@kernel.Constr, @kernel.Constr?)?] = {
-    fn aux(t : @kernel.Constr) -> @list.List[(@kernel.Constr, @kernel.Constr?)?] {
+    fn aux(
+      t : @kernel.Constr,
+    ) -> @list.List[(@kernel.Constr, @kernel.Constr?)?] {
       match @engine.kind(sigma, t) {
         Prod(_, _, b) => aux(b).prepend(None)
         _ => @list.List([])
@@ -802,10 +830,12 @@ pub fn general_s_rewrite(
       t : @kernel.Constr,
     ) => rew_unify_abs(res, l2r, sort, env, evars, t)
     let app = rew_apply_rule(unify)
-    let recstrat = (aux : PureStrategy[@pretyping.OccurrencesCount]) => Strategies::choice(
-      app,
-      rew2_subterm(true, rew2_general_rewrite_flags, aux),
-    )
+    let recstrat = (aux : PureStrategy[@pretyping.OccurrencesCount]) => {
+      Strategies::choice(
+        app,
+        rew2_subterm(true, rew2_general_rewrite_flags, aux),
+      )
+    }
     let substrat = Strategies::fix(recstrat)
     let strat : Strategy = {
       strategy: input => {
@@ -872,44 +902,46 @@ fn rew2_setoid_proof(
     let sigma = gl.sigma()
     let concl = gl.concl()
     @engine.tcl_orelse(
-      {
-        try {
-          let (rel, _, _, _, _, _) = rew_decompose_app_rel_error(
-            env, sigma, concl,
-          )
-          let (sigma, t) = @pretyping.type_of(env, sigma, rel)
-          let car = match @pretyping.whd_decompose_prod(env, sigma, t).0 {
-            More((_, c), ..) => c
-            Empty => fail("hd")
-          }
-          rew_init_relation_classes() catch {
-            e =>
-              if @lib.CErrors::noncritical(e) {
-                raise @library.NotFound
-              } else {
-                raise e
-              }
-          }
-          fn_(env, sigma, car, rel)
-        } catch {
+      try {
+        let (rel, _, _, _, _, _) = rew_decompose_app_rel_error(
+          env, sigma, concl,
+        )
+        let (sigma, t) = @pretyping.type_of(env, sigma, rel)
+        let car = match @pretyping.whd_decompose_prod(env, sigma, t).0 {
+          More((_, c), ..) => c
+          Empty => fail("hd")
+        }
+        rew_init_relation_classes() catch {
           e =>
             if @lib.CErrors::noncritical(e) {
-              // XXX what is the right test here as to whether e can be
-              // converted ?
-              @engine.tcl_zero(e)
+              raise @library.NotFound
             } else {
               raise e
             }
         }
-      },
-      e => @engine.tcl_orelse(fallback, e2 => match @lib.Loc::strip(e2) {
-        NoEquationFound =>
-          match @lib.Loc::strip(e) {
-            @library.NotFound => rew2_not_declared(env, sigma, ty, concl)
-            _ => @engine.tcl_zero(e)
+        fn_(env, sigma, car, rel)
+      } catch {
+        e =>
+          if @lib.CErrors::noncritical(e) {
+            // XXX what is the right test here as to whether e can be
+            // converted ?
+            @engine.tcl_zero(e)
+          } else {
+            raise e
           }
-        _ => @engine.tcl_zero(e2)
-      }),
+      },
+      e => {
+        @engine.tcl_orelse(fallback, e2 => {
+          match @lib.Loc::strip(e2) {
+            NoEquationFound =>
+              match @lib.Loc::strip(e) {
+                @library.NotFound => rew2_not_declared(env, sigma, ty, concl)
+                _ => @engine.tcl_zero(e)
+              }
+            _ => @engine.tcl_zero(e2)
+          }
+        })
+      },
     )
   })
 }
@@ -953,21 +985,23 @@ fn rew2_poly_proof(
 pub fn setoid_reflexivity() -> @engine.Tactic[Unit] {
   rew2_setoid_proof(
     "reflexive",
-    (env, evm, car, rel) => rew2_tac_open(
-      rew2_poly_proof(
-        (env, evars, car, rel) => PropGlobal::get_reflexive_proof(
-          env, evars, car, rel,
+    (env, evm, car, rel) => {
+      rew2_tac_open(
+        rew2_poly_proof(
+          (env, evars, car, rel) => {
+            PropGlobal::get_reflexive_proof(env, evars, car, rel)
+          },
+          (env, evars, car, rel) => {
+            TypeGlobal::get_reflexive_proof(env, evars, car, rel)
+          },
+          env,
+          evm,
+          car,
+          rel,
         ),
-        (env, evars, car, rel) => TypeGlobal::get_reflexive_proof(
-          env, evars, car, rel,
-        ),
-        env,
-        evm,
-        car,
-        rel,
-      ),
-      c => tcl_complete(apply(c)),
-    ),
+        c => tcl_complete(apply(c)),
+      )
+    },
     reflexivity_red(true),
   )
 }
@@ -977,21 +1011,23 @@ pub fn setoid_reflexivity() -> @engine.Tactic[Unit] {
 pub fn setoid_symmetry() -> @engine.Tactic[Unit] {
   rew2_setoid_proof(
     "symmetric",
-    (env, evm, car, rel) => rew2_tac_open(
-      rew2_poly_proof(
-        (env, evars, car, rel) => PropGlobal::get_symmetric_proof(
-          env, evars, car, rel,
+    (env, evm, car, rel) => {
+      rew2_tac_open(
+        rew2_poly_proof(
+          (env, evars, car, rel) => {
+            PropGlobal::get_symmetric_proof(env, evars, car, rel)
+          },
+          (env, evars, car, rel) => {
+            TypeGlobal::get_symmetric_proof(env, evars, car, rel)
+          },
+          env,
+          evm,
+          car,
+          rel,
         ),
-        (env, evars, car, rel) => TypeGlobal::get_symmetric_proof(
-          env, evars, car, rel,
-        ),
-        env,
-        evm,
-        car,
-        rel,
-      ),
-      c => apply(c),
-    ),
+        c => apply(c),
+      )
+    },
     symmetry_red(true),
   )
 }
@@ -1002,24 +1038,29 @@ pub fn setoid_symmetry() -> @engine.Tactic[Unit] {
 pub fn setoid_transitivity(c : @kernel.Constr?) -> @engine.Tactic[Unit] {
   rew2_setoid_proof(
     "transitive",
-    (env, evm, car, rel) => rew2_tac_open(
-      rew2_poly_proof(
-        (env, evars, car, rel) => PropGlobal::get_transitive_proof(
-          env, evars, car, rel,
+    (env, evm, car, rel) => {
+      rew2_tac_open(
+        rew2_poly_proof(
+          (env, evars, car, rel) => {
+            PropGlobal::get_transitive_proof(env, evars, car, rel)
+          },
+          (env, evars, car, rel) => {
+            TypeGlobal::get_transitive_proof(env, evars, car, rel)
+          },
+          env,
+          evm,
+          car,
+          rel,
         ),
-        (env, evars, car, rel) => TypeGlobal::get_transitive_proof(
-          env, evars, car, rel,
-        ),
-        env,
-        evm,
-        car,
-        rel,
-      ),
-      proof => match c {
-        None => eapply(proof)
-        Some(c) => apply_with_bindings((proof, ImplicitBindings(@list.List([c]))))
-      },
-    ),
+        proof => {
+          match c {
+            None => eapply(proof)
+            Some(c) =>
+              apply_with_bindings((proof, ImplicitBindings(@list.List([c]))))
+          }
+        },
+      )
+    },
     transitivity_red(true, c),
   )
 }

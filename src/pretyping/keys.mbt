@@ -29,7 +29,7 @@ pub(all) enum Key {
 
 ///|
 /// [KeyOrdered.hash] (on non-[KGlob] keys, the constructor index).
-fn key_tag(k : Key) -> Int {
+fn key_tag(k : Key) -> Int32 {
   match k {
     KGlob(_) => 9
     KLam => 0
@@ -49,7 +49,7 @@ fn key_tag(k : Key) -> Int {
 
 ///|
 /// [KeyOrdered.hash]
-pub impl Hash for Key with hash_combine(self, hasher) {
+pub impl Hash for Key with fn hash_combine(self, hasher) {
   match self {
     KGlob(gr) => {
       hasher.combine(9)
@@ -70,7 +70,7 @@ fn key_ocaml_hash(k : Key) -> Int64 {
 
 ///|
 /// [KeyOrdered.compare] (pretyping/keys.ml:52).
-fn key_ordered_compare(gr1 : Key, gr2 : Key) -> Int {
+fn key_ordered_compare(gr1 : Key, gr2 : Key) -> Int32 {
   match (gr1, gr2) {
     (KGlob(gr1), KGlob(gr2)) => @kernel.GlobRef::raw_compare(gr1, gr2)
     (_, KGlob(_)) => -1
@@ -82,7 +82,7 @@ fn key_ordered_compare(gr1 : Key, gr2 : Key) -> Int {
 ///|
 /// The key order of [Keymap]/[Keyset] (HMaps, pretyping/keys.ml:67):
 /// [KeyOrdered.hash], then [KeyOrdered.compare].
-pub impl Compare for Key with compare(k1, k2) {
+pub impl Compare for Key with fn compare(k1, k2) {
   let c = key_ocaml_hash(k1).compare(key_ocaml_hash(k2))
   if c != 0 {
     c
@@ -93,7 +93,7 @@ pub impl Compare for Key with compare(k1, k2) {
 
 ///|
 /// [KeyOrdered.equal]
-pub impl Eq for Key with equal(k1, k2) {
+pub impl Eq for Key with fn equal(k1, k2) {
   match (k1, k2) {
     (KGlob(gr1), KGlob(gr2)) => gr1.user_equal(gr2)
     (_, KGlob(_)) => false
@@ -169,9 +169,11 @@ let in_keys : ((Key, Key)) -> @clib.Dyn = @library.declare_object(
     "KEYS",
     cache=o => add_keys(o.0, o.1),
     subst=Some((subst, o) => (subst_key(subst, o.0), subst_key(subst, o.1))),
-    discharge=o => match (discharge_key(o.0), discharge_key(o.1)) {
-      (Some(x), Some(y)) => Some((x, y))
-      _ => None
+    discharge=o => {
+      match (discharge_key(o.0), discharge_key(o.1)) {
+        (Some(x), Some(y)) => Some((x, y))
+        _ => None
+      }
     },
   ),
 )

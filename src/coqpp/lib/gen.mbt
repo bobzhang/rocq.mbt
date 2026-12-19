@@ -1285,9 +1285,23 @@ fn Gen::print_arg_rules(
 /// `ARGUMENT EXTEND test`) is named `name_`.
 fn arg_decls(name : String, value : String) -> String {
   let entry = match name {
-    "test" | "var" | "extend" | "import" | "export" | "define" | "downcast"
-    | "guard" | "ref" | "from" | "using" | "alias" | "local" | "init" | "return"
-    | "priv" | "sealed" => name + "_"
+    "test"
+    | "var"
+    | "extend"
+    | "import"
+    | "export"
+    | "define"
+    | "downcast"
+    | "guard"
+    | "ref"
+    | "from"
+    | "using"
+    | "alias"
+    | "local"
+    | "init"
+    | "return"
+    | "priv"
+    | "sealed" => name + "_"
     _ => name
   }
   "///|\n#warnings(\"-unused_value\")\nlet coqpp_arg_\{name} : (Wit_\{name}, Entry_\{name}) = " +

@@ -20,10 +20,10 @@
 
 ///|
 /// [('v, 'f) spec]
-pub struct Spec[F] {
-  priv nargs : Int
-  priv run : (F, Array[Valexpr], Int) -> @engine.Tactic[Valexpr] raise
-  priv value : ((F) -> Valexpr)?
+struct Spec[F] {
+  nargs : Int32
+  run : (F, Array[Valexpr], Int32) -> @engine.Tactic[Valexpr] raise
+  value : ((F) -> Valexpr)?
 }
 
 ///|
@@ -76,9 +76,13 @@ pub fn[R] eret_conv(
 ) -> Spec[(@kernel.Env, @engine.EvarMap) -> R raise] {
   {
     nargs: 0,
-    run: (f, _, _) => @engine.tcl_bind(@engine.tcl_env(), e => {
-      @engine.tcl_bind(@engine.tcl_evarmap(), s => @engine.tcl_unit(tr(f(e, s))))
-    }),
+    run: (f, _, _) => {
+      @engine.tcl_bind(@engine.tcl_env(), e => {
+        @engine.tcl_bind(@engine.tcl_evarmap(), s => {
+          @engine.tcl_unit(tr(f(e, s)))
+        })
+      })
+    },
     value: None,
   }
 }

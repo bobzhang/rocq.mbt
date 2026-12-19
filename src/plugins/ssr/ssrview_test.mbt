@@ -14,9 +14,11 @@ fn ssrv_test_lib() -> Unit raise {
 ///|
 fn ssrv_test_names(l : @list.List[@pretyping.GlobConstr]) -> Array[String] {
   l
-  .map(c => match c.get() {
-    GVar(id) => id
-    _ => "?"
+  .map(c => {
+    match c.get() {
+      GVar(id) => id
+      _ => "?"
+    }
   })
   .to_array()
 }
@@ -41,10 +43,7 @@ test "AdaptorDb: declare and get" {
   // the kinds are separate tables
   inspect(ssrv_test_names(@ssr.AdaptorDb::get(Backward)), content="[]")
   @ssr.AdaptorDb::declare_(Equivalence, @list.List([v("ssrv_e")]))
-  inspect(
-    ssrv_test_names(@ssr.AdaptorDb::get(Equivalence)),
-    content="[ssrv_e]",
-  )
+  inspect(ssrv_test_names(@ssr.AdaptorDb::get(Equivalence)), content="[ssrv_e]")
   inspect(ssrv_test_names(@ssr.AdaptorDb::get(Backward)), content="[]")
 }
 

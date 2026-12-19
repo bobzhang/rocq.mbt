@@ -17,21 +17,21 @@
 
 ///|
 /// Vmlambda.lval: a structured value and its hash.
-pub type VmLval = (Int, Value)
+pub type VmLval = (Int32, Value)
 
 ///|
 /// Vmlambda.lambda
-pub type VmLambda = Lambda[(Int, Value)]
+pub type VmLambda = Lambda[(Int32, Value)]
 
 ///|
 /// Vmlambda.get_lval
-pub fn get_lval(v : (Int, Value)) -> Value {
+pub fn get_lval(v : (Int32, Value)) -> Value {
   v.1
 }
 
 ///|
 /// Vmlambda.is_value
-fn vml_is_value(lc : Lambda[(Int, Value)]) -> Bool {
+fn vml_is_value(lc : Lambda[(Int32, Value)]) -> Bool {
   match lc.node {
     Lval(_) | Lint(_) | Luint(_) | Lfloat(_) | Lstring(_) => true
     _ => false
@@ -40,7 +40,7 @@ fn vml_is_value(lc : Lambda[(Int, Value)]) -> Bool {
 
 ///|
 /// Vmlambda.get_value
-fn vml_get_value(lc : Lambda[(Int, Value)]) -> Value {
+fn vml_get_value(lc : Lambda[(Int32, Value)]) -> Value {
   match lc.node {
     Luint(i) => val_of_uint(i)
     Lval((_, v)) => v
@@ -53,7 +53,7 @@ fn vml_get_value(lc : Lambda[(Int, Value)]) -> Value {
 
 ///|
 /// Vmlambda.hash_block
-fn vml_hash_block(tag : Int, args : Array[Lambda[(Int, Value)]]) -> Int {
+fn vml_hash_block(tag : Int32, args : Array[Lambda[(Int32, Value)]]) -> Int32 {
   let mut accu = 0
   for v in args {
     let h = match v.node {
@@ -108,14 +108,14 @@ fn vml_block_eq(v1 : Value, v2 : Value) -> Bool {
 
 ///|
 /// Vmlambda.block_table (buckets indexed by the hash).
-let vml_block_table : @hashmap.HashMap[Int, Array[Value]] = @hashmap.HashMap(
+let vml_block_table : @hashmap.HashMap[Int32, Array[Value]] = @hashmap.HashMap(
   [],
   capacity=97,
 )
 
 ///|
 /// HashsetBlock.repr h block block_table
-fn vml_block_repr(h : Int, block : Value) -> Value {
+fn vml_block_repr(h : Int32, block : Value) -> Value {
   match vml_block_table.get(h) {
     Some(bucket) => {
       for v in bucket {
@@ -139,9 +139,9 @@ fn vml_block_repr(h : Int, block : Value) -> Value {
 /// [share]).
 pub fn as_value(
   share~ : Bool,
-  tag : Int,
-  args : Array[Lambda[(Int, Value)]],
-) -> (Int, Value)? {
+  tag : Int32,
+  args : Array[Lambda[(Int32, Value)]],
+) -> (Int32, Value)? {
   if args.iter().all(vml_is_value) {
     let h = vml_hash_block(tag, args)
     let vals = FixedArray::make(args.length(), crazy_val)
@@ -183,7 +183,7 @@ fn vml_check_inductive(
 
 ///|
 /// Vmlambda.Val (when [share]) and Vmlambda.UnsharedVal (otherwise).
-pub fn vm_lambda_val(share : Bool) -> GenlambdaVal[(Int, Value)] {
+pub fn vm_lambda_val(share : Bool) -> GenlambdaVal[(Int32, Value)] {
   {
     as_value: (tag, args) => as_value(share~, tag, args),
     check_inductive: (ind, mb) => vml_check_inductive(ind, mb),
@@ -192,10 +192,10 @@ pub fn vm_lambda_val(share : Bool) -> GenlambdaVal[(Int, Value)] {
 
 ///|
 /// The two instances of [vm_lambda_val], built once.
-let vml_shared_val : GenlambdaVal[(Int, Value)] = vm_lambda_val(true)
+let vml_shared_val : GenlambdaVal[(Int32, Value)] = vm_lambda_val(true)
 
 ///|
-let vml_unshared_val : GenlambdaVal[(Int, Value)] = vm_lambda_val(false)
+let vml_unshared_val : GenlambdaVal[(Int32, Value)] = vm_lambda_val(false)
 
 ///|
 /// Vmlambda.dump_lambda_flag, dump_lambda
@@ -218,7 +218,7 @@ pub fn vm_lambda_of_constr(
   env : Env,
   sigma : GenlambdaEvars,
   c : Constr,
-) -> Lambda[(Int, Value)] raise {
+) -> Lambda[(Int32, Value)] raise {
   let lam = if share {
     lambda_of_constr(vml_shared_val, env, sigma, c)
   } else {

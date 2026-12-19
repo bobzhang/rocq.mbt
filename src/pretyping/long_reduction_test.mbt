@@ -7,12 +7,12 @@
 
 ///|
 fn lrp_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
 /// The Church numeral [fun f x => f (... (f x))] ([n] times).
-fn lrp_church(n : Int) -> @kernel.Constr {
+fn lrp_church(n : Int32) -> @kernel.Constr {
   let mut body = @kernel.Constr::Rel(1)
   for _ in 0..<n {
     body = App(Rel(2), [body])
@@ -25,7 +25,7 @@ fn lrp_church(n : Int) -> @kernel.Constr {
 /// all of them tail calls of the machine (in call-by-value, the value of
 /// [(c_k c_2) (fun k y => k y) (fun y => y)] is a chain of [2^k]
 /// closures, which [a] then goes through).
-fn lrp_long(k : Int, a : @kernel.Constr) -> @kernel.Constr {
+fn lrp_long(k : Int32, a : @kernel.Constr) -> @kernel.Constr {
   let set = @kernel.mk_set
   let step = @kernel.Constr::Lambda(
     lrp_na("k"),
@@ -41,7 +41,12 @@ test "long reduction: cbv in constant stack" {
   let env = @kernel.Env::empty()
   let sigma = @engine.EvarMap::from_env(env)
   for strong in [false, true] {
-    let infos = @pretyping.create_cbv_infos(@kernel.red_all, strong~, env, sigma)
+    let infos = @pretyping.create_cbv_infos(
+      @kernel.red_all,
+      strong~,
+      env,
+      sigma,
+    )
     let v = @pretyping.cbv_norm(infos, lrp_long(20, @kernel.mk_set))
     assert_eq(v, @kernel.mk_set)
   }

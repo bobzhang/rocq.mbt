@@ -575,7 +575,10 @@ fn exec_tactic(
 /// succeed without calling its continuation (or call it for fewer
 /// results), so the index may be out of bounds, OCaml's noncritical
 /// [Invalid_argument].
-fn ring_param(params : Array[@kernel.Constr], i : Int) -> @kernel.Constr raise {
+fn ring_param(
+  params : Array[@kernel.Constr],
+  i : Int32,
+) -> @kernel.Constr raise {
   if i < 0 || i >= params.length() {
     raise @clib.InvalidArgument("index out of bounds")
   }

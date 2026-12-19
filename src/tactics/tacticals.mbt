@@ -30,25 +30,27 @@
 ///|
 /// [exception FailError of int * Pp.t Lazy.t]
 pub(all) suberror FailError {
-  FailError(Int, () -> @lib.Pp)
+  FailError(Int32, () -> @lib.Pp)
 }
 
 ///|
 fn init_tacticals() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    FailError(i, s) => {
-      let s = s()
-      Some(
-        @lib.str("Tactic failure") +
-        (if @lib.ismt(s) { s } else { @lib.str(": ") + s }) +
-        (if i == 0 {
-          @lib.str(".")
-        } else {
-          @lib.str(" (level ") + @lib.int(i) + @lib.str(").")
-        }),
-      )
+  @lib.CErrors::register_handler(e => {
+    match e {
+      FailError(i, s) => {
+        let s = s()
+        Some(
+          @lib.str("Tactic failure") +
+          (if @lib.ismt(s) { s } else { @lib.str(": ") + s }) +
+          (if i == 0 {
+            @lib.str(".")
+          } else {
+            @lib.str(" (level ") + @lib.int(i) + @lib.str(").")
+          }),
+        )
+      }
+      _ => None
     }
-    _ => None
   })
 }
 
@@ -77,7 +79,7 @@ pub fn catch_failerror(e : Error) -> @engine.Tactic[Unit] raise {
 ///|
 /// [fix_empty_or_and_pattern nv l]
 pub fn fix_empty_or_and_pattern(
-  nv : Int,
+  nv : Int32,
   l : @proofs.OrAndIntroPatternExpr[@proofs.DelayedOpenConstr],
 ) -> @proofs.OrAndIntroPatternExpr[@proofs.DelayedOpenConstr] {
   match l {
@@ -97,7 +99,7 @@ pub fn fix_empty_or_and_pattern(
 }
 
 ///|
-fn tacl_count_true(l : @list.List[Bool]) -> Int {
+fn tacl_count_true(l : @list.List[Bool]) -> Int32 {
   let mut n = 0
   for b in l {
     if b {
@@ -132,10 +134,12 @@ fn tacl_check_or_and_pattern_size(
   branchsigns : Array[@list.List[Bool]],
 ) -> @proofs.OrAndIntroPatternExpr[@proofs.DelayedOpenConstr] raise {
   let n = branchsigns.length()
-  let msg = (p1 : Int, p2 : Int) => @lib.strbrk("a conjunctive pattern made of ") +
+  let msg = (p1 : Int32, p2 : Int32) => {
+    @lib.strbrk("a conjunctive pattern made of ") +
     @lib.int(p1) +
     (if p1 == p2 { @lib.mt() } else { @lib.str(" or ") + @lib.int(p2) }) +
     @lib.str(" patterns")
+  }
   match names {
     IntroAndPattern(l) => {
       if n != 1 {
@@ -243,7 +247,7 @@ pub fn compute_induction_names(
 ) -> Array[@proofs.IntroPatterns] raise {
   match names {
     None => Array::make(branchletsigns.length(), @list.List([]))
-    Some({ loc, v: names }) => {
+    Some({ loc, v: names, }) => {
       let names = fix_empty_or_and_pattern(branchletsigns.length(), names)
       tacl_get_and_check_or_and_pattern_gen(
         loc?,
@@ -259,7 +263,7 @@ pub fn compute_induction_names(
 fn tacl_is_recursive_argument(
   self_ : @kernel.Inductive,
   ra : @kernel.Automaton[@kernel.Recarg],
-  st : Int,
+  st : Int32,
 ) -> Bool {
   match ra.data(st) {
     Norec | Mrec(RecArgPrim(_)) => false
@@ -280,7 +284,7 @@ pub fn[U] compute_constructor_signatures(
   let ra = mip.mind_automaton
   fn analrec(
     c : @list.List[@kernel.RelDecl],
-    recargs : @list.List[Int],
+    recargs : @list.List[Int32],
   ) -> @list.List[Bool] {
     match (c, recargs) {
       (More(LocalAssum(_), tail=c), More(recarg, tail=rest)) => {
@@ -308,7 +312,9 @@ pub fn[U] compute_constructor_signatures(
   guard lc.length() == lrecargs.length() else {
     abort("Invalid_argument: Array.map2")
   }
-  Array::makei(lc.length(), i => analrec(lc[i], @list.List::from_iter(lrecargs[i].iter())))
+  Array::makei(lc.length(), i => {
+    analrec(lc[i], @list.List::from_iter(lrecargs[i].iter()))
+  })
 }
 
 // Basic tacticals ------------------------------------------------------------
@@ -330,7 +336,7 @@ pub fn tcl_then(
 
 ///|
 /// [tclFAILn lvl msg]: fails with an Ltac error of level [lvl].
-pub fn[A] tcl_failn(lvl : Int, msg : @lib.Pp) -> @engine.Tactic[A] {
+pub fn[A] tcl_failn(lvl : Int32, msg : @lib.Pp) -> @engine.Tactic[A] {
   @engine.tcl_zero(FailError(lvl, () => msg))
 }
 
@@ -395,10 +401,9 @@ pub fn tcl_ifcatch(
   te : () -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] {
   @engine.tcl_independent(
-    @engine.tcl_ifcatch(t, _ => tt(), e => @engine.tcl_then(
-      catch_failerror(e),
-      te(),
-    )),
+    @engine.tcl_ifcatch(t, _ => tt(), e => {
+      @engine.tcl_then(catch_failerror(e), te())
+    }),
   )
 }
 
@@ -507,23 +512,26 @@ pub fn[A, B] tcl_bindfirst(
   t1 : @engine.Tactic[A],
   t2 : (A) -> @engine.Tactic[B] raise,
 ) -> @engine.Tactic[B] {
-  @engine.tcl_bind(t1, ans => @engine.tcl_bind(
-    @engine.PvUnsafe::tcl_getgoals(),
-    gls => match gls {
-      Empty => tcl_fail(@lib.str("Expect at least one goal."))
-      More(hd, tail=tl) =>
-        @engine.tcl_bind(
-          @engine.tcl_then(
-            @engine.PvUnsafe::tcl_setgoals(@list.List([hd])),
-            t2(ans),
-          ),
-          ans => @engine.tcl_then(
-            @engine.PvUnsafe::tcl_newgoals(tl),
-            @engine.tcl_unit(ans),
-          ),
-        )
-    },
-  ))
+  @engine.tcl_bind(t1, ans => {
+    @engine.tcl_bind(@engine.PvUnsafe::tcl_getgoals(), gls => {
+      match gls {
+        Empty => tcl_fail(@lib.str("Expect at least one goal."))
+        More(hd, tail=tl) =>
+          @engine.tcl_bind(
+            @engine.tcl_then(
+              @engine.PvUnsafe::tcl_setgoals(@list.List([hd])),
+              t2(ans),
+            ),
+            ans => {
+              @engine.tcl_then(
+                @engine.PvUnsafe::tcl_newgoals(tl),
+                @engine.tcl_unit(ans),
+              )
+            },
+          )
+      }
+    })
+  })
 }
 
 ///|
@@ -560,33 +568,35 @@ pub fn[A, B] tcl_bindlast(
   t1 : @engine.Tactic[A],
   t2 : (A) -> @engine.Tactic[B] raise,
 ) -> @engine.Tactic[B] {
-  @engine.tcl_bind(t1, ans => @engine.tcl_bind(
-    @engine.PvUnsafe::tcl_getgoals(),
-    gls => match gls {
-      Empty => tcl_fail(@lib.str("Expect at least one goal."))
-      _ => {
-        let arr = gls.to_array()
-        let last = arr[arr.length() - 1]
-        let firstn = @list.List::from_iter(arr[0:arr.length() - 1].iter())
-        @engine.tcl_bind(
-          @engine.tcl_then(
-            @engine.PvUnsafe::tcl_setgoals(@list.List([last])),
-            t2(ans),
-          ),
-          ans => @engine.tcl_bind(
-            @engine.PvUnsafe::tcl_getgoals(),
-            newgls => @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
-              let firstn = @engine.PvUnsafe::undefined(sigma, firstn)
-              @engine.tcl_then(
-                @engine.PvUnsafe::tcl_setgoals(firstn.concat(newgls)),
-                @engine.tcl_unit(ans),
-              )
-            }),
-          ),
-        )
+  @engine.tcl_bind(t1, ans => {
+    @engine.tcl_bind(@engine.PvUnsafe::tcl_getgoals(), gls => {
+      match gls {
+        Empty => tcl_fail(@lib.str("Expect at least one goal."))
+        _ => {
+          let arr = gls.to_array()
+          let last = arr[arr.length() - 1]
+          let firstn = @list.List::from_iter(arr[0:arr.length() - 1].iter())
+          @engine.tcl_bind(
+            @engine.tcl_then(
+              @engine.PvUnsafe::tcl_setgoals(@list.List([last])),
+              t2(ans),
+            ),
+            ans => {
+              @engine.tcl_bind(@engine.PvUnsafe::tcl_getgoals(), newgls => {
+                @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+                  let firstn = @engine.PvUnsafe::undefined(sigma, firstn)
+                  @engine.tcl_then(
+                    @engine.PvUnsafe::tcl_setgoals(firstn.concat(newgls)),
+                    @engine.tcl_unit(ans),
+                  )
+                })
+              })
+            },
+          )
+        }
       }
-    },
-  ))
+    })
+  })
 }
 
 ///|
@@ -600,9 +610,9 @@ pub fn tcl_thens(
     @engine.tcl_then(
       t,
       // converts the [SizeMismatch] error into an ltac error
-      @engine.tcl_orelse(@engine.tcl_dispatch(l), e => tacl_size_mismatch_handler(
-        e,
-      )),
+      @engine.tcl_orelse(@engine.tcl_dispatch(l), e => {
+        tacl_size_mismatch_handler(e)
+      }),
     ),
   )
 }
@@ -639,9 +649,10 @@ pub fn tcl_try(t : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
 /// [tclTRYb t]: like [tclTRY], returning for each goal whether [t]
 /// succeeded.
 pub fn tcl_tryb(t : @engine.Tactic[Unit]) -> @engine.Tactic[@list.List[Bool]] {
-  tacl_orelse0l(@engine.tcl_then(t, @engine.tcl_unit(true)), @engine.tcl_unit(
-    false,
-  ))
+  tacl_orelse0l(
+    @engine.tcl_then(t, @engine.tcl_unit(true)),
+    @engine.tcl_unit(false),
+  )
 }
 
 ///|
@@ -652,9 +663,9 @@ pub fn tcl_ifthenelse(
   t3 : @engine.Tactic[Unit],
 ) -> @engine.Tactic[Unit] {
   @engine.tcl_independent(
-    @engine.tcl_ifcatch(t1, _ => t2, e => @engine.tcl_orelse(t3, _ => @engine.tcl_zero(
-      e,
-    ))),
+    @engine.tcl_ifcatch(t1, _ => t2, e => {
+      @engine.tcl_orelse(t3, _ => @engine.tcl_zero(e))
+    }),
   )
 }
 
@@ -665,7 +676,11 @@ pub fn tcl_ifthensvelse(
   a : Array[@engine.Tactic[Unit]],
   t3 : @engine.Tactic[Unit],
 ) -> @engine.Tactic[Unit] {
-  @engine.tcl_ifcatch(t1, _ => @engine.tcl_dispatch(@list.List::from_iter(a.iter())), _ => t3)
+  @engine.tcl_ifcatch(
+    t1,
+    _ => @engine.tcl_dispatch(@list.List::from_iter(a.iter())),
+    _ => t3,
+  )
 }
 
 ///|
@@ -676,9 +691,9 @@ fn tacl_ifthenfirstelse(
 ) -> @engine.Tactic[Unit] {
   @engine.tcl_ifcatch(
     t1,
-    _ => @engine.tcl_extend(@list.List([t2]), @engine.tcl_unit(()), @list.List(
-      [],
-    )),
+    _ => {
+      @engine.tcl_extend(@list.List([t2]), @engine.tcl_unit(()), @list.List([]))
+    },
     _ => t3,
   )
 }
@@ -703,9 +718,7 @@ pub fn tcl_ifthenfirsttryelsemust(
 
 ///|
 /// [tclFIRST l]: the first tactic of [l] that does not fail.
-pub fn tcl_first(
-  l : @list.List[@engine.Tactic[Unit]],
-) -> @engine.Tactic[Unit] {
+pub fn tcl_first(l : @list.List[@engine.Tactic[Unit]]) -> @engine.Tactic[Unit] {
   match l {
     Empty => tcl_zeromsg(@lib.str("No applicable tactic."))
     More(t, tail=rest) => tcl_orelse0(t, tcl_first(rest))
@@ -731,7 +744,7 @@ fn[A] tacl_first_progress_on(
 
 ///|
 /// [tclDO n t]
-pub fn tcl_do(n : Int, t : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
+pub fn tcl_do(n : Int32, t : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
   if n < 0 {
     tcl_zeromsg(@lib.str("Wrong argument : Do needs a positive integer."))
   } else if n == 0 {
@@ -779,10 +792,12 @@ pub fn tcl_repeat_main(t : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
 ///|
 /// [tclCOMPLETE t]: [t], failing if goals remain.
 pub fn[A] tcl_complete(t : @engine.Tactic[A]) -> @engine.Tactic[A] {
-  @engine.tcl_bind(t, res => @engine.tcl_then(
-    @engine.tcl_independent(tcl_zeromsg(@lib.str("Proof is not complete."))),
-    @engine.tcl_unit(res),
-  ))
+  @engine.tcl_bind(t, res => {
+    @engine.tcl_then(
+      @engine.tcl_independent(tcl_zeromsg(@lib.str("Proof is not complete."))),
+      @engine.tcl_unit(res),
+    )
+  })
 }
 
 ///|
@@ -808,25 +823,29 @@ pub fn tcl_progress(t : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
 pub fn check_evar_list(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  evars : @sorted_set.SortedSet[Int],
+  evars : @sorted_set.SortedSet[Int32],
   origsigma : @engine.EvarMap,
-) -> @list.List[Int] raise @library.NotFound {
+) -> @list.List[Int32] raise @library.NotFound {
   ignore(env)
   // origsigma ⊆ sigma, evars ⊆ sigma
-  let mut reachable : @sorted_set.SortedSet[Int]? = None
-  let force_reachable = () => match reachable {
-    Some(r) => r
-    None => {
-      let dom = origsigma
-        .undefined_map()
-        .keys()
-        .fold(init=@sorted_set.SortedSet::empty(), (s, k) => s.insert(k))
-      let r = @engine.reachable_from_evars(sigma, dom)
-      reachable = Some(r)
-      r
+  let mut reachable : @sorted_set.SortedSet[Int32]? = None
+  let force_reachable = () => {
+    match reachable {
+      Some(r) => r
+      None => {
+        let dom = origsigma
+          .undefined_map()
+          .keys()
+          .fold(init=@sorted_set.SortedSet::empty(), (s, k) => s.insert(k))
+        let r = @engine.reachable_from_evars(sigma, dom)
+        reachable = Some(r)
+        r
+      }
     }
   }
-  fn is_undefined_up_to_restriction(evk : Int) -> Int? raise @library.NotFound {
+  fn is_undefined_up_to_restriction(
+    evk : Int32,
+  ) -> Int32? raise @library.NotFound {
     if origsigma.mem(evk) {
       return None
     }
@@ -901,21 +920,25 @@ pub fn[A] tcl_mapdelayedwithholes(
           let (sigma, x) = x(env, sigma_initial)
           @engine.tcl_bind(
             @engine.tcl_then(@engine.PvUnsafe::tcl_evars(sigma), tac(x)),
-            _ => @engine.tcl_bind(aux(l), _ => if accept_unresolved_holes {
-              @engine.tcl_unit(())
-            } else {
-              @engine.tcl_bind(@engine.tcl_evarmap(), sigma_final => {
-                tacl_check_evars(env, sigma_final, sigma, sigma_initial) catch {
-                  e =>
-                    if @lib.CErrors::noncritical(e) {
-                      return @engine.tcl_zero(e)
-                    } else {
-                      raise e
+            _ => {
+              @engine.tcl_bind(aux(l), _ => {
+                if accept_unresolved_holes {
+                  @engine.tcl_unit(())
+                } else {
+                  @engine.tcl_bind(@engine.tcl_evarmap(), sigma_final => {
+                    tacl_check_evars(env, sigma_final, sigma, sigma_initial) catch {
+                      e =>
+                        if @lib.CErrors::noncritical(e) {
+                          return @engine.tcl_zero(e)
+                        } else {
+                          raise e
+                        }
                     }
+                    @engine.tcl_unit(())
+                  })
                 }
-                @engine.tcl_unit(())
               })
-            }),
+            },
           )
         })
     }
@@ -929,9 +952,8 @@ fn tacl_with_holes_check(
   sigma_initial~ : @engine.EvarMap,
   sigma~ : @engine.EvarMap,
 ) -> @engine.Tactic[Unit] {
-  @engine.tcl_bind(@engine.tcl_evarmap(), sigma_final => @engine.tcl_bind(
-    @engine.tcl_env(),
-    env => {
+  @engine.tcl_bind(@engine.tcl_evarmap(), sigma_final => {
+    @engine.tcl_bind(@engine.tcl_env(), env => {
       tacl_check_evars(env, sigma_final, sigma, sigma_initial) catch {
         e =>
           if @lib.CErrors::noncritical(e) {
@@ -941,8 +963,8 @@ fn tacl_with_holes_check(
           }
       }
       @engine.tcl_unit(())
-    },
-  ))
+    })
+  })
 }
 
 ///|
@@ -957,19 +979,22 @@ pub fn[A, B] tcl_runwithholes(
   if accept_unresolved_holes {
     @engine.tcl_bind(tac0, tac)
   } else {
-    @engine.tcl_bind(@engine.tcl_evarmap(), sigma_initial => @engine.tcl_bind(
-      tac0,
-      v => @engine.tcl_bind(@engine.tcl_evarmap(), sigma => if physical_equal(
-          sigma, sigma_initial,
-        ) {
-        tac(v)
-      } else {
-        @engine.tcl_bind(tac(v), v => @engine.tcl_then(
-          tacl_with_holes_check(sigma_initial~, sigma~),
-          @engine.tcl_unit(v),
-        ))
-      }),
-    ))
+    @engine.tcl_bind(@engine.tcl_evarmap(), sigma_initial => {
+      @engine.tcl_bind(tac0, v => {
+        @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+          if physical_equal(sigma, sigma_initial) {
+            tac(v)
+          } else {
+            @engine.tcl_bind(tac(v), v => {
+              @engine.tcl_then(
+                tacl_with_holes_check(sigma_initial~, sigma~),
+                @engine.tcl_unit(v),
+              )
+            })
+          }
+        })
+      })
+    })
   }
 }
 
@@ -982,22 +1007,24 @@ pub fn[A] tcl_withholes(
   tac : @engine.Tactic[A],
   sigma : @engine.EvarMap,
 ) -> @engine.Tactic[A] {
-  @engine.tcl_bind(@engine.tcl_evarmap(), sigma_initial => if physical_equal(
-      sigma, sigma_initial,
-    ) {
-    tac
-  } else {
-    @engine.tcl_then(
-      @engine.PvUnsafe::tcl_evars(sigma),
-      @engine.tcl_bind(tac, v => @engine.tcl_then(
-        if accept_unresolved_holes {
-          @engine.tcl_unit(())
-        } else {
-          tacl_with_holes_check(sigma_initial~, sigma~)
-        },
-        @engine.tcl_unit(v),
-      )),
-    )
+  @engine.tcl_bind(@engine.tcl_evarmap(), sigma_initial => {
+    if physical_equal(sigma, sigma_initial) {
+      tac
+    } else {
+      @engine.tcl_then(
+        @engine.PvUnsafe::tcl_evars(sigma),
+        @engine.tcl_bind(tac, v => {
+          @engine.tcl_then(
+            if accept_unresolved_holes {
+              @engine.tcl_unit(())
+            } else {
+              tacl_with_holes_check(sigma_initial~, sigma~)
+            },
+            @engine.tcl_unit(v),
+          )
+        }),
+      )
+    }
   })
 }
 
@@ -1029,14 +1056,16 @@ pub fn[A] tcl_delayedwithholes(
 
 ///|
 /// [tclTIMEOUT n t]
-pub fn tcl_timeout(n : Int, t : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
-  @engine.tcl_or(@engine.tcl_timeout(n, t), e => match @lib.Loc::strip(e) {
-    @engine.TacTimeout as e0 => {
-      // [Exninfo.reify ()]: the location of [e] is not kept
-      let msg = @lib.CErrors::print(e0)
-      @engine.tcl_zero(FailError(0, () => msg))
+pub fn tcl_timeout(n : Int32, t : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
+  @engine.tcl_or(@engine.tcl_timeout(n, t), e => {
+    match @lib.Loc::strip(e) {
+      @engine.TacTimeout as e0 => {
+        // [Exninfo.reify ()]: the location of [e] is not kept
+        let msg = @lib.CErrors::print(e0)
+        @engine.tcl_zero(FailError(0, () => msg))
+      }
+      _ => @engine.tcl_zero(e)
     }
-    _ => @engine.tcl_zero(e)
   })
 }
 
@@ -1049,7 +1078,7 @@ pub fn[A] tcl_time(s : String?, t : @engine.Tactic[A]) -> @engine.Tactic[A] {
 // Hypotheses -------------------------------------------------------------------
 
 ///|
-fn tacl_nth_decl(m : Int, gl : @engine.Goal) -> @kernel.NamedDecl raise {
+fn tacl_nth_decl(m : Int32, gl : @engine.Goal) -> @kernel.NamedDecl raise {
   let hyps = gl.hyps()
   if m < 1 {
     // [List.nth]'s [Invalid_argument], not caught by [nthDecl]
@@ -1065,7 +1094,7 @@ fn tacl_nth_decl(m : Int, gl : @engine.Goal) -> @kernel.NamedDecl raise {
 /// [nLastDecls gl n]: the [n] last hypotheses of [gl].
 pub fn n_last_decls(
   gl : @engine.Goal,
-  n : Int,
+  n : Int32,
 ) -> @list.List[@kernel.NamedDecl] raise {
   let hyps = gl.hyps()
   if n < 0 || hyps.length() < n {
@@ -1075,19 +1104,19 @@ pub fn n_last_decls(
 }
 
 ///|
-fn tacl_nth_hyp_id(m : Int, gl : @engine.Goal) -> String raise {
+fn tacl_nth_hyp_id(m : Int32, gl : @engine.Goal) -> String raise {
   tacl_nth_decl(m, gl).id()
 }
 
 ///|
-fn tacl_nth_hyp(m : Int, gl : @engine.Goal) -> @kernel.Constr raise {
+fn tacl_nth_hyp(m : Int32, gl : @engine.Goal) -> @kernel.Constr raise {
   @engine.mk_var(tacl_nth_hyp_id(m, gl))
 }
 
 ///|
 /// [onNthHypId m tac]
 pub fn on_nth_hyp_id(
-  m : Int,
+  m : Int32,
   tac : (String) -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => tac(tacl_nth_hyp_id(m, gl)))
@@ -1096,7 +1125,7 @@ pub fn on_nth_hyp_id(
 ///|
 /// [onNthHyp m tac]
 pub fn on_nth_hyp(
-  m : Int,
+  m : Int32,
   tac : (@kernel.Constr) -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => tac(tacl_nth_hyp(m, gl)))
@@ -1121,13 +1150,12 @@ pub fn on_last_hyp(
 ///|
 /// [onNthDecl m tac]
 pub fn on_nth_decl(
-  m : Int,
+  m : Int32,
   tac : (@kernel.NamedDecl) -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] {
-  @engine.Goal::enter(gl => @engine.tcl_bind(
-    @engine.tcl_unit(tacl_nth_decl(m, gl)),
-    tac,
-  ))
+  @engine.Goal::enter(gl => {
+    @engine.tcl_bind(@engine.tcl_unit(tacl_nth_decl(m, gl)), tac)
+  })
 }
 
 ///|
@@ -1139,14 +1167,17 @@ pub fn on_last_decl(
 }
 
 ///|
-fn tacl_n_last_hyps_id(gl : @engine.Goal, n : Int) -> @list.List[String] raise {
+fn tacl_n_last_hyps_id(
+  gl : @engine.Goal,
+  n : Int32,
+) -> @list.List[String] raise {
   n_last_decls(gl, n).map(d => d.id())
 }
 
 ///|
 fn tacl_n_last_hyps(
   gl : @engine.Goal,
-  n : Int,
+  n : Int32,
 ) -> @list.List[@kernel.Constr] raise {
   tacl_n_last_hyps_id(gl, n).map(id => @engine.mk_var(id))
 }
@@ -1183,7 +1214,7 @@ pub fn on_hyps(
 ///|
 /// [onNLastDecls n tac]
 pub fn on_n_last_decls(
-  n : Int,
+  n : Int32,
   tac : (@list.List[@kernel.NamedDecl]) -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] {
   on_hyps(gl => n_last_decls(gl, n), tac)
@@ -1192,7 +1223,7 @@ pub fn on_n_last_decls(
 ///|
 /// [onNLastHypsId n tac]
 pub fn on_n_last_hyps_id(
-  n : Int,
+  n : Int32,
   tac : (@list.List[String]) -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => tac(tacl_n_last_hyps_id(gl, n)))
@@ -1201,7 +1232,7 @@ pub fn on_n_last_hyps_id(
 ///|
 /// [onNLastHyps n tac]
 pub fn on_n_last_hyps(
-  n : Int,
+  n : Int32,
   tac : (@list.List[@kernel.Constr]) -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => tac(tacl_n_last_hyps(gl, n)))
@@ -1285,13 +1316,12 @@ pub fn on_all_hyps_and_concl(
 pub fn pf_constr_of_global(
   ref_ : @kernel.GlobRef,
 ) -> @engine.Tactic[@kernel.Constr] {
-  @engine.tcl_bind(@engine.tcl_evarmap(), sigma => @engine.tcl_bind(
-    @engine.tcl_env(),
-    env => {
+  @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+    @engine.tcl_bind(@engine.tcl_env(), env => {
       let (sigma, c) = sigma.fresh_global(env, ref_)
       @engine.tcl_then(@engine.PvUnsafe::tcl_evars(sigma), @engine.tcl_unit(c))
-    },
-  ))
+    })
+  })
 }
 
 ///|

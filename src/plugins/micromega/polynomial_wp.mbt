@@ -29,7 +29,7 @@ pub(all) suberror InvalidProof
 
 ///|
 fn WithProof::mk(lp : Vect, op : PolOp, prf : PrfRule) -> WithProof {
-  { lp, op, prf }
+  { lp, op, prf, }
 }
 
 ///|
@@ -52,7 +52,7 @@ pub fn WithProof::polynomial(p : WithProof) -> Vect {
 
 ///|
 /// [WithProof.compare]: the comparison ignores proofs on purpose
-pub fn WithProof::compare(p1 : WithProof, p2 : WithProof) -> Int {
+pub fn WithProof::compare(p1 : WithProof, p2 : WithProof) -> Int32 {
   let c = Vect::compare(p1.lp, p2.lp)
   if c == 0 {
     polynomial_compare_op(p1.op, p2.op)
@@ -62,17 +62,17 @@ pub fn WithProof::compare(p1 : WithProof, p2 : WithProof) -> Int {
 }
 
 ///|
-pub impl Eq for WithProof with equal(self, other) {
+pub impl Eq for WithProof with fn equal(self, other) {
   WithProof::compare(self, other) == 0
 }
 
 ///|
-pub impl Compare for WithProof with compare(self, other) {
+pub impl Compare for WithProof with fn compare(self, other) {
   WithProof::compare(self, other)
 }
 
 ///|
-pub impl Show for WithProof with output(self, logger) {
+pub impl Show for WithProof with fn output(self, logger) {
   let o = StringBuilder()
   WithProof::output(o, self) catch {
     _ => o.write_string("<unprintable>")
@@ -83,12 +83,15 @@ pub impl Show for WithProof with output(self, logger) {
 ///|
 /// [WithProof.annot]
 pub fn WithProof::annot(s : String, p : WithProof) -> WithProof {
-  { ..p, prf: Annot(s, p.prf) }
+  { ..p, prf: Annot(s, p.prf), }
 }
 
 ///|
 /// [WithProof.output]
-pub fn WithProof::output(o : StringBuilder, p : WithProof) -> Unit raise @clib.NotFound {
+pub fn WithProof::output(
+  o : StringBuilder,
+  p : WithProof,
+) -> Unit raise @clib.NotFound {
   LinPoly::pp(o, p.lp)
   o.write_string(" " + polynomial_string_of_op(p.op) + " 0 by ")
   ProofFormat::output_prf_rule(o, p.prf)
@@ -128,9 +131,16 @@ pub fn WithProof::of_cstr(cp : (Cstr, PrfRule)) -> WithProof {
 
 ///|
 /// [WithProof.product p q]: the polynomial p*q with its sign and proof
-pub fn WithProof::product(p : WithProof, q : WithProof) -> WithProof raise @clib.NotFound {
+pub fn WithProof::product(
+  p : WithProof,
+  q : WithProof,
+) -> WithProof raise @clib.NotFound {
   let prf = ProofFormat::mul_proof(p.prf, q.prf)
-  WithProof::mk(LinPoly::product(p.lp, q.lp), polynomial_op_mult(p.op, q.op), prf)
+  WithProof::mk(
+    LinPoly::product(p.lp, q.lp),
+    polynomial_op_mult(p.op, q.op),
+    prf,
+  )
 }
 
 ///|
@@ -203,13 +213,13 @@ fn WithProof::mult(p : Vect, wp : WithProof) -> WithProof raise {
 
 ///|
 /// [WithProof.def p op i] creates an alias with the variable index [i]
-pub fn WithProof::def(p : Vect, op : PolOp, i : Int) -> WithProof {
+pub fn WithProof::def(p : Vect, op : PolOp, i : Int32) -> WithProof {
   WithProof::mk(p, op, Def(i))
 }
 
 ///|
 /// [WithProof.mkhyp p op i] binds p to hypothesis [i]
-pub fn WithProof::mkhyp(p : Vect, op : PolOp, i : Int) -> WithProof {
+pub fn WithProof::mkhyp(p : Vect, op : PolOp, i : Int32) -> WithProof {
   WithProof::mk(p, op, Hyp(i))
 }
 
@@ -223,7 +233,7 @@ pub fn WithProof::square(p : Vect, q : Vect) -> WithProof {
 /// [WithProof.cutting_plane p] does integer reasoning and adjust the
 /// constant to be integral
 pub fn WithProof::cutting_plane(wp : WithProof) -> WithProof? raise Failure {
-  let { lp: p, op: o, prf } = wp
+  let { lp: p, op: o, prf, } = wp
   let (c, pp) = Vect::decomp_cst(p)
   let g = Vect::gcd(pp)
   if @zarith.z_equal(@zarith.z_one(), g) ||
@@ -305,7 +315,7 @@ fn WithProof::mult_sign(b : Bool, wp : WithProof) -> WithProof {
   if b {
     wp
   } else {
-    { ..wp, lp: Vect::uminus(wp.lp) }
+    { ..wp, lp: Vect::uminus(wp.lp), }
   }
 }
 
@@ -314,7 +324,7 @@ fn WithProof::mult_sign(b : Bool, wp : WithProof) -> WithProof {
 fn WithProof::linear_pivot_rec(
   sys : @list.List[WithProof],
   wp1 : WithProof,
-  x : Int,
+  x : Int32,
   wp2 : WithProof,
 ) -> WithProof? raise {
   let { lp: lp1, op: op1, .. } = wp1
@@ -380,22 +390,24 @@ fn WithProof::linear_pivot_rec(
 pub fn WithProof::linear_pivot(
   sys : @list.List[WithProof],
   wp1 : WithProof,
-  x : Int,
+  x : Int32,
   wp2 : WithProof,
 ) -> WithProof? raise {
   match WithProof::linear_pivot_rec(sys, wp1, x, wp2) {
     None => None
-    Some(wp) => Some({ ..wp, prf: ProofFormat::simplify_prf_rule(wp.prf) })
+    Some(wp) => Some({ ..wp, prf: ProofFormat::simplify_prf_rule(wp.prf), })
   }
 }
 
 ///|
 /// [is_substitution strict p]
-fn WithProof::is_substitution(strict : Bool, wp : WithProof) -> Int? raise {
-  let pred = (v : @zarith.Q) => if strict {
-    v.equal(@zarith.Q::one()) || v.equal(@zarith.Q::minus_one())
-  } else {
-    true
+fn WithProof::is_substitution(strict : Bool, wp : WithProof) -> Int32? raise {
+  let pred = (v : @zarith.Q) => {
+    if strict {
+      v.equal(@zarith.Q::one()) || v.equal(@zarith.Q::minus_one())
+    } else {
+      true
+    }
   }
   match wp.op {
     Eq => LinPoly::search_linear(pred, wp.lp)
@@ -408,13 +420,13 @@ fn WithProof::is_substitution(strict : Bool, wp : WithProof) -> Int? raise {
 /// order (number of variables, size of the smallest coefficient)
 pub fn WithProof::sort(
   sys : @list.List[WithProof],
-) -> @list.List[((Int, (@zarith.Q, Int)), WithProof)] {
+) -> @list.List[((Int32, (@zarith.Q, Int32)), WithProof)] {
   let size = (wp : WithProof) => {
     let p = wp.lp
     let (_, pp) = Vect::decomp_cst(p)
     let ((x, q), _) = Vect::decomp_fst(pp)
     Vect::fold(
-      (acc : (Int, (@zarith.Q, Int)), xp, qp) => {
+      (acc : (Int32, (@zarith.Q, Int32)), xp, qp) => {
         let (l, (q, x)) = acc
         let qp = qp.abs()
         (l + 1, if q.lt(q) { (q, x) } else { (qp, xp) })
@@ -424,8 +436,8 @@ pub fn WithProof::sort(
     )
   }
   let cmp = (
-    a : ((Int, (@zarith.Q, Int)), WithProof),
-    b : ((Int, (@zarith.Q, Int)), WithProof),
+    a : ((Int32, (@zarith.Q, Int32)), WithProof),
+    b : ((Int32, (@zarith.Q, Int32)), WithProof),
   ) => {
     let ((l1, (q1, _)), _) = a
     let ((l2, (q2, _)), _) = b
@@ -442,7 +454,10 @@ pub fn WithProof::sort(
 
 ///|
 /// [List.sort] (a stable merge sort, as OCaml's)
-fn[A] polynomial_stable_sort(cmp : (A, A) -> Int, l : @list.List[A]) -> @list.List[A] {
+fn[A] polynomial_stable_sort(
+  cmp : (A, A) -> Int32,
+  l : @list.List[A],
+) -> @list.List[A] {
   let a = l.to_array()
   let n = a.length()
   if n <= 1 {
@@ -491,7 +506,7 @@ fn[A] polynomial_stable_sort(cmp : (A, A) -> Int, l : @list.List[A]) -> @list.Li
 ///|
 /// [iterate_pivot p sys0]
 fn WithProof::iterate_pivot(
-  p : (WithProof) -> Int? raise,
+  p : (WithProof) -> Int32? raise,
   sys0 : @list.List[WithProof],
 ) -> @list.List[WithProof] raise {
   let elim = (sys : @list.List[WithProof]) => {
@@ -519,7 +534,7 @@ pub fn WithProof::subst_constant(
   sys : @list.List[WithProof],
 ) -> @list.List[WithProof] raise {
   let is_integer = (q : @zarith.Q) => q.equal(vect_qfloor(q))
-  let is_constant : (WithProof) -> Int? raise = wp => {
+  let is_constant : (WithProof) -> Int32? raise = wp => {
     match wp.op {
       Ge | Gt => None
       Eq =>
@@ -539,7 +554,9 @@ pub fn WithProof::subst_constant(
 
 ///|
 /// [WithProof.subst sys]: the 'subst' tactic of Rocq
-pub fn WithProof::subst(sys0 : @list.List[WithProof]) -> @list.List[WithProof] raise {
+pub fn WithProof::subst(
+  sys0 : @list.List[WithProof],
+) -> @list.List[WithProof] raise {
   WithProof::iterate_pivot(wp => WithProof::is_substitution(true, wp), sys0)
 }
 
@@ -549,10 +566,10 @@ pub fn WithProof::saturate_subst(
   b : Bool,
   sys0 : @list.List[WithProof],
 ) -> @list.List[WithProof] raise {
-  let select : (WithProof) -> Int? raise = wp => WithProof::is_substitution(
-    b, wp,
-  )
-  let gen : ((Int, WithProof), WithProof) -> WithProof? raise = (vpc, wp) => {
+  let select : (WithProof) -> Int32? raise = wp => {
+    WithProof::is_substitution(b, wp)
+  }
+  let gen : ((Int32, WithProof), WithProof) -> WithProof? raise = (vpc, wp) => {
     let (v, pc) = vpc
     if LinPoly::variables(wp.lp).contains(v) {
       WithProof::linear_pivot(sys0, pc, v, wp)
@@ -567,13 +584,13 @@ pub fn WithProof::saturate_subst(
 /// [WithProof.simple_pivot (c,x) p q] performs a pivoting over the variable
 /// [x] where p = c+a1.x1+....+c.x+...an.xn and c <> 0
 pub fn WithProof::simple_pivot(
-  qx : (@zarith.Q, Int),
+  qx : (@zarith.Q, Int32),
   wp1 : WithProof,
   wp2 : WithProof,
 ) -> WithProof? {
   let (q1, x) = qx
-  let { lp: v1, op: o1, prf: prf1 } = wp1
-  let { lp: v2, op: o2, prf: prf2 } = wp2
+  let { lp: v1, op: o1, prf: prf1, } = wp1
+  let { lp: v2, op: o2, prf: prf2, } = wp2
   let q2 = Vect::get(x, v2)
   if q2.equal(@zarith.Q::zero()) {
     None
@@ -620,19 +637,25 @@ pub struct BoundWithProof {
 pub fn BoundWithProof::make(wp : WithProof) -> BoundWithProof? {
   match VectBound::of_vect(wp.lp) {
     None => None
-    Some(b) => Some({ b, o: wp.op, prf: wp.prf })
+    Some(b) => Some({ b, o: wp.op, prf: wp.prf, })
   }
 }
 
 ///|
 /// [padd]
-fn polynomial_padd(w1 : (PolOp, PrfRule), w2 : (PolOp, PrfRule)) -> (PolOp, PrfRule) {
+fn polynomial_padd(
+  w1 : (PolOp, PrfRule),
+  w2 : (PolOp, PrfRule),
+) -> (PolOp, PrfRule) {
   (polynomial_op_add(w1.0, w2.0), ProofFormat::add_proof(w1.1, w2.1))
 }
 
 ///|
 /// [pmul]
-fn polynomial_pmul(w1 : (PolOp, PrfRule), w2 : (PolOp, PrfRule)) -> (PolOp, PrfRule) {
+fn polynomial_pmul(
+  w1 : (PolOp, PrfRule),
+  w2 : (PolOp, PrfRule),
+) -> (PolOp, PrfRule) {
   (polynomial_op_mult(w1.0, w2.0), ProofFormat::mul_proof(w1.1, w2.1))
 }
 
@@ -678,13 +701,15 @@ pub fn BoundWithProof::mul_bound(
   bp1 : BoundWithProof,
   bp2 : BoundWithProof,
 ) -> BoundWithProof? raise @clib.NotFound {
-  let { b: b1, o: o1, prf: prf1 } = bp1
-  let { b: b2, o: o2, prf: prf2 } = bp2
-  let { cst: c1, var_: v1, coeff: c1p } = b1
-  let { cst: c2, var_: v2, coeff: c2p } = b2
-  let good_coeff = (b : @zarith.Q, o : PolOp) => match o {
-    Eq => Some(b.neg())
-    _ => if b.leq(@zarith.Q::zero()) { Some(b.neg()) } else { None }
+  let { b: b1, o: o1, prf: prf1, } = bp1
+  let { b: b2, o: o2, prf: prf2, } = bp2
+  let { cst: c1, var_: v1, coeff: c1p, } = b1
+  let { cst: c2, var_: v2, coeff: c2p, } = b2
+  let good_coeff = (b : @zarith.Q, o : PolOp) => {
+    match o {
+      Eq => Some(b.neg())
+      _ => if b.leq(@zarith.Q::zero()) { Some(b.neg()) } else { None }
+    }
   }
   match (good_coeff(c1, o2), good_coeff(c2, o1)) {
     (None, _) | (_, None) => None
@@ -704,7 +729,7 @@ pub fn BoundWithProof::mul_bound(
         ),
         coeff: c1p * c2p,
       }
-      Some({ b, o, prf })
+      Some({ b, o, prf, })
     }
   }
 }

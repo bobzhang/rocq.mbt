@@ -62,15 +62,23 @@ fn split_struc(
 /// would let code cached in the environment of one [with Definition] be
 /// reused in another, where the redefined constant has a different body.
 fn mod_typing_fresh_struc(struc : StructureBody) -> StructureBody {
-  struc.map(field => match field {
-    (l, SFBconst(cb)) => (l, SFBconst({ ..cb, const_body: cb.const_body }))
-    (l, SFBmodule(mb)) =>
-      match mb.mod_type {
-        NoFunctor(s) =>
-          (l, SFBmodule({ ..mb, mod_type: NoFunctor(mod_typing_fresh_struc(s)) }))
-        _ => field
-      }
-    _ => field
+  struc.map(field => {
+    match field {
+      (l, SFBconst(cb)) => (l, SFBconst({ ..cb, const_body: cb.const_body, }))
+      (l, SFBmodule(mb)) =>
+        match mb.mod_type {
+          NoFunctor(s) =>
+            (
+              l,
+              SFBmodule({
+                ..mb,
+                mod_type: NoFunctor(mod_typing_fresh_struc(s)),
+              }),
+            )
+          _ => field
+        }
+      _ => field
+    }
   })
 }
 

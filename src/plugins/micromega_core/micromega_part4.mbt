@@ -115,6 +115,7 @@ pub fn[A1, A2, A3, A4, A5] map_bformula(
       EQ(map_bformula(IsBool, fct, f1), map_bformula(IsBool, fct, f2))
   }
 }
+
 ///|
 /// [cnf_tt]
 pub fn[A1, A2] cnf_tt() -> Cnf[A1, A2] {
@@ -193,9 +194,11 @@ pub fn[A1, A2] xor_clause_cnf(
   f : Cnf[A1, A2],
 ) -> Cnf[A1, A2] {
   fold_left(
-    (acc, e) => match or_clause(unsat, deduce, t0, e) {
-      Some(cl) => @list.List::cons(cl, acc)
-      None => acc
+    (acc, e) => {
+      match or_clause(unsat, deduce, t0, e) {
+        Some(cl) => @list.List::cons(cl, acc)
+        None => acc
+      }
     },
     f,
     @list.List([]),
@@ -789,4 +792,3 @@ pub fn[A1, A2, A3, A4, A5] rxcnf(
       )
   }
 }
-

@@ -58,14 +58,14 @@ pub let empty_ltac_sign : LtacSign = {
 /// The first [intern_gen] of constrintern.ml (with an optional typing
 /// constraint).
 fn cint_intern_gen_opt(
-  self? : Interner = default_interner,
+  self~ : Interner = default_interner,
   kind : @pretyping.TypingConstraint?,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  impls? : InternalizationEnv = empty_internalization_env,
+  impls~ : InternalizationEnv = empty_internalization_env,
   strict_check? : Bool,
-  pattern_mode? : Bool = false,
-  ltacvars? : LtacSign = empty_ltac_sign,
+  pattern_mode~ : Bool = false,
+  ltacvars~ : LtacSign = empty_ltac_sign,
   c : ConstrExpr,
 ) -> @pretyping.GlobConstr raise {
   let scopes = match kind {
@@ -81,7 +81,7 @@ fn cint_intern_gen_opt(
       ids: cint_extract_ids(env),
       strict_check,
       pattern_mode,
-      local_univs: { bound: cint_bound_univs(sigma), unb_univs: true },
+      local_univs: { bound: cint_bound_univs(sigma), unb_univs: true, },
       scopes,
       impls,
       binder_block_names: Some(k),
@@ -111,11 +111,11 @@ pub fn intern_gen(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : ConstrExpr,
-  self? : Interner = default_interner,
-  impls? : InternalizationEnv = empty_internalization_env,
+  self~ : Interner = default_interner,
+  impls~ : InternalizationEnv = empty_internalization_env,
   strict_check? : Bool,
-  pattern_mode? : Bool = false,
-  ltacvars? : LtacSign = empty_ltac_sign,
+  pattern_mode~ : Bool = false,
+  ltacvars~ : LtacSign = empty_ltac_sign,
 ) -> @pretyping.GlobConstr raise {
   cint_intern_gen_opt(
     self~,
@@ -159,7 +159,10 @@ pub fn intern_pattern(
   @list.List[@lib.CAst[String]],
   @list.List[(@sorted_map.SortedMap[String, String], @pretyping.CasesPattern)],
 ) raise {
-  let env : CintPatternInternEnv = { pat_ids: None, pat_scopes: @list.List([]) }
+  let env : CintPatternInternEnv = {
+    pat_ids: None,
+    pat_scopes: @list.List([]),
+  }
   cint_intern_cases_pattern(
     (loc, g) => cint_test_kind_tolerant(loc, g),
     globalenv,
@@ -182,7 +185,7 @@ fn cint_interp_gen(
   kind : @pretyping.TypingConstraint,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  impls? : InternalizationEnv = empty_internalization_env,
+  impls~ : InternalizationEnv = empty_internalization_env,
   c : ConstrExpr,
 ) -> (@kernel.Constr, @engine.UState) raise {
   let c = intern_gen(kind, impls~, env, sigma, c)
@@ -197,8 +200,8 @@ pub fn interp_constr(
   sigma : @engine.EvarMap,
   c : ConstrExpr,
   flags? : @pretyping.InferenceFlags,
-  expected_type? : @pretyping.TypingConstraint = WithoutTypeConstraint,
-  impls? : InternalizationEnv = empty_internalization_env,
+  expected_type~ : @pretyping.TypingConstraint = WithoutTypeConstraint,
+  impls~ : InternalizationEnv = empty_internalization_env,
 ) -> (@kernel.Constr, @engine.UState) raise {
   let _ = impls
   cint_interp_gen(flags?, expected_type, env, sigma, c)
@@ -211,7 +214,7 @@ pub fn interp_type(
   sigma : @engine.EvarMap,
   c : ConstrExpr,
   flags? : @pretyping.InferenceFlags,
-  impls? : InternalizationEnv = empty_internalization_env,
+  impls~ : InternalizationEnv = empty_internalization_env,
 ) -> (@kernel.Constr, @engine.UState) raise {
   cint_interp_gen(flags?, IsType, env, sigma, impls~, c)
 }
@@ -224,7 +227,7 @@ pub fn interp_casted_constr(
   c : ConstrExpr,
   typ : @kernel.Constr,
   flags? : @pretyping.InferenceFlags,
-  impls? : InternalizationEnv = empty_internalization_env,
+  impls~ : InternalizationEnv = empty_internalization_env,
 ) -> (@kernel.Constr, @engine.UState) raise {
   cint_interp_gen(flags?, OfType(typ), env, sigma, impls~, c)
 }
@@ -237,9 +240,13 @@ pub fn interp_open_constr(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : ConstrExpr,
-  expected_type? : @pretyping.TypingConstraint = WithoutTypeConstraint,
+  expected_type~ : @pretyping.TypingConstraint = WithoutTypeConstraint,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
-  @pretyping.understand_tcc(env, sigma, intern_gen(expected_type, env, sigma, c))
+  @pretyping.understand_tcc(
+    env,
+    sigma,
+    intern_gen(expected_type, env, sigma, c),
+  )
 }
 
 // Not all evars expected to be resolved and computation of implicit args
@@ -247,18 +254,15 @@ pub fn interp_open_constr(
 ///|
 /// [interp_constr_evars_gen_impls ?flags env sigma ?impls expected_type c]
 fn cint_interp_constr_evars_gen_impls(
-  flags? : @pretyping.InferenceFlags = @pretyping.all_no_fail_flags,
+  flags~ : @pretyping.InferenceFlags = @pretyping.all_no_fail_flags,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  impls? : InternalizationEnv = empty_internalization_env,
+  impls~ : InternalizationEnv = empty_internalization_env,
   expected_type : @pretyping.TypingConstraint,
   c : ConstrExpr,
 ) -> (@engine.EvarMap, (@kernel.Constr, ManualImplicits)) raise {
   let c = intern_gen(expected_type, impls~, env, sigma, c)
-  let imps = implicits_of_glob_constr(
-    with_products=expected_type is IsType,
-    c,
-  )
+  let imps = implicits_of_glob_constr(with_products=expected_type is IsType, c)
   let (sigma, c) = @pretyping.understand_tcc(
     flags~,
     env,
@@ -275,11 +279,11 @@ pub fn interp_constr_evars_impls(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : ConstrExpr,
-  program_mode? : Bool = false,
-  poly? : @engine.PolyFlags = @engine.PolyFlags::default(),
-  impls? : InternalizationEnv = empty_internalization_env,
+  program_mode~ : Bool = false,
+  poly~ : @engine.PolyFlags = @engine.PolyFlags::default(),
+  impls~ : InternalizationEnv = empty_internalization_env,
 ) -> (@engine.EvarMap, (@kernel.Constr, ManualImplicits)) raise {
-  let flags = { ..@pretyping.all_no_fail_flags, program_mode, poly }
+  let flags = { ..@pretyping.all_no_fail_flags, program_mode, poly, }
   cint_interp_constr_evars_gen_impls(
     flags~,
     env,
@@ -298,19 +302,12 @@ pub fn interp_casted_constr_evars_impls(
   sigma : @engine.EvarMap,
   c : ConstrExpr,
   typ : @kernel.Constr,
-  program_mode? : Bool = false,
-  poly? : @engine.PolyFlags = @engine.PolyFlags::default(),
-  impls? : InternalizationEnv = empty_internalization_env,
+  program_mode~ : Bool = false,
+  poly~ : @engine.PolyFlags = @engine.PolyFlags::default(),
+  impls~ : InternalizationEnv = empty_internalization_env,
 ) -> (@engine.EvarMap, (@kernel.Constr, ManualImplicits)) raise {
-  let flags = { ..@pretyping.all_no_fail_flags, program_mode, poly }
-  cint_interp_constr_evars_gen_impls(
-    flags~,
-    env,
-    sigma,
-    impls~,
-    OfType(typ),
-    c,
-  )
+  let flags = { ..@pretyping.all_no_fail_flags, program_mode, poly, }
+  cint_interp_constr_evars_gen_impls(flags~, env, sigma, impls~, OfType(typ), c)
 }
 
 ///|
@@ -319,8 +316,8 @@ pub fn interp_type_evars_impls(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : ConstrExpr,
-  flags? : @pretyping.InferenceFlags = @pretyping.all_no_fail_flags,
-  impls? : InternalizationEnv = empty_internalization_env,
+  flags~ : @pretyping.InferenceFlags = @pretyping.all_no_fail_flags,
+  impls~ : InternalizationEnv = empty_internalization_env,
 ) -> (@engine.EvarMap, (@kernel.Constr, ManualImplicits)) raise {
   cint_interp_constr_evars_gen_impls(flags~, env, sigma, impls~, IsType, c)
 }
@@ -332,10 +329,10 @@ pub fn interp_type_evars_impls(
 /// expected_type c]
 fn cint_interp_constr_evars_gen(
   flags? : @pretyping.InferenceFlags,
-  program_mode? : Bool = false,
+  program_mode~ : Bool = false,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  impls? : InternalizationEnv = empty_internalization_env,
+  impls~ : InternalizationEnv = empty_internalization_env,
   expected_type : @pretyping.TypingConstraint,
   c : ConstrExpr,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
@@ -354,7 +351,7 @@ pub fn interp_constr_evars(
   sigma : @engine.EvarMap,
   c : ConstrExpr,
   program_mode? : Bool,
-  impls? : InternalizationEnv = empty_internalization_env,
+  impls~ : InternalizationEnv = empty_internalization_env,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
   cint_interp_constr_evars_gen(
     program_mode?,
@@ -376,7 +373,7 @@ pub fn interp_casted_constr_evars(
   typ : @kernel.Constr,
   flags? : @pretyping.InferenceFlags,
   program_mode? : Bool,
-  impls? : InternalizationEnv = empty_internalization_env,
+  impls~ : InternalizationEnv = empty_internalization_env,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
   cint_interp_constr_evars_gen(
     flags?,
@@ -396,7 +393,7 @@ pub fn interp_type_evars(
   sigma : @engine.EvarMap,
   c : ConstrExpr,
   program_mode? : Bool,
-  impls? : InternalizationEnv = empty_internalization_env,
+  impls~ : InternalizationEnv = empty_internalization_env,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
   cint_interp_constr_evars_gen(program_mode?, env, sigma, IsType, impls~, c)
 }
@@ -409,9 +406,9 @@ pub fn intern_constr_pattern(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : ConstrExpr,
-  as_type? : Bool = false,
+  as_type~ : Bool = false,
   strict_check? : Bool,
-  ltacvars? : LtacSign = empty_ltac_sign,
+  ltacvars~ : LtacSign = empty_ltac_sign,
 ) -> (@sorted_set.SortedSet[String], @pretyping.UninstantiatedPattern) raise {
   let c = intern_gen(
     if as_type {
@@ -435,16 +432,10 @@ pub fn interp_constr_pattern(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : ConstrExpr,
-  as_type? : Bool = false,
+  as_type~ : Bool = false,
   strict_check? : Bool,
 ) -> (@sorted_set.SortedSet[String], @pretyping.ConstrPattern) raise {
-  let (ids, pat) = intern_constr_pattern(
-    env,
-    sigma,
-    as_type~,
-    strict_check?,
-    c,
-  )
+  let (ids, pat) = intern_constr_pattern(env, sigma, as_type~, strict_check?, c)
   (ids, @pretyping.interp_pattern(env, sigma, @pretyping.empty_lvar, pat))
 }
 
@@ -454,7 +445,7 @@ pub fn intern_core(
   kind : @pretyping.TypingConstraint,
   ist : GlobSign,
   c : ConstrExpr,
-  pattern_mode? : Bool = false,
+  pattern_mode~ : Bool = false,
 ) -> @pretyping.GlobConstr raise {
   let env = ist.genv
   let {
@@ -484,7 +475,7 @@ pub fn intern_core(
       ids,
       strict_check: Some(ist.strict_check),
       pattern_mode,
-      local_univs: { bound: local_univs, unb_univs: !ist.strict_check },
+      local_univs: { bound: local_univs, unb_univs: !ist.strict_check, },
       scopes,
       impls,
       binder_block_names: Some(Some(k)),
@@ -504,7 +495,7 @@ pub fn interp_notation_constr(
   env : @kernel.Env,
   nenv : NotationInterpEnv,
   a : ConstrExpr,
-  impls? : InternalizationEnv = empty_internalization_env,
+  impls~ : InternalizationEnv = empty_internalization_env,
 ) -> (
   @sorted_map.SortedMap[
     String,
@@ -515,10 +506,7 @@ pub fn interp_notation_constr(
 ) raise {
   let ids = cint_extract_ids(env)
   // [vl] is intended to remember the scope of the free variables of [a]
-  let make_status = (
-    scopes : Subscopes?,
-    typ : NotationVarInternalizationType,
-  ) => NtnvarStatus::{
+  let make_status = (scopes : Subscopes?, typ : NotationVarInternalizationType) => NtnvarStatus::{
     ntnvar_used: @list.List([]),
     ntnvar_used_as_binder: false,
     ntnvar_scopes: scopes,
@@ -526,14 +514,16 @@ pub fn interp_notation_constr(
     ntnvar_is_only_in_constr: false,
     ntnvar_typ: typ,
   }
-  let vl : CintNtnVars = nenv.ninterp_var_type.map((_, typ) => match typ {
-    NtnInternTypeAny(None) | NtnInternTypeOnlyBinder => make_status(None, typ)
-    NtnInternTypeAny(Some(scope)) =>
-      make_status(Some(@list.List([(DelimOnlyTmpScope, scope)])), typ)
+  let vl : CintNtnVars = nenv.ninterp_var_type.map((_, typ) => {
+    match typ {
+      NtnInternTypeAny(None) | NtnInternTypeOnlyBinder => make_status(None, typ)
+      NtnInternTypeAny(Some(scope)) =>
+        make_status(Some(@list.List([(DelimOnlyTmpScope, scope)])), typ)
+    }
   })
-  let impls = nenv.ninterp_var_type.fold(init=impls, (impls, id, _) => impls.remove(
-    id,
-  ))
+  let impls = nenv.ninterp_var_type.fold(init=impls, (impls, id, _) => {
+    impls.remove(id)
+  })
   let c = cint_internalize(
     env,
     {
@@ -554,20 +544,24 @@ pub fn interp_notation_constr(
   // Translate and check that [c] has all its free variables bound in [vars]
   let (a, reversible) = notation_constr_of_glob_constr(nenv, c)
   // binding and bound
-  let out_bindings = (a : @sorted_set.SortedSet[String]?) => match a {
-    None => @sorted_set.SortedSet::empty()
-    Some(a) => a
+  let out_bindings = (a : @sorted_set.SortedSet[String]?) => {
+    match a {
+      None => @sorted_set.SortedSet::empty()
+      Some(a) => a
+    }
   }
   let unused = match reversible {
     NonInjective(ids) => ids
     _ => @list.List([])
   }
-  let vars = vl.map((id, status) => (
-    status.ntnvar_used_as_binder && !unused.contains(id),
-    status.ntnvar_scopes.unwrap_or(@list.List([])),
-    out_bindings(status.ntnvar_binding_ids),
-    status.ntnvar_is_only_in_constr,
-  ))
+  let vars = vl.map((id, status) => {
+    (
+      status.ntnvar_used_as_binder && !unused.contains(id),
+      status.ntnvar_scopes.unwrap_or(@list.List([])),
+      out_bindings(status.ntnvar_binding_ids),
+      status.ntnvar_is_only_in_constr,
+    )
+  })
   // Returns [a] and the ordered list of variables with their scopes
   (vars, a, reversible)
 }
@@ -618,7 +612,7 @@ fn cint_default_internalization_env(
     ids,
     strict_check: Some(true),
     pattern_mode: false,
-    local_univs: { bound: bound_univs, unb_univs: true },
+    local_univs: { bound: bound_univs, unb_univs: true, },
     scopes: @list.List([]),
     impls: impl_env,
     binder_block_names: Some(Some(AbsPi)),
@@ -644,13 +638,15 @@ pub fn intern_context(
       cint_default_internalization_env(ids, bound_univs, impl_env),
       @list.List([]),
     ),
-    (acc, b) => cint_intern_local_binder_aux(
-      dump=false,
-      cint_my_intern_constr(env, lvar),
-      @sorted_map.SortedMap::empty(),
-      acc,
-      b,
-    ),
+    (acc, b) => {
+      cint_intern_local_binder_aux(
+        dump=false,
+        cint_my_intern_constr(env, lvar),
+        @sorted_map.SortedMap::empty(),
+        acc,
+        b,
+      )
+    },
   )
   (lenv.impls, bl.map(cint_glob_local_binder_of_extended))
 }
@@ -678,9 +674,9 @@ fn cint_push_auto_implicit(
   id : String,
 ) -> InternEnv raise {
   let var_info = cint_find(id, int_env.impls)
-  let imps = var_info.var_impls.map(imp => @lib.CAst::make(
-    imp.map(imp => (imp.impl_pos.0, imp.impl_max)),
-  ))
+  let imps = var_info.var_impls.map(imp => {
+    @lib.CAst::make(imp.map(imp => (imp.impl_pos.0, imp.impl_max)))
+  })
   // add automatic implicit arguments to manual ones
   let imps = compute_internalization_data(
     env,
@@ -691,7 +687,7 @@ fn cint_push_auto_implicit(
     t,
     imps,
   )
-  { ..int_env, impls: int_env.impls.insert(id, imps) }
+  { ..int_env, impls: int_env.impls.insert(id, imps), }
 }
 
 ///|
@@ -701,11 +697,11 @@ fn cint_push_auto_implicit(
 /// implicits in order and omitting let-ins, the locations in the same order
 /// as the declarations.
 fn[D] cint_interp_context_evars_gen(
-  program_mode? : Bool = false,
-  unconstrained_sorts? : Bool = false,
-  poly? : @engine.PolyFlags = @engine.PolyFlags::default(),
-  impl_env? : InternalizationEnv = empty_internalization_env,
-  autoimp_enable? : Bool = true,
+  program_mode~ : Bool = false,
+  unconstrained_sorts~ : Bool = false,
+  poly~ : @engine.PolyFlags = @engine.PolyFlags::default(),
+  impl_env~ : InternalizationEnv = empty_internalization_env,
+  autoimp_enable~ : Bool = true,
   dump~ : Bool,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
@@ -779,7 +775,7 @@ fn[D] cint_interp_context_evars_gen(
               Anonymous => ()
             }
           }
-          let d = make_decl(loc, LocalAssum({ name: na, relevance: r }, t))
+          let d = make_decl(loc, LocalAssum({ name: na, relevance: r, }, t))
           impls = impls.prepend(cint_impl_of_binder_kind(na, bk))
           env = push_decl(d, env)
           params = params.prepend(d)
@@ -798,7 +794,7 @@ fn[D] cint_interp_context_evars_gen(
             b,
           )
           sigma = sigma2
-          let d = make_decl(loc, LocalDef({ name: na, relevance: r }, c, t))
+          let d = make_decl(loc, LocalDef({ name: na, relevance: r, }, c, t))
           env = push_decl(d, env)
           params = params.prepend(d)
           locs = locs.prepend(loc)
@@ -816,11 +812,11 @@ pub fn interp_named_context_evars(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   bl : @list.List[LocalBinderExpr],
-  program_mode? : Bool = false,
-  unconstrained_sorts? : Bool = false,
-  poly? : @engine.PolyFlags = @engine.PolyFlags::default(),
-  impl_env? : InternalizationEnv = empty_internalization_env,
-  autoimp_enable? : Bool = true,
+  program_mode~ : Bool = false,
+  unconstrained_sorts~ : Bool = false,
+  poly~ : @engine.PolyFlags = @engine.PolyFlags::default(),
+  impl_env~ : InternalizationEnv = empty_internalization_env,
+  autoimp_enable~ : Bool = true,
 ) -> (
   @engine.EvarMap,
   (
@@ -832,25 +828,29 @@ pub fn interp_named_context_evars(
     ),
   ),
 ) raise {
-  let extract_name = (loc : @lib.Loc?, na : @kernel.Name) => match na {
-    Name(id) => id
-    Anonymous =>
-      @lib.user_err(loc?, @lib.str("Unexpected anonymous variable."))
+  let extract_name = (loc : @lib.Loc?, na : @kernel.Name) => {
+    match na {
+      Name(id) => id
+      Anonymous =>
+        @lib.user_err(loc?, @lib.str("Unexpected anonymous variable."))
+    }
   }
-  let make_decl = (loc : @lib.Loc?, d : @kernel.RelDecl) => match d {
-    LocalAssum(annot, t) =>
-      @kernel.NamedDecl::NLocalAssum(
-        extract_name(loc, annot.name),
-        annot.relevance,
-        t,
-      )
-    LocalDef(annot, b, t) =>
-      @kernel.NamedDecl::NLocalDef(
-        extract_name(loc, annot.name),
-        annot.relevance,
-        b,
-        t,
-      )
+  let make_decl = (loc : @lib.Loc?, d : @kernel.RelDecl) => {
+    match d {
+      LocalAssum(annot, t) =>
+        @kernel.NamedDecl::NLocalAssum(
+          extract_name(loc, annot.name),
+          annot.relevance,
+          t,
+        )
+      LocalDef(annot, b, t) =>
+        @kernel.NamedDecl::NLocalDef(
+          extract_name(loc, annot.name),
+          annot.relevance,
+          b,
+          t,
+        )
+    }
   }
   let push_decl = (d : @kernel.NamedDecl, env : @kernel.Env) => {
     let id = d.id()
@@ -882,10 +882,10 @@ pub fn interp_context_evars(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   bl : @list.List[LocalBinderExpr],
-  program_mode? : Bool = false,
-  unconstrained_sorts? : Bool = false,
-  poly? : @engine.PolyFlags = @engine.PolyFlags::default(),
-  impl_env? : InternalizationEnv = empty_internalization_env,
+  program_mode~ : Bool = false,
+  unconstrained_sorts~ : Bool = false,
+  poly~ : @engine.PolyFlags = @engine.PolyFlags::default(),
+  impl_env~ : InternalizationEnv = empty_internalization_env,
 ) -> (
   @engine.EvarMap,
   (
@@ -961,7 +961,7 @@ pub fn interp_known_level(
   u : SortNameExpr,
 ) -> @kernel.Level raise {
   let u = cint_intern_sort_name(
-    { bound: cint_bound_univs(evd), unb_univs: false },
+    { bound: cint_bound_univs(evd), unb_univs: false, },
     u,
   )
   cint_known_glob_level(evd, u)
@@ -976,7 +976,7 @@ pub fn interp_univ_constraint(
   let (u, c, v) = cst
   let u = interp_known_level(evd, u)
   let v = interp_known_level(evd, v)
-  { left: u, kind: c, right: v }
+  { left: u, kind: c, right: v, }
 }
 
 ///|
@@ -994,10 +994,7 @@ fn cint_interp_univ_constraints(
     let evd2 = evd.add_univ_constraints(@sorted_set.SortedSet::singleton(cstr)) catch {
       @kernel.UniverseInconsistency(_) as e =>
         @lib.user_err(
-          @kernel.explain_universe_inconsistency(
-            e,
-            pru=evd.sort_printer().pru,
-          ),
+          @kernel.explain_universe_inconsistency(e, pru=evd.sort_printer().pru),
         )
       e => raise e
     }
@@ -1027,7 +1024,7 @@ fn cint_interp_known_quality(
   q : QualityExpr,
 ) -> @kernel.Quality raise {
   let q = cint_intern_quality(
-    { bound: cint_bound_univs(evd), unb_univs: false },
+    { bound: cint_bound_univs(evd), unb_univs: false, },
     q,
   )
   cint_known_glob_quality(evd, q)
@@ -1042,7 +1039,7 @@ pub fn interp_elim_constraint(
   let (q1, _, q2) = cst
   let q1 = cint_interp_known_quality(evd, q1)
   let q2 = cint_interp_known_quality(evd, q2)
-  { left: q1, right: q2 }
+  { left: q1, right: q2, }
 }
 
 ///|
@@ -1062,10 +1059,12 @@ fn cint_interp_elim_constraints(
       @kernel.PConstraints::of_qualities(@sorted_set.SortedSet::singleton(cstr)),
     ) catch {
       @kernel.EliminationErrorExn(e) =>
-        @lib.user_err({
-          let prv = evd.quality_printer()
-          @kernel.explain_elimination_error(prv, e)
-        })
+        @lib.user_err(
+          {
+            let prv = evd.quality_printer()
+            @kernel.explain_elimination_error(prv, e)
+          },
+        )
       e => raise e
     }
     evd = evd2

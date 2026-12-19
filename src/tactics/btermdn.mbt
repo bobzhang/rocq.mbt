@@ -39,7 +39,7 @@
 
 ///|
 /// [dnet_depth]
-pub let dnet_depth : Ref[Int] = { val: 8 }
+pub let dnet_depth : Ref[Int32] = { val: 8, }
 
 ///|
 /// [debug]
@@ -90,7 +90,7 @@ priv enum BtdnTermLabel {
   /// [p] with [n] arguments missing to be fully applied. [n] is always zero
   /// for labels derived from [Proj] terms but can be greater than zero for
   /// labels derived from compatibility constants.
-  ProjLabel(@kernel.ProjRepr, Int)
+  ProjLabel(@kernel.ProjRepr, Int32)
   ProdLabel
   SortLabel
   CaseLabel
@@ -101,7 +101,7 @@ priv enum BtdnTermLabel {
 /// The position of a label in OCaml's [Stdlib.compare] order: constant
 /// constructors (immediates, in declaration order) come before the
 /// non-constant ones (blocks, by tag).
-fn btdn_term_label_rank(t : BtdnTermLabel) -> Int {
+fn btdn_term_label_rank(t : BtdnTermLabel) -> Int32 {
   match t {
     ProdLabel => 0
     SortLabel => 1
@@ -114,7 +114,7 @@ fn btdn_term_label_rank(t : BtdnTermLabel) -> Int {
 
 ///|
 /// [compare_term_label]
-impl Compare for BtdnTermLabel with compare(t1, t2) {
+impl Compare for BtdnTermLabel with fn compare(t1, t2) {
   match (t1, t2) {
     (GRLabel(gr1), GRLabel(gr2)) => @kernel.GlobRef::raw_compare(gr1, gr2)
     (ProjLabel(p1, n1), ProjLabel(p2, n2)) => {
@@ -130,7 +130,7 @@ impl Compare for BtdnTermLabel with compare(t1, t2) {
 }
 
 ///|
-impl Eq for BtdnTermLabel with equal(t1, t2) {
+impl Eq for BtdnTermLabel with fn equal(t1, t2) {
   Compare::compare(t1, t2) == 0
 }
 
@@ -150,9 +150,9 @@ fn btdn_pr_globref(gr : @kernel.GlobRef) -> @lib.Pp {
   match gr {
     VarRef(x) => @lib.str(x)
     ConstRef(x) => x.print()
-    IndRef({ mind: m, idx: i }) =>
+    IndRef({ mind: m, idx: i, }) =>
       @lib.surround(m.print() + @lib.strbrk(", ") + @lib.int(i))
-    ConstructRef({ ind: { mind: m, idx: i }, idx: j }) =>
+    ConstructRef({ ind: { mind: m, idx: i, }, idx: j, }) =>
       @lib.surround(
         m.print() +
         @lib.strbrk(", ") +
@@ -240,7 +240,7 @@ fn btdn_evaluable_projection(
 
 ///|
 /// [CList.skipn]: aborts where OCaml raises [Failure "List.skipn"].
-fn[A] btdn_skipn(n : Int, l : @list.List[A]) -> @list.List[A] {
+fn[A] btdn_skipn(n : Int32, l : @list.List[A]) -> @list.List[A] {
   if n < 0 || n > l.length() {
     abort("List.skipn")
   }
@@ -249,7 +249,7 @@ fn[A] btdn_skipn(n : Int, l : @list.List[A]) -> @list.List[A] {
 
 ///|
 /// [CList.firstn]: aborts where OCaml raises [Failure "firstn"].
-fn[A] btdn_firstn(n : Int, l : @list.List[A]) -> @list.List[A] {
+fn[A] btdn_firstn(n : Int32, l : @list.List[A]) -> @list.List[A] {
   if n < 0 || n > l.length() {
     abort("firstn")
   }
@@ -261,7 +261,7 @@ fn[A] btdn_firstn(n : Int, l : @list.List[A]) -> @list.List[A] {
 fn[A] btdn_decomp_constant(
   c : @kernel.Constant,
   args : @list.List[A],
-) -> ((@kernel.ProjRepr, Int)?, @list.List[A]) {
+) -> ((@kernel.ProjRepr, Int32)?, @list.List[A]) {
   match @pretyping.PrimitiveProjections::find_opt(c) {
     None => (None, args)
     Some(p) => {
@@ -308,12 +308,15 @@ fn btdn_pr_constr_res(
   pr_constr : (@kernel.Constr) -> @lib.Pp,
   cr : BtdnConstrRes,
 ) -> @lib.Pp {
-  let pr_partial_constr = (pc : BtdnPartialConstr) => match pc {
-    PcConstr(c) => @lib.str("Constr(") + @lib.hv(2, pr_constr(c)) + @lib.str(")")
-    PcPartial(pc) =>
-      @lib.str("PartialConstr([") +
-      @lib.hv(2, btdn_pr_constr_res(pr_constr, pc)) +
-      @lib.str("])")
+  let pr_partial_constr = (pc : BtdnPartialConstr) => {
+    match pc {
+      PcConstr(c) =>
+        @lib.str("Constr(") + @lib.hv(2, pr_constr(c)) + @lib.str(")")
+      PcPartial(pc) =>
+        @lib.str("PartialConstr([") +
+        @lib.hv(2, btdn_pr_constr_res(pr_constr, pc)) +
+        @lib.str("])")
+    }
   }
   let aux = (x : (BtdnTermLabel, @list.List[BtdnPartialConstr])) => {
     let (lbl, pcs) = x
@@ -333,7 +336,9 @@ fn btdn_lambda_constr_res(
   match ds {
     Empty => abort("assert false")
     More(ty, tail=ds) => {
-      let mut acc : BtdnConstrRes = Label((LamLabel, @list.List([PcConstr(ty), p])))
+      let mut acc : BtdnConstrRes = Label(
+        (LamLabel, @list.List([PcConstr(ty), p])),
+      )
       for ty in ds {
         acc = Label((LamLabel, @list.List([PcConstr(ty), PcPartial(acc)])))
       }
@@ -350,18 +355,11 @@ fn btdn_lambda_constr_decomp_app(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
   stack : @list.List[@kernel.Constr],
-) -> (
-  @kernel.Constr,
-  ((@kernel.ProjRepr, Int)?, @list.List[@kernel.Constr]),
-) {
+) -> (@kernel.Constr, ((@kernel.ProjRepr, Int32)?, @list.List[@kernel.Constr])) {
   let k = @engine.kind(sigma, c)
   match k {
     App(f, args) =>
-      btdn_lambda_constr_decomp_app(
-        sigma,
-        f,
-        @list.List(args).concat(stack),
-      )
+      btdn_lambda_constr_decomp_app(sigma, f, @list.List(args).concat(stack))
     Const(c, _) => (k, btdn_decomp_constant(c, stack))
     Proj(p, _, c) => (k, (Some((p.repr, 0)), stack.prepend(c)))
     _ => (k, (None, stack))
@@ -380,7 +378,7 @@ fn btdn_decomp_lambda_constr(
 ) -> BtdnConstrRes {
   let empty_stack : @list.List[BtdnPartialConstr] = @list.List([])
   fn go(
-    numds : Int,
+    numds : Int32,
     ds : @list.List[@kernel.Constr],
     p : @kernel.Constr,
   ) -> BtdnConstrRes {
@@ -472,15 +470,15 @@ priv enum BtdnApprox {
   SRigid(BtdnTermLabel, @list.List[BtdnApprox])
   /// [SArg (k, nargs)] is the neutral application of the variable
   /// [Rel (n - k)] bound under [n] binders to [nargs] arguments
-  SArg(Int, Int)
+  SArg(Int32, Int32)
   /// [SProj (p, c, n)] is the projection of [c], applied to [n] arguments
-  SProj(@kernel.ProjRepr, BtdnApprox, Int)
+  SProj(@kernel.ProjRepr, BtdnApprox, Int32)
   /// Neutral case on a variable, see [SArg]
-  SCase(Int, Int)
+  SCase(Int32, Int32)
 }
 
 ///|
-let btdn_approx_depth : Int = 4
+let btdn_approx_depth : Int32 = 4
 
 ///|
 /// [approximate env sigma ts n depth t]
@@ -488,8 +486,8 @@ fn btdn_approximate(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   ts : @kernel.TransparentState?,
-  n : Int,
-  depth : Int,
+  n : Int32,
+  depth : Int32,
   t : @kernel.Constr,
 ) -> BtdnApprox {
   if depth == 0 {
@@ -498,14 +496,9 @@ fn btdn_approximate(
   let t = @pretyping.clos_whd_flags(btdn_unfold_flags(ts), env, sigma, t)
   let (h, args) = @engine.decompose_app_e(sigma, t)
   let nargs = args.length()
-  let sub = (a : @kernel.Constr) => btdn_approximate(
-    env,
-    sigma,
-    ts,
-    n,
-    depth - 1,
-    a,
-  )
+  let sub = (a : @kernel.Constr) => {
+    btdn_approximate(env, sigma, ts, n, depth - 1, a)
+  }
   let subs = (l : @list.List[@kernel.Constr]) => l.map(sub)
   match @engine.kind(sigma, h) {
     Rel(k) if k <= n => SArg(n - k, nargs)
@@ -523,12 +516,14 @@ fn btdn_approximate(
       }
     Var(id) if !btdn_evaluable_named(id, env, ts) =>
       match env.lookup_named(id) {
-        Some(NLocalAssum(_)) => SRigid(GRLabel(VarRef(id)), subs(@list.List(args)))
+        Some(NLocalAssum(_)) =>
+          SRigid(GRLabel(VarRef(id)), subs(@list.List(args)))
         Some(NLocalDef(_)) => SStar
         None => SStar
       }
     Sort(_) if nargs == 0 => SRigid(SortLabel, @list.List([]))
-    Prod(_, d, _) if nargs == 0 => SRigid(ProdLabel, @list.List([sub(d), SStar]))
+    Prod(_, d, _) if nargs == 0 =>
+      SRigid(ProdLabel, @list.List([sub(d), SStar]))
     Proj(p, _, c) =>
       if btdn_evaluable_projection(p.repr, env, ts) {
         SProj(p.repr, sub(c), nargs)
@@ -547,7 +542,7 @@ fn btdn_is_eta_constructor(env : @kernel.Env, l : BtdnTermLabel) -> Bool {
   match l {
     GRLabel(ConstructRef({ ind: { mind, .. }, .. })) if !env.mem_mind(mind) =>
       true
-    GRLabel(ConstructRef({ ind: { mind, idx: i }, .. })) => {
+    GRLabel(ConstructRef({ ind: { mind, idx: i, }, .. })) => {
       let mib = env.lookup_mind(mind)
       match mib.mind_packets[i].mind_record {
         PrimRecord(..) => mib.mind_finite is BiFinite
@@ -563,26 +558,26 @@ fn btdn_is_eta_constructor(env : @kernel.Env, l : BtdnTermLabel) -> Bool {
 /// shared by the dnets of a hint database. It must only be used with a
 /// single transparent state. Entries are checked against the constant body,
 /// which closing a section changes in place.
-pub struct BtermdnCache {
-  priv mut map : @sorted_map.SortedMap[
+struct BtermdnCache {
+  mut map : @sorted_map.SortedMap[
     @kernel.Constant,
-    (@kernel.ConstantBody, Int, BtdnApprox),
+    (@kernel.ConstantBody, Int32, BtdnApprox),
   ]
 }
 
 ///|
 /// [Btermdn.empty_cache ()]
 pub fn btermdn_empty_cache() -> BtermdnCache {
-  { map: @sorted_map.SortedMap::empty() }
+  { map: @sorted_map.SortedMap::empty(), }
 }
 
 ///|
 /// [Btermdn.syntactic]: heads labelled by the syntactic patterns
 /// (Hint Extern) of a dnet: goals keep wildcards for them, since such
 /// patterns match them rigidly.
-pub struct BtermdnSyntactic {
-  priv syn_consts : @sorted_set.SortedSet[@kernel.Constant]
-  priv syn_projs : @sorted_set.SortedSet[@kernel.ProjRepr]
+struct BtermdnSyntactic {
+  syn_consts : @sorted_set.SortedSet[@kernel.Constant]
+  syn_projs : @sorted_set.SortedSet[@kernel.ProjRepr]
 }
 
 ///|
@@ -614,7 +609,7 @@ fn btdn_const_approx(
   ts : @kernel.TransparentState?,
   cache : BtermdnCache,
   c : @kernel.Constant,
-) -> (Int, BtdnApprox) {
+) -> (Int32, BtdnApprox) {
   match env.lookup_constant_opt(c) {
     None => (0, SStar)
     Some(cb) =>
@@ -688,7 +683,7 @@ fn btdn_stuck_proj(
 
 ///|
 /// [stars k]
-fn btdn_stars(k : Int) -> @list.List[BtdnPartialConstr] {
+fn btdn_stars(k : Int32) -> @list.List[BtdnPartialConstr] {
   if k < 0 {
     abort("List.init")
   }
@@ -706,7 +701,7 @@ fn btdn_decomp_with(
     PcConstr(t) =>
       match btdn_val_decomp(ctx, stack, t) {
         Nothing => Everything // non-indexable terms can be unlocked by reduction
-        (Label(_) | Everything) as r => r
+        Label(_) | Everything as r => r
       }
     PcPartial(r) => if stack.is_empty() { r } else { Everything }
   }
@@ -741,7 +736,9 @@ fn btdn_eval(
     SStar => Everything
     SRigid(l, _) if btdn_is_eta_constructor(ctx.env, l) => Everything
     SRigid(l, ch) =>
-      Label((l, ch.map(s => btdn_child(ctx, cache, syn, args, s)).concat(extra)))
+      Label(
+        (l, ch.map(s => btdn_child(ctx, cache, syn, args, s)).concat(extra)),
+      )
     SArg(j, k) => btdn_decomp_with(ctx, btdn_stars(k).concat(extra), args[j])
     SProj(p, s_, k) =>
       match btdn_field_of_approx(ctx, cache, syn, p, args, s_) {
@@ -762,7 +759,7 @@ fn btdn_eval(
         PcConstr(c) if btdn_neutral(ctx, c) => {
           let stack = btdn_stars(k).concat(extra)
           match btdn_val_decomp(ctx, stack, c) {
-            (Label(_) | Nothing) as res =>
+            Label(_) | Nothing as res =>
               Label((CaseLabel, stack.prepend(PcPartial(res))))
             Everything => Everything
           }
@@ -774,7 +771,7 @@ fn btdn_eval(
 
 ///|
 /// [field_index p]
-fn btdn_field_index(p : @kernel.ProjRepr) -> Int {
+fn btdn_field_index(p : @kernel.ProjRepr) -> Int32 {
   p.npars + p.arg
 }
 
@@ -894,8 +891,10 @@ fn btdn_val_decomp(
   let env = ctx.env
   let sigma = ctx.sigma
   let ts = ctx.ts
-  btdn_debug(() => @lib.str("constr_val_discr.decomp input: ") +
-    btdn_pr_leconstr_env(env, sigma, t))
+  btdn_debug(() => {
+    @lib.str("constr_val_discr.decomp input: ") +
+    btdn_pr_leconstr_env(env, sigma, t)
+  })
   let out : BtdnConstrRes = match @engine.kind(sigma, t) {
     App(f, l) => {
       // [Array.fold_right (fun a l -> Constr a :: l) l stack]
@@ -955,7 +954,7 @@ fn btdn_val_decomp(
     Case(_, _, _, _, _, c, _) =>
       match btdn_val_decomp(ctx, stack, c) {
         Label((GRLabel(ConstructRef(_)), _)) => Everything // over-approximating w.r.t. [fMATCH]
-        (Label(_) | Nothing) as res =>
+        Label(_) | Nothing as res =>
           Label((CaseLabel, stack.prepend(PcPartial(res))))
         Everything => Everything
       }
@@ -969,8 +968,10 @@ fn btdn_val_decomp(
     | String(_)
     | Array(_) => Nothing
   }
-  btdn_debug(() => @lib.str("constr_val_discr.decomp output: ") +
-    btdn_pr_constr_res(t => btdn_pr_leconstr_env(env, sigma, t), out))
+  btdn_debug(() => {
+    @lib.str("constr_val_discr.decomp output: ") +
+    btdn_pr_constr_res(t => btdn_pr_leconstr_env(env, sigma, t), out)
+  })
   out
 }
 
@@ -983,7 +984,7 @@ fn btdn_constr_val_discr(
   ts : @kernel.TransparentState?,
   t : BtdnPartialConstr,
 ) -> BtdnConstrRes {
-  let ctx = { apx, env, sigma, ts }
+  let ctx = { apx, env, sigma, ts, }
   // [decomp_partial [] t]
   match t {
     PcConstr(t) => btdn_val_decomp(ctx, @list.List([]), t)
@@ -1012,12 +1013,15 @@ fn btdn_pr_pat_res(
   pr_pat : (@pretyping.ConstrPattern) -> @lib.Pp,
   cr : BtdnPatRes,
 ) -> @lib.Pp {
-  let pr_partial_pat = (pc : BtdnPartialPat) => match pc {
-    PpPattern(c) => @lib.str("Pattern(") + @lib.hv(2, pr_pat(c)) + @lib.str(")")
-    PpPartial(pc) =>
-      @lib.str("PartialPat([") +
-      @lib.hv(2, btdn_pr_pat_res(pr_pat, pc)) +
-      @lib.str("])")
+  let pr_partial_pat = (pc : BtdnPartialPat) => {
+    match pc {
+      PpPattern(c) =>
+        @lib.str("Pattern(") + @lib.hv(2, pr_pat(c)) + @lib.str(")")
+      PpPartial(pc) =>
+        @lib.str("PartialPat([") +
+        @lib.hv(2, btdn_pr_pat_res(pr_pat, pc)) +
+        @lib.str("])")
+    }
   }
   let aux = (x : (BtdnTermLabel, @list.List[BtdnPartialPat])) => {
     let (lbl, pcs) = x
@@ -1040,7 +1044,9 @@ fn btdn_lambda_pat_res(
   match ds {
     Empty => abort("assert false")
     More(ty, tail=ds) => {
-      let mut acc : BtdnPatRes = Some((LamLabel, @list.List([PpPattern(ty), p])))
+      let mut acc : BtdnPatRes = Some(
+        (LamLabel, @list.List([PpPattern(ty), p])),
+      )
       for ty in ds {
         acc = Some((LamLabel, @list.List([PpPattern(ty), PpPartial(acc)])))
       }
@@ -1056,7 +1062,7 @@ fn btdn_lambda_pat_decomp_app(
   stack : @list.List[@pretyping.ConstrPattern],
 ) -> (
   @pretyping.ConstrPattern,
-  ((@kernel.ProjRepr, Int)?, @list.List[@pretyping.ConstrPattern]),
+  ((@kernel.ProjRepr, Int32)?, @list.List[@pretyping.ConstrPattern]),
 ) {
   match p {
     PApp(f, args) =>
@@ -1078,7 +1084,7 @@ fn btdn_decomp_lambda_pat(
 ) -> BtdnPatRes {
   let empty_stack : @list.List[BtdnPartialPat] = @list.List([])
   fn go(
-    numds : Int,
+    numds : Int32,
     ds : @list.List[@pretyping.ConstrPattern],
     p : @pretyping.ConstrPattern,
   ) -> BtdnPatRes {
@@ -1163,8 +1169,10 @@ fn btdn_pat_decomp(
   stack : @list.List[BtdnPartialPat],
   p : @pretyping.ConstrPattern,
 ) -> BtdnPatRes {
-  btdn_debug(() => @lib.str("constr_pat_discr.decomp input: ") +
-    btdn_pr_lconstr_pattern_env(env, p))
+  btdn_debug(() => {
+    @lib.str("constr_pat_discr.decomp input: ") +
+    btdn_pr_lconstr_pattern_env(env, p)
+  })
   let out : BtdnPatRes = match p {
     PApp(f, args) =>
       btdn_pat_decomp(env, ts, btdn_push_pattern_args(args, stack), f)
@@ -1205,8 +1213,10 @@ fn btdn_pat_decomp(
       }
     _ => None
   }
-  btdn_debug(() => @lib.str("constr_pat_discr.decomp output: ") +
-    btdn_pr_pat_res(p => btdn_pr_lconstr_pattern_env(env, p), out))
+  btdn_debug(() => {
+    @lib.str("constr_pat_discr.decomp output: ") +
+    btdn_pr_pat_res(p => btdn_pr_lconstr_pattern_env(env, p), out)
+  })
   out
 }
 
@@ -1231,8 +1241,10 @@ fn btdn_pat_decomp_syntactic(
   stack : @list.List[BtdnPartialPat],
   p : @pretyping.ConstrPattern,
 ) -> BtdnPatRes {
-  btdn_debug(() => @lib.str("constr_pat_discr_syntactic.decomp input: ") +
-    btdn_pr_lconstr_pattern_env(env, p))
+  btdn_debug(() => {
+    @lib.str("constr_pat_discr_syntactic.decomp input: ") +
+    btdn_pr_lconstr_pattern_env(env, p)
+  })
   let out : BtdnPatRes = match p {
     PApp(f, args) =>
       btdn_pat_decomp_syntactic(env, btdn_push_pattern_args(args, stack), f)
@@ -1265,8 +1277,10 @@ fn btdn_pat_decomp_syntactic(
       Some((CaseLabel, stack.prepend(PpPattern(p))))
     _ => None
   }
-  btdn_debug(() => @lib.str("constr_pat_discr_syntactic.decomp output: ") +
-    btdn_pr_pat_res(p => btdn_pr_lconstr_pattern_env(env, p), out))
+  btdn_debug(() => {
+    @lib.str("constr_pat_discr_syntactic.decomp output: ") +
+    btdn_pr_pat_res(p => btdn_pr_lconstr_pattern_env(env, p), out)
+  })
   out
 }
 
@@ -1288,8 +1302,8 @@ fn btdn_constr_pat_discr_syntactic(
 fn btdn_bounded_constr_pat_discr(
   env : @kernel.Env,
   st : @kernel.TransparentState?,
-  td : (BtdnPartialPat, Int),
-) -> (BtdnTermLabel, @list.List[(BtdnPartialPat, Int)])? {
+  td : (BtdnPartialPat, Int32),
+) -> (BtdnTermLabel, @list.List[(BtdnPartialPat, Int32)])? {
   let (t, depth) = td
   if depth == 0 {
     None
@@ -1305,8 +1319,8 @@ fn btdn_bounded_constr_pat_discr(
 /// [bounded_constr_pat_discr_syntactic env (t, depth)]
 fn btdn_bounded_constr_pat_discr_syntactic(
   env : @kernel.Env,
-  td : (BtdnPartialPat, Int),
-) -> (BtdnTermLabel, @list.List[(BtdnPartialPat, Int)])? {
+  td : (BtdnPartialPat, Int32),
+) -> (BtdnTermLabel, @list.List[(BtdnPartialPat, Int32)])? {
   let (t, depth) = td
   if depth == 0 {
     None
@@ -1325,8 +1339,8 @@ fn btdn_bounded_constr_val_discr(
   env : @kernel.Env,
   st : @kernel.TransparentState?,
   sigma : @engine.EvarMap,
-  td : (BtdnPartialConstr, Int),
-) -> DnLookupRes[(BtdnTermLabel, @list.List[(BtdnPartialConstr, Int)])] {
+  td : (BtdnPartialConstr, Int32),
+) -> DnLookupRes[(BtdnTermLabel, @list.List[(BtdnPartialConstr, Int32)])] {
   let (t, depth) = td
   if depth == 0 {
     Nothing
@@ -1345,14 +1359,14 @@ fn btdn_bounded_constr_val_discr(
 
 ///|
 /// [Btermdn.Make(Z).t]
-pub struct Btermdn[Z] {
-  priv dn : Dn[BtdnTermLabel, Z]
+struct Btermdn[Z] {
+  dn : Dn[BtdnTermLabel, Z]
 }
 
 ///|
 /// [Btermdn.Make(Z).pattern] (independent of [Z]).
-pub struct BtermdnPattern {
-  priv pat : DnPattern[BtdnTermLabel]
+struct BtermdnPattern {
+  pat : DnPattern[BtdnTermLabel]
 }
 
 ///|
@@ -1377,15 +1391,21 @@ pub fn btermdn_pattern_syntactic(
   pat : @pretyping.ConstrPattern,
 ) -> (BtermdnSyntactic, BtermdnPattern) {
   let syn = Ref(syn)
-  let record = (p : (BtdnPartialPat, Int)) => {
+  let record = (p : (BtdnPartialPat, Int32)) => {
     let r = btdn_bounded_constr_pat_discr_syntactic(env, p)
     match r {
       Some((GRLabel(ConstRef(c)), _)) => {
-        syn.val = { ..syn.val, syn_consts: syn.val.syn_consts.insert(c.canonize()) }
+        syn.val = {
+          ..syn.val,
+          syn_consts: syn.val.syn_consts.insert(c.canonize()),
+        }
         r
       }
       Some((ProjLabel(pr, _), _)) => {
-        syn.val = { ..syn.val, syn_projs: syn.val.syn_projs.insert(pr.canonize()) }
+        syn.val = {
+          ..syn.val,
+          syn_projs: syn.val.syn_projs.insert(pr.canonize()),
+        }
         r
       }
       r => r
@@ -1408,10 +1428,11 @@ pub fn btermdn_constr_pattern(
     None => None
     Some(cache) => Some((cache, btermdn_empty_syntactic))
   }
-  let mk = (p : (BtdnPartialConstr, Int)) => match
-    btdn_bounded_constr_val_discr(apx, env, st, sigma, p) {
-    Label(l) => Some(l)
-    Everything | Nothing => None
+  let mk = (p : (BtdnPartialConstr, Int32)) => {
+    match btdn_bounded_constr_val_discr(apx, env, st, sigma, p) {
+      Label(l) => Some(l)
+      Everything | Nothing => None
+    }
   }
   let pat = Dn::pattern(mk, (PcConstr(pat), dnet_depth.val))
   { pat, }
@@ -1420,7 +1441,7 @@ pub fn btermdn_constr_pattern(
 ///|
 /// [Btermdn.Make(Z).empty]
 pub fn[Z] Btermdn::empty() -> Btermdn[Z] {
-  { dn: Dn::empty() }
+  { dn: Dn::empty(), }
 }
 
 ///|
@@ -1430,7 +1451,7 @@ pub fn[Z : Compare] Btermdn::add(
   p : BtermdnPattern,
   z : Z,
 ) -> Btermdn[Z] {
-  { dn: self.dn.add(p.pat, z) }
+  { dn: self.dn.add(p.pat, z), }
 }
 
 ///|
@@ -1440,7 +1461,7 @@ pub fn[Z : Compare] Btermdn::rmv(
   p : BtermdnPattern,
   z : Z,
 ) -> Btermdn[Z] {
-  { dn: self.dn.rmv(p.pat, z) }
+  { dn: self.dn.rmv(p.pat, z), }
 }
 
 ///|
@@ -1460,7 +1481,7 @@ pub fn[Z] Btermdn::lookup(
 }
 
 ///|
-fn btdn_max(a : Int, b : Int) -> Int {
+fn btdn_max(a : Int32, b : Int32) -> Int32 {
   if a >= b {
     a
   } else {
@@ -1469,7 +1490,7 @@ fn btdn_max(a : Int, b : Int) -> Int {
 }
 
 ///|
-fn btdn_min(a : Int, b : Int) -> Int {
+fn btdn_min(a : Int32, b : Int32) -> Int32 {
   if a <= b {
     a
   } else {

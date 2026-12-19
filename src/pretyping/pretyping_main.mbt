@@ -45,7 +45,7 @@ pub(all) enum TypingConstraint {
 
 ///|
 /// [bidi_hints]
-let pretyping_bidi_hints : Ref[@sorted_map.SortedMap[@kernel.GlobRef, Int]] = @library.Summary::ref_(
+let pretyping_bidi_hints : Ref[@sorted_map.SortedMap[@kernel.GlobRef, Int32]] = @library.Summary::ref_(
   name="bidirectionalityhints",
   @sorted_map.SortedMap::empty(),
 )
@@ -57,7 +57,7 @@ let pretyping_bidi_hints : Ref[@sorted_map.SortedMap[@kernel.GlobRef, Int]] = @l
 pub fn add_bidirectionality_hint(
   _env : @kernel.Env,
   gr : @kernel.GlobRef,
-  n : Int,
+  n : Int32,
 ) -> Unit {
   pretyping_bidi_hints.val = pretyping_bidi_hints.val.insert(gr, n)
 }
@@ -67,7 +67,7 @@ pub fn add_bidirectionality_hint(
 pub fn get_bidirectionality_hint(
   _env : @kernel.Env,
   gr : @kernel.GlobRef,
-) -> Int? {
+) -> Int32? {
   pretyping_bidi_hints.val.get(gr)
 }
 
@@ -84,7 +84,7 @@ pub fn clear_bidirectionality_hint(
 
 ///|
 /// [possible_fix_indices]: the possible indices liable to guard a fixpoint.
-pub type PossibleFixIndices = @list.List[@list.List[Int]]
+pub type PossibleFixIndices = @list.List[@list.List[Int32]]
 
 ///|
 /// [possible_guard]: possibly a cofixpoint or a fixpoint over the given list
@@ -106,23 +106,17 @@ fn pretyping_unlocated(e : Error) -> Error {
 ///|
 /// [nf_fix sigma (nas, cs, ts)]
 fn nf_fix(sigma : @engine.EvarMap, fix : @kernel.RecDecl) -> @kernel.RecDecl {
-  let inj = (c : @kernel.Constr) => @engine.to_constr(
-    abort_on_undefined_evars=false,
-    sigma,
-    c,
-  )
-  {
-    names: fix.names,
-    types: fix.types.map(inj),
-    bodies: fix.bodies.map(inj),
+  let inj = (c : @kernel.Constr) => {
+    @engine.to_constr(abort_on_undefined_evars=false, sigma, c)
   }
+  { names: fix.names, types: fix.types.map(inj), bodies: fix.bodies.map(inj), }
 }
 
 ///|
 /// [List.combinations]: [[a1; a2]; [b1]] gives [[a1; b1]; [a2; b1]].
 fn pretyping_list_combinations(
-  l : @list.List[@list.List[Int]],
-) -> @list.List[@list.List[Int]] {
+  l : @list.List[@list.List[Int32]],
+) -> @list.List[@list.List[Int32]] {
   match l {
     Empty => @list.List::singleton(@list.List([]))
     More(x, tail=rest) => {
@@ -146,18 +140,20 @@ pub fn search_guard(
   sigma : @engine.EvarMap,
   pguard : PossibleGuard,
   fixdefs : @kernel.RecDecl,
-) -> (@engine.EvarMap, Array[Int])? raise {
-  let { possibly_cofix, possible_fix_indices } = pguard
-  let is_singleton = (l : @list.List[Int]) => l.length() == 1
+) -> (@engine.EvarMap, Array[Int32])? raise {
+  let { possibly_cofix, possible_fix_indices, } = pguard
+  let is_singleton = (l : @list.List[Int32]) => l.length() == 1
   let one_fix_possibility = possible_fix_indices.all(is_singleton)
   if one_fix_possibility && !possibly_cofix {
     let indexes = possible_fix_indices
-      .map(l => match l {
-        More(x, tail=_) => x
-        Empty => abort("Failure: hd")
+      .map(l => {
+        match l {
+          More(x, tail=_) => x
+          Empty => abort("Failure: hd")
+        }
       })
       .to_array()
-    let fix : @kernel.Fixpoint = { recindxs: indexes, index: 0, decl: fixdefs }
+    let fix : @kernel.Fixpoint = { recindxs: indexes, index: 0, decl: fixdefs, }
     try {
       let sigma = check_fix_with_elims(env, sigma, fix)
       Some((sigma, indexes))
@@ -169,7 +165,7 @@ pub fn search_guard(
     if zero_fix_possibility && possibly_cofix {
       // Maybe can we skip this check since it will be done in the kernel
       // again
-      let cofix : @kernel.CoFixpoint = { index: 0, decl: fixdefs }
+      let cofix : @kernel.CoFixpoint = { index: 0, decl: fixdefs, }
       try {
         @kernel.check_cofix(evars=sigma.evar_handler(), env, cofix)
         None
@@ -179,7 +175,7 @@ pub fn search_guard(
     } else {
       // we now search recursively among all combinations
       let combinations = pretyping_list_combinations(possible_fix_indices)
-      let flags = { ..env.typing_flags(), check_guarded: true }
+      let flags = { ..env.typing_flags(), check_guarded: true, }
       let env = env.set_typing_flags(flags)
       for l in combinations {
         let indexes = l.to_array()
@@ -193,9 +189,7 @@ pub fn search_guard(
         // (otherwise the first inductive argument will be chosen). A more
         // robust solution may be to raise an error when totality is assumed
         // but the strutural argument is not specified.
-        let found = try {
-          Some(check_fix_with_elims(env, sigma, fix))
-        } catch {
+        let found = Some(check_fix_with_elims(env, sigma, fix)) catch {
           @kernel.TypeError(_) => None
           e => raise e
         }
@@ -207,7 +201,7 @@ pub fn search_guard(
         // Maybe can we skip this check since it will be done in the kernel
         // again
         let ok = try {
-          @kernel.check_cofix(env, { index: 0, decl: fixdefs })
+          @kernel.check_cofix(env, { index: 0, decl: fixdefs, })
           true
         } catch {
           @kernel.TypeError(_) => false
@@ -231,7 +225,7 @@ pub fn esearch_guard(
   sigma : @engine.EvarMap,
   indexes : PossibleGuard,
   fix : @kernel.RecDecl,
-) -> (@engine.EvarMap, Array[Int])? raise {
+) -> (@engine.EvarMap, Array[Int32])? raise {
   // not sure if we still need to nf_fix when calling search_guard with
   // ~evars (here and other callers through the code) OTOH search_guard
   // needs to go through the whole term to see possible recursive calls so
@@ -259,13 +253,13 @@ pub fn esearch_fix_guard(
   sigma : @engine.EvarMap,
   possible_fix_indices : PossibleFixIndices,
   fix : @kernel.RecDecl,
-) -> (@engine.EvarMap, Array[Int]) raise {
+) -> (@engine.EvarMap, Array[Int32]) raise {
   match
     esearch_guard(
       loc?,
       env,
       sigma,
-      { possibly_cofix: false, possible_fix_indices },
+      { possibly_cofix: false, possible_fix_indices, },
       fix,
     ) {
     Some(r) => r
@@ -285,7 +279,7 @@ pub fn esearch_cofix_guard(
     loc?,
     env,
     sigma,
-    { possibly_cofix: true, possible_fix_indices: @list.List([]) },
+    { possibly_cofix: true, possible_fix_indices: @list.List([]), },
     cofix,
   )
   if res is Some(_) {
@@ -409,14 +403,10 @@ pub fn glob_quality(
         levels: @sorted_set.SortedSet::empty(),
         csts: @kernel.empty_pconstraints,
       }
-      let evd = evd.merge_sort_context_set(
-        src=Static,
-        @engine.univ_rigid,
-        ctx,
-      )
+      let evd = evd.merge_sort_context_set(src=Static, @engine.univ_rigid, ctx)
       (evd, QVar(q))
     }
-    GLocalQVar({ v: Name(id), loc }) =>
+    GLocalQVar({ v: Name(id), loc, }) =>
       match evd.quality_of_name(id) {
         Some(q) => (evd, QVar(q))
         None =>
@@ -436,7 +426,7 @@ pub fn glob_quality(
 ///|
 /// [inference_hook]: [hook env sigma ev] returns [Some (sigma', term)] if
 /// [ev] can be instantiated with a solution, [None] otherwise.
-pub type InferenceHook = (@kernel.Env, @engine.EvarMap, Int) -> (
+pub type InferenceHook = (@kernel.Env, @engine.EvarMap, Int32) -> (
   @engine.EvarMap,
   @kernel.Constr,
 )? raise
@@ -523,7 +513,7 @@ pub fn glob_sort_interp(
       (sigma, @engine.ESorts::set())
     UNamed(More((u, n), tail=us)) => {
       let (sigma, q) = glob_opt_quality(loc?, flags~, sigma, q)
-      let get_level = (sigma : @engine.EvarMap, u : GlobSortName, n : Int) => {
+      let get_level = (sigma : @engine.EvarMap, u : GlobSortName, n : Int32) => {
         match level_name(sigma, u) {
           None =>
             @lib.user_err(
@@ -575,12 +565,14 @@ pub fn glob_sort_interp(
 ///|
 /// A memoised lazy set of evars.
 priv struct PretypingLazySet {
-  mut value : @sorted_set.SortedSet[Int]?
-  thunk : () -> @sorted_set.SortedSet[Int]
+  mut value : @sorted_set.SortedSet[Int32]?
+  thunk : () -> @sorted_set.SortedSet[Int32]
 }
 
 ///|
-fn PretypingLazySet::force(self : PretypingLazySet) -> @sorted_set.SortedSet[Int] {
+fn PretypingLazySet::force(
+  self : PretypingLazySet,
+) -> @sorted_set.SortedSet[Int32] {
   match self.value {
     Some(v) => v
     None => {
@@ -596,7 +588,7 @@ fn PretypingLazySet::force(self : PretypingLazySet) -> @sorted_set.SortedSet[Int
 /// evars of [sigma'] which are neither in [sigma] nor aliases thereof
 /// ([None] means empty).
 priv struct FrozenAndPending {
-  undf : @sorted_map.SortedMap[Int, @engine.EvarInfo]
+  undf : @sorted_map.SortedMap[Int32, @engine.EvarInfo]
   pending : PretypingLazySet?
 }
 
@@ -645,16 +637,15 @@ fn frozen_and_pending_holes(
       },
     })
   }
-  { undf: undefined2, pending }
+  { undf: undefined2, pending, }
 }
 
 ///|
 /// [filter_frozen frozen]
-fn filter_frozen(frozen : FrozenAndPending) -> (Int) -> Bool {
+fn filter_frozen(frozen : FrozenAndPending) -> (Int32) -> Bool {
   match frozen.pending {
     None => evk => frozen.undf.contains(evk)
-    Some(p) =>
-      evk => !p.force().contains(evk) && frozen.undf.contains(evk)
+    Some(p) => evk => !p.force().contains(evk) && frozen.undf.contains(evk)
   }
 }
 
@@ -663,7 +654,7 @@ fn filter_frozen(frozen : FrozenAndPending) -> (Int) -> Bool {
 fn typeclasses_filter(
   program_mode~ : Bool,
   frozen : FrozenAndPending,
-) -> (Int, () -> @engine.EvarKind) -> Bool {
+) -> (Int32, () -> @engine.EvarKind) -> Bool {
   let ff = filter_frozen(frozen)
   if program_mode {
     (evk, evi) => no_goals_or_obligations(evk, evi) && !ff(evk)
@@ -804,7 +795,12 @@ pub fn check_evars(
         }
       // (not in upstream: deep applications by a loop)
       App(_) =>
-        @kernel.fold_app_spine(c => @engine.kind(sigma, c), (_, c) => proc_rec(c), (), c)
+        @kernel.fold_app_spine(
+          c => @engine.kind(sigma, c),
+          (_, c) => proc_rec(c),
+          (),
+          c,
+        )
       _ => @engine.iter_e(sigma, proc_rec, c)
     }
   }
@@ -911,13 +907,7 @@ pub fn check_evars_are_solved(
   current_sigma : @engine.EvarMap,
 ) -> Unit raise {
   let frozen = frozen_and_pending_holes(initial, current_sigma, None)
-  check_evars_are_solved_from(
-    program_mode~,
-    env,
-    current_sigma,
-    frozen,
-    frozen,
-  )
+  check_evars_are_solved_from(program_mode~, env, current_sigma, frozen, frozen)
 }
 
 ///|
@@ -929,13 +919,7 @@ fn process_inference_flags(
   x : (@engine.EvarMap, @kernel.Constr, @kernel.Constr),
 ) -> (@engine.EvarMap, @kernel.Constr, @kernel.Constr) raise {
   let (sigma, c, cty) = x
-  let sigma = solve_remaining_evars_from(
-    flags,
-    env,
-    initial~,
-    sigma,
-    Some(cty),
-  )
+  let sigma = solve_remaining_evars_from(flags, env, initial~, sigma, Some(cty))
   let c = if flags.expand_evars { @engine.nf_evar(sigma, c) } else { c }
   (sigma, c, cty)
 }
@@ -954,7 +938,7 @@ fn adjust_evar_source(
         (loc, QuestionMark({ qm_name: Anonymous, .. } as qm)) => {
           let src : (@lib.Loc?, @engine.EvarKind) = (
             loc,
-            QuestionMark({ ..qm, qm_name: na }),
+            QuestionMark({ ..qm, qm_name: na, }),
           )
           // Evd.update_source doesn't work for some reason, cf test
           // bug_18260_1.v
@@ -1007,7 +991,7 @@ fn check_instance(
 ) -> Unit raise {
   match inst {
     Empty => ()
-    More(({ loc, v: id }, _), tail=_) =>
+    More(({ loc, v: id, }, _), tail=_) =>
       if subst.any(x => x.0 == id) {
         @lib.user_err(loc?, @lib.str(id) + @lib.str("appears more than once."))
       } else {
@@ -1046,14 +1030,15 @@ fn pretype_id(
   id : String,
 ) -> (@engine.EvarMap, @kernel.Judgment) raise {
   // Look for the binder of [id]
-  let rel = try {
-    Some(@engine.lookup_rel_id(id, env.env().rel_context()))
-  } catch {
+  let rel = Some(@engine.lookup_rel_id(id, env.env().rel_context())) catch {
     @library.NotFound => None
   }
   match rel {
     Some((n, _, typ)) =>
-      return (sigma, { uj_val: @engine.mk_rel(n), uj_type: @kernel.lift(n, typ) })
+      return (
+        sigma,
+        { uj_val: @engine.mk_rel(n), uj_type: @kernel.lift(n, typ), },
+      )
     None => ()
   }
   match
@@ -1069,7 +1054,8 @@ fn pretype_id(
   }
   // Check if [id] is a section or goal variable
   match @engine.lookup_named(id, env.env()) {
-    Some(decl) => (sigma, { uj_val: @engine.mk_var(id), uj_type: decl.get_type() })
+    Some(decl) =>
+      (sigma, { uj_val: @engine.mk_var(id), uj_type: decl.get_type(), })
     // [id] not found, standard error message
     None => error_var_not_found(loc?, env.env(), sigma, id)
   }
@@ -1115,7 +1101,7 @@ fn pretyping_instance(
     evd = evd2
     univs.push(l)
   }
-  (evd, Some({ quals, univs }))
+  (evd, Some({ quals, univs, }))
 }
 
 ///|
@@ -1157,7 +1143,7 @@ fn pretype_ref(
             Some({ qualities: qs, univlevels: us, .. }) =>
               @lib.Loc::raise_with_loc(
                 @engine.UniverseLengthMismatch(loc, {
-                  gref: gref,
+                  gref,
                   actual: (qs.length(), us.length()),
                   expect: (0, 0),
                 }),
@@ -1217,7 +1203,7 @@ fn pretype_sort(
 fn new_typed_evar(
   env : GlobEnv,
   sigma : @engine.EvarMap,
-  naming? : @engine.IntroPatternNamingExpr = IntroAnonymous,
+  naming~ : @engine.IntroPatternNamingExpr = IntroAnonymous,
   rrpat? : Bool,
   src~ : (@lib.Loc?, @engine.EvarKind),
   tycon : TypeConstraint,
@@ -1281,7 +1267,10 @@ pub(all) struct Pretyper {
     @kernel.Judgment,
   ]
   pretype_patvar : PretypeFn[@engine.MatchingVarKind, @kernel.Judgment]
-  pretype_app : PretypeFn[(GlobConstr, @list.List[GlobConstr]), @kernel.Judgment]
+  pretype_app : PretypeFn[
+    (GlobConstr, @list.List[GlobConstr]),
+    @kernel.Judgment,
+  ]
   pretype_proj : PretypeFn[
     ((@kernel.Constant, GlobInstance?), @list.List[GlobConstr], GlobConstr),
     @kernel.Judgment,
@@ -1359,7 +1348,8 @@ pub fn eval_pretyper(
 ) -> (@engine.EvarMap, @kernel.Judgment) raise {
   let loc = t.loc
   match t.get() {
-    GRef(gref, u) => (self.pretype_ref)(self, (gref, u), loc, flags, tycon, env, sigma)
+    GRef(gref, u) =>
+      (self.pretype_ref)(self, (gref, u), loc, flags, tycon, env, sigma)
     GVar(id) => (self.pretype_var)(self, id, loc, flags, tycon, env, sigma)
     GEvar(evk, args) =>
       (self.pretype_evar)(self, (evk, args), loc, flags, tycon, env, sigma)
@@ -1409,15 +1399,7 @@ pub fn eval_pretyper(
     GFloat(f) => (self.pretype_float)(self, f, loc, flags, tycon, env, sigma)
     GString(s) => (self.pretype_string)(self, s, loc, flags, tycon, env, sigma)
     GArray(u, t, def, ty) =>
-      (self.pretype_array)(
-        self,
-        (u, t, def, ty),
-        loc,
-        flags,
-        tycon,
-        env,
-        sigma,
-      )
+      (self.pretype_array)(self, (u, t, def, ty), loc, flags, tycon, env, sigma)
   }
 }
 
@@ -1443,14 +1425,13 @@ fn pretype_instance(
   sigma : @engine.EvarMap,
   loc : @lib.Loc?,
   hyps : @list.List[@kernel.NamedDecl],
-  evk : Int,
+  evk : Int32,
   update : @list.List[(@lib.CAst[String], GlobConstr)],
 ) -> (@engine.EvarMap, @list.List[@kernel.Constr]) raise {
   let genv = env.env()
-  let cannot_interpret = (sigma : @engine.EvarMap) => @lib.str(
-      "Cannot interpret ",
-    ) +
-    @engine.pr_existential_key(genv, sigma, evk)
+  let cannot_interpret = (sigma : @engine.EvarMap) => {
+    @lib.str("Cannot interpret ") + @engine.pr_existential_key(genv, sigma, evk)
+  }
   let f = (
     decl : @kernel.NamedDecl,
     acc : (
@@ -1461,53 +1442,53 @@ fn pretype_instance(
   ) => {
     let (subst, update, sigma) = acc
     let id = decl.id()
-    let b = decl.get_value().map(c => @engine.Vars::replace_vars(sigma, subst, c))
+    let b = decl
+      .get_value()
+      .map(c => @engine.Vars::replace_vars(sigma, subst, c))
     let t = @engine.Vars::replace_vars(sigma, subst, decl.get_type())
-    let check_body = (
-      sigma : @engine.EvarMap,
-      id : String,
-      c : @kernel.Constr?,
-    ) => match (b, c) {
-      (Some(b), Some(c)) =>
-        unify_delay(genv, sigma, b, c) catch {
-          UnableToUnify(sigma, _) =>
-            @lib.user_err(
-              loc?,
-              cannot_interpret(sigma) +
-              @lib.strbrk(" in current context: binding for ") +
-              @lib.str(id) +
-              @lib.strbrk(
-                " is not convertible to its expected definition (cannot unify ",
-              ) +
-              @lib.quote(@engine.Internal::print_constr_env(genv, sigma, b)) +
-              @lib.strbrk(" and ") +
-              @lib.quote(@engine.Internal::print_constr_env(genv, sigma, c)) +
-              @lib.str(")."),
-            )
-          e => raise e
-        }
-      (Some(_), None) =>
-        @lib.user_err(
-          loc?,
-          cannot_interpret(sigma) +
-          @lib.strbrk(" in current context: ") +
-          @lib.str(id) +
-          @lib.strbrk(" should be bound to a local definition."),
-        )
-      (None, _) => sigma
+    let check_body = (sigma : @engine.EvarMap, id : String, c : @kernel.Constr?) => {
+      match (b, c) {
+        (Some(b), Some(c)) =>
+          unify_delay(genv, sigma, b, c) catch {
+            UnableToUnify(sigma, _) =>
+              @lib.user_err(
+                loc?,
+                cannot_interpret(sigma) +
+                @lib.strbrk(" in current context: binding for ") +
+                @lib.str(id) +
+                @lib.strbrk(
+                  " is not convertible to its expected definition (cannot unify ",
+                ) +
+                @lib.quote(@engine.Internal::print_constr_env(genv, sigma, b)) +
+                @lib.strbrk(" and ") +
+                @lib.quote(@engine.Internal::print_constr_env(genv, sigma, c)) +
+                @lib.str(")."),
+              )
+            e => raise e
+          }
+        (Some(_), None) =>
+          @lib.user_err(
+            loc?,
+            cannot_interpret(sigma) +
+            @lib.strbrk(" in current context: ") +
+            @lib.str(id) +
+            @lib.strbrk(" should be bound to a local definition."),
+          )
+        (None, _) => sigma
+      }
     }
-    let check_type = (sigma : @engine.EvarMap, id : String, t2 : @kernel.Constr) => unify_delay(
-      genv, sigma, t, t2,
-    ) catch {
-      UnableToUnify(sigma, _) =>
-        @lib.user_err(
-          loc?,
-          cannot_interpret(sigma) +
-          @lib.strbrk(" in current context: binding for ") +
-          @lib.str(id) +
-          @lib.strbrk(" is not well-typed."),
-        )
-      e => raise e
+    let check_type = (sigma : @engine.EvarMap, id : String, t2 : @kernel.Constr) => {
+      unify_delay(genv, sigma, t, t2) catch {
+        UnableToUnify(sigma, _) =>
+          @lib.user_err(
+            loc?,
+            cannot_interpret(sigma) +
+            @lib.strbrk(" in current context: binding for ") +
+            @lib.str(id) +
+            @lib.strbrk(" is not well-typed."),
+          )
+        e => raise e
+      }
     }
     let (sigma, c, update) = try {
       let c = match update.find(x => x.0.v == id) {
@@ -1516,10 +1497,14 @@ fn pretype_instance(
       }
       let (sigma, c) = eval_pretyper(self, flags~, mk_tycon(t), env, sigma, c)
       let sigma = check_body(sigma, id, Some(c.uj_val))
-      (sigma, c.uj_val, pretyping_remove_first(
+      (
+        sigma,
+        c.uj_val,
+        pretyping_remove_first(
           (x : (@lib.CAst[String], GlobConstr)) => x.0.v == id,
           update,
-        ))
+        ),
+      )
     } catch {
       // the [Not_found] may come from the pretyper, hence be located
       e if pretyping_unlocated(e) is @library.NotFound =>
@@ -1580,7 +1565,7 @@ fn[A] pretyping_remove_first(
 }
 
 ///|
-fn pretyping_max(a : Int, b : Int) -> Int {
+fn pretyping_max(a : Int32, b : Int32) -> Int32 {
   if a >= b {
     a
   } else {

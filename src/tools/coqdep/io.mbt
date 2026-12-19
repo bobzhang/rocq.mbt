@@ -41,11 +41,11 @@ let out_stderr : Ref[(String) -> Unit] = Ref(s => @sysio.prerr_string(s))
 
 ///|
 /// The contents of [Format.std_formatter] not flushed yet.
-let std_formatter_buf : StringBuilder = StringBuilder::new()
+let std_formatter_buf : StringBuilder = StringBuilder::StringBuilder()
 
 ///|
 /// The contents of the [stderr] channel not flushed yet.
-let stderr_buf : StringBuilder = StringBuilder::new()
+let stderr_buf : StringBuilder = StringBuilder::StringBuilder()
 
 ///|
 /// [Format.fprintf Format.std_formatter "%s" s]

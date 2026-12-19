@@ -6,7 +6,12 @@ test "sysio: getcwd, temp_file, command" {
   assert_true(f.has_suffix(".txt"))
   assert_eq(@sysio.command("test -f " + f), 0)
   assert_eq(@sysio.command("rm " + f + " && test -f " + f), 1)
-  let r = try { @sysio.chdir("/nonexistent-dir-sysio"); false } catch { _ => true }
+  let r = try {
+    @sysio.chdir("/nonexistent-dir-sysio")
+    false
+  } catch {
+    _ => true
+  }
   assert_true(r)
 }
 
@@ -14,10 +19,18 @@ test "sysio: getcwd, temp_file, command" {
 test "sysio: read_file errors are OCaml's Sys_error" {
   let f = @sysio.temp_file("sysio_read", ".txt")
   let dir = f + ".d"
-  defer ignore(@sysio.command("chmod 755 '" + dir + "'; rm -rf '" + f + "' '" + dir + "'"))
+  defer ignore(
+    @sysio.command("chmod 755 '" + dir + "'; rm -rf '" + f + "' '" + dir + "'"),
+  )
   assert_eq(
     @sysio.command(
-      "printf 'a\\377b' > '" + f + "' && mkdir -p '" + dir + "/sub' && chmod 000 '" + dir + "/sub'",
+      "printf 'a\\377b' > '" +
+      f +
+      "' && mkdir -p '" +
+      dir +
+      "/sub' && chmod 000 '" +
+      dir +
+      "/sub'",
     ),
     0,
   )
@@ -32,7 +45,10 @@ test "sysio: read_file errors are OCaml's Sys_error" {
     }
     r.replace_all(old=f, new="F")
   }
-  inspect(err(f + ".missing"), content="open: F.missing: No such file or directory")
+  inspect(
+    err(f + ".missing"),
+    content="open: F.missing: No such file or directory",
+  )
   inspect(err(f + "/x"), content="open: F/x: Not a directory")
   // open_in succeeds on a directory, input fails
   inspect(err(dir), content="input: Is a directory")

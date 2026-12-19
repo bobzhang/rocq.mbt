@@ -114,7 +114,7 @@ fn eqt_setup() -> @kernel.Env raise {
       @library.register_ref(
         Local,
         "core.sigT.intro",
-        ConstructRef({ ind: sigt, idx: 1 }),
+        ConstructRef({ ind: sigt, idx: 1, }),
       )
       @library.register_ref(Local, "core.sigT.rect", tt_ref("eqt_sigT_rect"))
       @library.register_ref(Local, "core.sigT.proj1", tt_ref("eqt_projT1"))
@@ -154,10 +154,10 @@ fn eqt_sigt_proj(
           },
           @kernel.empty_instance,
           [Rel(3), Rel(2)],
-          { names: [tt_na("p")], body: ret, relevance: Relevant },
+          { names: [tt_na("p")], body: ret, relevance: Relevant, },
           NoInvert,
           Rel(1),
-          [{ names: [tt_na("x"), tt_na("h")], body: branch }],
+          [{ names: [tt_na("x"), tt_na("h")], body: branch, }],
         ),
       ),
     ),
@@ -180,7 +180,10 @@ fn eqt_msg(e : Error) -> String {
 }
 
 ///|
-fn eqt_run(pr : @proofs.Proof, tac : @engine.Tactic[Unit]) -> @proofs.Proof raise {
+fn eqt_run(
+  pr : @proofs.Proof,
+  tac : @engine.Tactic[Unit],
+) -> @proofs.Proof raise {
   tt_run(pr, tac) catch {
     e => fail("tactic failed: " + eqt_msg(e))
   }
@@ -302,7 +305,12 @@ test "equality: rewrite in a hypothesis, both directions" {
   }
   let pr1 = eqt_run(
     pr,
-    @tactics.general_rewrite_clause(true, false, (eqt_var("H"), NoBindings), in_h0),
+    @tactics.general_rewrite_clause(
+      true,
+      false,
+      (eqt_var("H"), NoBindings),
+      in_h0,
+    ),
   )
   inspect(
     tt_goals(pr1),
@@ -318,7 +326,12 @@ test "equality: rewrite in a hypothesis, both directions" {
   // after rewriting -> ... so rewrite y back into x)
   let pr3 = eqt_run(
     pr1,
-    @tactics.general_rewrite_clause(false, false, (eqt_var("H"), NoBindings), in_h0),
+    @tactics.general_rewrite_clause(
+      false,
+      false,
+      (eqt_var("H"), NoBindings),
+      in_h0,
+    ),
   )
   inspect(
     tt_goals(pr3),
@@ -340,9 +353,12 @@ test "equality: rewrite with a lemma needing instantiation" {
   )
   let pr = eqt_run(tt_start(goal), @tactics.intros())
   let pr = eqt_run(pr, @tactics.rewrite_rl(tt_c("eqt_plus_n_O")))
-  inspect(tt_goals(pr), content=(
-    #|a : nat |- (eq nat a a)
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|a : nat |- (eq nat a a)
+    ),
+  )
   let term = tt_term(pr)
   assert_true(eqt_contains(term, "eq_ind nat a"))
   assert_true(eqt_contains(term, "eqt_plus_n_O a"))
@@ -360,16 +376,22 @@ test "equality: rewrite with a lemma needing instantiation" {
       (tt_c("eqt_plus_n_O"), ImplicitBindings(@list.List([eqt_var("a")]))),
     ),
   )
-  inspect(tt_goals(pr), content=(
-    #|a : nat |- (eq nat a a)
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|a : nat |- (eq nat a a)
+    ),
+  )
 }
 
 ///|
 test "equality: rewrite errors" {
   let pr = eqt_start_sxsy()
   // rewriting in every hypothesis: nothing can be rewritten
-  let everywhere : @pretyping.Clause = { onhyps: None, concl_occs: NoOccurrences }
+  let everywhere : @pretyping.Clause = {
+    onhyps: None,
+    concl_occs: NoOccurrences,
+  }
   inspect(
     eqt_run_err(
       pr,
@@ -492,7 +514,10 @@ test "equality: injection S n = S m" {
   // nothing to inject
   let pr = eqt_start_sxsy()
   inspect(
-    eqt_run_err(pr, @tactics.inj(None, None, false, None, (eqt_var("H"), NoBindings))),
+    eqt_run_err(
+      pr,
+      @tactics.inj(None, None, false, None, (eqt_var("H"), NoBindings)),
+    ),
     content="Nothing to inject.",
   )
 }
@@ -508,7 +533,10 @@ test "equality: injection errors" {
   )
   let pr = eqt_run(tt_start(goal), @tactics.intros())
   inspect(
-    eqt_run_err(pr, @tactics.inj(None, None, false, None, (eqt_var("H"), NoBindings))),
+    eqt_run_err(
+      pr,
+      @tactics.inj(None, None, false, None, (eqt_var("H"), NoBindings)),
+    ),
     content=(
       #|No information can be deduced from this equality and the injectivity of
       #|constructors. This may be because the terms are convertible, or due to
@@ -522,20 +550,33 @@ test "equality: injection errors" {
 test "equality: subst" {
   let pr = eqt_start_sxsy()
   let pr1 = eqt_run(pr, @tactics.subst(@list.List(["x"])))
-  inspect(tt_goals(pr1), content=(
-    #|y : nat |- (eq nat (S y) (S y))
-  ))
+  inspect(
+    tt_goals(pr1),
+    content=(
+      #|y : nat |- (eq nat (S y) (S y))
+    ),
+  )
   let pr2 = eqt_run(pr, @tactics.subst(@list.List(["y"])))
-  inspect(tt_goals(pr2), content=(
-    #|x : nat |- (eq nat (S x) (S x))
-  ))
+  inspect(
+    tt_goals(pr2),
+    content=(
+      #|x : nat |- (eq nat (S x) (S x))
+    ),
+  )
   let pr3 = eqt_run(pr, @tactics.subst_all())
-  inspect(tt_goals(pr3), content=(
-    #|y : nat |- (eq nat (S y) (S y))
-  ))
+  inspect(
+    tt_goals(pr3),
+    content=(
+      #|y : nat |- (eq nat (S y) (S y))
+    ),
+  )
   // no equation over a variable
   ignore(eqt_setup())
-  let goal : @kernel.Constr = Prod(tt_na("z"), tt_nat(), tt_eq_nat(Rel(1), Rel(1)))
+  let goal : @kernel.Constr = Prod(
+    tt_na("z"),
+    tt_nat(),
+    tt_eq_nat(Rel(1), Rel(1)),
+  )
   let pr = eqt_run(tt_start(goal), @tactics.intros())
   inspect(
     eqt_run_err(pr, @tactics.subst(@list.List(["z"]))),

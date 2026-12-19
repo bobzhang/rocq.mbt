@@ -118,10 +118,10 @@ fn FormulaLazy::force(self : FormulaLazy) -> @kernel.Constr {
 
 ///|
 /// [Formula.Env.t]
-pub struct FormulaEnv {
-  priv max_uid : Int32
-  priv repr : @sorted_map.SortedMap[ConstrKey, Int32]
-  priv data : @sorted_map.SortedMap[Int32, FormulaLazy]
+struct FormulaEnv {
+  max_uid : Int32
+  repr : @sorted_map.SortedMap[ConstrKey, Int32]
+  data : @sorted_map.SortedMap[Int32, FormulaLazy]
 }
 
 ///|
@@ -179,10 +179,10 @@ fn FormulaEnv::find(e : FormulaEnv, id : Int32) -> @kernel.Constr {
 
 ///|
 /// [Formula.atom]
-pub struct Atom {
-  priv atom : Int32
+struct Atom {
+  atom : Int32
   /// set of metas appearing in the associated term
-  priv vars : @sorted_set.SortedSet[Int32]
+  vars : @sorted_set.SortedSet[Int32]
 }
 
 ///|
@@ -572,8 +572,8 @@ pub(all) enum Pattern {
 
 ///|
 /// [uid]
-pub struct Uid {
-  priv cell : Ref[Unit]
+struct Uid {
+  cell : Ref[Unit]
 }
 
 ///|

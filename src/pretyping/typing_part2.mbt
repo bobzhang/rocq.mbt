@@ -20,21 +20,21 @@
 priv struct TypingHT {
   proj : @kernel.Constr
   self_ : @kernel.KindOfTerm[TypingHT]
-  max_rel : Int
-  hash : Int
+  max_rel : Int32
+  hash : Int32
   mut memo : (@kernel.RelContext, @kernel.Judgment)?
 }
 
 ///|
 /// [HTConstr.table]
 priv struct TypingHTTable {
-  buckets : Map[Int, Array[TypingHT]]
+  buckets : Map[Int32, Array[TypingHT]]
 }
 
 ///|
 /// [HTConstr.empty_table ()]
 fn typing_ht_empty_table() -> TypingHTTable {
-  { buckets: Map([]) }
+  { buckets: Map([]), }
 }
 
 ///|
@@ -216,7 +216,7 @@ fn[A] typing_ht_fold_kind(
 fn typing_ht_hash_kind(
   proj : @kernel.Constr,
   k : @kernel.KindOfTerm[TypingHT],
-) -> Int {
+) -> Int32 {
   let base = match k {
     KRel(_)
     | KMeta(_)
@@ -249,7 +249,7 @@ fn typing_ht_hash_kind(
 
 ///|
 /// [liftn k i]
-fn typing_ht_liftn(k : Int, i : Int) -> Int {
+fn typing_ht_liftn(k : Int32, i : Int32) -> Int32 {
   if i <= k {
     0
   } else {
@@ -259,14 +259,14 @@ fn typing_ht_liftn(k : Int, i : Int) -> Int {
 
 ///|
 /// [max_array v]
-fn typing_ht_max_array(v : Array[TypingHT]) -> Int {
+fn typing_ht_max_array(v : Array[TypingHT]) -> Int32 {
   v.fold(init=0, (accu, c) => if accu < c.max_rel { c.max_rel } else { accu })
 }
 
 ///|
 /// [data_kind k]: the maximal free [Rel] of the node.
-fn typing_ht_data_kind(k : @kernel.KindOfTerm[TypingHT]) -> Int {
-  let max = (i : Int, j : Int) => if i < j { j } else { i }
+fn typing_ht_data_kind(k : @kernel.KindOfTerm[TypingHT]) -> Int32 {
+  let max = (i : Int32, j : Int32) => if i < j { j } else { i }
   match k {
     KRel(n) => n
     KProd(_, t, c) | KLambda(_, t, c) =>
@@ -278,10 +278,9 @@ fn typing_ht_data_kind(k : @kernel.KindOfTerm[TypingHT]) -> Int {
         KNoInvert => 0
         KCaseInvert(indices) => typing_ht_max_array(indices)
       }
-      let bld = bl.fold(init=0, (accu, nb) => max(
-        accu,
-        typing_ht_liftn(nb.0.length(), nb.1.max_rel),
-      ))
+      let bld = bl.fold(init=0, (accu, nb) => {
+        max(accu, typing_ht_liftn(nb.0.length(), nb.1.max_rel))
+      })
       max(
         typing_ht_max_array(pms),
         max(
@@ -295,12 +294,7 @@ fn typing_ht_data_kind(k : @kernel.KindOfTerm[TypingHT]) -> Int {
         typing_ht_max_array(tl),
         typing_ht_liftn(nas.length(), typing_ht_max_array(bl)),
       )
-    _ =>
-      typing_ht_fold_kind(
-        (accu, c : TypingHT) => max(accu, c.max_rel),
-        0,
-        k,
-      )
+    _ => typing_ht_fold_kind((accu, c : TypingHT) => max(accu, c.max_rel), 0, k)
   }
 }
 
@@ -566,7 +560,7 @@ fn typing_execute_node_core(
         Evar(e, a) if !tbl.check_evars =>
           (
             sigma,
-            { uj_val: cstr, uj_type: @engine.existential_type(sigma, (e, a)) },
+            { uj_val: cstr, uj_type: @engine.existential_type(sigma, (e, a)), },
           )
         Evar(e, a) => {
           let ty = @engine.existential_type(sigma, (e, a))
@@ -577,7 +571,7 @@ fn typing_execute_node_core(
             typing_ht_make(tbl.table, ty),
           )
           let (sigma, jty) = typing_assumption_of_judgment(env, sigma, jty)
-          (sigma, { uj_val: cstr, uj_type: jty })
+          (sigma, { uj_val: cstr, uj_type: jty, })
         }
         _ =>
           typing_execute_node(tbl, env, sigma, typing_ht_make(tbl.table, cstr))
@@ -648,7 +642,7 @@ fn typing_execute_node_core(
       let fix : @kernel.Fixpoint = {
         recindxs: vn,
         index: i,
-        decl: { names, types: tys, bodies },
+        decl: { names, types: tys, bodies, },
       }
       let sigma = typing_check_fix(env, sigma, fix)
       (sigma, @kernel.make_judge(@engine.mk_fix(fix), tys[i]))
@@ -659,7 +653,7 @@ fn typing_execute_node_core(
       )
       let cofix : @kernel.CoFixpoint = {
         index: i,
-        decl: { names, types: tys, bodies },
+        decl: { names, types: tys, bodies, },
       }
       typing_check_cofix(env, sigma, cofix)
       (sigma, @kernel.make_judge(@engine.mk_cofix(cofix), tys[i]))
@@ -806,12 +800,12 @@ fn typing_execute_nodes(
 ///|
 /// [execute ?check_evars env sigma c]
 fn typing_execute(
-  check_evars? : Bool = true,
+  check_evars~ : Bool = true,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> (@engine.EvarMap, @kernel.Judgment) raise {
-  let tbl = { table: typing_ht_empty_table(), check_evars }
+  let tbl = { table: typing_ht_empty_table(), check_evars, }
   typing_execute_node(tbl, env, sigma, typing_ht_make(tbl.table, c))
 }
 
@@ -822,7 +816,7 @@ fn typing_execute_array(
   sigma : @engine.EvarMap,
   v : Array[@kernel.Constr],
 ) -> (@engine.EvarMap, Array[@kernel.Judgment]) raise {
-  let tbl = { table: typing_ht_empty_table(), check_evars: true }
+  let tbl = { table: typing_ht_empty_table(), check_evars: true, }
   typing_execute_nodes(
     tbl,
     env,
@@ -862,7 +856,7 @@ pub fn sort_of(
 /// [type_of ?refresh env sigma c]: typecheck a term and return its type +
 /// updated evars, optionally refreshing universes.
 pub fn type_of(
-  refresh? : Bool = false,
+  refresh~ : Bool = false,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
@@ -870,7 +864,13 @@ pub fn type_of(
   let (sigma, j) = typing_execute(env, sigma, c)
   // side-effect on evdref
   if refresh {
-    evarsolve_refresh_universes(onlyalg=true, Some(false), env, sigma, j.uj_type)
+    evarsolve_refresh_universes(
+      onlyalg=true,
+      Some(false),
+      env,
+      sigma,
+      j.uj_type,
+    )
   } else {
     (sigma, j.uj_type)
   }
@@ -919,13 +919,13 @@ priv struct TypingLazyBool {
 
 ///|
 fn typing_lazy(thunk : () -> Bool raise) -> TypingLazyBool {
-  { value: None, thunk }
+  { value: None, thunk, }
 }
 
 ///|
 /// [Lazy.from_val b]
 fn typing_lazy_val(b : Bool) -> TypingLazyBool {
-  { value: Some(b), thunk: () => b }
+  { value: Some(b), thunk: () => b, }
 }
 
 ///|
@@ -1015,22 +1015,19 @@ fn typing_judge_of_apply_against(
         }
       }
     }
-    let unify = (sigma : @engine.EvarMap) => evarconv_unify_leq_delay(
-      env,
-      sigma,
-      hj.uj_type,
-      c1,
-    ) catch {
-      UnableToUnify(sigma, error) =>
-        error_cant_apply_bad_type(
-          env,
-          sigma,
-          error~,
-          (n, c1, hj.uj_type),
-          funj,
-          argjs,
-        )
-      e => raise e
+    let unify = (sigma : @engine.EvarMap) => {
+      evarconv_unify_leq_delay(env, sigma, hj.uj_type, c1) catch {
+        UnableToUnify(sigma, error) =>
+          error_cant_apply_bad_type(
+            env,
+            sigma,
+            error~,
+            (n, c1, hj.uj_type),
+            funj,
+            argjs,
+          )
+        e => raise e
+      }
     }
     if typing_bodyonly(changedf) {
       match changedh {
@@ -1052,7 +1049,10 @@ fn typing_judge_of_apply_against(
   let typ = @kernel.esubst_constr(subs, typ)
   (
     sigma,
-    { uj_val: @engine.mk_app_e(funj.uj_val, typing_j_vals(argjs)), uj_type: typ },
+    {
+      uj_val: @engine.mk_app_e(funj.uj_val, typing_j_vals(argjs)),
+      uj_type: typ,
+    },
   )
 }
 
@@ -1083,11 +1083,9 @@ fn typing_recheck_against(
     sj : (@engine.EvarMap, @kernel.Judgment),
   ) -> (@engine.EvarMap, TypingChangeKind, @kernel.Judgment) {
     let (sigma, j) = sj
-    let bodyonly = typing_lazy(() => @engine.eq_constr_e(
-      sigma,
-      get_type_of(env, sigma, good),
-      j.uj_type,
-    ))
+    let bodyonly = typing_lazy(() => {
+      @engine.eq_constr_e(sigma, get_type_of(env, sigma, good), j.uj_type)
+    })
     (sigma, TypingChanged(bodyonly), j)
   }
 
@@ -1163,9 +1161,7 @@ fn typing_recheck_against(
           let args = pms + indices
           let gt = @engine.mk_app_e(@engine.mk_ind_u(gci.ind, u), gargs)
           let t = @engine.mk_app_e(@engine.mk_ind_u(ci.ind, u), args)
-          let (sigma, changediv, tj) = typing_recheck_against(
-            env, sigma, gt, t,
-          )
+          let (sigma, changediv, tj) = typing_recheck_against(env, sigma, gt, t)
           let (sigma, tj) = type_judgment(env, sigma, tj)
           let sigma = check_actual_type(env, sigma, cj, tj.utj_val)
           (sigma, changediv)
@@ -1252,7 +1248,11 @@ fn typing_recheck_against(
           let (sigma, fj) = typing_execute(env, sigma, f)
           let bodyonly = typing_lazy(() => {
             let good = @engine.mk_app_e(gf, pre)
-            @engine.eq_constr_e(sigma, get_type_of(env, sigma, good), fj.uj_type)
+            @engine.eq_constr_e(
+              sigma,
+              get_type_of(env, sigma, good),
+              fj.uj_type,
+            )
           })
           (sigma, TypingChanged(bodyonly), fj)
         }

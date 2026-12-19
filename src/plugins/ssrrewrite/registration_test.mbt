@@ -29,5 +29,4 @@ test "registration: ML tactic of the TACTIC EXTEND ssrrewrite" {
     mltac_index: 0,
   }
   let _ = @ltac.interp_ml_tactic(entry)
-
 }

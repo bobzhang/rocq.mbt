@@ -50,17 +50,19 @@ fn[A] rew2_subterm(
     match @engine.kind(rew_goalevars(evars), t) {
       App(m, args) => {
         let deps_cell : Ref[Array[Bool]?] = Ref(None)
-        let force_deps = () => match deps_cell.val {
-          Some(d) => d
-          None => {
-            let d = rew_dependent_arguments(
-              env,
-              rew_goalevars(evars),
-              m,
-              args,
-            )
-            deps_cell.val = Some(d)
-            d
+        let force_deps = () => {
+          match deps_cell.val {
+            Some(d) => d
+            None => {
+              let d = rew_dependent_arguments(
+                env,
+                rew_goalevars(evars),
+                m,
+                args,
+              )
+              deps_cell.val = Some(d)
+              d
+            }
           }
         }
         let rewrite_args = (state : A, success : Bool?) => {
@@ -113,9 +115,13 @@ fn[A] rew2_subterm(
             Some(false) => RewResult::Identity
             Some(true) => {
               let args2 = acc.rev().to_array()
-              if args2.iter().any(a => match a {
-                  None => false
-                  Some(r) => !rew_is_rew_cast(r.rew_prf)
+              if args2
+                .iter()
+                .any(a => {
+                  match a {
+                    None => false
+                    Some(r) => !rew_is_rew_cast(r.rew_prf)
+                  }
                 }) {
                 let (evars3, prf, _car, rel, c2) = rew_resolve_morphism(
                   env,
@@ -134,9 +140,11 @@ fn[A] rew2_subterm(
                   rew_evars: evars3,
                 })
               } else {
-                let args3 = args.mapi((i, aorig) => match args2[i] {
-                  None => aorig
-                  Some(r) => r.rew_to
+                let args3 = args.mapi((i, aorig) => {
+                  match args2[i] {
+                    None => aorig
+                    Some(r) => r.rew_to
+                  }
                 })
                 RewResult::Success({
                   rew_car: ty,
@@ -340,11 +348,9 @@ fn[A] rew2_subterm(
           ) {
           (
             rew_app_poly_check(env, evars, rew_rocq_all, [dom, lam]),
-            (sigma : @engine.EvarMap, c : @kernel.Constr) => TypeGlobal::unfold_all(
-              n,
-              sigma,
-              c,
-            ),
+            (sigma : @engine.EvarMap, c : @kernel.Constr) => {
+              TypeGlobal::unfold_all(n, sigma, c)
+            },
           )
         } else {
           let forall = if prop {
@@ -354,11 +360,9 @@ fn[A] rew2_subterm(
           }
           (
             rew_app_poly_check(env, evars, forall, [dom, lam]),
-            (sigma : @engine.EvarMap, c : @kernel.Constr) => TypeGlobal::unfold_forall(
-              n,
-              sigma,
-              c,
-            ),
+            (sigma : @engine.EvarMap, c : @kernel.Constr) => {
+              TypeGlobal::unfold_forall(n, sigma, c)
+            },
           )
         }
         let (state, res) = (s.strategy)({
@@ -393,7 +397,7 @@ fn[A] rew2_subterm(
             Name(id) => id
           }
           let id = fresh_id_in_env(unfresh, id, env)
-          (unfresh.insert(id), { ..n, name: Name(id) })
+          (unfresh.insert(id), { ..n, name: Name(id), })
         }
         let unfresh = match n2.name {
           Anonymous => unfresh
@@ -446,7 +450,7 @@ fn[A] rew2_subterm(
                   )
                 }
                 let prf = PrfLam(name=n2, dom=t1, prf~)
-                { ..r, rew_prf: RewPrf(rel, prf), rew_evars: evars }
+                { ..r, rew_prf: RewPrf(rel, prf), rew_evars: evars, }
               }
               _ => r
             }
@@ -612,7 +616,7 @@ fn[A] rew2_subterm(
       _ => (state, RewResult::Fail)
     }
   }
-  { strategy: aux }
+  { strategy: aux, }
 }
 
 ///|
@@ -656,10 +660,10 @@ fn[A] rew2_transitivity(
     Identity => RewResult::Success(res)
     Success(res2) =>
       match res.rew_prf {
-        RewCast(_) => RewResult::Success({ ..res2, rew_from: res.rew_from })
+        RewCast(_) => RewResult::Success({ ..res2, rew_from: res.rew_from, })
         RewPrf(rew_rel, rew_prf) =>
           match res2.rew_prf {
-            RewCast(_) => RewResult::Success({ ..res, rew_to: res2.rew_to })
+            RewCast(_) => RewResult::Success({ ..res, rew_to: res2.rew_to, })
             RewPrf(res2_rel, res2_prf) => {
               let prf = PrfTrans(
                 car=res.rew_car,
@@ -694,13 +698,13 @@ pub(all) struct Strategies {}
 ///|
 /// [Strategies.fail]
 pub fn[A] Strategies::fail() -> PureStrategy[A] {
-  { strategy: input => (input.state, RewResult::Fail) }
+  { strategy: input => (input.state, RewResult::Fail), }
 }
 
 ///|
 /// [Strategies.id]
 pub fn[A] Strategies::id() -> PureStrategy[A] {
-  { strategy: input => (input.state, RewResult::Identity) }
+  { strategy: input => (input.state, RewResult::Identity), }
 }
 
 ///|
@@ -783,7 +787,9 @@ pub fn[A] Strategies::seq(
 
 ///|
 /// [Strategies.seqs strs]
-pub fn[A] Strategies::seqs(strs : @list.List[PureStrategy[A]]) -> PureStrategy[A] {
+pub fn[A] Strategies::seqs(
+  strs : @list.List[PureStrategy[A]],
+) -> PureStrategy[A] {
   strs.fold(init=Strategies::id(), (acc, s) => Strategies::seq(acc, s))
 }
 
@@ -833,14 +839,16 @@ fn[A] rew2_check_interrupt(
 pub fn[A] Strategies::fix(
   f : (PureStrategy[A]) -> PureStrategy[A],
 ) -> PureStrategy[A] {
-  let aux_ref : Ref[(StrategyInput[A]) -> (A, RewResult) raise] = Ref(_ => abort(
-    "Rewrite.Strategies.fix: uninitialised",
-  ))
-  let aux = (input : StrategyInput[A]) => (f({
-      strategy: input => rew2_check_interrupt(aux_ref.val, input),
-    }).strategy)(input)
+  let aux_ref : Ref[(StrategyInput[A]) -> (A, RewResult) raise] = Ref(_ => {
+    abort("Rewrite.Strategies.fix: uninitialised")
+  })
+  let aux = (input : StrategyInput[A]) => {
+    (f({ strategy: input => rew2_check_interrupt(aux_ref.val, input), }).strategy)(
+      input,
+    )
+  }
   aux_ref.val = aux
-  { strategy: aux }
+  { strategy: aux, }
 }
 
 ///|
@@ -857,7 +865,7 @@ pub fn[A] Strategies::fix_tac(
     Ref(_ => @lib.CErrors::user_err(err_msg))
   }
   @engine.tcl_bind(
-    f({ strategy: input => rew2_check_interrupt(forward_def.val, input) }),
+    f({ strategy: input => rew2_check_interrupt(forward_def.val, input), }),
     f => {
       forward_def.val = f.strategy
       @engine.tcl_unit(f)
@@ -892,19 +900,23 @@ pub fn[A] Strategies::repeat(s : PureStrategy[A]) -> PureStrategy[A] {
 ///|
 /// [Strategies.bottomup s]
 pub fn[A] Strategies::bottomup(s : PureStrategy[A]) -> PureStrategy[A] {
-  Strategies::fix(s2 => Strategies::seq(
-    Strategies::choice(Strategies::progress(Strategies::all_subterms(s2)), s),
-    Strategies::try_(s2),
-  ))
+  Strategies::fix(s2 => {
+    Strategies::seq(
+      Strategies::choice(Strategies::progress(Strategies::all_subterms(s2)), s),
+      Strategies::try_(s2),
+    )
+  })
 }
 
 ///|
 /// [Strategies.topdown s]
 pub fn[A] Strategies::topdown(s : PureStrategy[A]) -> PureStrategy[A] {
-  Strategies::fix(s2 => Strategies::seq(
-    Strategies::choice(s, Strategies::progress(Strategies::all_subterms(s2))),
-    Strategies::try_(s2),
-  ))
+  Strategies::fix(s2 => {
+    Strategies::seq(
+      Strategies::choice(s, Strategies::progress(Strategies::all_subterms(s2))),
+      Strategies::try_(s2),
+    )
+  })
 }
 
 ///|
@@ -947,15 +959,17 @@ pub fn Strategies::lemmas(
 ///|
 /// [Strategies.matches p]
 pub fn Strategies::matches(p : @pretyping.ConstrPattern) -> PureStrategy[Unit] {
-  let strategy : (StrategyInput[Unit]) -> (Unit, RewResult) raise = input => if @pretyping.is_matching(
-      input.env,
-      rew_goalevars(input.evars),
-      p,
-      input.term1,
-    ) {
-    (input.state, RewResult::Identity)
-  } else {
-    (input.state, RewResult::Fail)
+  let strategy : (StrategyInput[Unit]) -> (Unit, RewResult) raise = input => {
+    if @pretyping.is_matching(
+        input.env,
+        rew_goalevars(input.evars),
+        p,
+        input.term1,
+      ) {
+      (input.state, RewResult::Identity)
+    } else {
+      (input.state, RewResult::Fail)
+    }
   }
   { strategy, }
 }
@@ -1088,7 +1102,7 @@ pub fn[A] Strategies::tactic_call(
     match res {
       RewriteResult::Identity => (input.state, RewResult::Identity)
       RewriteResult::Fail => (input.state, RewResult::Fail)
-      RewriteResult::Success({ rew_to, rew_prf, rew_rel }) => {
+      RewriteResult::Success({ rew_to, rew_prf, rew_rel, }) => {
         let sigma = @engine.proofview_return(pv)
         let (sigma, _) = @pretyping.type_of(env, sigma, rew_rel)
         let sigma = @pretyping.check(env, sigma, rew_to, ty)
@@ -1136,11 +1150,9 @@ fn rew2_inj_open(hint : RewRule) -> @proofs.DelayedOpenConstr {
 pub fn Strategies::old_hints(db : String) -> Strategy raise {
   let rules = find_rewrites(db)
   Strategies::lemmas(
-    rules.map(hint => (
-      rew2_inj_open(hint),
-      RewRule::rew_l2r(hint),
-      RewRule::rew_tac(hint),
-    )),
+    rules.map(hint => {
+      (rew2_inj_open(hint), RewRule::rew_l2r(hint), RewRule::rew_tac(hint))
+    }),
   )
 }
 
@@ -1151,11 +1163,9 @@ pub fn Strategies::hints(db : String) -> Strategy {
     strategy: input => {
       let t = @engine.Unsafe::to_constr(input.term1)
       let rules = find_matches(input.env, db, t)
-      let lemma = (hint : RewRule) => (
-        rew2_inj_open(hint),
-        RewRule::rew_l2r(hint),
-        RewRule::rew_tac(hint),
-      )
+      let lemma = (hint : RewRule) => {
+        (rew2_inj_open(hint), RewRule::rew_l2r(hint), RewRule::rew_tac(hint))
+      }
       let lems = rules.map(lemma)
       (Strategies::lemmas(lems).strategy)(input)
     },
@@ -1233,10 +1243,12 @@ fn rew2_run_fold_in(
 /// [Strategies.fold c]
 pub fn[A] Strategies::fold(c : @kernel.Constr) -> PureStrategy[A] {
   {
-    strategy: input => (
-      input.state,
-      rew2_run_fold_in(input.env, input.evars, c, input.term1, input.ty1),
-    ),
+    strategy: input => {
+      (
+        input.state,
+        rew2_run_fold_in(input.env, input.evars, c, input.term1, input.ty1),
+      )
+    },
   }
 }
 
@@ -1273,7 +1285,7 @@ pub fn Strategies::with_env(
   {
     strategy: input => {
       let (sigma, s) = f(input.env, rew_goalevars(input.evars))
-      (s.strategy)({ ..input, evars: (sigma, rew_cstrevars(input.evars)) })
+      (s.strategy)({ ..input, evars: (sigma, rew_cstrevars(input.evars)), })
     },
   }
 }

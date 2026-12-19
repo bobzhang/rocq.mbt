@@ -205,13 +205,13 @@ pub fn[A1, A2, A3, A4] abst_and(
   f2 : TFormula[A1, A2, A3, A4],
 ) -> TFormula[A1, A2, A3, A4] {
   if pol0 {
-    abs_and(to_constr, k, rEC(pol0, k, f1), rEC(pol0, k, f2), (x, x0, x1) => AND(
-      x, x0, x1,
-    ))
+    abs_and(to_constr, k, rEC(pol0, k, f1), rEC(pol0, k, f2), (x, x0, x1) => {
+      AND(x, x0, x1)
+    })
   } else {
-    abs_or(to_constr, k, rEC(pol0, k, f1), rEC(pol0, k, f2), (x, x0, x1) => AND(
-      x, x0, x1,
-    ))
+    abs_or(to_constr, k, rEC(pol0, k, f1), rEC(pol0, k, f2), (x, x0, x1) => {
+      AND(x, x0, x1)
+    })
   }
 }
 
@@ -226,13 +226,13 @@ pub fn[A1, A2, A3, A4] abst_or(
   f2 : TFormula[A1, A2, A3, A4],
 ) -> TFormula[A1, A2, A3, A4] {
   if pol0 {
-    abs_or(to_constr, k, rEC(pol0, k, f1), rEC(pol0, k, f2), (x, x0, x1) => OR(
-      x, x0, x1,
-    ))
+    abs_or(to_constr, k, rEC(pol0, k, f1), rEC(pol0, k, f2), (x, x0, x1) => {
+      OR(x, x0, x1)
+    })
   } else {
-    abs_and(to_constr, k, rEC(pol0, k, f1), rEC(pol0, k, f2), (x, x0, x1) => OR(
-      x, x0, x1,
-    ))
+    abs_and(to_constr, k, rEC(pol0, k, f1), rEC(pol0, k, f2), (x, x0, x1) => {
+      OR(x, x0, x1)
+    })
   }
 }
 
@@ -248,17 +248,13 @@ pub fn[A1, A2, A3, A4] abst_impl(
   f2 : TFormula[A1, A2, A3, A4],
 ) -> TFormula[A1, A2, A3, A4] {
   if pol0 {
-    abs_or(to_constr, k, rEC(negb(pol0), k, f1), rEC(pol0, k, f2), (
-      k1,
-      g1,
-      g2,
-    ) => mk_arrow(o, k1, g1, g2))
+    abs_or(to_constr, k, rEC(negb(pol0), k, f1), rEC(pol0, k, f2), (k1, g1, g2) => {
+      mk_arrow(o, k1, g1, g2)
+    })
   } else {
-    abs_and(to_constr, k, rEC(negb(pol0), k, f1), rEC(pol0, k, f2), (
-      k1,
-      g1,
-      g2,
-    ) => mk_arrow(o, k1, g1, g2))
+    abs_and(to_constr, k, rEC(negb(pol0), k, f1), rEC(pol0, k, f2), (k1, g1, g2) => {
+      mk_arrow(o, k1, g1, g2)
+    })
   }
 }
 
@@ -388,12 +384,10 @@ pub fn[A1, A2, A3, A4] abst_form(
         f2,
       )
     NOT(k0, f0) =>
-      abs_not(
-        to_constr,
-        k0,
-        abst_form(to_constr, needA, negb(pol0), k0, f0),
-        (x, x0) => NOT(x, x0),
-      )
+      abs_not(to_constr, k0, abst_form(to_constr, needA, negb(pol0), k0, f0), (
+        x,
+        x0,
+      ) => NOT(x, x0))
     IMPL(k0, f1, o, f2) =>
       abst_impl(
         to_constr,
@@ -543,11 +537,7 @@ pub fn[A1, A2] map_option(f : (A1) -> A2?, o : A1?) -> A2? {
 
 ///|
 /// [map_option2]
-pub fn[A1, A2, A3] map_option2(
-  f : (A1, A2) -> A3?,
-  o : A1?,
-  o_ : A2?,
-) -> A3? {
+pub fn[A1, A2, A3] map_option2(f : (A1, A2) -> A3?, o : A1?, o_ : A2?) -> A3? {
   match o {
     Some(x) =>
       match o_ {

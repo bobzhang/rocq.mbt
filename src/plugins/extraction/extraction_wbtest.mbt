@@ -17,11 +17,11 @@
 ///|
 struct ExtrE2e {
   mut lst : @vernac.Vernacstate
-  mut offset : Int
+  mut offset : Int32
 }
 
 ///|
-fn extre2e_loc(loc : @lib.Loc?, start : Int) -> String {
+fn extre2e_loc(loc : @lib.Loc?, start : Int32) -> String {
   match loc {
     Some(loc) => "[\{loc.bp - start}-\{loc.ep - start}] "
     None => ""
@@ -38,7 +38,7 @@ fn extre2e_no_intern(
 }
 
 ///|
-fn extre2e_msg(e : Error, start : Int) -> String {
+fn extre2e_msg(e : Error, start : Int32) -> String {
   extre2e_loc(@lib.Loc::get_loc(e), start) +
   @lib.string_of_ppcmds(@lib.CErrors::print(@lib.Loc::strip(e)))
 }
@@ -52,7 +52,10 @@ fn ExtrE2e::exec(self : ExtrE2e, s : String) -> (Array[String], Error?) {
     match fb.contents {
       Message(lvl, loc, _, pp) =>
         msgs.push(
-          lvl.prefix() + "|" + extre2e_loc(loc, start) + @lib.string_of_ppcmds(pp),
+          lvl.prefix() +
+          "|" +
+          extre2e_loc(loc, start) +
+          @lib.string_of_ppcmds(pp),
         )
       _ => ()
     }
@@ -128,7 +131,7 @@ fn extre2e_with(f : (ExtrE2e) -> Unit raise) -> Unit raise {
   @vernac.start_library(@kernel.DirPath::make(extre2e_dir))
   @vernac.OpaquesSummary::init()
   @library.Global::set_indices_matter(false)
-  let t : ExtrE2e = { lst: @vernac.freeze_full_state(), offset: 0 }
+  let t : ExtrE2e = { lst: @vernac.freeze_full_state(), offset: 0, }
   t.ok(extre2e_prelude)
   f(t)
 }
@@ -166,9 +169,11 @@ fn xt_kill(k : KillReason) -> String {
 fn xt_sign(s : Signature) -> String {
   "[" +
   s
-  .map(x => match x {
-    Keep => "K"
-    Kill(k) => "X" + xt_kill(k)
+  .map(x => {
+    match x {
+      Keep => "K"
+      Kill(k) => "X" + xt_kill(k)
+    }
   })
   .to_array()
   .join(";") +
@@ -185,7 +190,7 @@ fn xt_type(t : MlType) -> String {
     Tvar(i) => "'a\{i}"
     TvarPrime(i) => "'a\{i}'"
     Tmeta({ contents: Some(t), .. }) => xt_type(t)
-    Tmeta({ id, contents: None }) => "?\{id}"
+    Tmeta({ id, contents: None, }) => "?\{id}"
     Tdummy(k) => "__" + xt_kill(k)
     Tunknown => "Tunknown"
     Taxiom => "Taxiom"
@@ -204,8 +209,7 @@ fn xt_id(id : MlIdent) -> String {
 ///|
 fn xt_pat(p : MlPattern, ids : @list.List[MlIdent]) -> String {
   match p {
-    Pusual(r) =>
-      ([xt_global(r)] + ids.map(xt_id).to_array()).join(" ")
+    Pusual(r) => ([xt_global(r)] + ids.map(xt_id).to_array()).join(" ")
     Pcons(r, l) =>
       xt_global(r) +
       "(" +
@@ -238,9 +242,7 @@ fn xt_ast(a : MlAst) -> String {
       " : " +
       xt_type(t) +
       " with" +
-      brs
-      .map(b => " | " + xt_pat(b.1, b.0) + " -> " + xt_ast(b.2))
-      .join("") +
+      brs.map(b => " | " + xt_pat(b.1, b.0) + " -> " + xt_ast(b.2)).join("") +
       ")"
     MLfix(i, ids, bodies) =>
       "(fix\{i} " +
@@ -253,8 +255,7 @@ fn xt_ast(a : MlAst) -> String {
     MLuint(i) => "\{i}u"
     MLfloat(f) => "\{f}f"
     MLstring(_) => "<string>"
-    MLparray(l, d) =>
-      "[|" + l.map(xt_ast).join("; ") + " | " + xt_ast(d) + "|]"
+    MLparray(l, d) => "[|" + l.map(xt_ast).join("; ") + " | " + xt_ast(d) + "|]"
   }
 }
 
@@ -267,9 +268,11 @@ fn xt_ind(i : MlInd) -> String {
     Record(l) =>
       "Record(" +
       l
-      .map(x => match x {
-        Some(r) => xt_global(r)
-        None => "_"
+      .map(x => {
+        match x {
+          Some(r) => xt_global(r)
+          None => "_"
+        }
       })
       .to_array()
       .join(", ") +
@@ -283,10 +286,9 @@ fn xt_ind(i : MlInd) -> String {
       " vars=[" +
       p.ip_vars.to_array().join(", ") +
       "]"
-    let cons = p.ip_types.mapi((j, l) => p.ip_consnames[j] +
-      "[" +
-      l.map(xt_type).to_array().join(", ") +
-      "]")
+    let cons = p.ip_types.mapi((j, l) => {
+      p.ip_consnames[j] + "[" + l.map(xt_type).to_array().join(", ") + "]"
+    })
     head + " := " + cons.join(" | ")
   })
   "Dind " + kind + " nparams=\{i.ind_nparams}: " + packets.join(" with ")
@@ -298,18 +300,13 @@ fn xt_decl(d : MlDecl) -> String {
     Dterm(r, a, t) =>
       "Dterm " + xt_global(r) + " = " + xt_ast(a) + " : " + xt_type(t)
     Dtype(r, vl, t) =>
-      "Dtype " +
-      ([xt_global(r)] + vl.to_array()).join(" ") +
-      " = " +
-      xt_type(t)
+      "Dtype " + ([xt_global(r)] + vl.to_array()).join(" ") + " = " + xt_type(t)
     Dfix(rs, as_, ts) =>
       "Dfix " +
       rs
-      .mapi((k, r) => xt_global(r) +
-        " = " +
-        xt_ast(as_[k]) +
-        " : " +
-        xt_type(ts[k]))
+      .mapi((k, r) => {
+        xt_global(r) + " = " + xt_ast(as_[k]) + " : " + xt_type(ts[k])
+      })
       .join(" and ")
     Dind(i) => xt_ind(i)
   }
@@ -356,7 +353,12 @@ fn xt_constant(st : State, name : String) -> String raise {
 /// library.
 fn xt_inductive(st : State, name : String) -> String raise {
   let env = @library.Global::env()
-  let ind = extraction_extract_inductive(st, env, xt_kn(name), InfvInst::empty())
+  let ind = extraction_extract_inductive(
+    st,
+    env,
+    xt_kn(name),
+    InfvInst::empty(),
+  )
   let d = Dind(ind)
   xt_decl(d) + (if logical_decl(d) { " (logical)" } else { "" })
 }
@@ -400,8 +402,7 @@ test "extraction: inductive types (nat, bool, list, True, and, sig)" {
     t.ok([
       "CoInductive stream (A : Type) : Type := Cons : A -> stream A -> stream A.",
       "Inductive tree : Set := Node : forest -> tree with forest : Set := Nil : forest | Cons2 : tree -> forest -> forest.",
-      "Record prod (A B : Type) : Type := pair { fst : A; snd : B }.",
-      "Record wrap (A : Type) : Type := mkwrap { unwrap : A }.",
+      "Record prod (A B : Type) : Type := pair { fst : A; snd : B }.", "Record wrap (A : Type) : Type := mkwrap { unwrap : A }.",
       "Inductive sumbool (A B : Prop) : Set := left : A -> sumbool A B | right : B -> sumbool A B.",
     ])
     inspect(
@@ -429,15 +430,12 @@ test "extraction: constants (definitions, fixpoints, logical parts, axioms, type
     t.ok([
       "Definition negb (b : bool) := match b with true => false | false => true end.",
       "Fixpoint length {A} (l : list A) : nat := match l with nil => O | cons _ l' => S (length l') end.",
-      "Definition id_prop (P : Prop) (p : P) (n : nat) : nat := n.",
-      "Definition g := id_prop True I.",
+      "Definition id_prop (P : Prop) (p : P) (n : nat) : nat := n.", "Definition g := id_prop True I.",
       "Definition u (p : True) : nat := O.", "Definition v := u I.", "Definition w := u.",
-      "Definition mkcons := @cons nat O.",
-      "Definition proj1_sig {A} {P : A -> Prop} (e : sig A P) : A := match e with exist _ a _ => a end.",
+      "Definition mkcons := @cons nat O.", "Definition proj1_sig {A} {P : A -> Prop} (e : sig A P) : A := match e with exist _ a _ => a end.",
       "Definition tt := I.", "Definition PP := True.", "Definition natlist := list nat.",
       "Definition arrow (A B : Type) := A -> B.", "Parameter ax : nat.", "Parameter T : Type.",
-      "Parameter F : Type -> Type.",
-      "Record prod (A B : Type) : Type := pair { fst : A; snd : B }.",
+      "Parameter F : Type -> Type.", "Record prod (A B : Type) : Type := pair { fst : A; snd : B }.",
       "Definition swap {A B} (p : prod A B) : prod B A := pair B A (snd A B p) (fst A B p).",
       "Set Primitive Projections.", "Record pprod (A B : Type) : Type := ppair { pfst : A; psnd : B }.",
       "Unset Primitive Projections.", "Definition usep (p : pprod nat bool) := pfst _ _ p.",
@@ -445,8 +443,8 @@ test "extraction: constants (definitions, fixpoints, logical parts, axioms, type
     let st = xt_state()
     inspect(
       [
-        "negb", "length", "id_prop", "g", "u", "v", "w", "mkcons", "proj1_sig",
-        "tt", "PP", "natlist", "arrow", "ax", "T", "F", "fst", "swap", "pfst", "usep",
+        "negb", "length", "id_prop", "g", "u", "v", "w", "mkcons", "proj1_sig", "tt",
+        "PP", "natlist", "arrow", "ax", "T", "F", "fst", "swap", "pfst", "usep",
       ]
       .map(n => xt_constant(st, n))
       .join("\n"),
@@ -494,8 +492,7 @@ test "extraction: extract_fixpoint, extract_constr, extract_with_type, Extractio
   extre2e_with(t => {
     t.ok([
       "Fixpoint length {A} (l : list A) : nat := match l with nil => O | cons _ l' => S (length l') end.",
-      "Definition k (n m : nat) := m.", "Definition k2 := k O (S O).",
-      "Definition k3 := k O.",
+      "Definition k (n m : nat) := m.", "Definition k2 := k O (S O).", "Definition k3 := k O.",
     ])
     let env = @library.Global::env()
     let sg = @engine.EvarMap::from_env(env)
@@ -512,18 +509,24 @@ test "extraction: extract_fixpoint, extract_constr, extract_with_type, Extractio
     )
     assert_true(current_fixpoints.val.is_empty())
     // Extraction Compute / Show Extraction
-    let nat : @kernel.Constr = Ind({ mind: xt_kn("nat"), idx: 0 }, @kernel.empty_instance)
-    let list : @kernel.Constr = Ind({ mind: xt_kn("list"), idx: 0 }, @kernel.empty_instance)
+    let nat : @kernel.Constr = Ind(
+      { mind: xt_kn("nat"), idx: 0, },
+      @kernel.empty_instance,
+    )
+    let list : @kernel.Constr = Ind(
+      { mind: xt_kn("list"), idx: 0, },
+      @kernel.empty_instance,
+    )
     let o : @kernel.Constr = Construct(
-      { ind: { mind: xt_kn("nat"), idx: 0 }, idx: 1 },
+      { ind: { mind: xt_kn("nat"), idx: 0, }, idx: 1, },
       @kernel.empty_instance,
     )
     let s : @kernel.Constr = Construct(
-      { ind: { mind: xt_kn("nat"), idx: 0 }, idx: 2 },
+      { ind: { mind: xt_kn("nat"), idx: 0, }, idx: 2, },
       @kernel.empty_instance,
     )
     let i : @kernel.Constr = Construct(
-      { ind: { mind: xt_kn("True"), idx: 0 }, idx: 1 },
+      { ind: { mind: xt_kn("True"), idx: 0, }, idx: 1, },
       @kernel.empty_instance,
     )
     let constr = (c : @kernel.Constr) => {
@@ -539,15 +542,20 @@ test "extraction: extract_fixpoint, extract_constr, extract_with_type, Extractio
         #|__T : __T
       ),
     )
-    let with_type = (c : @kernel.Constr) => match
-      extract_with_type(st, env, sg, c) {
-      Some((vl, t)) => "Some([" + vl.to_array().join(", ") + "], " + xt_type(t) + ")"
-      None => "None"
+    let with_type = (c : @kernel.Constr) => {
+      match extract_with_type(st, env, sg, c) {
+        Some((vl, t)) =>
+          "Some([" + vl.to_array().join(", ") + "], " + xt_type(t) + ")"
+        None => "None"
+      }
     }
     inspect(
-      [with_type(nat), with_type(list), with_type(App(list, [nat])), with_type(o)].join(
-        "\n",
-      ),
+      [
+        with_type(nat),
+        with_type(list),
+        with_type(App(list, [nat])),
+        with_type(o),
+      ].join("\n"),
       content=(
         #|Some([], nat)
         #|Some([A], list['a1])
@@ -569,7 +577,19 @@ test "extraction: extract_fixpoint, extract_constr, extract_with_type, Extractio
     // [sig : forall (A : Type) (P : A -> Prop), Type] (one type scheme
     // argument each)
     let nb = tbl_get_type_scheme_nb_args()
-    inspect(nb(env, @kernel.lookup_mind_specif(env, { mind: xt_kn("list"), idx: 0 }).1.mind_user_arity), content="1")
-    inspect(nb(env, @kernel.lookup_mind_specif(env, { mind: xt_kn("sig"), idx: 0 }).1.mind_user_arity), content="1")
+    inspect(
+      nb(
+        env,
+        @kernel.lookup_mind_specif(env, { mind: xt_kn("list"), idx: 0, }).1.mind_user_arity,
+      ),
+      content="1",
+    )
+    inspect(
+      nb(
+        env,
+        @kernel.lookup_mind_specif(env, { mind: xt_kn("sig"), idx: 0, }).1.mind_user_arity,
+      ),
+      content="1",
+    )
   })
 }

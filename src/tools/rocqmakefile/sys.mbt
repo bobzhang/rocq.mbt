@@ -44,7 +44,7 @@ fn mf_print_stdout(s : String) -> Unit {
 fn decode_bytes(b : Bytes) -> String {
   let n = b.length()
   let sb = StringBuilder()
-  let cont = (i : Int) => i < n && (b[i].to_int() & 0xC0) == 0x80
+  let cont = (i : Int32) => i < n && (b[i].to_int() & 0xC0) == 0x80
   let mut i = 0
   while i < n {
     let c = b[i].to_int()
@@ -62,7 +62,11 @@ fn decode_bytes(b : Bytes) -> String {
       } else {
         (3, cp)
       }
-    } else if c >= 0xF0 && c <= 0xF4 && cont(i + 1) && cont(i + 2) && cont(i + 3) {
+    } else if c >= 0xF0 &&
+      c <= 0xF4 &&
+      cont(i + 1) &&
+      cont(i + 2) &&
+      cont(i + 3) {
       let cp = ((c & 0x07) << 18) |
         ((b[i + 1].to_int() & 0x3F) << 12) |
         ((b[i + 2].to_int() & 0x3F) << 6) |

@@ -26,7 +26,15 @@ fn record_constant_type(
         None => qmono(cb.const_universes, inst, cb.const_type)
         Some(typ) => typ
       }
-      let mlt = extract_type(table, env, sg, @list.List([]), 1, typ, @list.List([]))
+      let mlt = extract_type(
+        table,
+        env,
+        sg,
+        @list.List([]),
+        1,
+        typ,
+        @list.List([]),
+      )
       let schema = (type_maxvar(mlt), mlt)
       add_cst_type(table.get_table(), kn, inst, cb, schema)
       schema
@@ -57,7 +65,10 @@ fn extract_term(
       extract_term(table, env, sg, mle, mlt, f, @list.List(a).concat(args))
     Lambda(n, t, d) => {
       let id = id_of_name(n.name)
-      let idna : @kernel.BinderAnnot = { name: Name(id), relevance: n.relevance }
+      let idna : @kernel.BinderAnnot = {
+        name: Name(id),
+        relevance: n.relevance,
+      }
       match args {
         More(a, tail=l) => {
           // We make as many [LetIn] as possible.
@@ -90,7 +101,7 @@ fn extract_term(
     LetIn(n, c1, t1, c2) => {
       let id = id_of_name(n.name)
       let env_ = @engine.push_rel(
-        LocalDef({ name: Name(id), relevance: n.relevance }, c1, t1),
+        LocalDef({ name: Name(id), relevance: n.relevance, }, c1, t1),
         env,
       )
       // We directly push the args inside the [LetIn].
@@ -119,7 +130,8 @@ fn extract_term(
       }
     }
     Const(kn, u) => extract_cst_app(table, env, sg, mle, mlt, (kn, u), args)
-    Construct(cp, u) => extract_cons_app(table, env, sg, mle, mlt, (cp, u), args)
+    Construct(cp, u) =>
+      extract_cons_app(table, env, sg, mle, mlt, (cp, u), args)
     Proj(p, _, c) => {
       let p = p.repr
       let term = fake_match_projection(env, p)
@@ -176,7 +188,7 @@ fn extract_term(
         mlt => extract_fix(table, env, sg, mle, i, recd, mlt),
         args,
       )
-    CoFix({ index: i, decl: recd }) =>
+    CoFix({ index: i, decl: recd, }) =>
       extract_app(
         table,
         env,
@@ -194,8 +206,16 @@ fn extract_term(
         Some(d) => d.get_type()
         None => raise @clib.NotFound
       }
-      let vty = extract_type(table, env, sg, @list.List([]), 0, ty, @list.List([]))
-      let r : Global = { glob: VarRef(v), inst: InfvInst::empty() }
+      let vty = extract_type(
+        table,
+        env,
+        sg,
+        @list.List([]),
+        0,
+        ty,
+        @list.List([]),
+      )
+      let r : Global = { glob: VarRef(v), inst: InfvInst::empty(), }
       let extract_var = (mlt : MlType) => put_magic((mlt, vty), MLglob(r))
       extract_app(table, env, sg, mle, mlt, mlt => extract_var(mlt), args)
     }
@@ -214,7 +234,9 @@ fn extract_term(
     Array(_u, t, def, _ty) => {
       guard args.is_empty() else { abort("extract_term: assert failure") }
       let a = new_meta(())
-      let ml_arr = t.map(c => extract_term(table, env, sg, mle, a, c, @list.List([])))
+      let ml_arr = t.map(c => {
+        extract_term(table, env, sg, mle, a, c, @list.List([]))
+      })
       let def = extract_term(table, env, sg, mle, a, def, @list.List([]))
       MLparray(ml_arr, def)
     }
@@ -331,7 +353,7 @@ fn extract_cst_app(
   // Second, is the resulting type compatible with the expected type [mlt] ?
   let magic2 = needs_magic((a, mlt))
   // The internal head receives a magic if [magic1]
-  let r : Global = { glob: ConstRef(kn), inst }
+  let r : Global = { glob: ConstRef(kn), inst, }
   let head = put_magic_if(magic1, MLglob(r))
   // Now, the extraction of the arguments.
   let s_full = type2signature(table, env, schema.1)
@@ -395,8 +417,8 @@ fn extract_cons_app(
   let nb_tvars = oi.ip_vars.length()
   let types = oi.ip_types[j - 1].map(t => extr_expand(table, env, t))
   let list_tvar = extr_interval(1, nb_tvars).map(i => Tvar(i))
-  let gind : Global = { glob: IndRef(ip), inst }
-  let gcstr : Global = { glob: ConstructRef(cp), inst }
+  let gind : Global = { glob: IndRef(ip), inst, }
+  let gcstr : Global = { glob: ConstructRef(cp), inst, }
   let type_cons = type_recomp((types, Tglob(gind, list_tvar)))
   let type_cons = instantiation((nb_tvars, type_cons))
   // Then, the usual variables [s], [ls], [la], ...
@@ -413,15 +435,17 @@ fn extract_cons_app(
   let a = new_meta(())
   let magic1 = needs_magic((type_cons, type_recomp((metas, a))))
   let magic2 = needs_magic((a, mlt))
-  let head = (mla : @list.List[MlAst]) => if mi.ind_kind is Singleton {
-    put_magic_if(magic1, extr_hd(mla)) // assert (List.length mla = 1)
-  } else {
-    let typeargs = match type_decomp(type_cons).1 {
-      Tglob(_, l) => l.map(type_simpl)
-      _ => abort("extract_cons_app: assert false")
+  let head = (mla : @list.List[MlAst]) => {
+    if mi.ind_kind is Singleton {
+      put_magic_if(magic1, extr_hd(mla)) // assert (List.length mla = 1)
+    } else {
+      let typeargs = match type_decomp(type_cons).1 {
+        Tglob(_, l) => l.map(type_simpl)
+        _ => abort("extract_cons_app: assert false")
+      }
+      let typ = Tglob(gind, typeargs)
+      put_magic_if(magic1, MLcons(typ, gcstr, mla))
     }
-    let typ = Tglob(gind, typeargs)
-    put_magic_if(magic1, MLcons(typ, gcstr, mla))
   }
   // Different situations depending of the number of arguments:
   if la < params_nb {
@@ -469,7 +493,7 @@ fn extract_case(
   let ni = @pretyping.constructors_nrealargs(env, ip)
   let br_size = br.length()
   let inst = InfvInst::ground(@engine.EInstance::kind(sg, u))
-  let gind : Global = { glob: IndRef(ip), inst }
+  let gind : Global = { glob: IndRef(ip), inst, }
   guard ni.length() == br_size else { abort("extract_case: assert failure") }
   if br_size == 0 {
     add_recursors(table.get_table(), env, kn) // May have passed unseen if logical ...
@@ -499,10 +523,12 @@ fn extract_case(
       let type_head = Tglob(gind, @list.List(metas))
       let a = extract_term(table, env, sg, mle, type_head, c, @list.List([]))
       // The extraction of each branch.
-      let extract_branch = (i : Int) => {
-        let r : Global = { glob: ConstructRef({ ind: ip, idx: i + 1 }), inst }
+      let extract_branch = (i : Int32) => {
+        let r : Global = { glob: ConstructRef({ ind: ip, idx: i + 1, }), inst, }
         // The types of the arguments of the corresponding constructor.
-        let f = (t : MlType) => type_subst_vect(metas, extr_expand(table, env, t))
+        let f = (t : MlType) => {
+          type_subst_vect(metas, extr_expand(table, env, t))
+        }
         let l = oi.ip_types[i].map(f)
         // the corresponding signature
         let s = oi.ip_types[i].map(t => type2sign(table, env, t))
@@ -545,7 +571,7 @@ fn extract_fix(
   env : @kernel.Env,
   sg : @engine.EvarMap,
   mle : Mlenv,
-  i : Int,
+  i : Int32,
   recd : @kernel.RecDecl,
   mlt : MlType,
 ) -> MlAst raise {
@@ -553,14 +579,9 @@ fn extract_fix(
   let metas = recd.names.map(x => new_meta(x))
   metas[i] = mlt
   let mle = metas.fold(init=mle, (mle, t) => mle.push_type(t))
-  let ei = Array::makei(metas.length(), k => extract_maybe_term(
-    table,
-    env,
-    sg,
-    mle,
-    metas[k],
-    recd.bodies[k],
-  ))
+  let ei = Array::makei(metas.length(), k => {
+    extract_maybe_term(table, env, sg, mle, metas[k], recd.bodies[k])
+  })
   MLfix(i, recd.names.map(x => id_of_name(x.name)), ei)
 }
 
@@ -571,8 +592,8 @@ fn extract_fix(
 /// the type [t], and decompose the term [c] in [n] lambdas, with
 /// eta-expansion if needed.
 fn decomp_lams_eta_n(
-  n : Int,
-  m : Int,
+  n : Int32,
+  m : Int32,
   env : @kernel.Env,
   sg : @engine.EvarMap,
   c : @kernel.Constr,
@@ -623,7 +644,7 @@ fn extract_std_constant(
   let (l, t_) = type_decomp(extr_expand(table, env, var2var_prime(t)))
   let s = l.map(t => type2sign(table, env, t))
   // Check for user-declared implicit information
-  let s = sign_with_implicits({ glob: ConstRef(kn), inst }, s, 0)
+  let s = sign_with_implicits({ glob: ConstRef(kn), inst, }, s, 0)
   // Decomposing the top level lambdas of [body].
   // If there isn't enough, it's ok, as long as remaining args
   // aren't to be pruned (and initial lambdas aren't to be all
@@ -697,7 +718,7 @@ fn extract_axiom(
   let (l, _) = type_decomp(extr_expand(table, env, var2var_prime(t)))
   let s = l.map(t => type2sign(table, env, t))
   // Check for user-declared implicit information
-  let s = sign_with_implicits({ glob: ConstRef(kn), inst }, s, 0)
+  let s = sign_with_implicits({ glob: ConstRef(kn), inst, }, s, 0)
   extraction_type_expunge_from_sign(table, env, s, t)
 }
 
@@ -728,21 +749,23 @@ pub fn extract_fixpoint(
   }
   for i in 0..<n {
     if !(info_of_quality(sort_of(env, sg, ti[i])) is Logic) {
-      let (e, t) = extr_singleton_handler(() => extract_std_constant(
-        table,
-        env,
-        sg,
-        vkn[i],
-        inst,
-        @engine.Vars::substl(sub, ci[i]),
-        ti[i],
-      ))
+      let (e, t) = extr_singleton_handler(() => {
+        extract_std_constant(
+          table,
+          env,
+          sg,
+          vkn[i],
+          inst,
+          @engine.Vars::substl(sub, ci[i]),
+          ti[i],
+        )
+      })
       terms[i] = e
       types[i] = t
     }
   }
   current_fixpoints.val = @list.List([])
-  Dfix(vkn.map(kn => { glob: ConstRef(kn), inst }), terms, types)
+  Dfix(vkn.map(kn => { glob: ConstRef(kn), inst, }), terms, types)
 }
 
 ///|
@@ -756,13 +779,17 @@ pub fn extract_constant(
   cb : @kernel.ConstantBody,
 ) -> MlDecl raise {
   let sg = @engine.EvarMap::from_env(env)
-  let r : Global = { glob: ConstRef(kn), inst }
+  let r : Global = { glob: ConstRef(kn), inst, }
   let typ = qmono(cb.const_universes, inst, cb.const_type)
-  let warn_info = () => if !is_custom(r) {
-    add_info_axiom(table.get_table(), r.glob)
+  let warn_info = () => {
+    if !is_custom(r) {
+      add_info_axiom(table.get_table(), r.glob)
+    }
   }
-  let warn_log = () => if !@kernel.constant_has_body(cb) {
-    add_log_axiom(table.get_table(), r.glob)
+  let warn_log = () => {
+    if !@kernel.constant_has_body(cb) {
+      add_log_axiom(table.get_table(), r.glob)
+    }
   }
   let mk_typ_ax = () => {
     let n = type_scheme_nb_args(env, sg, typ)
@@ -783,71 +810,73 @@ pub fn extract_constant(
     let (e, t) = extract_std_constant(table, env, sg, kn, inst, c, typ)
     Dterm(r, e, t)
   }
-  extr_singleton_handler(() => match flag_of_type(env, sg, typ) {
-    (Logic, TypeScheme) => {
-      warn_log()
-      let (_, vl) = type_sign_vl(env, sg, typ)
-      Dtype(r, vl, Tdummy(Ktype))
-    }
-    (Logic, Default) => {
-      warn_log()
-      Dterm(r, MLdummy(Kprop), Tdummy(Kprop))
-    }
-    (Info, TypeScheme) =>
-      match cb.const_body {
-        Symbol(_) => {
-          add_symbol(table.get_table(), r.glob)
-          mk_typ_ax()
-        }
-        Primitive(_) | Undef(_) => {
-          warn_info()
-          mk_typ_ax()
-        }
-        Def(c) =>
-          match @pretyping.PrimitiveProjections::find_opt(kn) {
-            None => mk_typ(qmono(cb.const_universes, inst, c))
-            Some(p) => {
-              let body = fake_match_projection(env, p)
-              let body = qmono(cb.const_universes, inst, body)
-              mk_typ(body)
-            }
-          }
-        OpaqueDef(c) => {
-          add_opaque(table.get_table(), r.glob)
-          if access_opaque() {
-            mk_typ(get_opaque(cb.const_universes, inst, access, c))
-          } else {
+  extr_singleton_handler(() => {
+    match flag_of_type(env, sg, typ) {
+      (Logic, TypeScheme) => {
+        warn_log()
+        let (_, vl) = type_sign_vl(env, sg, typ)
+        Dtype(r, vl, Tdummy(Ktype))
+      }
+      (Logic, Default) => {
+        warn_log()
+        Dterm(r, MLdummy(Kprop), Tdummy(Kprop))
+      }
+      (Info, TypeScheme) =>
+        match cb.const_body {
+          Symbol(_) => {
+            add_symbol(table.get_table(), r.glob)
             mk_typ_ax()
           }
-        }
-      }
-    (Info, Default) =>
-      match cb.const_body {
-        Symbol(_) => {
-          add_symbol(table.get_table(), r.glob)
-          mk_ax()
-        }
-        Primitive(_) | Undef(_) => {
-          warn_info()
-          mk_ax()
-        }
-        Def(c) =>
-          match @pretyping.PrimitiveProjections::find_opt(kn) {
-            None => mk_def(qmono(cb.const_universes, inst, c))
-            Some(p) => {
-              let body = fake_match_projection(env, p)
-              mk_def(qmono(cb.const_universes, inst, body))
+          Primitive(_) | Undef(_) => {
+            warn_info()
+            mk_typ_ax()
+          }
+          Def(c) =>
+            match @pretyping.PrimitiveProjections::find_opt(kn) {
+              None => mk_typ(qmono(cb.const_universes, inst, c))
+              Some(p) => {
+                let body = fake_match_projection(env, p)
+                let body = qmono(cb.const_universes, inst, body)
+                mk_typ(body)
+              }
+            }
+          OpaqueDef(c) => {
+            add_opaque(table.get_table(), r.glob)
+            if access_opaque() {
+              mk_typ(get_opaque(cb.const_universes, inst, access, c))
+            } else {
+              mk_typ_ax()
             }
           }
-        OpaqueDef(c) => {
-          add_opaque(table.get_table(), r.glob)
-          if access_opaque() {
-            mk_def(get_opaque(cb.const_universes, inst, access, c))
-          } else {
+        }
+      (Info, Default) =>
+        match cb.const_body {
+          Symbol(_) => {
+            add_symbol(table.get_table(), r.glob)
             mk_ax()
           }
+          Primitive(_) | Undef(_) => {
+            warn_info()
+            mk_ax()
+          }
+          Def(c) =>
+            match @pretyping.PrimitiveProjections::find_opt(kn) {
+              None => mk_def(qmono(cb.const_universes, inst, c))
+              Some(p) => {
+                let body = fake_match_projection(env, p)
+                mk_def(qmono(cb.const_universes, inst, body))
+              }
+            }
+          OpaqueDef(c) => {
+            add_opaque(table.get_table(), r.glob)
+            if access_opaque() {
+              mk_def(get_opaque(cb.const_universes, inst, access, c))
+            } else {
+              mk_ax()
+            }
+          }
         }
-      }
+    }
   })
 }
 
@@ -861,29 +890,32 @@ pub fn extract_constant_spec(
   cb : @kernel.ConstantBody,
 ) -> MlSpec raise {
   let sg = @engine.EvarMap::from_env(env)
-  let r : Global = { glob: ConstRef(kn), inst }
+  let r : Global = { glob: ConstRef(kn), inst, }
   let typ = qmono(cb.const_universes, inst, cb.const_type)
-  extr_singleton_handler(() => match flag_of_type(env, sg, typ) {
-    (Logic, TypeScheme) => {
-      let (_, vl) = type_sign_vl(env, sg, typ)
-      Stype(r, vl, Some(Tdummy(Ktype)))
-    }
-    (Logic, Default) => Sval(r, Tdummy(Kprop))
-    (Info, TypeScheme) => {
-      let (s, vl) = type_sign_vl(env, sg, typ)
-      match cb.const_body {
-        Undef(_) | OpaqueDef(_) | Primitive(_) | Symbol(_) => Stype(r, vl, None)
-        Def(body) => {
-          let db = db_from_sign(s)
-          let body = qmono(cb.const_universes, inst, body)
-          let t = extract_type_scheme(table, env, sg, db, body, s.length())
-          Stype(r, vl, Some(t))
+  extr_singleton_handler(() => {
+    match flag_of_type(env, sg, typ) {
+      (Logic, TypeScheme) => {
+        let (_, vl) = type_sign_vl(env, sg, typ)
+        Stype(r, vl, Some(Tdummy(Ktype)))
+      }
+      (Logic, Default) => Sval(r, Tdummy(Kprop))
+      (Info, TypeScheme) => {
+        let (s, vl) = type_sign_vl(env, sg, typ)
+        match cb.const_body {
+          Undef(_) | OpaqueDef(_) | Primitive(_) | Symbol(_) =>
+            Stype(r, vl, None)
+          Def(body) => {
+            let db = db_from_sign(s)
+            let body = qmono(cb.const_universes, inst, body)
+            let t = extract_type_scheme(table, env, sg, db, body, s.length())
+            Stype(r, vl, Some(t))
+          }
         }
       }
-    }
-    (Info, Default) => {
-      let t = record_constant_type(table, env, sg, kn, inst, Some(typ)).1
-      Sval(r, extraction_type_expunge(table, env, t))
+      (Info, Default) => {
+        let t = record_constant_type(table, env, sg, kn, inst, Some(typ)).1
+        Sval(r, extraction_type_expunge(table, env, t))
+      }
     }
   })
 }
@@ -957,7 +989,7 @@ pub fn extracted_constructor_mask(
   env : @kernel.Env,
   r : Global,
 ) -> Array[Bool] raise {
-  guard r.glob is ConstructRef({ ind: { mind, idx: i }, idx: j }) else { [] }
+  guard r.glob is ConstructRef({ ind: { mind, idx: i, }, idx: j, }) else { [] }
   let ind = extract_ind(table, env, mind, r.inst)
   let implicits = implicits_of_global(r)
   let res = []
@@ -979,9 +1011,9 @@ pub fn extraction_extract_inductive(
 ) -> MlInd raise {
   let ind = extract_ind(table, env, kn, inst)
   add_recursors(table.get_table(), env, kn)
-  let f = (i : Int, j : Int, l : @list.List[MlType]) => {
+  let f = (i : Int32, j : Int32, l : @list.List[MlType]) => {
     let r : Global = {
-      glob: ConstructRef({ ind: { mind: kn, idx: i }, idx: j + 1 }),
+      glob: ConstructRef({ ind: { mind: kn, idx: i, }, idx: j + 1, }),
       inst,
     }
     filter_extracted_constructor_types(table, env, ind.ind_nparams, r, l)
@@ -990,7 +1022,7 @@ pub fn extraction_extract_inductive(
     ..p,
     ip_types: p.ip_types.mapi((j, l) => f(i, j, l)),
   })
-  { ..ind, ind_packets: packets }
+  { ..ind, ind_packets: packets, }
 }
 
 ///|

@@ -179,7 +179,7 @@ fn t2match_merge(
 ///|
 /// Monadic [return]: returns a single success with empty substitutions.
 fn[A, R] t2match_return(lhs : A) -> T2matchM[A, R] {
-  { stream: (k, ctx) => k(lhs, ctx) }
+  { stream: (k, ctx) => k(lhs, ctx), }
 }
 
 ///|
@@ -190,13 +190,16 @@ fn[A, B, R] t2match_bind(
   m : T2matchM[A, R],
   f : (A) -> T2matchM[B, R] raise,
 ) -> T2matchM[B, R] {
-  { stream: (k, ctx) => (m.stream)((x, ctx) => (f(x).stream)(k, ctx), ctx) }
+  { stream: (k, ctx) => (m.stream)((x, ctx) => (f(x).stream)(k, ctx), ctx), }
 }
 
 ///|
 /// [(<*>)]: a variant of [(>>=)] when the first argument returns [unit].
-fn[A, R] t2match_seq(m : T2matchM[Unit, R], y : T2matchM[A, R]) -> T2matchM[A, R] {
-  { stream: (k, ctx) => (m.stream)((_, ctx) => (y.stream)(k, ctx), ctx) }
+fn[A, R] t2match_seq(
+  m : T2matchM[Unit, R],
+  y : T2matchM[A, R],
+) -> T2matchM[A, R] {
+  { stream: (k, ctx) => (m.stream)((_, ctx) => (y.stream)(k, ctx), ctx), }
 }
 
 ///|
@@ -215,7 +218,7 @@ fn[A, R] t2match_fail() -> T2matchM[A, R] {
 fn[A] t2match_run(
   m : T2matchM[A, (A, T2matchResult)],
 ) -> @engine.Tactic[(A, T2matchResult)] raise {
-  let ctx : T2matchResult = { subst: t2match_empty_subst() }
+  let ctx : T2matchResult = { subst: t2match_empty_subst(), }
   let eval : (A, T2matchResult) -> @engine.Tactic[(A, T2matchResult)] raise = (
     x,
     ctx,
@@ -229,7 +232,7 @@ fn[A, R] t2match_pick_gen(l : @list.List[A], iexn : IExn) -> T2matchM[A, R] {
   match l {
     Empty => {
       let (e, info) = iexn
-      { stream: (_, _) => tcl_zero_info(e, info) }
+      { stream: (_, _) => tcl_zero_info(e, info), }
     }
     More(x, tail=l) =>
       {
@@ -285,7 +288,7 @@ fn[R] t2match_map_context(
           let (e, info) = iexn
           tcl_zero_info(e, info)
         }
-        ICons({ m_sub: (_, subst), m_ctx }, s) => {
+        ICons({ m_sub: (_, subst), m_ctx, }, s) => {
           let nctx : T2matchResult = { subst, }
           match t2match_merge(en, ctx, nctx) {
             None => (t2match_map_context(en, s, iexn).stream)(k, ctx)
@@ -337,7 +340,7 @@ fn[R] t2match_hyp_match_type(
   pat : MatchPattern,
   hyps : @list.List[@kernel.NamedDecl],
 ) -> T2matchM[
-  (String, @pretyping.MatchingContext?? , @pretyping.MatchingContext?),
+  (String, @pretyping.MatchingContext??, @pretyping.MatchingContext?),
   R,
 ] {
   t2match_bind(t2match_pick(hyps), decl => {
@@ -427,8 +430,9 @@ fn[R] t2match_hyp_pattern_list_match(
     More(pat, tail=pats) =>
       t2match_bind(t2match_hyp_match(e, pat, hyps), v => {
         let (matched_hyp, _, _) = v
-        let select_matched_hyp = (decl : @kernel.NamedDecl) => decl.id() ==
-          matched_hyp
+        let select_matched_hyp = (decl : @kernel.NamedDecl) => {
+          decl.id() == matched_hyp
+        }
         let hyps = t2match_remove_first(select_matched_hyp, hyps)
         t2match_hyp_pattern_list_match(e, pats, hyps, accu.prepend(v))
       })
@@ -485,7 +489,7 @@ pub fn match_goal(
 ] raise {
   let hyps = @engine.named_context(env)
   let hyps = if rev { hyps.rev() } else { hyps }
-  let e : T2matchEnv = { env, sigma }
+  let e : T2matchEnv = { env, sigma, }
   @engine.tcl_bind(t2match_run(t2match_rule_match_goal(e, hyps, concl, rule)), r => {
     let ((hyps, ctx_concl), subst) = r
     @engine.tcl_unit((hyps, ctx_concl, subst.subst))

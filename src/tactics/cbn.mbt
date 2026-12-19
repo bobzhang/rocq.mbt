@@ -51,16 +51,16 @@ let cbn_id_subst : CbnSubs = @kernel.subs_id(0)
 ///|
 /// [CbnClos.inject]
 fn CbnClos::inject(term : @kernel.Constr) -> CbnClos {
-  { term, subst: cbn_id_subst, forced: None }
+  { term, subst: cbn_id_subst, forced: None, }
 }
 
 ///|
 /// [CbnClos.lift]
-fn CbnClos::lift(n : Int, c : CbnClos) -> CbnClos {
+fn CbnClos::lift(n : Int32, c : CbnClos) -> CbnClos {
   if n == 0 {
     c
   } else {
-    { term: c.term, subst: @kernel.subs_shft(n, c.subst), forced: None }
+    { term: c.term, subst: @kernel.subs_shft(n, c.subst), forced: None, }
   }
 }
 
@@ -76,7 +76,7 @@ fn cbn_mk_clos(subst : CbnSubs, term : @kernel.Constr) -> CbnClos {
           Ok((k, v)) => CbnClos::lift(k, v)
           Err((k, _)) => CbnClos::inject(@engine.mk_rel(k))
         }
-      _ => { term, subst, forced: None }
+      _ => { term, subst, forced: None, }
     }
   }
 }
@@ -256,7 +256,13 @@ fn cbn_force_case(
 fn cbn_mk_clos_fix(
   subs : CbnSubs,
   f : @kernel.Fixpoint,
-) -> (Array[Int], Int, Array[@kernel.BinderAnnot], Array[CbnClos], Array[CbnClos]) {
+) -> (
+  Array[Int32],
+  Int32,
+  Array[@kernel.BinderAnnot],
+  Array[CbnClos],
+  Array[CbnClos],
+) {
   let nas = f.decl.names
   (
     f.recindxs,
@@ -274,7 +280,11 @@ fn cbn_force_fix(subs : CbnSubs, f : @kernel.Fixpoint) -> @kernel.Fixpoint {
   {
     recindxs: ri,
     index: n,
-    decl: { names, types: cbn_force_vect(types), bodies: cbn_force_vect(bodies) },
+    decl: {
+      names,
+      types: cbn_force_vect(types),
+      bodies: cbn_force_vect(bodies),
+    },
   }
 }
 
@@ -300,11 +310,12 @@ fn cbn_force_cofix(
 ///|
 /// [CbnClos.equal]
 fn CbnClos::equal(sigma : @engine.EvarMap, a : CbnClos, b : CbnClos) -> Bool {
-  (physical_equal(a.term, b.term) && physical_equal(a.subst, b.subst)) || {
+  (physical_equal(a.term, b.term) && physical_equal(a.subst, b.subst)) ||
+  ({
     let a = a.force()
     let b = b.force()
     @engine.eq_constr_e(sigma, a, b)
-  }
+  })
 }
 
 ///|
@@ -333,8 +344,8 @@ fn CbnClos::kind(
 ///|
 /// [CbnClos.array_view]
 priv struct CbnArrayView {
-  array_length : Int
-  array_get : (Int) -> CbnClos
+  array_length : Int32
+  array_get : (Int32) -> CbnClos
   array_default : CbnClos
 }
 
@@ -370,7 +381,7 @@ priv struct CbnCstInfo {
 priv struct CbnCstElt {
   cst : @kernel.Constr
   params : @list.List[CbnClos]
-  args : @list.List[(Int, Array[CbnClos])]
+  args : @list.List[(Int32, Array[CbnClos])]
   info : CbnCstInfo
 }
 
@@ -402,14 +413,16 @@ fn cbn_cst_drop_useless(l : CbnCstStack) -> CbnCstStack {
 ///|
 /// [Cst_stack.add_param]
 fn cbn_cst_add_param(h : CbnClos, cst_l : CbnCstStack) -> CbnCstStack {
-  let append2cst = (e : CbnCstElt) => match e.args {
-    Empty => { ..e, params: e.params.prepend(h) }
-    More((i, t), tail=q) =>
-      if i == t.length() - 1 {
-        { ..e, args: q }
-      } else {
-        { ..e, args: q.prepend((i + 1, t)) }
-      }
+  let append2cst = (e : CbnCstElt) => {
+    match e.args {
+      Empty => { ..e, params: e.params.prepend(h), }
+      More((i, t), tail=q) =>
+        if i == t.length() - 1 {
+          { ..e, args: q, }
+        } else {
+          { ..e, args: q.prepend((i + 1, t)), }
+        }
+    }
   }
   cbn_cst_drop_useless(cst_l.map(append2cst))
 }
@@ -417,14 +430,14 @@ fn cbn_cst_add_param(h : CbnClos, cst_l : CbnCstStack) -> CbnCstStack {
 ///|
 /// [Cst_stack.add_args]
 fn cbn_cst_add_args(cl : Array[CbnClos], l : CbnCstStack) -> CbnCstStack {
-  l.map(e => { ..e, args: e.args.prepend((0, cl)) })
+  l.map(e => { ..e, args: e.args.prepend((0, cl)), })
 }
 
 ///|
 /// [Cst_stack.add_cst ?volatile_ ?refold_after_iota cst l]
 fn cbn_cst_add_cst(
-  volatile_? : Bool = false,
-  refold_after_iota? : Bool = false,
+  volatile_~ : Bool = false,
+  refold_after_iota~ : Bool = false,
   cst : @kernel.Constr,
   l : CbnCstStack,
 ) -> CbnCstStack {
@@ -435,16 +448,14 @@ fn cbn_cst_add_cst(
         cst,
         params: @list.List([]),
         args: @list.List([]),
-        info: { volatile_, refold_after_iota },
+        info: { volatile_, refold_after_iota, },
       })
   }
 }
 
 ///|
 /// [Cst_stack.best_cst]
-fn cbn_cst_best_cst(
-  l : CbnCstStack,
-) -> (@kernel.Constr, @list.List[CbnClos])? {
+fn cbn_cst_best_cst(l : CbnCstStack) -> (@kernel.Constr, @list.List[CbnClos])? {
   match l {
     More({ cst, params, args: Empty, .. }, tail=_) => Some((cst, params))
     _ => None
@@ -477,23 +488,27 @@ fn cbn_cst_best_replace(
   cst_l : CbnCstStack,
   c : @kernel.Constr,
 ) -> @kernel.Constr {
-  let reconstruct_head = (t : @kernel.Constr, args : @list.List[(Int, Array[CbnClos])]) => args.fold(
-    init=t,
-    (t, ia) => {
+  let reconstruct_head = (
+    t : @kernel.Constr,
+    args : @list.List[(Int32, Array[CbnClos])],
+  ) => {
+    args.fold(init=t, (t, ia) => {
       let (i, args) = ia
       let args = cbn_force_vect(args[i:].to_owned())
       @engine.mk_app_e(t, args)
-    },
-  )
+    })
+  }
   // List.fold_right
   cst_l
   .rev()
-  .fold(init=c, (t, e) => @engine.replace_term(
-    sigma,
-    reconstruct_head(d, e.args),
-    @engine.applist(e.cst, e.params.rev_map(p => p.force())),
-    t,
-  ))
+  .fold(init=c, (t, e) => {
+    @engine.replace_term(
+      sigma,
+      reconstruct_head(d, e.args),
+      @engine.applist(e.cst, e.params.rev_map(p => p.force())),
+      t,
+    )
+  })
 }
 
 ///|
@@ -507,31 +522,31 @@ fn cbn_cst_pr(
   let p_c = c => @engine.Internal::print_constr_env(env, sigma, c)
   @lib.prlist_with_sep(
     @lib.pr_semicolon,
-    (e : CbnCstElt) => @lib.hov(
-      1,
-      @lib.str("(") +
-      p_c(e.cst) +
-      @lib.str(")") +
-      @lib.spc() +
-      @lib.pr_sequence(pr_a, e.params) +
-      @lib.spc() +
-      @lib.str("(args:") +
-      @lib.pr_sequence(
-        (ia : (Int, Array[CbnClos])) => @lib.prvect_with_sep(
-          @lib.spc,
-          pr_a,
-          ia.1[ia.0:],
-        ),
-        e.args,
-      ) +
-      @lib.str(")") +
-      (if e.info.volatile_ { @lib.str(" (volatile)") } else { @lib.mt() }) +
-      (if e.info.refold_after_iota {
-        @lib.str(" (refold-after-iota)")
-      } else {
-        @lib.mt()
-      }),
-    ),
+    (e : CbnCstElt) => {
+      @lib.hov(
+        1,
+        @lib.str("(") +
+        p_c(e.cst) +
+        @lib.str(")") +
+        @lib.spc() +
+        @lib.pr_sequence(pr_a, e.params) +
+        @lib.spc() +
+        @lib.str("(args:") +
+        @lib.pr_sequence(
+          (ia : (Int32, Array[CbnClos])) => {
+            @lib.prvect_with_sep(@lib.spc, pr_a, ia.1[ia.0:])
+          },
+          e.args,
+        ) +
+        @lib.str(")") +
+        (if e.info.volatile_ { @lib.str(" (volatile)") } else { @lib.mt() }) +
+        (if e.info.refold_after_iota {
+          @lib.str(" (refold-after-iota)")
+        } else {
+          @lib.mt()
+        }),
+      )
+    },
     l,
   )
 }
@@ -549,8 +564,8 @@ priv enum CbnCstMember {
 /// The record of [Stack.Cst].
 priv struct CbnCstFrame {
   const_ : CbnCstMember
-  curr : Int
-  remains : @list.List[Int]
+  curr : Int32
+  remains : @list.List[Int32]
   params : @list.List[CbnMember]
   volatile_ : Bool
   refold_after_iota : Bool
@@ -562,7 +577,7 @@ priv struct CbnCstFrame {
 /// [a[i..j]] (first relevant position, arguments, last relevant position;
 /// invariant: [i <= j]; there is no array reallocation).
 priv enum CbnMember {
-  CbnApp(Int, Array[CbnClos], Int)
+  CbnApp(Int32, Array[CbnClos], Int32)
   CbnCase(CbnSubs, @pretyping.CaseStk, CbnCstStack)
   CbnProj(@kernel.Projection, @kernel.Relevance, CbnCstStack)
   CbnFix(CbnSubs, @kernel.Fixpoint, @list.List[CbnMember], CbnCstStack)
@@ -571,7 +586,7 @@ priv enum CbnMember {
     (@kernel.Constant, @kernel.Instance),
     @list.List[CbnMember],
     @list.List[@kernel.ArgKind],
-    CbnCstStack
+    CbnCstStack,
   )
   CbnCst(CbnCstFrame)
 }
@@ -588,7 +603,13 @@ type CbnState = (CbnClos, CbnStack)
 /// [Constr.debug_print_fix]
 fn cbn_debug_print_fix(
   pr_constr : (CbnClos) -> @lib.Pp,
-  f : (Array[Int], Int, Array[@kernel.BinderAnnot], Array[CbnClos], Array[CbnClos]),
+  f : (
+    Array[Int32],
+    Int32,
+    Array[@kernel.BinderAnnot],
+    Array[CbnClos],
+    Array[CbnClos],
+  ),
 ) -> @lib.Pp {
   let (t, i, lna, tl, bl) = f
   let fixl = @list.List(
@@ -604,7 +625,7 @@ fn cbn_debug_print_fix(
       0,
       @lib.prlist_with_sep(
         @lib.spc,
-        (x : (@kernel.Name, Int, CbnClos, CbnClos)) => {
+        (x : (@kernel.Name, Int32, CbnClos, CbnClos)) => {
           let (na, i, ty, bd) = x
           @lib.str(na.to_string()) +
           @lib.str("/") +
@@ -639,9 +660,9 @@ fn cbn_projection_debug_print(p : @kernel.Projection) -> @lib.Pp {
 /// [Stack.pr_app_node]
 fn cbn_stack_pr_app_node(
   pr : (CbnClos) -> @lib.Pp,
-  i : Int,
+  i : Int32,
   a : Array[CbnClos],
-  j : Int,
+  j : Int32,
 ) -> @lib.Pp {
   @lib.surround(@lib.prvect_with_sep(@lib.pr_comma, pr, a[i:j + 1]))
 }
@@ -749,9 +770,9 @@ fn cbn_stack_append_app(v : Array[CbnClos], s : CbnStack) -> CbnStack {
 ///|
 /// [Stack.decomp_node]
 fn cbn_stack_decomp_node(
-  i : Int,
+  i : Int32,
   l : Array[CbnClos],
-  j : Int,
+  j : Int32,
   sk : CbnStack,
 ) -> (CbnClos, CbnStack) {
   if i < j {
@@ -773,9 +794,9 @@ fn cbn_stack_decomp(s : CbnStack) -> (CbnClos, CbnStack)? {
 ///|
 /// [Stack.decomp_node_last]
 fn cbn_stack_decomp_node_last(
-  i : Int,
+  i : Int32,
   l : Array[CbnClos],
-  j : Int,
+  j : Int32,
   sk : CbnStack,
 ) -> (CbnClos, CbnStack) {
   if i < j {
@@ -838,12 +859,9 @@ fn cbn_stack_eq_case(
   cbn_array_equal((a, b) => @engine.eq_constr_e(sigma, a, b), c1.pms, c2.pms) &&
   eq_under_ctx(c1.ret.names, c1.ret.body, c2.ret.names, c2.ret.body) &&
   cbn_array_equal(
-    (a : @kernel.CaseBranch, b : @kernel.CaseBranch) => eq_under_ctx(
-      a.names,
-      a.body,
-      b.names,
-      b.body,
-    ),
+    (a : @kernel.CaseBranch, b : @kernel.CaseBranch) => {
+      eq_under_ctx(a.names, a.body, b.names, b.body)
+    },
     c1.brs,
     c2.brs,
   )
@@ -866,7 +884,8 @@ fn cbn_stack_equal_rec(
     (More(CbnCase(subs1, c1, _), tail=s1), More(CbnCase(subs2, c2, _), tail=s2)) => {
       let c1 = cbn_force_case(subs1, c1)
       let c2 = cbn_force_case(subs2, c2)
-      cbn_stack_eq_case(sigma, c1, c2) && cbn_stack_equal_rec(env, sigma, s1, s2)
+      cbn_stack_eq_case(sigma, c1, c2) &&
+      cbn_stack_equal_rec(env, sigma, s1, s2)
     }
     (More(CbnProj(p, _, _), tail=s1), More(CbnProj(p2, _, _), tail=s2)) =>
       p.repr == p2.repr && cbn_stack_equal_rec(env, sigma, s1, s2)
@@ -890,16 +909,13 @@ fn cbn_stack_equal_rec(
 
 ///|
 /// [Stack.append_app_list]
-fn cbn_stack_append_app_list(
-  l : @list.List[CbnClos],
-  s : CbnStack,
-) -> CbnStack {
+fn cbn_stack_append_app_list(l : @list.List[CbnClos], s : CbnStack) -> CbnStack {
   cbn_stack_append_app(l.to_array(), s)
 }
 
 ///|
 /// [Stack.args_size]
-fn cbn_stack_args_size(s : CbnStack) -> Int {
+fn cbn_stack_args_size(s : CbnStack) -> Int32 {
   let mut n = 0
   let mut s = s
   while s is More(CbnApp(i, _, j), tail=rest) {
@@ -924,7 +940,7 @@ fn cbn_stack_strip_app(s : CbnStack) -> (CbnStack, CbnStack) {
 ///|
 /// [Stack.strip_n_app n s]
 fn cbn_stack_strip_n_app(
-  n : Int,
+  n : Int32,
   s : CbnStack,
 ) -> (CbnStack, CbnClos, CbnStack)? {
   let out = []
@@ -943,7 +959,11 @@ fn cbn_stack_strip_n_app(
           if n != 0 {
             out.push(CbnApp(i, a, p - 1))
           }
-          let after = if j > p { rest.prepend(CbnApp(p + 1, a, j)) } else { rest }
+          let after = if j > p {
+            rest.prepend(CbnApp(p + 1, a, j))
+          } else {
+            rest
+          }
           return Some((@list.List(out), a[p], after))
         }
       }
@@ -956,11 +976,13 @@ fn cbn_stack_strip_n_app(
 ///|
 /// [Stack.will_expose_iota]
 fn cbn_stack_will_expose_iota(args : CbnStack) -> Bool {
-  args.any(m => match m {
-    CbnFix(_, _, _, l) | CbnCase(_, _, l) | CbnProj(_, _, l) =>
-      cbn_cst_all_volatile(l)
-    CbnCst(fr) => cbn_cst_all_volatile(fr.cst_l)
-    CbnApp(_) | CbnPrimitive(_) => false
+  args.any(m => {
+    match m {
+      CbnFix(_, _, _, l) | CbnCase(_, _, l) | CbnProj(_, _, l) =>
+        cbn_cst_all_volatile(l)
+      CbnCst(fr) => cbn_cst_all_volatile(fr.cst_l)
+      CbnApp(_) | CbnPrimitive(_) => false
+    }
   })
 }
 
@@ -970,7 +992,7 @@ fn cbn_stack_list_of_app_stack(s : CbnStack) -> @list.List[CbnClos]? {
   let out = []
   let mut s = s
   while s is More(CbnApp(i, a, j), tail=rest) {
-    for k in i..=j {
+    for k in i..<=j {
       out.push(a[k])
     }
     s = rest
@@ -988,7 +1010,7 @@ fn cbn_stack_app_stack_for_all(p : (CbnClos) -> Bool, s : CbnStack) -> Bool {
   while true {
     match s {
       More(CbnApp(i, a, j), tail=rest) => {
-        for k in i..=j {
+        for k in i..<=j {
           if !p(a[k]) {
             return false
           }
@@ -1004,7 +1026,7 @@ fn cbn_stack_app_stack_for_all(p : (CbnClos) -> Bool, s : CbnStack) -> Bool {
 
 ///|
 /// [Stack.tail n s]
-fn cbn_stack_tail(n0 : Int, s0 : CbnStack) -> CbnStack raise {
+fn cbn_stack_tail(n0 : Int32, s0 : CbnStack) -> CbnStack raise {
   let mut n = n0
   let mut s = s0
   while n != 0 {
@@ -1027,7 +1049,7 @@ fn cbn_stack_tail(n0 : Int, s0 : CbnStack) -> CbnStack raise {
 
 ///|
 /// [Stack.nth s p]
-fn cbn_stack_nth(s : CbnStack, p : Int) -> CbnClos raise {
+fn cbn_stack_nth(s : CbnStack, p : Int32) -> CbnClos raise {
   match cbn_stack_strip_n_app(p, s) {
     Some((_, el, _)) => el
     None => raise @clib.NotFound
@@ -1063,9 +1085,9 @@ fn cbn_stack_best_state_opt(
         match cbn_stack_decomp(sk) {
           Some((el, sk2)) if CbnClos::equal(sigma, el, t[i]) =>
             if i == t.length() - 1 {
-              aux(sigma, sk2, def, { ..e, args: q })
+              aux(sigma, sk2, def, { ..e, args: q, })
             } else {
-              aux(sigma, sk2, def, { ..e, args: q.prepend((i + 1, t)) })
+              aux(sigma, sk2, def, { ..e, args: q.prepend((i + 1, t)), })
             }
           _ => def
         }
@@ -1090,15 +1112,13 @@ fn cbn_stack_best_state(
 
 ///|
 /// [Stack.constr_of_cst_member]
-fn cbn_stack_constr_of_cst_member(
-  f : CbnCstMember,
-  sk : CbnStack,
-) -> CbnState {
+fn cbn_stack_constr_of_cst_member(f : CbnCstMember, sk : CbnStack) -> CbnState {
   match f {
     CbnCstConst(c, u) => (CbnClos::inject(@engine.mk_const_u(c, u)), sk)
     CbnCstProj(p, r) =>
       match cbn_stack_decomp(sk) {
-        Some((hd, sk)) => (CbnClos::inject(@engine.mk_proj(p, r, hd.force())), sk)
+        Some((hd, sk)) =>
+          (CbnClos::inject(@engine.mk_proj(p, r, hd.force())), sk)
         None => abort("assert false: Cbn.Stack.constr_of_cst_member")
       }
   }
@@ -1107,16 +1127,16 @@ fn cbn_stack_constr_of_cst_member(
 ///|
 /// [Stack.zip ?refold sigma s]
 fn cbn_stack_zip(
-  refold? : Bool = false,
+  refold~ : Bool = false,
   sigma : @engine.EvarMap,
   s : CbnState,
 ) -> @kernel.Constr {
   // [best_state_opt] only inspects the residual stack. Try it before
   // materializing eliminated terms: on success the reconstructed
   // case/fix/proj would be discarded immediately.
-  let best_refold = (sk : CbnStack, l : CbnCstStack) => cbn_stack_best_state_opt(
-    sigma, sk, l,
-  )
+  let best_refold = (sk : CbnStack, l : CbnCstStack) => {
+    cbn_stack_best_state_opt(sigma, sk, l)
+  }
   let mut f = s.0
   let mut st = s.1
   while true {

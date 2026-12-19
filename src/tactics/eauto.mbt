@@ -40,7 +40,7 @@ let eauto_unif_flags : @pretyping.UnificationFlags = auto_flags_of_state(
 ///|
 /// [e_give_exact ?flags c]
 pub fn e_give_exact(
-  flags? : @pretyping.UnificationFlags = eauto_unif_flags,
+  flags~ : @pretyping.UnificationFlags = eauto_unif_flags,
   c : @kernel.Constr,
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
@@ -106,8 +106,8 @@ fn eauto_unify_e_resolve(
 ///|
 /// [cost]
 priv struct EautoCost {
-  cost_priority : Int
-  cost_subgoals : Int
+  cost_priority : Int32
+  cost_subgoals : Int32
 }
 
 ///|
@@ -119,12 +119,12 @@ priv struct EautoLazyPp {
 
 ///|
 fn eauto_lazy(thunk : () -> @lib.Pp raise) -> EautoLazyPp {
-  { value: None, thunk }
+  { value: None, thunk, }
 }
 
 ///|
 fn eauto_lazy_val(pp : @lib.Pp) -> EautoLazyPp {
-  { value: Some(pp), thunk: () => pp }
+  { value: Some(pp), thunk: () => pp, }
 }
 
 ///|
@@ -148,16 +148,16 @@ fn eauto_hintmap_of(
   concl : @kernel.Constr,
 ) -> (HintDb) -> @list.List[FullHint] raise {
   // Warning: for computation sharing, we need to return a closure
-  let hdc = Some(decompose_app_bound(env, sigma, concl)) catch {
-    Bound => None
-  }
+  let hdc = Some(decompose_app_bound(env, sigma, concl)) catch { Bound => None }
   match hdc {
     None => db => db.map_none(secvars~)
     Some(hdc) =>
       if @engine.occur_existential(sigma, concl) {
-        db => match db.map_eauto(env, sigma, secvars~, hdc, concl) {
-          ModeMatch(_, l) => l
-          ModeMismatch => @list.List([])
+        db => {
+          match db.map_eauto(env, sigma, secvars~, hdc, concl) {
+            ModeMatch(_, l) => l
+            ModeMismatch => @list.List([])
+          }
         }
       } else {
         db => db.map_auto(env, sigma, secvars~, hdc, concl)
@@ -231,18 +231,23 @@ fn eauto_e_my_find_search(
       Unfold_nth(_) => 1
       _ => h.priority()
     }
-    let tac = (a : HintAst) => match a {
-      Res_pf(h) => unify_resolve(st, h)
-      ERes_pf(h) => eauto_unify_e_resolve(st, h)
-      Give_exact(h) => eauto_e_exact(st, h)
-      Res_pf_THEN_trivial_fail(h) =>
-        tcl_then(
-          eauto_unify_e_resolve(st, h),
-          eauto_e_trivial_fail_db(db_list, local_db),
-        )
-      Unfold_nth(c) =>
-        reduce(Unfold(@list.List([(AllOccurrences, c)])), @pretyping.on_concl())
-      Extern(pat, tacast) => concl_pattern(concl, pat, tacast)
+    let tac = (a : HintAst) => {
+      match a {
+        Res_pf(h) => unify_resolve(st, h)
+        ERes_pf(h) => eauto_unify_e_resolve(st, h)
+        Give_exact(h) => eauto_e_exact(st, h)
+        Res_pf_THEN_trivial_fail(h) =>
+          tcl_then(
+            eauto_unify_e_resolve(st, h),
+            eauto_e_trivial_fail_db(db_list, local_db),
+          )
+        Unfold_nth(c) =>
+          reduce(
+            Unfold(@list.List([(AllOccurrences, c)])),
+            @pretyping.on_concl(),
+          )
+        Extern(pat, tacast) => concl_pattern(concl, pat, tacast)
+      }
     }
     // We cannot determine statically the cost of subgoals of an Extern
     // hint, so approximate it by the hint's priority.
@@ -250,7 +255,7 @@ fn eauto_e_my_find_search(
       Some(subgoals) => subgoals
       None => priority
     }
-    let b = { cost_priority: priority, cost_subgoals: subgoals }
+    let b = { cost_priority: priority, cost_subgoals: subgoals, }
     let tac = h.run(tac)
     (tac, b, eauto_lazy(() => h.print(env, sigma)))
   }
@@ -303,7 +308,7 @@ fn eauto_e_possible_resolve(
 /// [search_state]
 priv struct EautoSearchState {
   /// depth of search before failing
-  depth : Int
+  depth : Int32
   tacres : @list.List[
     (@engine.GoalWithState, (@kernel.Env, @engine.EvarMap) -> HintDb raise),
   ]
@@ -329,7 +334,7 @@ fn eauto_search_is_solved(p : EautoCost) -> Bool {
 
 ///|
 /// [Search.solve_order p1 p2]
-fn eauto_search_solve_order(p1 : EautoCost, p2 : EautoCost) -> Int {
+fn eauto_search_solve_order(p1 : EautoCost, p2 : EautoCost) -> Int32 {
   match (eauto_search_is_solved(p1), eauto_search_is_solved(p2)) {
     (true, true) | (false, false) => 0
     (false, true) => 1
@@ -345,7 +350,7 @@ fn eauto_search_solve_order(p1 : EautoCost, p2 : EautoCost) -> Int {
 fn eauto_search_compare(
   x1 : (@engine.Tactic[Unit], EautoCost, EautoLazyPp),
   x2 : (@engine.Tactic[Unit], EautoCost, EautoLazyPp),
-) -> Int {
+) -> Int32 {
   let p1 = x1.1
   let p2 = x2.1
   let d = eauto_search_solve_order(p1, p2)
@@ -361,7 +366,10 @@ fn eauto_search_compare(
 
 ///|
 /// [List.sort cmp l] (a stable merge sort in OCaml).
-fn[A] eauto_stable_sort(cmp : (A, A) -> Int, l : @list.List[A]) -> @list.List[A] {
+fn[A] eauto_stable_sort(
+  cmp : (A, A) -> Int32,
+  l : @list.List[A],
+) -> @list.List[A] {
   fn merge_sort(a : Array[A]) -> Array[A] {
     let n = a.length()
     if n <= 1 {
@@ -421,9 +429,9 @@ fn eauto_search_branching(
     let secvars = secvars_of_hyps(env.env_named_context)
     let assumption_tacs = {
       // no goal can be generated
-      let mkdb : (@kernel.Env, @engine.EvarMap) -> HintDb raise = (_, _) => abort(
-        "Assert_failure: Eauto.Search.branching",
-      )
+      let mkdb : (@kernel.Env, @engine.EvarMap) -> HintDb raise = (_, _) => {
+        abort("Assert_failure: Eauto.Search.branching")
+      }
       let map_assum = (id : String) => {
         isrec: false,
         mkdb,
@@ -466,19 +474,19 @@ fn eauto_search_branching(
         env, sigma, dblist, db, secvars, concl,
       )
       let tacs = eauto_stable_sort(eauto_search_compare, tacs)
-      let tacs = tacs.map(x => { isrec: true, mkdb, tac: x.0, pp: x.2 })
+      let tacs = tacs.map(x => { isrec: true, mkdb, tac: x.0, pp: x.2, })
       @engine.tcl_unit(tacs)
     }
-    @engine.tcl_bind(rec_tacs, rec_tacs => @engine.tcl_unit(
-      assumption_tacs.concat(rec_tacs.prepend(intro_tac)),
-    ))
+    @engine.tcl_bind(rec_tacs, rec_tacs => {
+      @engine.tcl_unit(assumption_tacs.concat(rec_tacs.prepend(intro_tac)))
+    })
   })
 }
 
 ///|
 /// [Search.msg_with_position p s]
 fn eauto_search_msg_with_position(
-  p : @list.List[Int],
+  p : @list.List[Int32],
   s : EautoSearchState,
 ) -> Unit raise {
   match p {
@@ -491,7 +499,7 @@ fn eauto_search_msg_with_position(
         @lib.spc() +
         eauto_force(s.last_tactic),
       )
-      fn pp_rec(l : @list.List[Int]) -> @lib.Pp {
+      fn pp_rec(l : @list.List[Int32]) -> @lib.Pp {
         match l {
           Empty => @lib.mt()
           More(i, tail=Empty) => @lib.int(i)
@@ -506,7 +514,7 @@ fn eauto_search_msg_with_position(
 
 ///|
 /// [Search.push i p]
-fn eauto_search_push(i : Int, p : @list.List[Int]) -> @list.List[Int] {
+fn eauto_search_push(i : Int32, p : @list.List[Int32]) -> @list.List[Int32] {
   match p {
     Empty => @list.List([])
     More(_, tail=_) => p.prepend(i)
@@ -528,7 +536,7 @@ fn eauto_search_is_failure(e : Error) -> Bool {
 fn eauto_search_explore(
   dblist : @list.List[HintDb],
   local_lemmas : @list.List[@kernel.GlobRef],
-  p : @list.List[Int],
+  p : @list.List[Int32],
   s : EautoSearchState,
 ) -> @engine.Tactic[EautoSearchState] raise {
   eauto_search_msg_with_position(p, s)
@@ -538,49 +546,60 @@ fn eauto_search_explore(
     match s.tacres {
       Empty => @engine.tcl_unit(s)
       More((gl, db), tail=rest) =>
-        @engine.tcl_bind(@engine.tcl_evarmap(), sigma => match
-          @engine.PvUnsafe::undefined(sigma, @list.List([gl])) {
-          Empty =>
-            eauto_search_explore(dblist, local_lemmas, p, { ..s, tacres: rest })
-          More(gl, tail=_) =>
-            @engine.tcl_then(@engine.PvUnsafe::tcl_setgoals(@list.List([gl])), {
-              let ps : EautoPrevSearchState = match s.prev {
-                Unknown => Unknown
-                _ => State(s)
-              }
-              @engine.tcl_bind(
-                eauto_search_branching(db, dblist, local_lemmas),
-                tacs => {
-                  let map = (b : EautoBranch) => @engine.tcl_bind(
-                    @engine.tcl_once(b.tac),
-                    _ => @engine.tcl_bind(@engine.PvUnsafe::tcl_getgoals(), lgls => @engine.tcl_bind(
-                      @engine.tcl_evarmap(),
-                      _sigma => {
-                        let map = (gl : @engine.GoalWithState) => (gl, b.mkdb)
-                        let depth = if b.isrec {
-                          if lgls.is_empty() {
-                            s.depth
-                          } else {
-                            s.depth - 1
-                          }
-                        } else {
-                          s.depth
-                        }
-                        let lgls = lgls.map(map)
-                        @engine.tcl_unit({
-                          depth,
-                          tacres: lgls.concat(rest),
-                          last_tactic: b.pp,
-                          prev: ps,
+        @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+          match @engine.PvUnsafe::undefined(sigma, @list.List([gl])) {
+            Empty =>
+              eauto_search_explore(dblist, local_lemmas, p, {
+                ..s,
+                tacres: rest,
+              })
+            More(gl, tail=_) =>
+              @engine.tcl_then(
+                @engine.PvUnsafe::tcl_setgoals(@list.List([gl])),
+                {
+                  let ps : EautoPrevSearchState = match s.prev {
+                    Unknown => Unknown
+                    _ => State(s)
+                  }
+                  @engine.tcl_bind(
+                    eauto_search_branching(db, dblist, local_lemmas),
+                    tacs => {
+                      let map = (b : EautoBranch) => {
+                        @engine.tcl_bind(@engine.tcl_once(b.tac), _ => {
+                          @engine.tcl_bind(@engine.PvUnsafe::tcl_getgoals(), lgls => {
+                            @engine.tcl_bind(@engine.tcl_evarmap(), _sigma => {
+                              let map = (gl : @engine.GoalWithState) => {
+                                (gl, b.mkdb)
+                              }
+                              let depth = if b.isrec {
+                                if lgls.is_empty() {
+                                  s.depth
+                                } else {
+                                  s.depth - 1
+                                }
+                              } else {
+                                s.depth
+                              }
+                              let lgls = lgls.map(map)
+                              @engine.tcl_unit({
+                                depth,
+                                tacres: lgls.concat(rest),
+                                last_tactic: b.pp,
+                                prev: ps,
+                              })
+                            })
+                          })
                         })
-                      },
-                    )),
+                      }
+                      let tacs = tacs.map(map)
+                      eauto_search_explore_many(
+                        dblist, local_lemmas, 1, p, tacs,
+                      )
+                    },
                   )
-                  let tacs = tacs.map(map)
-                  eauto_search_explore_many(dblist, local_lemmas, 1, p, tacs)
                 },
               )
-            })
+          }
         })
     }
   }
@@ -591,32 +610,31 @@ fn eauto_search_explore(
 fn eauto_search_explore_many(
   dblist : @list.List[HintDb],
   local_lemmas : @list.List[@kernel.GlobRef],
-  i : Int,
-  p : @list.List[Int],
+  i : Int32,
+  p : @list.List[Int32],
   l : @list.List[@engine.Tactic[EautoSearchState]],
 ) -> @engine.Tactic[EautoSearchState] {
   match l {
     Empty => @engine.tcl_zero(EautoSearchFailure)
     More(tac, tail=l) =>
       @engine.tcl_orelse(
-        @engine.tcl_bind(tac, s => eauto_search_explore(
-          dblist,
-          local_lemmas,
-          eauto_search_push(i, p),
-          s,
-        )),
+        @engine.tcl_bind(tac, s => {
+          eauto_search_explore(dblist, local_lemmas, eauto_search_push(i, p), s)
+        }),
         // discriminate between search failures and [tac] raising an error
-        e => eauto_search_explore_many(
-          dblist,
-          local_lemmas,
-          if eauto_search_is_failure(e) {
-            i + 1
-          } else {
-            i
-          },
-          p,
-          l,
-        ),
+        e => {
+          eauto_search_explore_many(
+            dblist,
+            local_lemmas,
+            if eauto_search_is_failure(e) {
+              i + 1
+            } else {
+              i
+            },
+            p,
+            l,
+          )
+        },
       )
   }
 }
@@ -624,7 +642,7 @@ fn eauto_search_explore_many(
 ///|
 /// [Search.search ?debug dblist local_lemmas s]
 fn eauto_search_search(
-  debug? : Bool = false,
+  debug~ : Bool = false,
   dblist : @list.List[HintDb],
   local_lemmas : @list.List[@kernel.GlobRef],
   s : EautoSearchState,
@@ -708,7 +726,7 @@ fn eauto_pr_info(dbg : HintsDebug, s : EautoSearchState) -> Unit raise {
   if dbg != Info {
     ()
   } else {
-    fn loop_(s : EautoSearchState) -> Int raise {
+    fn loop_(s : EautoSearchState) -> Int32 raise {
       match s.prev {
         Unknown | Init => s.depth
         State(sp) => {
@@ -733,7 +751,7 @@ fn eauto_pr_info(dbg : HintsDebug, s : EautoSearchState) -> Unit raise {
 fn eauto_make_initial_state(
   evk : @engine.GoalWithState,
   dbg : HintsDebug,
-  n : Int,
+  n : Int32,
   localdb : (@kernel.Env, @engine.EvarMap) -> HintDb raise,
 ) -> EautoSearchState {
   {
@@ -751,8 +769,8 @@ fn eauto_make_initial_state(
 ///|
 /// [e_search_auto ?debug ?depth lems db_list]
 fn eauto_e_search_auto(
-  debug? : HintsDebug = Off,
-  depth? : Int,
+  debug~ : HintsDebug = Off,
+  depth? : Int32,
   lems : @list.List[@proofs.DelayedOpenConstr],
   db_list : @list.List[HintDb],
 ) -> @engine.Tactic[Unit] {
@@ -764,24 +782,23 @@ fn eauto_e_search_auto(
       Some(p) => p
     }
     let lems = get_reference_hints(env, sigma, lems)
-    let local_db = (env : @kernel.Env, sigma : @engine.EvarMap) => make_local_hint_db(
-      env,
-      sigma,
-      ts=@kernel.transparent_state_full,
-      true,
-      lems,
-    )
+    let local_db = (env : @kernel.Env, sigma : @engine.EvarMap) => {
+      make_local_hint_db(
+        env,
+        sigma,
+        ts=@kernel.transparent_state_full,
+        true,
+        lems,
+      )
+    }
     let d = eauto_mk_eauto_dbg(debug)
     let debug = match d {
       Debug => true
       Info | Off => false
     }
-    let tac = (s : EautoSearchState) => eauto_search_search(
-      debug~,
-      db_list,
-      lems,
-      s,
-    )
+    let tac = (s : EautoSearchState) => {
+      eauto_search_search(debug~, db_list, lems, s)
+    }
     eauto_pr_dbg_header(d)
     @engine.tcl_orelse(
       {
@@ -794,12 +811,14 @@ fn eauto_e_search_auto(
           @engine.PvUnsafe::tcl_setgoals(@list.List([]))
         })
       },
-      e => match e {
-        EautoSearchFailure => {
-          eauto_pr_info_nop(d)
-          @engine.tcl_unit(())
+      e => {
+        match e {
+          EautoSearchFailure => {
+            eauto_pr_info_nop(d)
+            @engine.tcl_unit(())
+          }
+          e => @engine.tcl_zero(e)
         }
-        e => @engine.tcl_zero(e)
       },
     )
   })
@@ -809,7 +828,7 @@ fn eauto_e_search_auto(
 /// [eauto_with_bases ?debug ?depth lems db_list]
 pub fn eauto_with_bases(
   debug? : HintsDebug,
-  depth? : Int,
+  depth? : Int32,
   lems : @list.List[@proofs.DelayedOpenConstr],
   db_list : @list.List[HintDb],
 ) -> @engine.Tactic[Unit] {
@@ -820,7 +839,7 @@ pub fn eauto_with_bases(
 /// [gen_eauto ?debug ?depth lems dbs]
 pub fn gen_eauto(
   debug? : HintsDebug,
-  depth? : Int,
+  depth? : Int32,
   lems : @list.List[@proofs.DelayedOpenConstr],
   dbs : @list.List[String]?,
 ) -> @engine.Tactic[Unit] raise {
@@ -874,9 +893,7 @@ fn eauto_autounfolds(
     @list.List(res)
   }
   let flags = {
-    let flags = @kernel.red_all.add_transparent(
-      @kernel.transparent_state_empty,
-    )
+    let flags = @kernel.red_all.add_transparent(@kernel.transparent_state_empty)
     let flags = ids.fold(init=flags, (flags, id) => flags.add(VAR(id)))
     let flags = csts.fold(init=flags, (flags, cst) => flags.add(CONST(cst)))
     prjs.fold(init=flags, (flags, p) => flags.add(PROJ(p)))
@@ -936,19 +953,20 @@ pub fn autounfold(
           () => @proofs.pf_ids_of_hyps(gl),
           cls,
         )
-        let tac = (cl : @pretyping.GoalLocation) => eauto_autounfolds(
-          ids, csts, prjs, gl, cl,
-        )
+        let tac = (cl : @pretyping.GoalLocation) => {
+          eauto_autounfolds(ids, csts, prjs, gl, cl)
+        }
         tcl_map(
-          (a : @pretyping.ClauseAtom) => match a {
-            OnHyp(id, _, where_) => tac(Some((id, where_)))
-            OnConcl(_) => tac(None)
+          (a : @pretyping.ClauseAtom) => {
+            match a {
+              OnHyp(id, _, where_) => tac(Some((id, where_)))
+              OnConcl(_) => tac(None)
+            }
           },
           cls,
         )
       })
-    Err(dbname) =>
-      tcl_zeromsg(@lib.str("Unknown database ") + @lib.str(dbname))
+    Err(dbname) => tcl_zeromsg(@lib.str("Unknown database ") + @lib.str(dbname))
   }
 }
 
@@ -1049,12 +1067,14 @@ fn eauto_unfold_head(
         let done_ = Ref(false)
         let c1 = @engine.map_e(
           sigma,
-          c => if done_.val {
-            c
-          } else {
-            let (x, c1) = aux(c)
-            done_.val = x
-            c1
+          c => {
+            if done_.val {
+              c
+            } else {
+              let (x, c1) = aux(c)
+              done_.val = x
+              c1
+            }
           },
           c,
         )
@@ -1092,10 +1112,15 @@ pub fn autounfold_one(
       p = prjs.union(p)
     }
     let st = (i, c, p)
-    let (did, c1) = eauto_unfold_head(env, sigma, st, match cl {
-      Some((id, _)) => @proofs.pf_get_hyp_typ(id, gl)
-      None => concl
-    })
+    let (did, c1) = eauto_unfold_head(
+      env,
+      sigma,
+      st,
+      match cl {
+        Some((id, _)) => @proofs.pf_get_hyp_typ(id, gl)
+        None => concl
+      },
+    )
     if did {
       match cl {
         Some(hyp) => change_in_hyp(check=true, None, make_change_arg(c1), hyp)

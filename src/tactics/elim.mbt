@@ -30,10 +30,10 @@ fn elim_general_elim_using(
   let (ind, u, args) = spec
   match mk_elim {
     ElimCase(dep) =>
-      @proofs.case_pf(dep~, (
-        @engine.mk_var(id),
-        @kernel.mk_app(@engine.mk_ind_u(ind, u), args),
-      ))
+      @proofs.case_pf(
+        dep~,
+        (@engine.mk_var(id), @kernel.mk_app(@engine.mk_ind_u(ind, u), args)),
+      )
     ElimElim =>
       @engine.Goal::enter(gl => {
         let env = gl.env()
@@ -49,10 +49,11 @@ fn elim_general_elim_using(
           Some(mv) => mv
           None => raise Failure("List.last")
         }
-        let elimclause = @proofs.clenv_instantiate(indmv, elimclause, (
-          @engine.mk_var(id),
-          @kernel.mk_app(@engine.mk_ind_u(ind, u), args),
-        ))
+        let elimclause = @proofs.clenv_instantiate(
+          indmv,
+          elimclause,
+          (@engine.mk_var(id), @kernel.mk_app(@engine.mk_ind_u(ind, u), args)),
+        )
         @proofs.res_pf(flags~, elimclause)
       })
   }
@@ -63,7 +64,7 @@ fn elim_general_elim_using(
 ///|
 fn elim_on_ba(
   tac : (@list.List[@kernel.NamedDecl]) -> @engine.Tactic[Unit] raise,
-  nassums : Int,
+  nassums : Int32,
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
     let hyps = gl.hyps()
@@ -92,19 +93,18 @@ pub fn case_tac(
   let (ind, u, _) = spec
   @engine.Goal::enter(gl => {
     let env = gl.env()
-    let branchsigns = compute_constructor_signatures(env, rec_flag=false, (
-      ind, u,
-    ))
+    let branchsigns = compute_constructor_signatures(
+      env,
+      rec_flag=false,
+      (ind, u),
+    )
     let brnames = compute_induction_names(false, branchsigns, names)
-    let after_tac = (i : Int) => {
+    let after_tac = (i : Int32) => {
       let branchnames = brnames[i]
       let n1 = branchsigns[i].length()
       let n2 = branchnames.length()
       let ((l1, l2), l3) = if n1 < n2 {
-        (
-          (branchnames.take(n1), branchnames.drop(n1)),
-          @list.List([]),
-        )
+        ((branchnames.take(n1), branchnames.drop(n1)), @list.List([]))
       } else {
         ((branchnames, @list.List([])), @list.List::repeat(n1 - n2, false))
       }
@@ -119,9 +119,7 @@ pub fn case_tac(
         )
       })
     }
-    let branchtacs = @list.List(
-      Array::makei(branchsigns.length(), after_tac),
-    )
+    let branchtacs = @list.List(Array::makei(branchsigns.length(), after_tac))
     @engine.tcl_then(
       elim_general_elim_using(ElimCase(dep), spec, c),
       @engine.tcl_extend(@list.List([]), tcl_idtac(), branchtacs),
@@ -165,15 +163,17 @@ fn elim_general_decompose_aux(
     }
     let branchsigns = compute_constructor_signatures(env, rec_flag~, (ind, u))
     let next_tac : (@list.List[@kernel.NamedDecl]) -> @engine.Tactic[Unit] raise = bas => {
-      let map = (id : String) => if_on_hyp(
-        recognizer,
-        id => elim_general_decompose_aux(recognizer, id),
-        _ => tcl_idtac(),
-        id,
-      )
+      let map = (id : String) => {
+        if_on_hyp(
+          recognizer,
+          id => elim_general_decompose_aux(recognizer, id),
+          _ => tcl_idtac(),
+          id,
+        )
+      }
       tcl_map(map, @engine.ids_of_named_context(bas))
     }
-    let after_tac = (i : Int) => {
+    let after_tac = (i : Int32) => {
       let nassums = branchsigns[i].length()
       @engine.tcl_then(
         @engine.tcl_then(
@@ -183,9 +183,7 @@ fn elim_general_decompose_aux(
         elim_on_ba(next_tac, nassums),
       )
     }
-    let branchtacs = @list.List(
-      Array::makei(branchsigns.length(), after_tac),
-    )
+    let branchtacs = @list.List(Array::makei(branchsigns.length(), after_tac))
     @engine.tcl_then(
       elim_general_elim_using(mkelim, (ind, u, args), id),
       @engine.tcl_extend(@list.List([]), tcl_idtac(), branchtacs),
@@ -212,12 +210,14 @@ fn elim_general_decompose(
     tcl_thens(
       cut(typc),
       @list.List([
-        intro_using_then(elim_tmphyp_name, id => if_on_hyp(
-          recognizer,
-          id => elim_general_decompose_aux(recognizer, id),
-          id => clear(@list.List::singleton(id)),
-          id,
-        )),
+        intro_using_then(elim_tmphyp_name, id => {
+          if_on_hyp(
+            recognizer,
+            id => elim_general_decompose_aux(recognizer, id),
+            id => clear(@list.List::singleton(id)),
+            id,
+          )
+        }),
         exact_no_check(c),
       ]),
     )

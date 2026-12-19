@@ -32,7 +32,7 @@ fn ntt_s(x : @pretyping.GlobConstr) -> @pretyping.GlobConstr {
 
 ///|
 fn ntt_cons_ref() -> @kernel.GlobRef {
-  ConstructRef({ ind: it_list_ind(), idx: 2 })
+  ConstructRef({ ind: it_list_ind(), idx: 2, })
 }
 
 ///|
@@ -52,7 +52,10 @@ fn ntt_interp(
 ) -> @interp.Interpretation raise {
   let mut m = @sorted_map.SortedMap::empty()
   for v in vars {
-    m = m.insert(v, @interp.NotationVarInternalizationType::NtnInternTypeAny(None))
+    m = m.insert(
+      v,
+      @interp.NotationVarInternalizationType::NtnInternTypeAny(None),
+    )
   }
   let nenv : @interp.NotationInterpEnv = {
     ninterp_var_type: m,
@@ -161,9 +164,10 @@ test "notation: scope classes and argument scopes" {
   @interp.declare_scope_class(false, "ntt_nat_scope", CL_IND(it_nat_ind()))
   // plus_one : nat -> nat
   let typ = @kernel.Constr::Prod(it_na("n"), it_nat(), it_nat())
-  assert_eq(@interp.compute_arguments_scope(env, sigma, typ), @list.List([
-    @list.List([(DelimOnlyTmpScope, "ntt_nat_scope")]),
-  ]))
+  assert_eq(
+    @interp.compute_arguments_scope(env, sigma, typ),
+    @list.List([@list.List([(DelimOnlyTmpScope, "ntt_nat_scope")])]),
+  )
   assert_eq(
     @interp.compute_type_scope(env, sigma, it_nat()),
     @list.List(["ntt_nat_scope"]),
@@ -191,12 +195,15 @@ test "notation: scope classes and argument scopes" {
   // automatic argument scopes of a reference
   let plus_one = @kernel.GlobRef::ConstRef(it_plus_one_kn())
   @interp.declare_ref_arguments_scope(plus_one)
-  assert_eq(@interp.find_arguments_scope(env, plus_one), @list.List([
+  assert_eq(
+    @interp.find_arguments_scope(env, plus_one),
     @list.List([
-      (DelimOnlyTmpScope, "ntt_nat_scope"),
-      (DelimOnlyTmpScope, "ntt_nat_scope2"),
+      @list.List([
+        (DelimOnlyTmpScope, "ntt_nat_scope"),
+        (DelimOnlyTmpScope, "ntt_nat_scope2"),
+      ]),
     ]),
-  ]))
+  )
   // manual argument scopes
   @interp.declare_scope("ntt_scope3")
   let id_ref = @kernel.GlobRef::ConstRef(it_id_kn())
@@ -213,11 +220,13 @@ test "notation: scope classes and argument scopes" {
   )
   // arguments scopes must be declared scopes
   assert_true(
-    ntt_is_user_error(() => @interp.declare_arguments_scope(
-      true,
-      ConstructRef(it_o_c()),
-      @list.List([@list.List([(DelimUnboundedScope, "ntt_undeclared")])]),
-    )),
+    ntt_is_user_error(() => {
+      @interp.declare_arguments_scope(
+        true,
+        ConstructRef(it_o_c()),
+        @list.List([@list.List([(DelimUnboundedScope, "ntt_undeclared")])]),
+      )
+    }),
   )
   // printing of the classes of a scope
   let pp = @lib.string_of_ppcmds(@interp.pr_scope(ntt_prglob, "ntt_nat_scope"))
@@ -229,7 +238,10 @@ test "notation: scope classes and argument scopes" {
 test "notation: notation keys and symbols" {
   let d = @interp.decompose_raw_notation("x ++ y")
   assert_eq(d.mainvars, @list.List(["x", "y"]))
-  assert_eq(d.symbols, @list.List([NonTerminal("x"), Terminal("++"), NonTerminal("y")]))
+  assert_eq(
+    d.symbols,
+    @list.List([NonTerminal("x"), Terminal("++"), NonTerminal("y")]),
+  )
   assert_eq(ntt_key("x ++ y").ntn_key, "_ ++ _")
   assert_eq(ntt_key("'_' x").ntn_key, "'_' _")
   // recursive notations
@@ -255,7 +267,12 @@ test "notation: notation keys and symbols" {
   let s = @interp.decompose_raw_notation("x  \"a b\" y")
   assert_eq(
     s.symbols,
-    @list.List([NonTerminal("x"), Break(1), Terminal("\"a b\""), NonTerminal("y")]),
+    @list.List([
+      NonTerminal("x"),
+      Break(1),
+      Terminal("\"a b\""),
+      NonTerminal("y"),
+    ]),
   )
   assert_eq(@interp.interpret_notation_string("x ++ y"), "_ ++ _")
   assert_eq(@interp.interpret_notation_string("_ ++ _"), "_ ++ _")
@@ -274,28 +291,24 @@ test "notation: notation keys and symbols" {
   )
   // prim tokens
   assert_true(
-    @interp.is_prim_token_constant_in_constr((
-      InConstrEntry,
-      @list.List([Terminal("12")]),
-    )),
+    @interp.is_prim_token_constant_in_constr(
+      (InConstrEntry, @list.List([Terminal("12")])),
+    ),
   )
   assert_true(
-    @interp.is_prim_token_constant_in_constr((
-      InConstrEntry,
-      @list.List([Terminal("-"), Terminal("12")]),
-    )),
+    @interp.is_prim_token_constant_in_constr(
+      (InConstrEntry, @list.List([Terminal("-"), Terminal("12")])),
+    ),
   )
   assert_true(
-    @interp.is_prim_token_constant_in_constr((
-      InConstrEntry,
-      @list.List([Terminal("\"ab\"")]),
-    )),
+    @interp.is_prim_token_constant_in_constr(
+      (InConstrEntry, @list.List([Terminal("\"ab\"")])),
+    ),
   )
   assert_false(
-    @interp.is_prim_token_constant_in_constr((
-      InConstrEntry,
-      @list.List([Terminal("ab")]),
-    )),
+    @interp.is_prim_token_constant_in_constr(
+      (InConstrEntry, @list.List([Terminal("ab")])),
+    ),
   )
   assert_true(
     @interp.symbol_eq(
@@ -327,7 +340,9 @@ test "notation: declare, interpret and uninterpret a notation" {
     None,
   )
   // not visible: the scope is not open
-  let msg = ntt_error_of(() => ignore(@interp.interp_notation(ntn, @list.List([]))))
+  let msg = ntt_error_of(() => {
+    ignore(@interp.interp_notation(ntn, @list.List([])))
+  })
   assert_true(msg.contains("Unknown interpretation for notation \"_ ++ _\"."))
   assert_true(msg.contains("This notation is available in ntt_list_scope."))
   // with a delimiter
@@ -355,9 +370,11 @@ test "notation: declare, interpret and uninterpret a notation" {
   let t = ntt_app(ntt_ref(ntt_cons_ref()), [ntt_o(), ntt_s(ntt_o())])
   let rules = @interp.uninterp_notations(env, t)
   let rule = match
-    rules.find(r => match r.not_rule {
-      NotationRule((NotationInScope("ntt_list_scope"), n)) => n == ntn
-      _ => false
+    rules.find(r => {
+      match r.not_rule {
+        NotationRule((NotationInScope("ntt_list_scope"), n)) => n == ntn
+        _ => false
+      }
     }) {
     Some(r) => r
     None => fail("the notation is not an uninterpretation rule")
@@ -372,18 +389,32 @@ test "notation: declare, interpret and uninterpret a notation" {
     scope_pattern: Some(NotationInScope("ntt_list_scope")),
     interpretation_pattern: None,
   }
-  @interp.toggle_notations(on=false, all=false, verbose=false, ntt_prglob, pattern)
+  @interp.toggle_notations(
+    on=false,
+    all=false,
+    verbose=false,
+    ntt_prglob,
+    pattern,
+  )
   assert_true(@interp.is_printing_inactive_rule(rule.not_rule, pat))
-  let msg = ntt_error_of(() => ignore(@interp.interp_notation(ntn, @list.List([]))))
+  let msg = ntt_error_of(() => {
+    ignore(@interp.interp_notation(ntn, @list.List([])))
+  })
   assert_true(
     msg.contains("This notation is currently disabled in ntt_list_scope."),
   )
-  @interp.toggle_notations(on=true, all=false, verbose=false, ntt_prglob, pattern)
+  @interp.toggle_notations(
+    on=true,
+    all=false,
+    verbose=false,
+    ntt_prglob,
+    pattern,
+  )
   assert_false(@interp.is_printing_inactive_rule(rule.not_rule, pat))
   ignore(@interp.interp_notation(ntn, @list.List([])))
   // levels
   let level : @interp.Level = (
-    { notation_entry: InConstrEntry, notation_level: 60 },
+    { notation_entry: InConstrEntry, notation_level: 60, },
     @list.List([LevelLt(60), LevelLe(60)]),
   )
   @interp.declare_notation_level(ntn, level)
@@ -403,7 +434,9 @@ test "notation: declare, interpret and uninterpret a notation" {
   assert_eq(lev.notation_level, 0)
   // Locate
   @interp.declare_ntn_gram_loc(ntn, Some(@lib.Loc::make_loc(0, 6)))
-  let pp = @lib.string_of_ppcmds(@interp.locate_notation(ntt_prglob, "++", None))
+  let pp = @lib.string_of_ppcmds(
+    @interp.locate_notation(ntt_prglob, "++", None),
+  )
   assert_true(pp.contains("Notation \"x ++ y\" := <term>"))
   assert_true(pp.contains(": ntt_list_scope"))
   assert_true(pp.contains("(default interpretation)"))
@@ -415,7 +448,10 @@ test "notation: declare, interpret and uninterpret a notation" {
   assert_true(pp.contains("Visible in scope ntt_list_scope"))
   // lonely notations
   let ntn2 = ntt_key("x +-+ y")
-  let pat2 = ntt_interp(["x", "y"], ntt_app(ntt_ref(ntt_cons_ref()), [ntt_var("x"), ntt_var("y")]))
+  let pat2 = ntt_interp(
+    ["x", "y"],
+    ntt_app(ntt_ref(ntt_cons_ref()), [ntt_var("x"), ntt_var("y")]),
+  )
   @interp.declare_notation(
     (LastLonelyNotation, ntn2),
     pat2,
@@ -510,10 +546,10 @@ test "notation: notations as global references" {
   // ambiguity: two notations with the same symbol in an open scope
   @interp.declare_notation(
     (NotationInScope("ntt_ref_scope"), ntt_key("'ntt_succ' x y")),
-    ntt_interp(["x", "y"], ntt_app(ntt_ref(ConstructRef(it_s_c())), [
-      ntt_var("x"),
-      ntt_var("y"),
-    ])),
+    ntt_interp(
+      ["x", "y"],
+      ntt_app(ntt_ref(ConstructRef(it_s_c())), [ntt_var("x"), ntt_var("y")]),
+    ),
     ntt_df("'ntt_succ' x y"),
     use_=ParsingAndPrinting,
     None,
@@ -558,18 +594,21 @@ test "notation: notations as global references" {
   @interp.close_scope("ntt_ref_scope")
   // smart_global through a notation
   let r = @interp.smart_global(
-    @lib.CAst::make(@interp.OrByNotationR::ByNotation(("ntt_succ _", Some("nttr")))),
+    @lib.CAst::make(
+      @interp.OrByNotationR::ByNotation(("ntt_succ _", Some("nttr"))),
+    ),
   )
   assert_eq(r, ConstructRef(it_s_c()))
 }
 
 ///|
-fn ntt_nat_of_glob(g : @pretyping.GlobConstr) -> Int? {
+fn ntt_nat_of_glob(g : @pretyping.GlobConstr) -> Int32? {
   match g.get() {
     GRef(ConstructRef(c), _) if c == it_o_c() => Some(0)
     GApp(f, More(x, tail=Empty)) =>
       match f.get() {
-        GRef(ConstructRef(c), _) if c == it_s_c() => ntt_nat_of_glob(x).map(n => n + 1)
+        GRef(ConstructRef(c), _) if c == it_s_c() =>
+          ntt_nat_of_glob(x).map(n => n + 1)
         _ => None
       }
     _ => None
@@ -592,12 +631,13 @@ test "notation: primitive token interpretation" {
     }
     g
   }
-  let uninterp : @interp.PrimTokenUninterpreter[@bigint.BigInt] = g => ntt_nat_of_glob(
-    g,
-  ).map(n => @bigint.BigInt::from_int(n))
-  let uid = @interp.register_bignumeral_interpretation("ntt_nat_uid", (
-    interp, uninterp,
-  ))
+  let uninterp : @interp.PrimTokenUninterpreter[@bigint.BigInt] = g => {
+    ntt_nat_of_glob(g).map(n => @bigint.BigInt::from_int(n))
+  }
+  let uid = @interp.register_bignumeral_interpretation(
+    "ntt_nat_uid",
+    (interp, uninterp),
+  )
   @interp.enable_prim_token_interpretation({
     pt_local: false,
     pt_scope: "ntt_num_scope",
@@ -619,13 +659,15 @@ test "notation: primitive token interpretation" {
   )
   // a check function on patterns
   assert_eq(
-    ntt_error_of(() => ignore(
-      @interp.interp_prim_token_cases_pattern_expr(
-        _ => @lib.user_err(@lib.str("not allowed")),
-        three,
-        @list.List([(DelimUnboundedScope, "ntt_num_scope")]),
-      ),
-    )),
+    ntt_error_of(() => {
+      ignore(
+        @interp.interp_prim_token_cases_pattern_expr(
+          _ => @lib.user_err(@lib.str("not allowed")),
+          three,
+          @list.List([(DelimUnboundedScope, "ntt_num_scope")]),
+        ),
+      )
+    }),
     "not allowed",
   )
   // uninterpretation: with delimiters when the scope is not open
@@ -657,9 +699,9 @@ test "notation: primitive token interpretation" {
   assert_eq(ntt_nat_of_glob(g), Some(3))
   // a string has no interpretation
   assert_true(
-    ntt_is_user_error(() => ignore(
-      @interp.interp_prim_token(String("a"), @list.List([])),
-    )),
+    ntt_is_user_error(() => {
+      ignore(@interp.interp_prim_token(String("a"), @list.List([])))
+    }),
   )
   // not a number
   let no_match = try {
@@ -682,33 +724,48 @@ test "notation: primitive token interpretation" {
 ///|
 test "notation: entry coercions" {
   let e = @interp.availability_of_entry_coercion(
-    { notation_subentry: InConstrEntry, notation_relative_level: LevelLe(10), notation_position: None },
-    { notation_entry: InConstrEntry, notation_level: 5 },
+    {
+      notation_subentry: InConstrEntry,
+      notation_relative_level: LevelLe(10),
+      notation_position: None,
+    },
+    { notation_entry: InConstrEntry, notation_level: 5, },
   )
   assert_eq(e, Some(@list.List([])))
   // the hard-wired coercion "( x )"
   let e = @interp.availability_of_entry_coercion(
-    { notation_subentry: InConstrEntry, notation_relative_level: LevelLe(10), notation_position: None },
-    { notation_entry: InConstrEntry, notation_level: 50 },
+    {
+      notation_subentry: InConstrEntry,
+      notation_relative_level: LevelLe(10),
+      notation_position: None,
+    },
+    { notation_entry: InConstrEntry, notation_level: 50, },
   )
   assert_eq(e, Some(@list.List([])))
   assert_true(
-    @interp.is_coercion(
-      { notation_entry: InConstrEntry, notation_level: 0 },
-      { notation_subentry: InConstrEntry, notation_relative_level: LevelLe(10), notation_position: None },
-    ),
+    @interp.is_coercion({ notation_entry: InConstrEntry, notation_level: 0, }, {
+      notation_subentry: InConstrEntry,
+      notation_relative_level: LevelLe(10),
+      notation_position: None,
+    }),
   )
   assert_false(
     @interp.is_coercion(
-      { notation_entry: InConstrEntry, notation_level: 20 },
-      { notation_subentry: InConstrEntry, notation_relative_level: LevelLe(10), notation_position: None },
+      { notation_entry: InConstrEntry, notation_level: 20, },
+      {
+        notation_subentry: InConstrEntry,
+        notation_relative_level: LevelLe(10),
+        notation_position: None,
+      },
     ),
   )
-  assert_true(@interp.entry_has_global({
-    notation_subentry: InConstrEntry,
-    notation_relative_level: LevelSome,
-    notation_position: None,
-  }))
+  assert_true(
+    @interp.entry_has_global({
+      notation_subentry: InConstrEntry,
+      notation_relative_level: LevelSome,
+      notation_position: None,
+    }),
+  )
   assert_true(@interp.prec_less(9, LevelLt(10)))
   assert_false(@interp.prec_less(10, LevelLt(10)))
   assert_true(@interp.may_capture_cont_after(Some(10), LevelLe(10)))
@@ -720,14 +777,8 @@ test "notation: entry coercions" {
 test "smartlocate: references and abbreviations" {
   ignore(it_setup())
   let qid = (s : String) => @library.qualid_of_ident(s)
-  assert_eq(
-    @interp.locate_global_with_alias(qid("S")),
-    ConstructRef(it_s_c()),
-  )
-  assert_eq(
-    @interp.global_constructor_with_alias(qid("S")),
-    it_s_c(),
-  )
+  assert_eq(@interp.locate_global_with_alias(qid("S")), ConstructRef(it_s_c()))
+  assert_eq(@interp.global_constructor_with_alias(qid("S")), it_s_c())
   assert_eq(@interp.global_inductive_with_alias(qid("nat")), it_nat_ind())
   assert_eq(@interp.global_constant_with_alias(qid("id")), it_id_kn())
   assert_eq(
@@ -771,13 +822,16 @@ test "smartlocate: references and abbreviations" {
     onlyparsing=false,
     (
       @list.List([]),
-      NApp(NRef(ConstructRef(it_s_c()), None), @list.List([
-        NRef(ConstructRef(it_o_c()), None),
-      ])),
+      NApp(
+        NRef(ConstructRef(it_s_c()), None),
+        @list.List([NRef(ConstructRef(it_o_c()), None)]),
+      ),
     ),
   )
   assert_eq(
-    ntt_error_of(() => ignore(@interp.locate_global_with_alias(qid("ntt_abbr2")))),
+    ntt_error_of(() => {
+      ignore(@interp.locate_global_with_alias(qid("ntt_abbr2")))
+    }),
     "ntt_abbr2 is bound to a notation that does not denote a reference.",
   )
   assert_eq(
@@ -819,7 +873,9 @@ test "smartlocate: references and abbreviations" {
     ConstructRef(it_s_c()),
   )
   assert_eq(
-    @interp.smart_global_inductive(@lib.CAst::make(@interp.OrByNotationR::AN(qid("nat")))),
+    @interp.smart_global_inductive(
+      @lib.CAst::make(@interp.OrByNotationR::AN(qid("nat"))),
+    ),
     it_nat_ind(),
   )
 }

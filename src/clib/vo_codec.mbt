@@ -37,7 +37,7 @@ pub(all) suberror VoDecodeError {
 
 ///|
 priv struct VoWShared {
-  strings : Map[String, Int]
+  strings : Map[String, Int32]
   string_list : Array[String]
   tables : Map[String, VoWriter]
   ext : Map[String, Dyn]
@@ -45,9 +45,9 @@ priv struct VoWShared {
 
 ///|
 /// Writes one segment.
-pub struct VoWriter {
-  priv buf : Array[Byte]
-  priv shared : VoWShared
+struct VoWriter {
+  buf : Array[Byte]
+  shared : VoWShared
 }
 
 ///|
@@ -70,7 +70,7 @@ pub fn VoWriter::byte(self : VoWriter, b : Byte) -> Unit {
 
 ///|
 /// Unsigned LEB128 (the argument is treated as unsigned).
-pub fn VoWriter::uvarint(self : VoWriter, n : Int) -> Unit {
+pub fn VoWriter::uvarint(self : VoWriter, n : Int32) -> Unit {
   let mut v = n.reinterpret_as_uint()
   while v >= 0x80U {
     self.buf.push(((v & 0x7FU) | 0x80U).to_byte())
@@ -81,7 +81,7 @@ pub fn VoWriter::uvarint(self : VoWriter, n : Int) -> Unit {
 
 ///|
 /// Signed (zigzag) LEB128.
-pub fn VoWriter::varint(self : VoWriter, n : Int) -> Unit {
+pub fn VoWriter::varint(self : VoWriter, n : Int32) -> Unit {
   self.uvarint((n << 1) ^ (n >> 31))
 }
 
@@ -97,7 +97,7 @@ pub fn VoWriter::int64(self : VoWriter, n : Int64) -> Unit {
 
 ///|
 /// A constructor index.
-pub fn VoWriter::tag(self : VoWriter, n : Int) -> Unit {
+pub fn VoWriter::tag(self : VoWriter, n : Int32) -> Unit {
   self.uvarint(n)
 }
 
@@ -136,7 +136,7 @@ pub fn VoWriter::side_table(self : VoWriter, name : String) -> VoWriter {
   match self.shared.tables.get(name) {
     Some(w) => w
     None => {
-      let w : VoWriter = { buf: [], shared: self.shared }
+      let w : VoWriter = { buf: [], shared: self.shared, }
       self.shared.tables[name] = w
       w
     }
@@ -147,7 +147,7 @@ pub fn VoWriter::side_table(self : VoWriter, name : String) -> VoWriter {
 /// A fresh writer sharing the strings, side tables and extensions of
 /// [self], whose bytes are not part of the segment until appended.
 pub fn VoWriter::scratch(self : VoWriter) -> VoWriter {
-  { buf: [], shared: self.shared }
+  { buf: [], shared: self.shared, }
 }
 
 ///|
@@ -185,7 +185,7 @@ pub fn[A] VoWriter::ext(self : VoWriter, tag : DynTag[A], init : () -> A) -> A {
 ///|
 /// The bytes of the segment (strings, side tables, body).
 pub fn VoWriter::contents(self : VoWriter) -> Bytes {
-  let out : VoWriter = { buf: [], shared: self.shared }
+  let out : VoWriter = { buf: [], shared: self.shared, }
   let sh = self.shared
   out.uvarint(sh.string_list.length())
   for s in sh.string_list {
@@ -215,16 +215,16 @@ pub fn VoWriter::contents(self : VoWriter) -> Bytes {
 priv struct VoRShared {
   data : Bytes
   strings : Array[String]
-  tables : Map[String, (Int, Int)]
+  tables : Map[String, (Int32, Int32)]
   ext : Map[String, Dyn]
 }
 
 ///|
 /// Reads one segment.
-pub struct VoReader {
-  priv shared : VoRShared
-  priv mut pos : Int
-  priv end : Int
+struct VoReader {
+  shared : VoRShared
+  mut pos : Int32
+  end : Int32
 }
 
 ///|
@@ -233,7 +233,7 @@ fn vo_eof() -> VoDecodeError {
 }
 
 ///|
-fn VoReader::raw_uvarint(self : VoReader) -> Int raise VoDecodeError {
+fn VoReader::raw_uvarint(self : VoReader) -> Int32 raise VoDecodeError {
   let data = self.shared.data
   let mut res = 0U
   let mut shift = 0
@@ -258,7 +258,7 @@ fn VoReader::raw_uvarint(self : VoReader) -> Int raise VoDecodeError {
 
 ///|
 /// The Unicode scalar value [c] (not a surrogate).
-fn vo_char_of_int(c : Int) -> Char raise VoDecodeError {
+fn vo_char_of_int(c : Int32) -> Char raise VoDecodeError {
   if c < 0 || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF) {
     raise VoDecodeError("bad character")
   }
@@ -282,7 +282,7 @@ fn VoReader::raw_string(self : VoReader) -> String raise VoDecodeError {
 /// The reader of a segment written by [VoWriter::contents].
 pub fn VoReader::new(data : Bytes) -> VoReader raise VoDecodeError {
   let r : VoReader = {
-    shared: { data, strings: [], tables: Map([]), ext: Map([]) },
+    shared: { data, strings: [], tables: Map([]), ext: Map([]), },
     pos: 0,
     end: data.length(),
   }
@@ -320,12 +320,12 @@ pub fn VoReader::byte(self : VoReader) -> Byte raise VoDecodeError {
 }
 
 ///|
-pub fn VoReader::uvarint(self : VoReader) -> Int raise VoDecodeError {
+pub fn VoReader::uvarint(self : VoReader) -> Int32 raise VoDecodeError {
   self.raw_uvarint()
 }
 
 ///|
-pub fn VoReader::varint(self : VoReader) -> Int raise VoDecodeError {
+pub fn VoReader::varint(self : VoReader) -> Int32 raise VoDecodeError {
   let u = self.raw_uvarint()
   (u.reinterpret_as_uint() >> 1).reinterpret_as_int() ^ -(u & 1)
 }
@@ -355,7 +355,7 @@ pub fn VoReader::int64(self : VoReader) -> Int64 raise VoDecodeError {
 }
 
 ///|
-pub fn VoReader::tag(self : VoReader) -> Int raise VoDecodeError {
+pub fn VoReader::tag(self : VoReader) -> Int32 raise VoDecodeError {
   self.raw_uvarint()
 }
 
@@ -395,7 +395,7 @@ pub fn VoReader::side_table(
   name : String,
 ) -> VoReader raise VoDecodeError {
   match self.shared.tables.get(name) {
-    Some((start, len)) => { shared: self.shared, pos: start, end: start + len }
+    Some((start, len)) => { shared: self.shared, pos: start, end: start + len, }
     None => raise VoDecodeError("missing table " + name)
   }
 }
@@ -431,7 +431,7 @@ pub fn[A] VoReader::ext(
 
 ///|
 /// A bad constructor index while decoding a value of type [ty].
-pub fn[T] vo_bad_tag(ty : String, n : Int) -> T raise VoDecodeError {
+pub fn[T] vo_bad_tag(ty : String, n : Int32) -> T raise VoDecodeError {
   raise VoDecodeError("bad constructor " + n.to_string() + " for type " + ty)
 }
 
@@ -445,8 +445,8 @@ pub let vo_ext_registry : DynRegistry = DynRegistry::new()
 ///|
 /// Types that can be written to and read from a compiled library.
 pub(open) trait VoCodec {
-  vo_encode(Self, VoWriter) -> Unit
-  vo_decode(VoReader) -> Self raise VoDecodeError
+  fn vo_encode(Self, VoWriter) -> Unit
+  fn vo_decode(VoReader) -> Self raise VoDecodeError
 }
 
 ///|
@@ -481,12 +481,12 @@ pub fn[T : VoCodec] vo_of_bytes(b : Bytes) -> T raise VoDecodeError {
 ///|
 /// A unit is written as one byte, so that every value takes at least one
 /// byte (see [VoReader::length]).
-pub impl VoCodec for Unit with vo_encode(_, w) {
+pub impl VoCodec for Unit with fn vo_encode(_, w) {
   w.byte(b'\x00')
 }
 
 ///|
-pub impl VoCodec for Unit with vo_decode(r) {
+pub impl VoCodec for Unit with fn vo_decode(r) {
   match r.byte() {
     b'\x00' => ()
     _ => raise VoDecodeError("bad unit")
@@ -494,47 +494,47 @@ pub impl VoCodec for Unit with vo_decode(r) {
 }
 
 ///|
-pub impl VoCodec for Bool with vo_encode(self, w) {
+pub impl VoCodec for Bool with fn vo_encode(self, w) {
   w.bool(self)
 }
 
 ///|
-pub impl VoCodec for Bool with vo_decode(r) {
+pub impl VoCodec for Bool with fn vo_decode(r) {
   r.bool()
 }
 
 ///|
-pub impl VoCodec for Int with vo_encode(self, w) {
+pub impl VoCodec for Int32 with fn vo_encode(self, w) {
   w.varint(self)
 }
 
 ///|
-pub impl VoCodec for Int with vo_decode(r) {
+pub impl VoCodec for Int32 with fn vo_decode(r) {
   r.varint()
 }
 
 ///|
-pub impl VoCodec for Int64 with vo_encode(self, w) {
+pub impl VoCodec for Int64 with fn vo_encode(self, w) {
   w.int64(self)
 }
 
 ///|
-pub impl VoCodec for Int64 with vo_decode(r) {
+pub impl VoCodec for Int64 with fn vo_decode(r) {
   r.int64()
 }
 
 ///|
-pub impl VoCodec for UInt64 with vo_encode(self, w) {
+pub impl VoCodec for UInt64 with fn vo_encode(self, w) {
   w.int64(self.reinterpret_as_int64())
 }
 
 ///|
-pub impl VoCodec for UInt64 with vo_decode(r) {
+pub impl VoCodec for UInt64 with fn vo_decode(r) {
   r.int64().reinterpret_as_uint64()
 }
 
 ///|
-pub impl VoCodec for Double with vo_encode(self, w) {
+pub impl VoCodec for Double with fn vo_encode(self, w) {
   let v = self.reinterpret_as_uint64()
   for i in 0..<8 {
     w.byte((v >> (8 * i)).to_byte())
@@ -542,7 +542,7 @@ pub impl VoCodec for Double with vo_encode(self, w) {
 }
 
 ///|
-pub impl VoCodec for Double with vo_decode(r) {
+pub impl VoCodec for Double with fn vo_decode(r) {
   let mut v = 0UL
   for i in 0..<8 {
     v = v | (r.byte().to_uint64() << (8 * i))
@@ -551,47 +551,47 @@ pub impl VoCodec for Double with vo_decode(r) {
 }
 
 ///|
-pub impl VoCodec for Char with vo_encode(self, w) {
+pub impl VoCodec for Char with fn vo_encode(self, w) {
   w.uvarint(self.to_int())
 }
 
 ///|
-pub impl VoCodec for Char with vo_decode(r) {
+pub impl VoCodec for Char with fn vo_decode(r) {
   vo_char_of_int(r.uvarint())
 }
 
 ///|
-pub impl VoCodec for Byte with vo_encode(self, w) {
+pub impl VoCodec for Byte with fn vo_encode(self, w) {
   w.byte(self)
 }
 
 ///|
-pub impl VoCodec for Byte with vo_decode(r) {
+pub impl VoCodec for Byte with fn vo_decode(r) {
   r.byte()
 }
 
 ///|
-pub impl VoCodec for String with vo_encode(self, w) {
+pub impl VoCodec for String with fn vo_encode(self, w) {
   w.string(self)
 }
 
 ///|
-pub impl VoCodec for String with vo_decode(r) {
+pub impl VoCodec for String with fn vo_decode(r) {
   r.string()
 }
 
 ///|
-pub impl VoCodec for Bytes with vo_encode(self, w) {
+pub impl VoCodec for Bytes with fn vo_encode(self, w) {
   w.bytes(self)
 }
 
 ///|
-pub impl VoCodec for Bytes with vo_decode(r) {
+pub impl VoCodec for Bytes with fn vo_decode(r) {
   r.bytes()
 }
 
 ///|
-pub impl[T : VoCodec] VoCodec for T? with vo_encode(self, w) {
+pub impl[T : VoCodec] VoCodec for T? with fn vo_encode(self, w) {
   match self {
     None => w.tag(0)
     Some(x) => {
@@ -602,7 +602,7 @@ pub impl[T : VoCodec] VoCodec for T? with vo_encode(self, w) {
 }
 
 ///|
-pub impl[T : VoCodec] VoCodec for T? with vo_decode(r) {
+pub impl[T : VoCodec] VoCodec for T? with fn vo_decode(r) {
   match r.tag() {
     0 => None
     1 => Some(vo_decode(r))
@@ -613,7 +613,7 @@ pub impl[T : VoCodec] VoCodec for T? with vo_decode(r) {
 ///|
 /// The number of elements of a collection: every value takes at least one
 /// byte, so it cannot exceed the number of bytes left to read.
-pub fn VoReader::length(self : VoReader) -> Int raise VoDecodeError {
+pub fn VoReader::length(self : VoReader) -> Int32 raise VoDecodeError {
   let n = self.uvarint()
   if n < 0 || n > self.end - self.pos {
     raise VoDecodeError("bad length")
@@ -622,7 +622,7 @@ pub fn VoReader::length(self : VoReader) -> Int raise VoDecodeError {
 }
 
 ///|
-pub impl[T : VoCodec] VoCodec for Array[T] with vo_encode(self, w) {
+pub impl[T : VoCodec] VoCodec for Array[T] with fn vo_encode(self, w) {
   w.uvarint(self.length())
   for x in self {
     vo_encode(x, w)
@@ -630,7 +630,7 @@ pub impl[T : VoCodec] VoCodec for Array[T] with vo_encode(self, w) {
 }
 
 ///|
-pub impl[T : VoCodec] VoCodec for Array[T] with vo_decode(r) {
+pub impl[T : VoCodec] VoCodec for Array[T] with fn vo_decode(r) {
   let n = r.length()
   let a = Array(capacity=n)
   for _ in 0..<n {
@@ -640,7 +640,7 @@ pub impl[T : VoCodec] VoCodec for Array[T] with vo_decode(r) {
 }
 
 ///|
-pub impl[T : VoCodec] VoCodec for @list.List[T] with vo_encode(self, w) {
+pub impl[T : VoCodec] VoCodec for @list.List[T] with fn vo_encode(self, w) {
   w.uvarint(self.length())
   for x in self {
     vo_encode(x, w)
@@ -648,7 +648,7 @@ pub impl[T : VoCodec] VoCodec for @list.List[T] with vo_encode(self, w) {
 }
 
 ///|
-pub impl[T : VoCodec] VoCodec for @list.List[T] with vo_decode(r) {
+pub impl[T : VoCodec] VoCodec for @list.List[T] with fn vo_decode(r) {
   let n = r.length()
   let a = Array(capacity=n)
   for _ in 0..<n {
@@ -661,7 +661,7 @@ pub impl[T : VoCodec] VoCodec for @list.List[T] with vo_decode(r) {
 pub impl[K : VoCodec + Compare, V : VoCodec] VoCodec for @sorted_map.SortedMap[
   K,
   V,
-] with vo_encode(self, w) {
+] with fn vo_encode(self, w) {
   w.uvarint(self.length())
   for k, v in self {
     vo_encode(k, w)
@@ -673,7 +673,7 @@ pub impl[K : VoCodec + Compare, V : VoCodec] VoCodec for @sorted_map.SortedMap[
 pub impl[K : VoCodec + Compare, V : VoCodec] VoCodec for @sorted_map.SortedMap[
   K,
   V,
-] with vo_decode(r) {
+] with fn vo_decode(r) {
   let n = r.length()
   let mut m = @sorted_map.SortedMap::empty()
   for _ in 0..<n {
@@ -685,7 +685,7 @@ pub impl[K : VoCodec + Compare, V : VoCodec] VoCodec for @sorted_map.SortedMap[
 }
 
 ///|
-pub impl[K : VoCodec + Compare] VoCodec for @sorted_set.SortedSet[K] with vo_encode(
+pub impl[K : VoCodec + Compare] VoCodec for @sorted_set.SortedSet[K] with fn vo_encode(
   self,
   w,
 ) {
@@ -696,7 +696,7 @@ pub impl[K : VoCodec + Compare] VoCodec for @sorted_set.SortedSet[K] with vo_enc
 }
 
 ///|
-pub impl[K : VoCodec + Compare] VoCodec for @sorted_set.SortedSet[K] with vo_decode(
+pub impl[K : VoCodec + Compare] VoCodec for @sorted_set.SortedSet[K] with fn vo_decode(
   r,
 ) {
   let n = r.length()
@@ -708,20 +708,20 @@ pub impl[K : VoCodec + Compare] VoCodec for @sorted_set.SortedSet[K] with vo_dec
 }
 
 ///|
-pub impl[A : VoCodec, B : VoCodec] VoCodec for (A, B) with vo_encode(self, w) {
+pub impl[A : VoCodec, B : VoCodec] VoCodec for (A, B) with fn vo_encode(self, w) {
   vo_encode(self.0, w)
   vo_encode(self.1, w)
 }
 
 ///|
-pub impl[A : VoCodec, B : VoCodec] VoCodec for (A, B) with vo_decode(r) {
+pub impl[A : VoCodec, B : VoCodec] VoCodec for (A, B) with fn vo_decode(r) {
   let a = vo_decode(r)
   let b = vo_decode(r)
   (a, b)
 }
 
 ///|
-pub impl[A : VoCodec, B : VoCodec, C : VoCodec] VoCodec for (A, B, C) with vo_encode(
+pub impl[A : VoCodec, B : VoCodec, C : VoCodec] VoCodec for (A, B, C) with fn vo_encode(
   self,
   w,
 ) {
@@ -731,7 +731,7 @@ pub impl[A : VoCodec, B : VoCodec, C : VoCodec] VoCodec for (A, B, C) with vo_en
 }
 
 ///|
-pub impl[A : VoCodec, B : VoCodec, C : VoCodec] VoCodec for (A, B, C) with vo_decode(
+pub impl[A : VoCodec, B : VoCodec, C : VoCodec] VoCodec for (A, B, C) with fn vo_decode(
   r,
 ) {
   let a = vo_decode(r)
@@ -746,7 +746,7 @@ pub impl[A : VoCodec, B : VoCodec, C : VoCodec, D : VoCodec] VoCodec for (
   B,
   C,
   D,
-) with vo_encode(self, w) {
+) with fn vo_encode(self, w) {
   vo_encode(self.0, w)
   vo_encode(self.1, w)
   vo_encode(self.2, w)
@@ -759,7 +759,7 @@ pub impl[A : VoCodec, B : VoCodec, C : VoCodec, D : VoCodec] VoCodec for (
   B,
   C,
   D,
-) with vo_decode(r) {
+) with fn vo_decode(r) {
   let a = vo_decode(r)
   let b = vo_decode(r)
   let c = vo_decode(r)
@@ -774,7 +774,7 @@ pub impl[A : VoCodec, B : VoCodec, C : VoCodec, D : VoCodec, E : VoCodec] VoCode
   C,
   D,
   E,
-) with vo_encode(self, w) {
+) with fn vo_encode(self, w) {
   vo_encode(self.0, w)
   vo_encode(self.1, w)
   vo_encode(self.2, w)
@@ -789,7 +789,7 @@ pub impl[A : VoCodec, B : VoCodec, C : VoCodec, D : VoCodec, E : VoCodec] VoCode
   C,
   D,
   E,
-) with vo_decode(r) {
+) with fn vo_decode(r) {
   let a = vo_decode(r)
   let b = vo_decode(r)
   let c = vo_decode(r)
@@ -806,7 +806,7 @@ pub impl[
   D : VoCodec,
   E : VoCodec,
   F : VoCodec,
-] VoCodec for (A, B, C, D, E, F) with vo_encode(self, w) {
+] VoCodec for (A, B, C, D, E, F) with fn vo_encode(self, w) {
   vo_encode(self.0, w)
   vo_encode(self.1, w)
   vo_encode(self.2, w)
@@ -823,7 +823,7 @@ pub impl[
   D : VoCodec,
   E : VoCodec,
   F : VoCodec,
-] VoCodec for (A, B, C, D, E, F) with vo_decode(r) {
+] VoCodec for (A, B, C, D, E, F) with fn vo_decode(r) {
   let a = vo_decode(r)
   let b = vo_decode(r)
   let c = vo_decode(r)
@@ -840,9 +840,9 @@ pub impl[
 /// The state of a [VoSharedTable] on a writer.
 struct VoSharedOut[T] {
   table : VoWriter
-  recent : Array[(T, Int)]
-  index : Map[Bytes, Int]
-  mut count : Int
+  recent : Array[(T, Int32)]
+  index : Map[Bytes, Int32]
+  mut count : Int32
 }
 
 ///|
@@ -854,15 +854,15 @@ struct VoSharedOut[T] {
 /// encoding) and referred to by its index; the reader decodes the side
 /// table on first use, so the decoded values are shared again. Create the
 /// tables at top level (the name of a side table is unique).
-pub struct VoSharedTable[T] {
-  priv name : String
-  priv out_tag : DynTag[VoSharedOut[T]]
-  priv in_tag : DynTag[Array[T]]
+struct VoSharedTable[T] {
+  name : String
+  out_tag : DynTag[VoSharedOut[T]]
+  in_tag : DynTag[Array[T]]
 }
 
 ///|
 /// The number of values compared physically with a value to write.
-let vo_shared_recent : Int = 16
+let vo_shared_recent : Int32 = 16
 
 ///|
 pub fn[T] VoSharedTable::new(name : String) -> VoSharedTable[T] {
@@ -885,7 +885,10 @@ pub fn[T : VoCodec] VoSharedTable::encode(
   w : VoWriter,
 ) -> Unit {
   let st = w.ext(self.out_tag, () => {
-    { table: w.side_table(self.name), recent: [], index: Map([]), count: 0 }
+    table: w.side_table(self.name),
+    recent: [],
+    index: Map([]),
+    count: 0,
   })
   let n = st.recent.length()
   let lo = if n > vo_shared_recent { n - vo_shared_recent } else { 0 }
@@ -942,15 +945,15 @@ pub fn[T : VoCodec] VoSharedTable::decode(
 /// written as the name of its tag, then its payload. Every tag whose values
 /// may be stored in a library registers itself when it is created, so tag
 /// ids (which depend on the initialisation order) are never written.
-pub struct VoDynCodecs {
-  priv what : String
-  priv enc : Map[Int, (String, (Dyn, VoWriter) -> Unit)]
-  priv dec : Map[String, (VoReader) -> Dyn raise VoDecodeError]
+struct VoDynCodecs {
+  what : String
+  enc : Map[Int32, (String, (Dyn, VoWriter) -> Unit)]
+  dec : Map[String, (VoReader) -> Dyn raise VoDecodeError]
 }
 
 ///|
 pub fn VoDynCodecs::new(what : String) -> VoDynCodecs {
-  { what, enc: Map([]), dec: Map([]) }
+  { what, enc: Map([]), dec: Map([]), }
 }
 
 ///|
@@ -969,7 +972,7 @@ pub fn[A : VoCodec] VoDynCodecs::register(
     },
   )
   self.dec[tag.repr()] = r => {
-    let (v : A) = vo_decode(r)
+    let v : A = vo_decode(r)
     Dyn::inj(v, tag)
   }
 }
@@ -982,9 +985,7 @@ pub fn VoDynCodecs::encode(self : VoDynCodecs, d : Dyn, w : VoWriter) -> Unit {
       f(d, w)
     }
     None =>
-      abort(
-        "VoDynCodecs: no encoder for a dynamic value (" + self.what + ")",
-      )
+      abort("VoDynCodecs: no encoder for a dynamic value (" + self.what + ")")
   }
 }
 

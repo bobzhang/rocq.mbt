@@ -16,7 +16,7 @@ priv struct U0Ctx {
 
 ///|
 type U0Evars = @list.List[
-  ((@kernel.Env, Int), (Int, @clib.SList[@kernel.Constr]), @kernel.Constr),
+  ((@kernel.Env, Int32), (Int32, @clib.SList[@kernel.Constr]), @kernel.Constr),
 ]
 
 ///|
@@ -39,7 +39,10 @@ fn[A, B, C] unif_array_fold2(
 
 ///|
 /// [Id.Pred.subset] & co.
-fn[A : Compare] unif_pred_subset(p1 : @kernel.Pred[A], p2 : @kernel.Pred[A]) -> Bool {
+fn[A : Compare] unif_pred_subset(
+  p1 : @kernel.Pred[A],
+  p2 : @kernel.Pred[A],
+) -> Bool {
   match (p1, p2) {
     (Finite(s1), Finite(s2)) => s1.is_subset(s2)
     (Finite(s1), Cofinite(s2)) => s1.is_disjoint(s2)
@@ -133,11 +136,11 @@ fn u0_conv_on_closed_terms(
 fn u0_unirec_rec(
   ctx : U0Ctx,
   orig : UnifOrig,
-  curenvnb : (@kernel.Env, Int),
+  curenvnb : (@kernel.Env, Int32),
   pb : @kernel.ConvPb,
   opt : UnirecFlags,
   substn : Subst0,
-  nargs : Int,
+  nargs : Int32,
   curm : @kernel.Constr,
   curn : @kernel.Constr,
 ) -> Subst0 raise {
@@ -159,7 +162,9 @@ fn u0_unirec_rec(
       match (origm, orign) {
         (_, Orig(origN)) if flexm && !flexn => {
           let orig = (origm, UsedOrig, tried)
-          u0_unirec_body(ctx, curenvnb, pb, opt, substn, nargs, orig, curm, origN) catch {
+          u0_unirec_body(
+            ctx, curenvnb, pb, opt, substn, nargs, orig, curm, origN,
+          ) catch {
             ex if precatchable_exception(ex) =>
               u0_unirec_body(
                 ctx, curenvnb, pb, opt, substn, nargs, orig, curm, curn,
@@ -169,7 +174,9 @@ fn u0_unirec_rec(
         }
         (Orig(origM), _) if flexn && !flexm => {
           let orig = (UsedOrig, orign, tried)
-          u0_unirec_body(ctx, curenvnb, pb, opt, substn, nargs, orig, origM, curn) catch {
+          u0_unirec_body(
+            ctx, curenvnb, pb, opt, substn, nargs, orig, origM, curn,
+          ) catch {
             ex if precatchable_exception(ex) =>
               u0_unirec_body(
                 ctx, curenvnb, pb, opt, substn, nargs, orig, curm, curn,
@@ -178,7 +185,9 @@ fn u0_unirec_rec(
           }
         }
         _ =>
-          u0_unirec_body(ctx, curenvnb, pb, opt, substn, nargs, orig, curm, curn)
+          u0_unirec_body(
+            ctx, curenvnb, pb, opt, substn, nargs, orig, curm, curn,
+          )
       }
     }
   }
@@ -188,24 +197,28 @@ fn u0_unirec_rec(
 fn u0_is_pattern_head(
   ctx : U0Ctx,
   sigma : @engine.EvarMap,
-  nb : Int,
+  nb : Int32,
   f : @kernel.Constr,
   l : Array[@kernel.Constr],
 ) -> Bool {
-  (@engine.is_meta(sigma, f) &&
-  unif_use_metas_pattern_unification(sigma, ctx.flags, nb, l)) ||
-  (unif_use_evars_pattern_unification(ctx.flags) &&
-  unif_is_allowed_evar(sigma, ctx.flags, f))
+  (
+    @engine.is_meta(sigma, f) &&
+    unif_use_metas_pattern_unification(sigma, ctx.flags, nb, l)
+  ) ||
+  (
+    unif_use_evars_pattern_unification(ctx.flags) &&
+    unif_is_allowed_evar(sigma, ctx.flags, f)
+  )
 }
 
 ///|
 fn u0_unirec_body(
   ctx : U0Ctx,
-  curenvnb : (@kernel.Env, Int),
+  curenvnb : (@kernel.Env, Int32),
   pb : @kernel.ConvPb,
   opt : UnirecFlags,
   substn : Subst0,
-  nargs : Int,
+  nargs : Int32,
   orig : UnifOrig,
   curm : @kernel.Constr,
   curn : @kernel.Constr,
@@ -215,9 +228,11 @@ fn u0_unirec_body(
   let sigma = substn.subst_sigma
   let cM = @engine.whd_head_evar(sigma, curm)
   let cN = @engine.whd_head_evar(sigma, curn)
-  unif_debug_tactic_unification(() => @engine.Internal::print_constr_env(curenv, sigma, cM) +
+  unif_debug_tactic_unification(() => {
+    @engine.Internal::print_constr_env(curenv, sigma, cM) +
     @lib.strbrk(" ~= ") +
-    @engine.Internal::print_constr_env(curenv, sigma, cN))
+    @engine.Internal::print_constr_env(curenv, sigma, cN)
+  })
   match (@engine.kind(sigma, cM), @engine.kind(sigma, cN)) {
     (Meta(k1), Meta(k2)) =>
       if k1 == k2 {
@@ -359,13 +374,13 @@ fn u0_unirec_body(
         unif_no_orig,
         unif_push((na, t1), curenvnb),
         CONV,
-        { ..opt, at_top: true },
+        { ..opt, at_top: true, },
         u0_unirec_rec(
           ctx,
           unif_no_orig,
           curenvnb,
           CONV,
-          { ..opt, at_top: true, with_types: false },
+          { ..opt, at_top: true, with_types: false, },
           substn,
           0,
           t1,
@@ -381,13 +396,13 @@ fn u0_unirec_body(
         unif_no_orig,
         unif_push((na, t1), curenvnb),
         pb,
-        { ..opt, at_top: true },
+        { ..opt, at_top: true, },
         u0_unirec_rec(
           ctx,
           unif_no_orig,
           curenvnb,
           CONV,
-          { ..opt, at_top: true, with_types: false },
+          { ..opt, at_top: true, with_types: false, },
           substn,
           0,
           t1,
@@ -426,7 +441,15 @@ fn u0_unirec_body(
         p1.repr,
       ) ==
       ctx.env.projection_repr_constant(p2.repr) =>
-      u0_unify_same_proj(ctx, curenvnb, CONV, { ..opt, at_top: true }, substn, c1, c2) catch {
+      u0_unify_same_proj(
+        ctx,
+        curenvnb,
+        CONV,
+        { ..opt, at_top: true, },
+        substn,
+        c1,
+        c2,
+      ) catch {
         ex if precatchable_exception(ex) =>
           u0_unify_not_same_head(
             ctx, curenvnb, pb, opt, substn, nargs, orig, cM, cN,
@@ -440,7 +463,7 @@ fn u0_unirec_body(
         unif_no_orig,
         unif_push((na, t1), curenvnb),
         CONV,
-        { ..opt, at_top: true },
+        { ..opt, at_top: true, },
         substn,
         0,
         c1,
@@ -452,7 +475,7 @@ fn u0_unirec_body(
         unif_no_orig,
         unif_push((na, t2), curenvnb),
         CONV,
-        { ..opt, at_top: true },
+        { ..opt, at_top: true, },
         substn,
         0,
         @engine.mk_app_e(@engine.Vars::lift(1, cM), [@engine.mk_rel(1)]),
@@ -464,23 +487,15 @@ fn u0_unirec_body(
       // and not a constructor.
       unif_is_eta_constructor_app(curenv, sigma, flags.modulo_delta, f1, l1, cN) =>
       try {
-        let opt1 = { ..opt, at_top: true, with_cs: false }
+        let opt1 = { ..opt, at_top: true, with_cs: false, }
         let substn = u0_check_type_eta_constructor_app(
           ctx, curenvnb, opt1, substn, cM, cN,
         )
         let sigma = substn.subst_sigma
         let (l1p, l2p) = unif_eta_constructor_app(curenv, sigma, f1, l1, cN)
-        unif_array_fold2(l1p, l2p, substn, (s, a, b) => u0_unirec_rec(
-          ctx,
-          unif_no_orig,
-          curenvnb,
-          CONV,
-          opt1,
-          s,
-          0,
-          a,
-          b,
-        ))
+        unif_array_fold2(l1p, l2p, substn, (s, a, b) => {
+          u0_unirec_rec(ctx, unif_no_orig, curenvnb, CONV, opt1, s, 0, a, b)
+        })
       } catch {
         ex if precatchable_exception(ex) =>
           match @engine.kind(sigma, cN) {
@@ -496,30 +511,21 @@ fn u0_unirec_body(
     (_, App(f2, l2)) if flags.modulo_eta &&
       unif_is_eta_constructor_app(curenv, sigma, flags.modulo_delta, f2, l2, cM) =>
       try {
-        let opt1 = { ..opt, at_top: true, with_cs: false }
+        let opt1 = { ..opt, at_top: true, with_cs: false, }
         let substn = u0_check_type_eta_constructor_app(
           ctx, curenvnb, opt1, substn, cN, cM,
         )
         let sigma = substn.subst_sigma
         let (l2p, l1p) = unif_eta_constructor_app(curenv, sigma, f2, l2, cM)
-        unif_array_fold2(l1p, l2p, substn, (s, a, b) => u0_unirec_rec(
-          ctx,
-          unif_no_orig,
-          curenvnb,
-          CONV,
-          opt1,
-          s,
-          0,
-          a,
-          b,
-        ))
+        unif_array_fold2(l1p, l2p, substn, (s, a, b) => {
+          u0_unirec_rec(ctx, unif_no_orig, curenvnb, CONV, opt1, s, 0, a, b)
+        })
       } catch {
         ex if precatchable_exception(ex) =>
           match @engine.kind(sigma, cM) {
             App(f1, l1) if u0_is_pattern_head(ctx, sigma, nb, f1, l1) =>
               u0_unify_app_pattern(
-                ctx, true, curenvnb, pb, opt, substn, orig, cM, f1, l1, cN, f2,
-                l2,
+                ctx, true, curenvnb, pb, opt, substn, orig, cM, f1, l1, cN, f2, l2,
               )
             _ => raise ex
           }
@@ -530,18 +536,10 @@ fn u0_unirec_body(
         if ci1.ind != ci2.ind {
           error_cannot_unify(curenv, sigma, (cM, cN))
         }
-        let opt1 = { ..opt, at_top: true, with_types: false }
-        let substn = unif_array_fold2(pms1, pms2, substn, (s, a, b) => u0_unirec_rec(
-          ctx,
-          unif_no_orig,
-          curenvnb,
-          CONV,
-          opt1,
-          s,
-          0,
-          a,
-          b,
-        ))
+        let opt1 = { ..opt, at_top: true, with_types: false, }
+        let substn = unif_array_fold2(pms1, pms2, substn, (s, a, b) => {
+          u0_unirec_rec(ctx, unif_no_orig, curenvnb, CONV, opt1, s, 0, a, b)
+        })
         let (_, _, _, (p1, _), _, c1, cl1) = @engine.annotate_case(
           ctx.env,
           sigma,
@@ -557,7 +555,17 @@ fn u0_unirec_body(
           for d in ctx1.decls.to_array().rev() {
             curenvnb1 = (curenvnb1.0.push_rel(d), curenvnb1.1 + 1)
           }
-          u0_unirec_rec(ctx, unif_no_orig, curenvnb1, CONV, opt1, substn, 0, c1, c2)
+          u0_unirec_rec(
+            ctx,
+            unif_no_orig,
+            curenvnb1,
+            CONV,
+            opt1,
+            substn,
+            0,
+            c1,
+            c2,
+          )
         }
         let substn = unif(substn, p1, p2.body)
         let substn = u0_unirec_rec(
@@ -578,7 +586,7 @@ fn u0_unirec_body(
           u0_reduce(
             ctx,
             None,
-            { val: None },
+            { val: None, },
             curenvnb,
             pb,
             opt,
@@ -592,41 +600,25 @@ fn u0_unirec_body(
     (Fix(fx1), Fix(fx2)) if fx1.index == fx2.index &&
       fx1.recindxs == fx2.recindxs =>
       try {
-        let opt1 = { ..opt, at_top: true, with_types: false }
+        let opt1 = { ..opt, at_top: true, with_types: false, }
         let lna1 = fx1.decl.names
         let tl1 = fx1.decl.types
         let mut curenvnb1 = curenvnb
         for i = lna1.length() - 1; i >= 0; i = i - 1 {
           curenvnb1 = unif_push((lna1[i], tl1[i]), curenvnb1)
         }
-        let s = unif_array_fold2(tl1, fx2.decl.types, substn, (s, a, b) => u0_unirec_rec(
-          ctx,
-          unif_no_orig,
-          curenvnb,
-          CONV,
-          opt1,
-          s,
-          0,
-          a,
-          b,
-        ))
-        unif_array_fold2(fx1.decl.bodies, fx2.decl.bodies, s, (s, a, b) => u0_unirec_rec(
-          ctx,
-          unif_no_orig,
-          curenvnb1,
-          CONV,
-          opt1,
-          s,
-          0,
-          a,
-          b,
-        ))
+        let s = unif_array_fold2(tl1, fx2.decl.types, substn, (s, a, b) => {
+          u0_unirec_rec(ctx, unif_no_orig, curenvnb, CONV, opt1, s, 0, a, b)
+        })
+        unif_array_fold2(fx1.decl.bodies, fx2.decl.bodies, s, (s, a, b) => {
+          u0_unirec_rec(ctx, unif_no_orig, curenvnb1, CONV, opt1, s, 0, a, b)
+        })
       } catch {
         ex if precatchable_exception(ex) =>
           u0_reduce(
             ctx,
             None,
-            { val: None },
+            { val: None, },
             curenvnb,
             pb,
             opt,
@@ -639,41 +631,25 @@ fn u0_unirec_body(
       }
     (CoFix(fx1), CoFix(fx2)) if fx1.index == fx2.index =>
       try {
-        let opt1 = { ..opt, at_top: true, with_types: false }
+        let opt1 = { ..opt, at_top: true, with_types: false, }
         let lna1 = fx1.decl.names
         let tl1 = fx1.decl.types
         let mut curenvnb1 = curenvnb
         for i = lna1.length() - 1; i >= 0; i = i - 1 {
           curenvnb1 = unif_push((lna1[i], tl1[i]), curenvnb1)
         }
-        let s = unif_array_fold2(tl1, fx2.decl.types, substn, (s, a, b) => u0_unirec_rec(
-          ctx,
-          unif_no_orig,
-          curenvnb,
-          CONV,
-          opt1,
-          s,
-          0,
-          a,
-          b,
-        ))
-        unif_array_fold2(fx1.decl.bodies, fx2.decl.bodies, s, (s, a, b) => u0_unirec_rec(
-          ctx,
-          unif_no_orig,
-          curenvnb1,
-          CONV,
-          opt1,
-          s,
-          0,
-          a,
-          b,
-        ))
+        let s = unif_array_fold2(tl1, fx2.decl.types, substn, (s, a, b) => {
+          u0_unirec_rec(ctx, unif_no_orig, curenvnb, CONV, opt1, s, 0, a, b)
+        })
+        unif_array_fold2(fx1.decl.bodies, fx2.decl.bodies, s, (s, a, b) => {
+          u0_unirec_rec(ctx, unif_no_orig, curenvnb1, CONV, opt1, s, 0, a, b)
+        })
       } catch {
         ex if precatchable_exception(ex) =>
           u0_reduce(
             ctx,
             None,
-            { val: None },
+            { val: None, },
             curenvnb,
             pb,
             opt,
@@ -686,11 +662,35 @@ fn u0_unirec_body(
       }
     (App(f1, l1), _) if u0_is_pattern_head(ctx, sigma, nb, f1, l1) =>
       u0_unify_app_pattern(
-        ctx, true, curenvnb, pb, opt, substn, orig, cM, f1, l1, cN, cN, [],
+        ctx,
+        true,
+        curenvnb,
+        pb,
+        opt,
+        substn,
+        orig,
+        cM,
+        f1,
+        l1,
+        cN,
+        cN,
+        [],
       )
     (_, App(f2, l2)) if u0_is_pattern_head(ctx, sigma, nb, f2, l2) =>
       u0_unify_app_pattern(
-        ctx, false, curenvnb, pb, opt, substn, orig, cM, cM, [], cN, f2, l2,
+        ctx,
+        false,
+        curenvnb,
+        pb,
+        opt,
+        substn,
+        orig,
+        cM,
+        cM,
+        [],
+        cN,
+        f2,
+        l2,
       )
     (App(f1, l1), App(f2, l2)) =>
       u0_unify_app(ctx, curenvnb, pb, opt, substn, orig, cM, f1, l1, cN, f2, l2)
@@ -699,14 +699,16 @@ fn u0_unirec_body(
     (Proj(_), App(f2, l2)) =>
       u0_unify_app(ctx, curenvnb, pb, opt, substn, orig, cM, cM, [], cN, f2, l2)
     _ =>
-      u0_unify_not_same_head(ctx, curenvnb, pb, opt, substn, nargs, orig, cM, cN)
+      u0_unify_not_same_head(
+        ctx, curenvnb, pb, opt, substn, nargs, orig, cM, cN,
+      )
   }
 }
 
 ///|
 fn u0_check_type_eta_constructor_app(
   ctx : U0Ctx,
-  curenvnb : (@kernel.Env, Int),
+  curenvnb : (@kernel.Env, Int32),
   opt : UnirecFlags,
   substn : Subst0,
   other : @kernel.Constr,
@@ -742,7 +744,17 @@ fn u0_check_type_eta_constructor_app(
         RetypeError(_) => error_cannot_unify(env, sigma, (other, term))
         e => raise e
       }
-      u0_unirec_rec(ctx, unif_no_orig, curenvnb, CONV, opt, substn, 0, tother, tterm)
+      u0_unirec_rec(
+        ctx,
+        unif_no_orig,
+        curenvnb,
+        CONV,
+        opt,
+        substn,
+        0,
+        tother,
+        tterm,
+      )
     }
   }
 }
@@ -751,7 +763,7 @@ fn u0_check_type_eta_constructor_app(
 fn u0_unify_app_pattern(
   ctx : U0Ctx,
   dir : Bool,
-  curenvnb : (@kernel.Env, Int),
+  curenvnb : (@kernel.Env, Int32),
   pb : @kernel.ConvPb,
   opt : UnirecFlags,
   substn : Subst0,
@@ -770,15 +782,23 @@ fn u0_unify_app_pattern(
       match @engine.kind(sigma, t) {
         App(f3, l3) =>
           if dir {
-            u0_unify_app(ctx, curenvnb, pb, opt, substn, orig, cM, f1, l1, t, f3, l3)
+            u0_unify_app(
+              ctx, curenvnb, pb, opt, substn, orig, cM, f1, l1, t, f3, l3,
+            )
           } else {
-            u0_unify_app(ctx, curenvnb, pb, opt, substn, orig, t, f3, l3, cN, f2, l2)
+            u0_unify_app(
+              ctx, curenvnb, pb, opt, substn, orig, t, f3, l3, cN, f2, l2,
+            )
           }
         Proj(_) =>
-          u0_unify_app(ctx, curenvnb, pb, opt, substn, orig, cM, f1, l1, cN, f2, l2)
+          u0_unify_app(
+            ctx, curenvnb, pb, opt, substn, orig, cM, f1, l1, cN, f2, l2,
+          )
         _ =>
           // XXX nargs could be better?
-          u0_unify_not_same_head(ctx, curenvnb, pb, opt, substn, 0, orig, cM, cN)
+          u0_unify_not_same_head(
+            ctx, curenvnb, pb, opt, substn, 0, orig, cM, cN,
+          )
       }
     Some(l) => unif_solve_pattern_eqn_array(curenvnb, f, l, t, substn)
   }
@@ -787,7 +807,7 @@ fn u0_unify_app_pattern(
 ///|
 fn u0_unify_app(
   ctx : U0Ctx,
-  curenvnb : (@kernel.Env, Int),
+  curenvnb : (@kernel.Env, Int32),
   pb : @kernel.ConvPb,
   opt : UnirecFlags,
   substn : Subst0,
@@ -801,7 +821,9 @@ fn u0_unify_app(
 ) -> Subst0 raise {
   u0_unify_app_fo(ctx, curenvnb, pb, opt, substn, cM, f1, l1, cN, f2, l2) catch {
     ex if precatchable_exception(ex) =>
-      u0_unify_app_no_fo(ctx, curenvnb, pb, opt, substn, orig, cM, f1, l1, cN, f2, l2)
+      u0_unify_app_no_fo(
+        ctx, curenvnb, pb, opt, substn, orig, cM, f1, l1, cN, f2, l2,
+      )
     ex => raise ex
   }
 }
@@ -809,7 +831,7 @@ fn u0_unify_app(
 ///|
 fn u0_unify_app_no_fo(
   ctx : U0Ctx,
-  curenvnb : (@kernel.Env, Int),
+  curenvnb : (@kernel.Env, Int32),
   pb : @kernel.ConvPb,
   opt : UnirecFlags,
   substn : Subst0,
@@ -821,14 +843,14 @@ fn u0_unify_app_no_fo(
   f2 : @kernel.Constr,
   l2 : Array[@kernel.Constr],
 ) -> Subst0 raise {
-  let reduced : Ref[(Side, @kernel.Constr, @kernel.Constr)?] = { val: None }
+  let reduced : Ref[(Side, @kernel.Constr, @kernel.Constr)?] = { val: None, }
   u0_reduce(
     ctx,
     None,
     reduced,
     curenvnb,
     pb,
-    { ..opt, with_types: false },
+    { ..opt, with_types: false, },
     substn,
     orig,
     cM,
@@ -843,7 +865,7 @@ fn u0_unify_app_no_fo(
             reduced.val,
             curenvnb,
             pb,
-            { ..opt, with_types: false },
+            { ..opt, with_types: false, },
             substn,
             orig,
             cM,
@@ -869,7 +891,7 @@ fn u0_unify_app_unfolded(
   ctx : U0Ctx,
   side : Side,
   prev : (Side, @kernel.Constr, @kernel.Constr)?,
-  curenvnb : (@kernel.Env, Int),
+  curenvnb : (@kernel.Env, Int32),
   pb : @kernel.ConvPb,
   opt : UnirecFlags,
   substn : Subst0,
@@ -881,7 +903,7 @@ fn u0_unify_app_unfolded(
   f2 : @kernel.Constr,
   l2 : Array[@kernel.Constr],
 ) -> Subst0 raise {
-  let reduced : Ref[(Side, @kernel.Constr, @kernel.Constr)?] = { val: None }
+  let reduced : Ref[(Side, @kernel.Constr, @kernel.Constr)?] = { val: None, }
   u0_reduce(ctx, Some(side), reduced, curenvnb, pb, opt, substn, orig, cM, cN) catch {
     ex if precatchable_exception(ex) => {
       let reduced = match reduced.val {
@@ -908,7 +930,7 @@ fn u0_unify_app_unfolded(
 /// First-order unification of two applications
 fn u0_unify_app_fo(
   ctx : U0Ctx,
-  curenvnb : (@kernel.Env, Int),
+  curenvnb : (@kernel.Env, Int32),
   pb : @kernel.ConvPb,
   opt : UnirecFlags,
   substn : Subst0,
@@ -921,45 +943,48 @@ fn u0_unify_app_fo(
 ) -> Subst0 raise {
   let (curenv, _) = curenvnb
   let sigma = substn.subst_sigma
-  let needs_expansion = (p : @kernel.Projection, c1 : @kernel.Constr) => match
-    @engine.kind(sigma, c1) {
-    Meta(_) => true
-    Evar(_) => true
-    Const(c, _) => c == ctx.env.projection_repr_constant(p.repr)
-    _ => false
+  let needs_expansion = (p : @kernel.Projection, c1 : @kernel.Constr) => {
+    match @engine.kind(sigma, c1) {
+      Meta(_) => true
+      Evar(_) => true
+      Const(c, _) => c == ctx.env.projection_repr_constant(p.repr)
+      _ => false
+    }
   }
   let expand_proj = (
     c : @kernel.Constr,
     c1 : @kernel.Constr,
     l : Array[@kernel.Constr],
-  ) => match @engine.kind(sigma, c) {
-    Proj(p, _, t) if !p.unfolded && needs_expansion(p, c1) =>
-      try
-        unif_expand_projection_with_metas(
-          substn.subst_metam,
-          curenv,
-          sigma,
-          p,
-          t,
-          @list.List(l),
-        )
-      catch {
-        // Unification can be called on ill-typed terms, due to FO and eta
-        // in particular, fail gracefully in that case
-        RetypeError(_) => (c, l)
-        e => raise e
-      } noraise {
-        e =>
-          @engine.dest_app(sigma, e) catch {
-            _ => abort("Unification.unify_app_fo: destApp")
-          }
-      }
-    _ => (c, l)
+  ) => {
+    match @engine.kind(sigma, c) {
+      Proj(p, _, t) if !p.unfolded && needs_expansion(p, c1) =>
+        try
+          unif_expand_projection_with_metas(
+            substn.subst_metam,
+            curenv,
+            sigma,
+            p,
+            t,
+            @list.List(l),
+          )
+        catch {
+          // Unification can be called on ill-typed terms, due to FO and eta
+          // in particular, fail gracefully in that case
+          RetypeError(_) => (c, l)
+          e => raise e
+        } noraise {
+          e =>
+            @engine.dest_app(sigma, e) catch {
+              _ => abort("Unification.unify_app_fo: destApp")
+            }
+        }
+      _ => (c, l)
+    }
   }
   let (f1, l1) = expand_proj(f1, f2, l1)
   let (f2, l2) = expand_proj(f2, f1, l2)
-  let opta = { ..opt, at_top: true, with_types: false }
-  let optf = { ..opt, at_top: true, with_types: true }
+  let opta = { ..opt, at_top: true, with_types: false, }
+  let optf = { ..opt, at_top: true, with_types: true, }
   let (f1, l1, f2, l2) = @engine.adjust_app_array_size(f1, l1, f2, l2)
   if l1.length() == 0 {
     error_cannot_unify(curenvnb.0, sigma, (cM, cN))
@@ -967,8 +992,20 @@ fn u0_unify_app_fo(
     unif_array_fold2(
       l1,
       l2,
-      u0_unirec_rec(ctx, unif_no_orig, curenvnb, pb, optf, substn, l1.length(), f1, f2),
-      (s, a, b) => u0_unirec_rec(ctx, unif_no_orig, curenvnb, CONV, opta, s, 0, a, b),
+      u0_unirec_rec(
+        ctx,
+        unif_no_orig,
+        curenvnb,
+        pb,
+        optf,
+        substn,
+        l1.length(),
+        f1,
+        f2,
+      ),
+      (s, a, b) => {
+        u0_unirec_rec(ctx, unif_no_orig, curenvnb, CONV, opta, s, 0, a, b)
+      },
     )
   }
 }
@@ -976,7 +1013,7 @@ fn u0_unify_app_fo(
 ///|
 fn u0_unify_same_proj(
   ctx : U0Ctx,
-  curenvnb : (@kernel.Env, Int),
+  curenvnb : (@kernel.Env, Int32),
   cv_pb : @kernel.ConvPb,
   opt : UnirecFlags,
   substn : Subst0,
@@ -984,7 +1021,17 @@ fn u0_unify_same_proj(
   c2 : @kernel.Constr,
 ) -> Subst0 raise {
   let (curenv, _) = curenvnb
-  let substn = u0_unirec_rec(ctx, unif_no_orig, curenvnb, CONV, opt, substn, 0, c1, c2)
+  let substn = u0_unirec_rec(
+    ctx,
+    unif_no_orig,
+    curenvnb,
+    CONV,
+    opt,
+    substn,
+    0,
+    c1,
+    c2,
+  )
   let metas = substn.subst_metam
   try {
     // Force unification of the types to fill in parameters
@@ -1026,11 +1073,11 @@ fn u0_unify_same_proj(
 ///|
 fn u0_unify_not_same_head(
   ctx : U0Ctx,
-  curenvnb : (@kernel.Env, Int),
+  curenvnb : (@kernel.Env, Int32),
   pb : @kernel.ConvPb,
   opt : UnirecFlags,
   substn : Subst0,
-  nargs : Int,
+  nargs : Int32,
   orig : UnifOrig,
   cM : @kernel.Constr,
   cN : @kernel.Constr,
@@ -1088,7 +1135,7 @@ fn u0_reduce(
   ctx : U0Ctx,
   only : Side?,
   reduced : Ref[(Side, @kernel.Constr, @kernel.Constr)?],
-  curenvnb : (@kernel.Env, Int),
+  curenvnb : (@kernel.Env, Int32),
   pb : @kernel.ConvPb,
   opt : UnirecFlags,
   substn : Subst0,
@@ -1165,7 +1212,7 @@ fn u0_expand(
   ctx : U0Ctx,
   conv : Bool,
   reduced : (Side, @kernel.Constr, @kernel.Constr)?,
-  curenvnb : (@kernel.Env, Int),
+  curenvnb : (@kernel.Env, Int32),
   pb : @kernel.ConvPb,
   opt : UnirecFlags,
   substn : Subst0,
@@ -1237,7 +1284,7 @@ fn u0_expand(
 fn u0_unify_expanded(
   ctx : U0Ctx,
   reduced : (Side, @kernel.Constr, @kernel.Constr)?,
-  curenvnb : (@kernel.Env, Int),
+  curenvnb : (@kernel.Env, Int32),
   pb : @kernel.ConvPb,
   opt : UnirecFlags,
   substn : Subst0,
@@ -1255,7 +1302,9 @@ fn u0_unify_expanded(
   let (f, l) = fl
   let (curenv, _) = curenvnb
   let sigma = substn.subst_sigma
-  let fail : () -> Subst0 raise = () => error_cannot_unify(curenv, sigma, (cM, cN))
+  let fail : () -> Subst0 raise = () => {
+    error_cannot_unify(curenv, sigma, (cM, cN))
+  }
   let (_, _, tried) = orig
   let tried = match reduced {
     Some((side, _, _)) => Some(side)
@@ -1269,7 +1318,15 @@ fn u0_unify_expanded(
   )
   if unif_only_unfolds(ctx.env, sigma, cf) {
     let (orig, prev) = unif_unfolded_orig(
-      ctx.env, sigma, tried, reduced, side, c1, orig, cM, cN,
+      ctx.env,
+      sigma,
+      tried,
+      reduced,
+      side,
+      c1,
+      orig,
+      cM,
+      cN,
     )
     match side {
       SideM =>
@@ -1283,11 +1340,12 @@ fn u0_unify_expanded(
     }
   } else {
     let orig = unif_expanded_orig(ctx.env, sigma, tried, side, orig, cM, cN)
-    let unify : (@kernel.Constr, @kernel.Constr) -> Subst0 raise = (cM1, cN1) => match
-      reduced {
-      Some((_, rM, rN)) if @engine.eq_constr_e(sigma, rM, cM1) &&
-        @engine.eq_constr_e(sigma, rN, cN1) => fail()
-      _ => u0_unirec_rec(ctx, orig, curenvnb, pb, opt, substn, 0, cM1, cN1)
+    let unify : (@kernel.Constr, @kernel.Constr) -> Subst0 raise = (cM1, cN1) => {
+      match reduced {
+        Some((_, rM, rN)) if @engine.eq_constr_e(sigma, rM, cM1) &&
+          @engine.eq_constr_e(sigma, rN, cN1) => fail()
+        _ => u0_unirec_rec(ctx, orig, curenvnb, pb, opt, substn, 0, cM1, cN1)
+      }
     }
     let other = match side {
       SideM => cN
@@ -1319,7 +1377,7 @@ fn u0_unify_expanded(
 /// of the problem [c] comes from.
 fn u0_unify_pending_projection(
   ctx : U0Ctx,
-  curenvnb : (@kernel.Env, Int),
+  curenvnb : (@kernel.Env, Int32),
   pb : @kernel.ConvPb,
   opt : UnirecFlags,
   substn : Subst0,
@@ -1335,21 +1393,24 @@ fn u0_unify_pending_projection(
   let sigma = substn.subst_sigma
   let metas = substn.subst_metam
   let mh = metas.meta_handler()
-  let unify1 = (c : @kernel.Constr) => match side {
-    SideM => unify(c, kept)
-    SideN => unify(kept, c)
+  let unify1 = (c : @kernel.Constr) => {
+    match side {
+      SideM => unify(c, kept)
+      SideN => unify(kept, c)
+    }
   }
   let whd = (c : @kernel.Constr) => whd_betaiotazeta(curenv, sigma, c, metas=mh)
-  let reduce = (c : @kernel.Constr) => if flags.modulo_betaiota &&
-    !unif_subterm_restriction(opt, flags) {
-    let c1 = unif_do_reduce(metas, flags.modulo_delta, curenvnb, sigma, c)
-    if @engine.eq_constr_e(sigma, c, c1) {
-      None
+  let reduce = (c : @kernel.Constr) => {
+    if flags.modulo_betaiota && !unif_subterm_restriction(opt, flags) {
+      let c1 = unif_do_reduce(metas, flags.modulo_delta, curenvnb, sigma, c)
+      if @engine.eq_constr_e(sigma, c, c1) {
+        None
+      } else {
+        Some(c1)
+      }
     } else {
-      Some(c1)
+      None
     }
-  } else {
-    None
   }
   let unfold : (@kernel.Constr) -> @kernel.Constr? raise = c => {
     let (f, l) = @engine.decompose_app_e(sigma, c)
@@ -1372,17 +1433,19 @@ fn u0_unify_pending_projection(
     _ => None
   }
   let relevance = (c : @kernel.Constr) => {
-    let canonical = (cst : @kernel.Constant) => if kept_cst == Some(cst) {
-      ExposesSame
-    } else if CanonicalSolution::is_open_canonical_projection(
-        curenv,
-        sigma,
-        c,
-        metas=mh,
-      ) {
-      ExposesRelevant
-    } else {
-      ExposesNothing
+    let canonical = (cst : @kernel.Constant) => {
+      if kept_cst == Some(cst) {
+        ExposesSame
+      } else if CanonicalSolution::is_open_canonical_projection(
+          curenv,
+          sigma,
+          c,
+          metas=mh,
+        ) {
+        ExposesRelevant
+      } else {
+        ExposesNothing
+      }
     }
     match @engine.kind(sigma, @engine.decompose_app_e(sigma, c).0) {
       Meta(_) | Evar(_) => ExposesRelevant
@@ -1427,14 +1490,16 @@ fn u0_unify_pending_projection(
       _ => unify1(c)
     }
   }
-  let step = (c : @kernel.Constr) => match reduce(c) {
-    Some(_) as r => r
-    None =>
-      match unfold(c) {
-        Some(c1) if unif_is_kept_projection(env, sigma, c1) &&
-          !unif_is_kept_projection(env, sigma, c) => reduce(c1)
-        r => r
-      }
+  let step = (c : @kernel.Constr) => {
+    match reduce(c) {
+      Some(_) as r => r
+      None =>
+        match unfold(c) {
+          Some(c1) if unif_is_kept_projection(env, sigma, c1) &&
+            !unif_is_kept_projection(env, sigma, c) => reduce(c1)
+          r => r
+        }
+    }
   }
   fn exposed(c : @kernel.Constr) -> Subst0 raise {
     match skip(c) {
@@ -1458,7 +1523,7 @@ fn u0_unify_pending_projection(
 ///|
 fn u0_canonical_projections(
   ctx : U0Ctx,
-  curenvnb : (@kernel.Env, Int),
+  curenvnb : (@kernel.Env, Int32),
   pb : @kernel.ConvPb,
   opt : UnirecFlags,
   cM : @kernel.Constr,
@@ -1469,19 +1534,21 @@ fn u0_canonical_projections(
   let (curenv, _) = curenvnb
   let sigma = substn.subst_sigma
   let metas = substn.subst_metam
-  let f1 = () => if unif_is_app_or_proj(sigma, cM) {
-    if CanonicalSolution::is_open_canonical_projection(
-        curenv,
-        sigma,
-        cM,
-        metas=metas.meta_handler(),
-      ) {
-      u0_solve_canonical_projection(ctx, curenvnb, pb, opt, cM, cN, substn)
+  let f1 = () => {
+    if unif_is_app_or_proj(sigma, cM) {
+      if CanonicalSolution::is_open_canonical_projection(
+          curenv,
+          sigma,
+          cM,
+          metas=metas.meta_handler(),
+        ) {
+        u0_solve_canonical_projection(ctx, curenvnb, pb, opt, cM, cN, substn)
+      } else {
+        error_cannot_unify(curenvnb.0, sigma, (cM, cN))
+      }
     } else {
       error_cannot_unify(curenvnb.0, sigma, (cM, cN))
     }
-  } else {
-    error_cannot_unify(curenvnb.0, sigma, (cM, cN))
   }
   if !opt.with_cs ||
     (match flags.modulo_conv_on_closed_terms {
@@ -1499,7 +1566,9 @@ fn u0_canonical_projections(
               cN,
               metas=metas.meta_handler(),
             ) {
-            u0_solve_canonical_projection(ctx, curenvnb, pb, opt, cN, cM, substn)
+            u0_solve_canonical_projection(
+              ctx, curenvnb, pb, opt, cN, cM, substn,
+            )
           } else {
             error_cannot_unify(curenvnb.0, sigma, (cM, cN))
           }
@@ -1514,7 +1583,7 @@ fn u0_canonical_projections(
 ///|
 fn u0_solve_canonical_projection(
   ctx : U0Ctx,
-  curenvnb : (@kernel.Env, Int),
+  curenvnb : (@kernel.Env, Int32),
   pb : @kernel.ConvPb,
   opt : UnirecFlags,
   cM : @kernel.Constr,
@@ -1524,14 +1593,16 @@ fn u0_solve_canonical_projection(
   let env = curenvnb.0
   let sigma = substn.subst_sigma
   let metas = substn.subst_metam
-  unif_debug_canonical_tactic_unification(() => @lib.v(
-    0,
-    @lib.str("try canonical projection") +
-    @lib.fnl() +
-    unif_pr_cs_field("projection side", unif_pr_cs_constr(env, sigma, cM)) +
-    @lib.fnl() +
-    unif_pr_cs_field("rhs side", unif_pr_cs_constr(env, sigma, cN)),
-  ))
+  unif_debug_canonical_tactic_unification(() => {
+    @lib.v(
+      0,
+      @lib.str("try canonical projection") +
+      @lib.fnl() +
+      unif_pr_cs_field("projection side", unif_pr_cs_constr(env, sigma, cM)) +
+      @lib.fnl() +
+      unif_pr_cs_field("rhs side", unif_pr_cs_constr(env, sigma, cN)),
+    )
+  })
   let f1l1 = whd_nored_state(
     env,
     sigma,
@@ -1544,11 +1615,14 @@ fn u0_solve_canonical_projection(
     (cN, @list.List([])),
     metas=metas.meta_handler(),
   )
-  let metasfn = (substn : Subst0) => (mv : Int) => match
-    substn.subst_metam.map.get(mv) {
-    Some(Cltyp(_, b)) => Some(b.rebus)
-    Some(Clval(_, _, b)) => Some(b.rebus)
-    None => None
+  let metasfn = (substn : Subst0) => {
+    (mv : Int32) => {
+      match substn.subst_metam.map.get(mv) {
+        Some(Cltyp(_, b)) => Some(b.rebus)
+        Some(Clval(_, _, b)) => Some(b.rebus)
+        None => None
+      }
+    }
   }
   let solve = () => {
     let res = match decompose_proj(metas=metasfn(substn), env, sigma, f1l1) {
@@ -1559,9 +1633,9 @@ fn u0_solve_canonical_projection(
       res {
       Some(r) => r
       None => {
-        unif_debug_canonical_tactic_unification(() => @lib.str(
-          "no canonical entry selected",
-        ))
+        unif_debug_canonical_tactic_unification(() => {
+          @lib.str("no canonical entry selected")
+        })
         error_cannot_unify(env, sigma, (cM, cN))
       }
     }
@@ -1589,17 +1663,19 @@ fn u0_solve_canonical_projection(
               e => raise e
             }
             let ksa = ks.to_array()
-            let test1 : (Subst0) -> Subst0 raise = substn => u0_unirec_rec(
-              ctx,
-              unif_no_orig,
-              curenvnb,
-              CUMUL,
-              opt,
-              substn,
-              0,
-              t2ty,
-              @engine.Vars::substl(ksa, b),
-            )
+            let test1 : (Subst0) -> Subst0 raise = substn => {
+              u0_unirec_rec(
+                ctx,
+                unif_no_orig,
+                curenvnb,
+                CUMUL,
+                opt,
+                substn,
+                0,
+                t2ty,
+                @engine.Vars::substl(ksa, b),
+              )
+            }
             (substn, ks.prepend(t2), m - 1, test1)
           } else {
             let mv = @engine.new_meta()
@@ -1609,7 +1685,7 @@ fn u0_solve_canonical_projection(
               substn.subst_metam,
             )
             (
-              { ..substn, subst_metam: metas },
+              { ..substn, subst_metam: metas, },
               ks.prepend(@engine.mk_meta(mv)),
               m - 1,
               tst,
@@ -1618,19 +1694,21 @@ fn u0_solve_canonical_projection(
         },
       )
       try {
-        let opt1 = { ..opt, with_types: false }
+        let opt1 = { ..opt, with_types: false, }
         let ksa = ks.to_array()
-        let fold = (u1 : @kernel.Constr, u : @kernel.Constr, s : Subst0) => u0_unirec_rec(
-          ctx,
-          unif_no_orig,
-          curenvnb,
-          pb,
-          opt1,
-          s,
-          0,
-          u1,
-          @engine.Vars::substl(ksa, u),
-        )
+        let fold = (u1 : @kernel.Constr, u : @kernel.Constr, s : Subst0) => {
+          u0_unirec_rec(
+            ctx,
+            unif_no_orig,
+            curenvnb,
+            pb,
+            opt1,
+            s,
+            0,
+            u1,
+            @engine.Vars::substl(ksa, u),
+          )
+        }
         let foldl = (
           acc : Subst0,
           l1 : @list.List[@kernel.Constr],
@@ -1654,22 +1732,16 @@ fn u0_solve_canonical_projection(
           Some(params1) => foldl(substn, params1, params)
         }
         let substn = stack_fold2(
-          (s, u1, u2) => u0_unirec_rec(ctx, unif_no_orig, curenvnb, pb, opt1, s, 0, u1, u2),
+          (s, u1, u2) => {
+            u0_unirec_rec(ctx, unif_no_orig, curenvnb, pb, opt1, s, 0, u1, u2)
+          },
           substn,
           ts,
           ts1,
         )
         let app = @engine.mk_app_e(c, ks.rev().to_array())
         let substn = u0_unirec_rec(
-          ctx,
-          unif_no_orig,
-          curenvnb,
-          pb,
-          opt1,
-          substn,
-          0,
-          c1,
-          app,
+          ctx, unif_no_orig, curenvnb, pb, opt1, substn, 0, c1, app,
         )
         let substn = tst(substn)
         let substn = u0_unirec_rec(
@@ -1691,54 +1763,57 @@ fn u0_solve_canonical_projection(
         // unification is over: an inconsistent solution has to be rejected
         // here for the other unification steps to be tried.
         let nb = curenvnb.1
-        let consistent = (substn : Subst0, k : @kernel.Constr) => match
-          @engine.kind(substn.subst_sigma, k) {
-          Meta(mv) =>
-            match substn.subst_metas.filter(x => x.0 == mv) {
-              More((_, c, _), tail=rest) if rest is More(_) =>
-                rest.fold(init=substn, (substn, x) => u0_unirec_rec(
-                  ctx,
-                  unif_no_orig,
-                  curenvnb,
-                  CONV,
-                  opt1,
-                  substn,
-                  0,
-                  @engine.Vars::lift(nb, x.1),
-                  @engine.Vars::lift(nb, c),
-                ))
-              _ => substn
-            }
-          _ => substn
+        let consistent = (substn : Subst0, k : @kernel.Constr) => {
+          match @engine.kind(substn.subst_sigma, k) {
+            Meta(mv) =>
+              match substn.subst_metas.filter(x => x.0 == mv) {
+                More((_, c, _), tail=rest) if rest is More(_) =>
+                  rest.fold(init=substn, (substn, x) => {
+                    u0_unirec_rec(
+                      ctx,
+                      unif_no_orig,
+                      curenvnb,
+                      CONV,
+                      opt1,
+                      substn,
+                      0,
+                      @engine.Vars::lift(nb, x.1),
+                      @engine.Vars::lift(nb, c),
+                    )
+                  })
+                _ => substn
+              }
+            _ => substn
+          }
         }
         ks.fold(init=substn, consistent)
       } catch {
         IncompatibleFold2 => {
-          unif_debug_canonical_tactic_unification(() => @lib.str(
-            "reject canonical projection: incompatible stacks",
-          ))
+          unif_debug_canonical_tactic_unification(() => {
+            @lib.str("reject canonical projection: incompatible stacks")
+          })
           error_cannot_unify(env, sigma, (cM, cN))
         }
         e => raise e
       }
     } else {
-      unif_debug_canonical_tactic_unification(() => @lib.str(
-        "reject canonical projection: different stack shapes",
-      ))
+      unif_debug_canonical_tactic_unification(() => {
+        @lib.str("reject canonical projection: different stack shapes")
+      })
       error_cannot_unify(env, sigma, (cM, cN))
     }
   }
   try {
     let substn = solve()
-    unif_debug_canonical_tactic_unification(() => @lib.str(
-      "canonical projection solved",
-    ))
+    unif_debug_canonical_tactic_unification(() => {
+      @lib.str("canonical projection solved")
+    })
     substn
   } catch {
     e if precatchable_exception(e) => {
-      unif_debug_canonical_tactic_unification(() => @lib.str(
-        "canonical projection failed",
-      ))
+      unif_debug_canonical_tactic_unification(() => {
+        @lib.str("canonical projection failed")
+      })
       raise e
     }
     e => raise e
@@ -1760,14 +1835,20 @@ fn unif_unify_0_with_initial_metas(
   m : (@kernel.Constr, MaybeGround),
   n : (@kernel.Constr, MaybeGround),
 ) -> Subst0 raise {
-  let ctx : U0Ctx = { subst, env, flags, m, n }
+  let ctx : U0Ctx = { subst, env, flags, m, n, }
   let sigma = subst.subst_sigma
-  unif_debug_tactic_unification(() => @lib.str("Starting unification:") +
+  unif_debug_tactic_unification(() => {
+    @lib.str("Starting unification:") +
     @lib.spc() +
     @engine.Internal::print_constr_env(env, sigma, m.0) +
     @lib.strbrk(" ~= ") +
-    @engine.Internal::print_constr_env(env, sigma, n.0))
-  let opt : UnirecFlags = { at_top: conv_at_top, with_types: false, with_cs: true }
+    @engine.Internal::print_constr_env(env, sigma, n.0)
+  })
+  let opt : UnirecFlags = {
+    at_top: conv_at_top,
+    with_types: false,
+    with_cs: true,
+  }
   try {
     let res = if unif_subterm_restriction(opt, flags) ||
       unif_fast_occur_meta_or_undefined_evar(sigma, m) ||
@@ -1801,11 +1882,15 @@ fn unif_unify_0_with_initial_metas(
       None =>
         u0_unirec_rec(ctx, unif_no_orig, (env, 0), pb, opt, subst, 0, m.0, n.0)
     }
-    unif_debug_tactic_unification(() => @lib.str("Leaving unification with success"))
+    unif_debug_tactic_unification(() => {
+      @lib.str("Leaving unification with success")
+    })
     a
   } catch {
     e => {
-      unif_debug_tactic_unification(() => @lib.str("Leaving unification with failure"))
+      unif_debug_tactic_unification(() => {
+        @lib.str("Leaving unification with failure")
+      })
       raise e
     }
   }

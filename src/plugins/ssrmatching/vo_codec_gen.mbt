@@ -5,7 +5,7 @@
 // types: SsrTermKind SsrPattern SsrDir
 
 ///|
-pub impl @clib.VoCodec for SsrTermKind with vo_encode(self, w) {
+pub impl @clib.VoCodec for SsrTermKind with fn vo_encode(self, w) {
   match self {
     SsrTermKind::InParens => w.tag(0)
     SsrTermKind::WithAt => w.tag(1)
@@ -15,7 +15,7 @@ pub impl @clib.VoCodec for SsrTermKind with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrTermKind with vo_decode(r) {
+pub impl @clib.VoCodec for SsrTermKind with fn vo_decode(r) {
   match r.tag() {
     0 => SsrTermKind::InParens
     1 => SsrTermKind::WithAt
@@ -26,7 +26,10 @@ pub impl @clib.VoCodec for SsrTermKind with vo_decode(r) {
 }
 
 ///|
-pub impl[InPat : @clib.VoCodec, Term : @clib.VoCodec] @clib.VoCodec for SsrPattern[InPat, Term] with vo_encode(self, w) {
+pub impl[InPat : @clib.VoCodec, Term : @clib.VoCodec] @clib.VoCodec for SsrPattern[
+  InPat,
+  Term,
+] with fn vo_encode(self, w) {
   match self {
     SsrPattern::T(a0) => {
       w.tag(0)
@@ -58,7 +61,10 @@ pub impl[InPat : @clib.VoCodec, Term : @clib.VoCodec] @clib.VoCodec for SsrPatte
 }
 
 ///|
-pub impl[InPat : @clib.VoCodec, Term : @clib.VoCodec] @clib.VoCodec for SsrPattern[InPat, Term] with vo_decode(r) {
+pub impl[InPat : @clib.VoCodec, Term : @clib.VoCodec] @clib.VoCodec for SsrPattern[
+  InPat,
+  Term,
+] with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -91,7 +97,7 @@ pub impl[InPat : @clib.VoCodec, Term : @clib.VoCodec] @clib.VoCodec for SsrPatte
 }
 
 ///|
-pub impl @clib.VoCodec for SsrDir with vo_encode(self, w) {
+pub impl @clib.VoCodec for SsrDir with fn vo_encode(self, w) {
   match self {
     SsrDir::L2R => w.tag(0)
     SsrDir::R2L => w.tag(1)
@@ -99,7 +105,7 @@ pub impl @clib.VoCodec for SsrDir with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrDir with vo_decode(r) {
+pub impl @clib.VoCodec for SsrDir with fn vo_decode(r) {
   match r.tag() {
     0 => SsrDir::L2R
     1 => SsrDir::R2L

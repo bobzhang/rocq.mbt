@@ -28,22 +28,22 @@
 /// possibly chained with. We never need to chain more than two clenvs, so
 /// there is no need to make the type recursive.
 priv struct MetaArg {
-  marg_meta : Int
-  marg_chain : @list.List[Int]?
+  marg_meta : Int32
+  marg_chain : @list.List[Int32]?
   marg_dep : Bool
   marg_templ : (@kernel.RelContext, @kernel.Level)?
 }
 
 ///|
 /// Clenv.clausenv
-pub struct Clausenv {
-  priv env : @kernel.Env
-  priv evd : @engine.EvarMap
-  priv metam : @pretyping.Meta
-  priv metas : @list.List[MetaArg]
-  priv templval : @kernel.Constr
-  priv metaset : @sorted_set.SortedSet[Int]
-  priv templtyp : (@kernel.Constr, @sorted_set.SortedSet[Int])
+struct Clausenv {
+  env : @kernel.Env
+  evd : @engine.EvarMap
+  metam : @pretyping.Meta
+  metas : @list.List[MetaArg]
+  templval : @kernel.Constr
+  metaset : @sorted_set.SortedSet[Int32]
+  templtyp : (@kernel.Constr, @sorted_set.SortedSet[Int32])
 }
 
 ///|
@@ -53,10 +53,10 @@ fn mk_clausenv(
   metam : @pretyping.Meta,
   metas : @list.List[MetaArg],
   templval : @kernel.Constr,
-  metaset : @sorted_set.SortedSet[Int],
-  templtyp : (@kernel.Constr, @sorted_set.SortedSet[Int]),
+  metaset : @sorted_set.SortedSet[Int32],
+  templtyp : (@kernel.Constr, @sorted_set.SortedSet[Int32]),
 ) -> Clausenv {
-  { env, evd, metam, metas, templval, metaset, templtyp }
+  { env, evd, metam, metas, templval, metaset, templtyp, }
 }
 
 ///|
@@ -72,9 +72,11 @@ fn merge_fsorts(
   let fsorts = clenv.metas.fold(init=@sorted_set.SortedSet::empty(), (
     accu,
     marg,
-  ) => match marg.marg_templ {
-    None => accu
-    Some((_, l)) => accu.insert(l)
+  ) => {
+    match marg.marg_templ {
+      None => accu
+      Some((_, l)) => accu.insert(l)
+    }
   })
   let fsorts = fsorts.filter(l => !usubst.mem(l))
   let uctx : @kernel.ContextSet = {
@@ -113,11 +115,10 @@ fn strip_params(
     App(f, args) =>
       match @engine.kind(sigma, f) {
         Const(cst, u) =>
-          match @pretyping.PrimitiveProjections::find_opt_with_relevance((
-            cst, u,
-          )) {
+          match
+            @pretyping.PrimitiveProjections::find_opt_with_relevance((cst, u)) {
             Some((p, r)) => {
-              let p : @kernel.Projection = { repr: p, unfolded: false }
+              let p : @kernel.Projection = { repr: p, unfolded: false, }
               let npars = p.npars()
               if args.length() > npars {
                 @kernel.mk_app(
@@ -139,9 +140,11 @@ fn strip_params(
 ///|
 fn meta_handler(sigma : @pretyping.Meta) -> @pretyping.MetaHandler {
   {
-    meta_value: mv => match sigma.meta_opt_fvalue(mv) {
-      None => None
-      Some(b) => Some(b.rebus)
+    meta_value: mv => {
+      match sigma.meta_opt_fvalue(mv) {
+        None => None
+        Some(b) => Some(b.rebus)
+      }
     },
   }
 }
@@ -196,9 +199,11 @@ fn get_type_of_with_metas(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> @kernel.Constr raise {
-  let metas = (n : Int) => match metas.meta_ftype(n) {
-    Some(t) => Some(t.rebus)
-    None => None
+  let metas = (n : Int32) => {
+    match metas.meta_ftype(n) {
+      Some(t) => Some(t.rebus)
+      None => None
+    }
   }
   @pretyping.get_type_of(metas~, env, sigma, c)
 }
@@ -247,9 +252,9 @@ pub fn clenv_refresh(
   match ctx {
     Some(ctx) => {
       let (sigma, subst) = sigma.fresh_sort_context_instance(ctx)
-      let emap = (c : @kernel.Constr) => @kernel.subst_univs_level_constr(
-        subst, c,
-      )
+      let emap = (c : @kernel.Constr) => {
+        @kernel.subst_univs_level_constr(subst, c)
+      }
       // Only metas are mentioning the old universes.
       mk_clausenv(
         env,
@@ -281,8 +286,13 @@ pub fn clenv_refresh(
               decls,
             )
             let name = metam.meta_name(marg.marg_meta)
-            metam = @pretyping.Meta::meta_declare(marg.marg_meta, t, name~, metam)
-            metas.push({ ..marg, marg_templ: Some((decls, s)) })
+            metam = @pretyping.Meta::meta_declare(
+              marg.marg_meta,
+              t,
+              name~,
+              metam,
+            )
+            metas.push({ ..marg, marg_templ: Some((decls, s)), })
           }
         }
       }
@@ -318,7 +328,7 @@ pub fn clenv_evd(ce : Clausenv) -> @engine.EvarMap {
 
 ///|
 /// Clenv.clenv_arguments
-pub fn clenv_arguments(c : Clausenv) -> @list.List[Int] {
+pub fn clenv_arguments(c : Clausenv) -> @list.List[Int32] {
   c.metas.map(arg => arg.marg_meta)
 }
 
@@ -333,12 +343,11 @@ fn clenv_meta_type(
   metas~ : @pretyping.Meta,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  mv : Int,
+  mv : Int32,
 ) -> @kernel.Constr raise {
   let ty = match metas.meta_ftype(mv) {
     Some(ty) => ty
-    None =>
-      abort("Anomaly: unknown meta ?" + @engine.string_of_meta(mv) + ".")
+    None => abort("Anomaly: unknown meta ?" + @engine.string_of_meta(mv) + ".")
   }
   if ty.freemetas.is_empty() {
     ty.rebus
@@ -370,10 +379,10 @@ pub fn clenv_type(clenv : Clausenv) -> @kernel.Constr raise {
 ///|
 /// Clenv.clenv_push_prod: if the clause is a product, add an extra meta for
 /// this product.
-pub fn clenv_push_prod(cl : Clausenv) -> (Int, Bool, Clausenv)? raise {
+pub fn clenv_push_prod(cl : Clausenv) -> (Int32, Bool, Clausenv)? raise {
   let metas = meta_handler(cl.metam)
   let typ = @pretyping.whd_all(cl.env, clenv_evd(cl), clenv_type(cl), metas~)
-  fn clrec(typ : @kernel.Constr) -> (Int, Bool, Clausenv)? {
+  fn clrec(typ : @kernel.Constr) -> (Int32, Bool, Clausenv)? {
     match @engine.kind(cl.evd, typ) {
       Cast(t, _, _) => clrec(t)
       Prod(na, t, u) => {
@@ -434,20 +443,20 @@ fn clenv_environments(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   template : @list.List[@kernel.Sort?],
-  bound : Int?,
+  bound : Int32?,
   t : @kernel.Constr,
 ) -> (
   @pretyping.Meta,
   @engine.EvarMap,
-  @list.List[(Int, Bool, (@kernel.RelContext, @kernel.Level)?)],
+  @list.List[(Int32, Bool, (@kernel.RelContext, @kernel.Level)?)],
   @kernel.Constr,
 ) raise {
   let mut templ = template
   let mut sigma = sigma
   let mut metam = @pretyping.Meta::empty()
-  let mut metas : @list.List[(Int, Bool, (@kernel.RelContext, @kernel.Level)?)] = @list.List(
-    [],
-  )
+  let mut metas : @list.List[
+    (Int32, Bool, (@kernel.RelContext, @kernel.Level)?),
+  ] = @list.List([])
   let mut n = bound
   let mut t = t
   while true {
@@ -493,7 +502,7 @@ fn clenv_environments(
 fn mk_clenv_from_env(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  n : Int?,
+  n : Int32?,
   ccty : (@kernel.Constr, @kernel.Constr),
 ) -> Clausenv raise {
   let (c, cty) = ccty
@@ -515,9 +524,9 @@ fn mk_clenv_from_env(
     Some((ind, _)) =>
       refresh_template_constraints(metas~, env, evd, ind, templval)
   }
-  let metaset = args.fold(init=@sorted_set.SortedSet::empty(), (s, a) => s.insert(
-    a.0,
-  ))
+  let metaset = args.fold(init=@sorted_set.SortedSet::empty(), (s, a) => {
+    s.insert(a.0)
+  })
   {
     templval,
     metaset,
@@ -549,7 +558,7 @@ pub fn mk_clenv_from(
 pub fn mk_clenv_from_n(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   c : (@kernel.Constr, @kernel.Constr),
 ) -> Clausenv raise {
   mk_clenv_from_env(env, sigma, Some(n), c)
@@ -558,7 +567,7 @@ pub fn mk_clenv_from_n(
 ///|
 /// [mentions sigma mv0 mv1] is true if mv1 is defined and mentions mv0, or
 /// if one of the free vars on mv1's freelist mentions mv0
-fn mentions(sigma : @pretyping.Meta, mv0 : Int, mv1 : Int) -> Bool {
+fn mentions(sigma : @pretyping.Meta, mv0 : Int32, mv1 : Int32) -> Bool {
   if mv0 == mv1 {
     return true
   }
@@ -572,7 +581,7 @@ fn mentions(sigma : @pretyping.Meta, mv0 : Int, mv1 : Int) -> Bool {
 ///|
 fn[A] error_incompatible_inst(
   sigma : @pretyping.Meta,
-  mv : Int,
+  mv : Int32,
 ) -> A raise @lib.UserError {
   let na = sigma.meta_name(mv)
   match na {
@@ -581,7 +590,8 @@ fn[A] error_incompatible_inst(
         @lib.str("An incompatible instantiation has already been found for ") +
         @lib.str(id),
       )
-    _ => abort("Anomaly (clenv_assign): non dependent metavar already assigned.")
+    _ =>
+      abort("Anomaly (clenv_assign): non dependent metavar already assigned.")
   }
 }
 
@@ -590,7 +600,7 @@ fn clenv_assign(
   metas~ : @pretyping.Meta,
   _env : @kernel.Env,
   sigma : @engine.EvarMap,
-  mv : Int,
+  mv : Int32,
   rhs : @kernel.Constr,
 ) -> (@engine.EvarMap, @pretyping.Meta) raise {
   let rhs_metas = @pretyping.metavars_of(rhs)
@@ -608,7 +618,8 @@ fn clenv_assign(
       } else {
         (sigma, metas)
       }
-    None => @pretyping.Meta::meta_assign(mv, (rhs, TypeNotProcessed), metas, sigma)
+    None =>
+      @pretyping.Meta::meta_assign(mv, (rhs, TypeNotProcessed), metas, sigma)
   }
 }
 
@@ -626,8 +637,8 @@ fn clenv_metas_in_type_of_meta(
   metas~ : @pretyping.Meta,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  mv : Int,
-) -> @sorted_set.SortedSet[Int] raise {
+  mv : Int32,
+) -> @sorted_set.SortedSet[Int32] raise {
   let typ = match metas.meta_ftype(mv) {
     Some(t) => t
     None => raise @clib.NotFound
@@ -645,16 +656,13 @@ fn dependent_in_type_of_metas(
   metas~ : @pretyping.Meta,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  mvs : @list.List[Int],
-) -> @sorted_set.SortedSet[Int] raise {
+  mvs : @list.List[Int32],
+) -> @sorted_set.SortedSet[Int32] raise {
   mvs
   .rev()
-  .fold(init=@sorted_set.SortedSet::empty(), (acc, mv) => clenv_metas_in_type_of_meta(
-    metas~,
-    env,
-    sigma,
-    mv,
-  ).union(acc))
+  .fold(init=@sorted_set.SortedSet::empty(), (acc, mv) => {
+    clenv_metas_in_type_of_meta(metas~, env, sigma, mv).union(acc)
+  })
 }
 
 ///|
@@ -662,12 +670,12 @@ fn dependent_closure(
   metas~ : @pretyping.Meta,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  mvs : @sorted_set.SortedSet[Int],
-) -> @sorted_set.SortedSet[Int] raise {
+  mvs : @sorted_set.SortedSet[Int32],
+) -> @sorted_set.SortedSet[Int32] raise {
   fn aux(
-    mvs : @sorted_set.SortedSet[Int],
-    acc : @sorted_set.SortedSet[Int],
-  ) -> @sorted_set.SortedSet[Int] raise {
+    mvs : @sorted_set.SortedSet[Int32],
+    acc : @sorted_set.SortedSet[Int32],
+  ) -> @sorted_set.SortedSet[Int32] raise {
     mvs.fold(init=acc, (deps, mv) => {
       let metas_of_meta_type = clenv_metas_in_type_of_meta(
         metas~,
@@ -683,11 +691,13 @@ fn dependent_closure(
 }
 
 ///|
-fn undefined_metas(metas : @pretyping.Meta) -> @list.List[Int] {
+fn undefined_metas(metas : @pretyping.Meta) -> @list.List[Int32] {
   let m = metas.fold(
-    (n, accu : @list.List[Int]) => match metas.meta_opt_fvalue(n) {
-      Some(_) => accu
-      None => accu.prepend(n)
+    (n, accu : @list.List[Int32]) => {
+      match metas.meta_opt_fvalue(n) {
+        Some(_) => accu
+        None => accu.prepend(n)
+      }
     },
     @list.List([]),
   )
@@ -699,12 +709,12 @@ fn undefined_metas(metas : @pretyping.Meta) -> @list.List[Int] {
 ///|
 fn clenv_dependent_gen(
   hyps_only : Bool,
-  iter? : Bool = true,
+  iter~ : Bool = true,
   metas~ : @pretyping.Meta,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   concl : @kernel.Constr,
-) -> @list.List[Int] raise {
+) -> @list.List[Int32] raise {
   let all_undefined = undefined_metas(metas)
   let deps_in_concl = @pretyping.metavars_of(concl)
   let deps_in_hyps = dependent_in_type_of_metas(
@@ -718,16 +728,18 @@ fn clenv_dependent_gen(
   } else {
     deps_in_concl
   }
-  all_undefined.filter(mv => if hyps_only {
-    deps_in_hyps.contains(mv) && !deps_in_concl.contains(mv)
-  } else {
-    deps_in_hyps.contains(mv) || deps_in_concl.contains(mv)
+  all_undefined.filter(mv => {
+    if hyps_only {
+      deps_in_hyps.contains(mv) && !deps_in_concl.contains(mv)
+    } else {
+      deps_in_hyps.contains(mv) || deps_in_concl.contains(mv)
+    }
   })
 }
 
 ///|
 /// Clenv.clenv_missing
-pub fn clenv_missing(ce : Clausenv) -> (@list.List[@kernel.Name], Int) raise {
+pub fn clenv_missing(ce : Clausenv) -> (@list.List[@kernel.Name], Int32) raise {
   let miss = clenv_dependent_gen(
     true,
     metas=ce.metam,
@@ -742,7 +754,7 @@ pub fn clenv_missing(ce : Clausenv) -> (@list.List[@kernel.Name], Int) raise {
 ///|
 fn clenv_subst_meta(
   sigma : @engine.EvarMap,
-  s : @sorted_map.SortedMap[Int, @kernel.Constr],
+  s : @sorted_map.SortedMap[Int32, @kernel.Constr],
   c : @kernel.Constr,
 ) -> @kernel.Constr {
   match @engine.kind(sigma, c) {
@@ -753,7 +765,9 @@ fn clenv_subst_meta(
       }
     // (not in upstream: deep applications by a loop)
     App(_) as tv =>
-      @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, c => clenv_subst_meta(sigma, s, c))
+      @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, c => {
+        clenv_subst_meta(sigma, s, c)
+      })
     _ => @engine.map_e(sigma, c => clenv_subst_meta(sigma, s, c), c)
   }
 }
@@ -767,7 +781,7 @@ pub fn replace_clenv_metas(
 ) -> (@engine.EvarMap, (@kernel.Constr) -> @kernel.Constr) raise {
   let metam = clenv_meta_list(clnv)
   let mut sigma = sigma
-  let mut metamap : @sorted_map.SortedMap[Int, @kernel.Constr] = @sorted_map.SortedMap::empty()
+  let mut metamap : @sorted_map.SortedMap[Int32, @kernel.Constr] = @sorted_map.SortedMap::empty()
   for mv in clenv_arguments(clnv) {
     let tymeta = match metam.meta_ftype(mv) {
       Some(t) => t
@@ -796,7 +810,7 @@ pub(all) suberror ClenvCannotUnify {
     Clausenv,
     @kernel.Constr,
     @kernel.Constr,
-    @pretyping.UnificationError?
+    @pretyping.UnificationError?,
   )
 }
 
@@ -823,7 +837,7 @@ fn as_cannot_unify(
 ///|
 /// Clenv.clenv_unify (not in the .mli)
 pub fn clenv_unify(
-  flags? : @pretyping.UnificationFlags = @pretyping.default_unify_flags(),
+  flags~ : @pretyping.UnificationFlags = @pretyping.default_unify_flags(),
   cv_pb : @kernel.ConvPb,
   t1 : @kernel.Constr,
   t2 : @kernel.Constr,
@@ -851,7 +865,7 @@ pub fn clenv_unify(
 
 ///|
 fn clenv_unify_meta_types(
-  flags? : @pretyping.UnificationFlags = @pretyping.default_unify_flags(),
+  flags~ : @pretyping.UnificationFlags = @pretyping.default_unify_flags(),
   clenv : Clausenv,
 ) -> Clausenv raise {
   let metas = clenv.metam
@@ -873,7 +887,7 @@ fn clenv_unify_meta_types(
 
 ///|
 fn clenv_unique_resolver(
-  flags? : @pretyping.UnificationFlags = @pretyping.default_unify_flags(),
+  flags~ : @pretyping.UnificationFlags = @pretyping.default_unify_flags(),
   clenv : Clausenv,
   concl : @kernel.Constr,
 ) -> Clausenv raise {
@@ -894,7 +908,7 @@ fn clenv_unique_resolver(
 fn adjust_meta_source(
   metas~ : @pretyping.Meta,
   evd : @engine.EvarMap,
-  mv : Int,
+  mv : Int32,
   src : (@lib.Loc?, @engine.EvarKind),
 ) -> (@lib.Loc?, @engine.EvarKind) {
   match src {
@@ -916,7 +930,7 @@ fn adjust_meta_source(
 
       // This is very ad hoc code so that an evar inherits the name of the
       // binder in situations like "ex_intro (fun x => P) ?ev p"
-      let f = (mv2 : Int) => {
+      let f = (mv2 : Int32) => {
         let t = match metas.meta_ftype(mv2) {
           Some(t) => t
           None => abort("Clenv.adjust_meta_source: Not_found")
@@ -935,9 +949,11 @@ fn adjust_meta_source(
           None
         }
       }
-      let all = metas.fold((mv, accu : @list.List[Int]) => accu.prepend(mv), @list.List(
-          [],
-        ))
+      let all = metas
+        .fold(
+          (mv, accu : @list.List[Int32]) => accu.prepend(mv),
+          @list.List([]),
+        )
         .rev()
       let mut found : String? = None
       for m in all {
@@ -971,7 +987,7 @@ fn clenv_pose_metas_as_evars(
   metas~ : @pretyping.Meta,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  dep_mvs : @list.List[Int],
+  dep_mvs : @list.List[Int32],
 ) -> (@pretyping.Meta, @engine.EvarMap) raise {
   let mut metas = metas
   let mut sigma = sigma
@@ -1032,9 +1048,9 @@ fn fchain_flags() -> @pretyping.UnificationFlags {
 /// of [mv]. With [submetas = (metas, metam)], [c] is applied to the metas
 /// [metas] declared in [metam], which are merged in the clenv.
 pub fn clenv_instantiate(
-  flags? : @pretyping.UnificationFlags = fchain_flags(),
-  submetas? : (@list.List[Int], @pretyping.Meta),
-  mv : Int,
+  flags~ : @pretyping.UnificationFlags = fchain_flags(),
+  submetas? : (@list.List[Int32], @pretyping.Meta),
+  mv : Int32,
   clenv : Clausenv,
   cty : (@kernel.Constr, @kernel.Constr),
 ) -> Clausenv raise {
@@ -1045,14 +1061,16 @@ pub fn clenv_instantiate(
       let metam = @pretyping.Meta::meta_merge(metam, clenv.metam)
       let clenv = update_clenv_evd(clenv, clenv.evd, metam)
       let c = @engine.applist(c, metas.map(@engine.mk_meta))
-      let map = (arg : MetaArg) => if mv == arg.marg_meta {
-        // we never chain more than 2 clenvs
-        if !(arg.marg_chain is None) {
-          abort("Clenv.clenv_instantiate: chaining more than two clenvs")
+      let map = (arg : MetaArg) => {
+        if mv == arg.marg_meta {
+          // we never chain more than 2 clenvs
+          if !(arg.marg_chain is None) {
+            abort("Clenv.clenv_instantiate: chaining more than two clenvs")
+          }
+          { ..arg, marg_chain: Some(metas), }
+        } else {
+          arg
         }
-        { ..arg, marg_chain: Some(metas) }
-      } else {
-        arg
       }
       let metas = clenv.metas.map(map)
       ({ ..clenv, metas, }, c)
@@ -1083,7 +1101,7 @@ pub fn clenv_instantiate(
 /// cval, and which are not dependent. That is, they do not appear in the
 /// types of other metavars which are in cval, nor in the type of cval,
 /// ctyp.
-pub fn clenv_independent(clenv : Clausenv) -> @list.List[Int] raise {
+pub fn clenv_independent(clenv : Clausenv) -> @list.List[Int32] raise {
   let mvs = @list.List(@engine.collect_metas(clenv.evd, clenv_value(clenv)))
   let ctyp_mvs = @pretyping.metavars_of(clenv_type(clenv))
   let deps = dependent_in_type_of_metas(
@@ -1172,10 +1190,10 @@ fn[A] explain_no_such_bound_variable(
 fn meta_with_name(
   metas : @pretyping.Meta,
   lid : @lib.CAst[String],
-) -> Int raise @lib.UserError {
+) -> Int32 raise @lib.UserError {
   let id = lid.v
   let (mvl, mvnodef) = metas.fold(
-    (n, l : (@list.List[Int], @list.List[Int])) => {
+    (n, l : (@list.List[Int32], @list.List[Int32])) => {
       let (l1, l2) = l
       let na2 = metas.meta_name(n)
       let def = metas.meta_opt_fvalue(n) is Some(_)
@@ -1195,9 +1213,11 @@ fn meta_with_name(
     (_, Empty) => {
       let mvl = metas
         .fold(
-          (n, l : @list.List[String]) => match metas.meta_name(n) {
-            Name(x) => l.prepend(x)
-            Anonymous => l
+          (n, l : @list.List[String]) => {
+            match metas.meta_name(n) {
+              Name(x) => l.prepend(x)
+              Anonymous => l
+            }
           },
           @list.List([]),
         )
@@ -1212,9 +1232,9 @@ fn meta_with_name(
 fn meta_of_binder(
   clause : Clausenv,
   _loc : @lib.Loc?,
-  mvs : @list.List[Int],
+  mvs : @list.List[Int32],
   b : QuantifiedHypothesis,
-) -> Int raise @lib.UserError {
+) -> Int32 raise @lib.UserError {
   match b {
     NamedHyp(s) => meta_with_name(clause.metam, s)
     AnonHyp(n) =>
@@ -1235,7 +1255,8 @@ fn[A] error_already_defined(b : QuantifiedHypothesis) -> A raise @lib.UserError 
         @lib.str(id.v) +
         @lib.str("\" already defined with incompatible value."),
       )
-    AnonHyp(n) => abort("Anomaly: Position " + n.to_string() + " already defined.")
+    AnonHyp(n) =>
+      abort("Anomaly: Position " + n.to_string() + " already defined.")
   }
 }
 
@@ -1245,7 +1266,7 @@ fn is_not_coercible_clean(e : Error) -> Bool {
     @pretyping.PretypeError(
       _,
       _,
-      ActualTypeNotCoercible(_, _, NotClean(_) | ConversionFailed(_))
+      ActualTypeNotCoercible(_, _, NotClean(_) | ConversionFailed(_)),
     ) => true
     @lib.LocatedError(_, e) => is_not_coercible_clean(e)
     _ => false
@@ -1299,7 +1320,7 @@ fn clenv_unify_binding_type(
 ///|
 fn clenv_assign_binding(
   clenv : Clausenv,
-  k : Int,
+  k : Int32,
   c : @kernel.Constr,
 ) -> Clausenv raise {
   let k_typ = @pretyping.hnf_constr(
@@ -1320,7 +1341,12 @@ fn clenv_assign_binding(
     c_typ,
     k_typ,
   )
-  let (sigma, metas) = @pretyping.Meta::meta_assign(k, (c, status), metas, sigma)
+  let (sigma, metas) = @pretyping.Meta::meta_assign(
+    k,
+    (c, status),
+    metas,
+    sigma,
+  )
   update_clenv_evd(clenv, sigma, metas)
 }
 
@@ -1353,7 +1379,9 @@ fn clenv_match_args(
 }
 
 ///|
-fn[A] error_not_right_number_missing_arguments(n : Int) -> A raise @lib.UserError {
+fn[A] error_not_right_number_missing_arguments(
+  n : Int32,
+) -> A raise @lib.UserError {
   @lib.user_err(
     @lib.strbrk("Not the right number of missing arguments (expected ") +
     @lib.int(n) +
@@ -1364,7 +1392,7 @@ fn[A] error_not_right_number_missing_arguments(n : Int) -> A raise @lib.UserErro
 ///|
 fn fold_assign_bindings(
   clenv : Clausenv,
-  occlist : @list.List[Int],
+  occlist : @list.List[Int32],
   bl : @list.List[@kernel.Constr],
 ) -> Clausenv raise {
   let mut clenv = clenv
@@ -1415,7 +1443,7 @@ fn clenv_constrain_dep_args(
 
 ///|
 fn pose_dependent_evars(
-  with_evars? : Bool = false,
+  with_evars~ : Bool = false,
   metas~ : @pretyping.Meta,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
@@ -1435,7 +1463,7 @@ fn pose_dependent_evars(
 ///|
 /// Clenv.clenv_pose_dependent_evars
 pub fn clenv_pose_dependent_evars(
-  with_evars? : Bool = false,
+  with_evars~ : Bool = false,
   clenv : Clausenv,
 ) -> Clausenv raise {
   let (metas, sigma) = pose_dependent_evars(

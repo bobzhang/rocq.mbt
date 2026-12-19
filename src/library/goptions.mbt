@@ -240,10 +240,10 @@ pub(all) struct TableArg[T] {
 
 ///|
 /// The result of [MakeTable]: the table contents and its update function.
-pub struct Table[T] {
-  priv t : Ref[@sorted_set.SortedSet[T]]
-  priv add_option : (Locality, T) -> Unit raise
-  priv remove_option : (Locality, T) -> Unit raise
+struct Table[T] {
+  t : Ref[@sorted_set.SortedSet[T]]
+  add_option : (Locality, T) -> Unit raise
+  remove_option : (Locality, T) -> Unit raise
 }
 
 ///|
@@ -355,22 +355,25 @@ pub fn make_string_table(
   title~ : String,
   member_message~ : (String, Bool) -> @lib.Pp,
 ) -> Table[String] {
-  make_table({
-    encode: (_, v) => {
-      match v {
-        StringRefValue(x) => x
-        QualidRefValue(_) =>
-          error_table_value_not_supported(kind="reference", key)
-      }
+  make_table(
+    {
+      encode: (_, v) => {
+        match v {
+          StringRefValue(x) => x
+          QualidRefValue(_) =>
+            error_table_value_not_supported(kind="reference", key)
+        }
+      },
+      subst: (_, x) => x,
+      check_local: (_, _) => (),
+      discharge: x => x,
+      printer: @lib.str,
+      key,
+      title,
+      member_message,
     },
-    subst: (_, x) => x,
-    check_local: (_, _) => (),
-    discharge: x => x,
-    printer: @lib.str,
-    key,
-    title,
-    member_message,
-  }, elements=@kernel.id_set_elements) // [CString.Set.elements]
+    elements=@kernel.id_set_elements,
+  ) // [CString.Set.elements]
 }
 
 ///|

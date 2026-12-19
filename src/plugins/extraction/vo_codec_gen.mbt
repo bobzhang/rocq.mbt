@@ -5,31 +5,31 @@
 // types: InfvInst Global Lang IntOrId
 
 ///|
-pub impl @clib.VoCodec for InfvInst with vo_encode(self, w) {
+pub impl @clib.VoCodec for InfvInst with fn vo_encode(self, w) {
   @clib.vo_encode(self.inst, w)
 }
 
 ///|
-pub impl @clib.VoCodec for InfvInst with vo_decode(r) {
+pub impl @clib.VoCodec for InfvInst with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
-  InfvInst::{ inst: a0 }
+  InfvInst::{ inst: a0, }
 }
 
 ///|
-pub impl @clib.VoCodec for Global with vo_encode(self, w) {
+pub impl @clib.VoCodec for Global with fn vo_encode(self, w) {
   @clib.vo_encode(self.glob, w)
   @clib.vo_encode(self.inst, w)
 }
 
 ///|
-pub impl @clib.VoCodec for Global with vo_decode(r) {
+pub impl @clib.VoCodec for Global with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  Global::{ glob: a0, inst: a1 }
+  Global::{ glob: a0, inst: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for Lang with vo_encode(self, w) {
+pub impl @clib.VoCodec for Lang with fn vo_encode(self, w) {
   match self {
     Lang::Ocaml => w.tag(0)
     Lang::Haskell => w.tag(1)
@@ -43,7 +43,7 @@ pub impl @clib.VoCodec for Lang with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Lang with vo_decode(r) {
+pub impl @clib.VoCodec for Lang with fn vo_decode(r) {
   match r.tag() {
     0 => Lang::Ocaml
     1 => Lang::Haskell
@@ -58,7 +58,7 @@ pub impl @clib.VoCodec for Lang with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for IntOrId with vo_encode(self, w) {
+pub impl @clib.VoCodec for IntOrId with fn vo_encode(self, w) {
   match self {
     IntOrId::ArgInt(a0) => {
       w.tag(0)
@@ -72,7 +72,7 @@ pub impl @clib.VoCodec for IntOrId with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for IntOrId with vo_decode(r) {
+pub impl @clib.VoCodec for IntOrId with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)

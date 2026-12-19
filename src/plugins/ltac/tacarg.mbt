@@ -87,8 +87,8 @@ pub let wit_quantified_hypothesis : @pretyping.GenargType[
 ///|
 /// [tacvalue]: we can put closures (through geninterp vals) in tacvalues, so
 /// they need not be marshallable.
-pub struct TacValue {
-  priv v : @clib.Dyn
+struct TacValue {
+  v : @clib.Dyn
 }
 
 ///|

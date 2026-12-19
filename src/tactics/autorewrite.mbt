@@ -76,12 +76,12 @@ pub fn RewRule::rew_tac(self : RewRule) -> GlobGenericTactic? {
 
 ///|
 /// [HintIdent.compare]
-impl Compare for RewRule with compare(r1, r2) {
+impl Compare for RewRule with fn compare(r1, r2) {
   @kernel.KerName::raw_compare(r1.rew_id, r2.rew_id)
 }
 
 ///|
-impl Eq for RewRule with equal(r1, r2) {
+impl Eq for RewRule with fn equal(r1, r2) {
   @kernel.KerName::raw_compare(r1.rew_id, r2.rew_id) == 0
 }
 
@@ -104,8 +104,8 @@ priv enum ArwDTerm {
   DLambda
   DApp
   DCase(@kernel.CaseInfo)
-  DFix(Array[Int], Int)
-  DCoFix(Int)
+  DFix(Array[Int32], Int32)
+  DCoFix(Int32)
   DInt(Int64)
   DFloat(Double)
   DString(Bytes)
@@ -114,19 +114,19 @@ priv enum ArwDTerm {
 
 ///|
 /// [DTerm.compare_ci]
-fn arw_compare_ci(ci1 : @kernel.CaseInfo, ci2 : @kernel.CaseInfo) -> Int {
+fn arw_compare_ci(ci1 : @kernel.CaseInfo, ci2 : @kernel.CaseInfo) -> Int32 {
   let c = @clib.CString::compare(ci1.ind.mind.label, ci2.ind.mind.label)
   if c == 0 {
     let c = ci1.npar.compare(ci2.npar)
     if c == 0 {
       let c = @clib.CArray::compare(
-        (x : Int, y : Int) => x.compare(y),
+        (x : Int32, y : Int32) => x.compare(y),
         ci1.cstr_ndecls,
         ci2.cstr_ndecls,
       )
       if c == 0 {
         @clib.CArray::compare(
-          (x : Int, y : Int) => x.compare(y),
+          (x : Int32, y : Int32) => x.compare(y),
           ci1.cstr_nargs,
           ci2.cstr_nargs,
         )
@@ -143,7 +143,7 @@ fn arw_compare_ci(ci1 : @kernel.CaseInfo, ci2 : @kernel.CaseInfo) -> Int {
 
 ///|
 /// [DTerm.compare]
-fn arw_dterm_compare(t1 : ArwDTerm, t2 : ArwDTerm) -> Int {
+fn arw_dterm_compare(t1 : ArwDTerm, t2 : ArwDTerm) -> Int32 {
   match (t1, t2) {
     (DRel, DRel) => 0
     (DRel, _) => -1
@@ -171,7 +171,7 @@ fn arw_dterm_compare(t1 : ArwDTerm, t2 : ArwDTerm) -> Int {
     (DFix(i1, j1), DFix(i2, j2)) => {
       let c = j1.compare(j2)
       if c == 0 {
-        @clib.CArray::compare((x : Int, y : Int) => x.compare(y), i1, i2)
+        @clib.CArray::compare((x : Int32, y : Int32) => x.compare(y), i1, i2)
       } else {
         c
       }
@@ -195,12 +195,12 @@ fn arw_dterm_compare(t1 : ArwDTerm, t2 : ArwDTerm) -> Int {
 }
 
 ///|
-impl Compare for ArwDTerm with compare(t1, t2) {
+impl Compare for ArwDTerm with fn compare(t1, t2) {
   arw_dterm_compare(t1, t2)
 }
 
 ///|
-impl Eq for ArwDTerm with equal(t1, t2) {
+impl Eq for ArwDTerm with fn equal(t1, t2) {
   arw_dterm_compare(t1, t2) == 0
 }
 
@@ -224,8 +224,7 @@ fn arw_pat_of_constr(
     Var(i) => Some((DRef(VarRef(i)), @list.List([])))
     Const(c, _) => Some((DRef(ConstRef(c.canonize())), @list.List([])))
     Ind(i, _) => Some((DRef(IndRef(i.canonize())), @list.List([])))
-    Construct(c, _) =>
-      Some((DRef(ConstructRef(c.canonize())), @list.List([])))
+    Construct(c, _) => Some((DRef(ConstructRef(c.canonize())), @list.List([])))
     Meta(_) => abort("Assert_failure: Autorewrite.HintDN.pat_of_constr")
     Evar(_, _) => None
     Case(ci, _, _, c1, _, c2, ca) => {
@@ -260,10 +259,9 @@ fn arw_pat_of_constr(
       // by pat_of_constr which ignores universes
       arw_pat_of_constr(
         env,
-        @kernel.mk_app(
-          @kernel.mk_const(env.projection_repr_constant(p.repr)),
-          [c],
-        ),
+        @kernel.mk_app(@kernel.mk_const(env.projection_repr_constant(p.repr)), [
+          c,
+        ]),
       )
     Int(i) => Some((DInt(i), @list.List([])))
     Float(f) => Some((DFloat(f), @list.List([])))
@@ -328,18 +326,18 @@ priv suberror ArwCannotFilter
 fn arw_filtering(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  ctx : Int,
+  ctx : Int32,
   cv_pb : @kernel.ConvPb,
   c1 : @kernel.Constr,
   c2 : @kernel.Constr,
 ) -> Bool {
-  let evm : Ref[@sorted_map.SortedMap[Int, (Int, @kernel.Constr)]] = Ref(
+  let evm : Ref[@sorted_map.SortedMap[Int32, (Int32, @kernel.Constr)]] = Ref(
     @sorted_map.SortedMap::empty(),
   )
   let define_ = (
     cv_pb : @kernel.ConvPb,
-    e1 : Int,
-    ev : Int,
+    e1 : Int32,
+    ev : Int32,
     c1 : @kernel.Constr,
   ) => {
     match evm.val.get(ev) {
@@ -355,7 +353,7 @@ fn arw_filtering(
     }
   }
   fn aux(
-    ctx : Int,
+    ctx : Int32,
     cv_pb : @kernel.ConvPb,
     c1 : @kernel.Constr,
     c2 : @kernel.Constr,
@@ -368,12 +366,7 @@ fn arw_filtering(
         match (p1, p2) {
           (Empty, Empty) => ()
           (More(h1, tail=p1), More(h2, tail=p2)) =>
-            aux(
-              ctx,
-              cv_pb,
-              @engine.applist(h1, p1),
-              @engine.applist(h2, p2),
-            )
+            aux(ctx, cv_pb, @engine.applist(h1, p1), @engine.applist(h2, p2))
           _ => abort("Assert_failure: Autorewrite.filtering")
         }
       }
@@ -414,7 +407,7 @@ fn arw_align_prod_letin(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
   a : @kernel.Constr,
-) -> (Int, @kernel.Constr)? {
+) -> (Int32, @kernel.Constr)? {
   let (lc, _) = @engine.decompose_prod_decls_e(sigma, c)
   let (l, a) = @engine.decompose_prod_decls_e(sigma, a)
   let lc = lc.length()
@@ -478,8 +471,8 @@ fn arw_find_all(dn : ArwHintDn) -> @list.List[RewRule] {
 /// [rewrite_db]
 priv struct ArwRewriteDb {
   rdb_hintdn : ArwHintDn
-  rdb_order : @sorted_map.SortedMap[@kernel.KerName, Int]
-  rdb_maxuid : Int
+  rdb_order : @sorted_map.SortedMap[@kernel.KerName, Int32]
+  rdb_maxuid : Int32
 }
 
 ///|
@@ -514,7 +507,9 @@ fn arw_find_base(bas : String) -> ArwRewriteDb raise {
     Some(db) => db
     None =>
       @lib.user_err(
-        @lib.str("Rewriting base ") + @lib.str(bas) + @lib.str(" does not exist."),
+        @lib.str("Rewriting base ") +
+        @lib.str(bas) +
+        @lib.str(" does not exist."),
       )
   }
 }
@@ -525,9 +520,11 @@ fn arw_sort_rules(
   db : ArwRewriteDb,
   l : @list.List[RewRule],
 ) -> @list.List[RewRule] {
-  let find = (r : RewRule) => match db.rdb_order.get(r.rew_id) {
-    Some(i) => i
-    None => abort("Not_found: Autorewrite.find_rewrites")
+  let find = (r : RewRule) => {
+    match db.rdb_order.get(r.rew_id) {
+      Some(i) => i
+      None => abort("Not_found: Autorewrite.find_rewrites")
+    }
   }
   let arr = l.to_array()
   arr.mut_view().stable_sort_by((r1, r2) => find(r2).compare(find(r1)))
@@ -621,20 +618,22 @@ fn arw_one_base(
       c,
     )
   }
-  let try_rewrite = (h : RewRule, tc : @engine.Tactic[Unit]) => @engine.Goal::enter(gl => {
-    let env = gl.env()
-    let sigma = gl.sigma()
-    if !h.rew_vars.is_subset(env.section_variables()) {
-      tcl_fail(@lib.str("Rewrite hint refers to unavailable variables."))
-    } else {
-      let (sigma, subst) = sigma.fresh_sort_context_instance(h.rew_ctx)
-      let c_ = @kernel.subst_univs_level_constr(subst, h.rew_lemma)
-      @engine.tcl_then(
-        @engine.PvUnsafe::tcl_evars(sigma),
-        rewrite(h.rew_l2r == forward, c_, tc),
-      )
-    }
-  })
+  let try_rewrite = (h : RewRule, tc : @engine.Tactic[Unit]) => {
+    @engine.Goal::enter(gl => {
+      let env = gl.env()
+      let sigma = gl.sigma()
+      if !h.rew_vars.is_subset(env.section_variables()) {
+        tcl_fail(@lib.str("Rewrite hint refers to unavailable variables."))
+      } else {
+        let (sigma, subst) = sigma.fresh_sort_context_instance(h.rew_ctx)
+        let c_ = @kernel.subst_univs_level_constr(subst, h.rew_lemma)
+        @engine.tcl_then(
+          @engine.PvUnsafe::tcl_evars(sigma),
+          rewrite(h.rew_l2r == forward, c_, tc),
+        )
+      }
+    })
+  }
   @engine.tcl_bind(@engine.tcl_proof_info(), _ => {
     let eval = (h : RewRule) => {
       let tac = match h.rew_tac {
@@ -654,8 +653,8 @@ fn arw_one_base(
 /// side-condition solving. Default is [Naive]: first match in the clause,
 /// don't look at the side-conditions to tell if the rewrite succeeded.
 pub fn autorewrite(
-  conds? : Conditions = Naive,
-  forward? : Bool = true,
+  conds~ : Conditions = Naive,
+  forward~ : Bool = true,
   tac_main : @engine.Tactic[Unit],
   lbas : @list.List[String],
 ) -> @engine.Tactic[Unit] raise {
@@ -684,14 +683,16 @@ fn arw_autorewrite_multi_in(
       ignore(@proofs.pf_get_hyp(id, gl))
     }
     tcl_map(
-      id => tcl_repeat_main(
-        @engine.tcl_progress(
-          arw_tcl_map_rev(
-            bas => arw_one_base(Some(id), conds, tac_main, bas, forward),
-            lbas,
+      id => {
+        tcl_repeat_main(
+          @engine.tcl_progress(
+            arw_tcl_map_rev(
+              bas => arw_one_base(Some(id), conds, tac_main, bas, forward),
+              lbas,
+            ),
           ),
-        ),
-      ),
+        )
+      },
       idl,
     )
   })
@@ -700,8 +701,8 @@ fn arw_autorewrite_multi_in(
 ///|
 /// [autorewrite_in ?conds ?forward id tac_main lbas]
 pub fn autorewrite_in(
-  conds? : Conditions = Naive,
-  forward? : Bool = true,
+  conds~ : Conditions = Naive,
+  forward~ : Bool = true,
   id : String,
   tac_main : @engine.Tactic[Unit],
   lbas : @list.List[String],
@@ -724,13 +725,9 @@ fn arw_gen_auto_multi_rewrite(
   forward : Bool,
   cl : @pretyping.Clause,
 ) -> @engine.Tactic[Unit] raise {
-  let try_do_hyps = (l : @list.List[String]) => arw_autorewrite_multi_in(
-    conds,
-    forward,
-    l,
-    tac_main,
-    lbas,
-  )
+  let try_do_hyps = (l : @list.List[String]) => {
+    arw_autorewrite_multi_in(conds, forward, l, tac_main, lbas)
+  }
   let concl_tac = if !(cl.concl_occs is NoOccurrences) {
     autorewrite(conds~, forward~, tac_main, lbas)
   } else {
@@ -748,12 +745,11 @@ fn arw_gen_auto_multi_rewrite(
       Some(Empty) => concl_tac
       Some(l) => tcl_thenfirst(concl_tac, try_do_hyps(l.map(h => h.0.1)))
       None => {
-        let hyp_tac =
-          // try to rewrite in all hypothesis (except maybe the rewritten one)
-          @engine.Goal::enter(gl => {
-            let ids = @proofs.pf_ids_of_hyps(gl)
-            try_do_hyps(ids)
-          })
+        // try to rewrite in all hypothesis (except maybe the rewritten one)
+        let hyp_tac = @engine.Goal::enter(gl => {
+          let ids = @proofs.pf_ids_of_hyps(gl)
+          try_do_hyps(ids)
+        })
         tcl_thenfirst(concl_tac, hyp_tac)
       }
     }
@@ -763,24 +759,20 @@ fn arw_gen_auto_multi_rewrite(
 ///|
 /// [auto_multi_rewrite ?conds ?forward lems cl]
 pub fn auto_multi_rewrite(
-  conds? : Conditions = Naive,
-  forward? : Bool = true,
+  conds~ : Conditions = Naive,
+  forward~ : Bool = true,
   lems : @list.List[String],
   cl : @pretyping.Clause,
 ) -> @engine.Tactic[Unit] raise {
-  @engine.wrap_exceptions(() => arw_gen_auto_multi_rewrite(
-    conds,
-    @engine.tcl_unit(()),
-    lems,
-    forward,
-    cl,
-  ))
+  @engine.wrap_exceptions(() => {
+    arw_gen_auto_multi_rewrite(conds, @engine.tcl_unit(()), lems, forward, cl)
+  })
 }
 
 ///|
 /// [fresh_key]'s counter: same hack as auto hints, we generate an
 /// essentially unique identifier for rewrite hints.
-let arw_fresh_key_counter : Ref[Int] = @library.Summary::ref_(
+let arw_fresh_key_counter : Ref[Int32] = @library.Summary::ref_(
   name="REWHINT-COUNTER",
   0,
 )
@@ -803,8 +795,8 @@ fn arw_fresh_key() -> @kernel.KerName {
 ///|
 /// [auto_multi_rewrite_with ?conds ?forward tac_main lbas cl]
 pub fn auto_multi_rewrite_with(
-  conds? : Conditions = Naive,
-  forward? : Bool = true,
+  conds~ : Conditions = Naive,
+  forward~ : Bool = true,
   tac_main : @engine.Tactic[Unit],
   lbas : @list.List[String],
   cl : @pretyping.Clause,
@@ -814,12 +806,14 @@ pub fn auto_multi_rewrite_with(
     _ => true
   }
   match (onconcl, cl.onhyps) {
-    (false, Some(More(_, tail=Empty))) | (true, Some(Empty)) | (false, Some(Empty)) =>
+    (false, Some(More(_, tail=Empty)))
+    | (true, Some(Empty))
+    | (false, Some(Empty)) =>
       // autorewrite with .... in clause using tac n'est sur que
       // si clause represente soit le but soit UNE hypothese
-      @engine.wrap_exceptions(() => arw_gen_auto_multi_rewrite(
-        conds, tac_main, lbas, forward, cl,
-      ))
+      @engine.wrap_exceptions(() => {
+        arw_gen_auto_multi_rewrite(conds, tac_main, lbas, forward, cl)
+      })
     _ =>
       tcl_zeromsg(
         @lib.strbrk(
@@ -841,9 +835,11 @@ priv struct ArwDbObj {
 let arw_warn_create_hintdb : @lib.WarnMsg[ArwDbObj] = @lib.CWarnings::create(
   name="already-declared-rewrite-hint-db",
   category=@lib.CoreCategories::automation(),
-  db => @lib.str("Rewrite hint database ") +
-  @lib.str(db.db_name) +
-  @lib.str(" already exists."),
+  db => {
+    @lib.str("Rewrite hint database ") +
+    @lib.str(db.db_name) +
+    @lib.str(" already exists.")
+  },
 )
 
 ///|
@@ -851,10 +847,12 @@ let arw_warn_create_hintdb : @lib.WarnMsg[ArwDbObj] = @lib.CWarnings::create(
 let arw_warn_implicit_create_hint_db : @lib.WarnMsg[String] = @lib.CWarnings::create(
   name="implicit-create-rewrite-hint-db",
   category=@lib.Deprecation::get_generic_cat("9.2"),
-  db => @lib.strbrk(
-    "Implicitly declaring Rewrite hint databases is deprecated. Please explicitly create ",
-  ) +
-  @lib.quote(@lib.str(db)),
+  db => {
+    @lib.strbrk(
+      "Implicitly declaring Rewrite hint databases is deprecated. Please explicitly create ",
+    ) +
+    @lib.quote(@lib.str(db))
+  },
 )
 
 ///|
@@ -862,10 +860,7 @@ let arw_warn_implicit_create_hint_db : @lib.WarnMsg[String] = @lib.CWarnings::cr
 fn arw_cache_db(db : ArwDbObj) -> Unit raise {
   match arw_rewtab.val.get(db.db_name) {
     None =>
-      arw_rewtab.val = arw_rewtab.val.insert(
-        db.db_name,
-        arw_empty_rewrite_db(),
-      )
+      arw_rewtab.val = arw_rewtab.val.insert(db.db_name, arw_empty_rewrite_db())
     Some(_) => arw_warn_create_hintdb.warn(db)
   }
 }
@@ -893,7 +888,7 @@ let arw_in_db : (ArwDbObj) -> @clib.Dyn = @library.declare_object({
 ///|
 /// [create_rewrite_hint_db ~local ~name]
 pub fn create_rewrite_hint_db(local_~ : Bool, name~ : String) -> Unit raise {
-  let hint = { db_local: local_, db_name: name }
+  let hint = { db_local: local_, db_name: name, }
   @library.Lib::add_leaf(arw_in_db(hint))
 }
 
@@ -933,10 +928,12 @@ fn arw_subst_hintrewrite(
     let typ = @kernel.subst_mps(subst, hint.rew_type)
     let pat = @kernel.subst_mps(subst, hint.rew_pat)
     // non-raising closure (Libobject [subst_function])
-    let t = hint.rew_tac.map(t => Gentactic::subst(subst, t) catch {
-      e => abort("subst_hintrewrite: " + e.to_string())
+    let t = hint.rew_tac.map(t => {
+      Gentactic::subst(subst, t) catch {
+        e => abort("subst_hintrewrite: " + e.to_string())
+      }
     })
-    { ..hint, rew_lemma: cst, rew_type: typ, rew_pat: pat, rew_tac: t }
+    { ..hint, rew_lemma: cst, rew_type: typ, rew_pat: pat, rew_tac: t, }
   }
   (rbase, list.map(subst_hint))
 }
@@ -984,13 +981,13 @@ fn arw_decompose_applied_relation(
     }
   }
   match find_rel(ctype) {
-    Some(c) => Some({ hyp_pat: c, hyp_ty: ctype })
+    Some(c) => Some({ hyp_pat: c, hyp_ty: ctype, })
     None => {
       // Search for underlying eq
       let (ctx, t_) = @pretyping.whd_decompose_prod_decls(env, sigma, ctype)
       let ctype = @engine.it_mk_prod_or_letin_e(t_, ctx)
       match find_rel(ctype) {
-        Some(c) => Some({ hyp_pat: c, hyp_ty: ctype })
+        Some(c) => Some({ hyp_pat: c, hyp_ty: ctype, })
         None => None
       }
     }
@@ -1037,11 +1034,9 @@ pub fn add_rew_rules(
   @library.check_locality_nodischarge(locality)
   let env = @library.Global::env()
   let sigma = @engine.EvarMap::from_env(env)
-  let intern = (tac : RawGenericTactic) => Gentactic::intern(
-    strict=true,
-    env,
-    tac,
-  )
+  let intern = (tac : RawGenericTactic) => {
+    Gentactic::intern(strict=true, env, tac)
+  }
   let map = (r : RawRewRule) => {
     let loc = r.loc
     let ((c, ctx), b, t) = r.v

@@ -25,12 +25,12 @@ priv struct SConstKey {
 }
 
 ///|
-impl Eq for SConstKey with equal(a, b) {
+impl Eq for SConstKey with fn equal(a, b) {
   eq_structured_constant(a.key, b.key)
 }
 
 ///|
-impl Hash for SConstKey with hash_combine(self, h) {
+impl Hash for SConstKey with fn hash_combine(self, h) {
   h.combine_int(hash_structured_constant(self.key))
 }
 
@@ -40,12 +40,12 @@ priv struct AnnotKey {
 }
 
 ///|
-impl Eq for AnnotKey with equal(a, b) {
+impl Eq for AnnotKey with fn equal(a, b) {
   eq_annot_switch(a.key, b.key)
 }
 
 ///|
-impl Hash for AnnotKey with hash_combine(self, h) {
+impl Hash for AnnotKey with fn hash_combine(self, h) {
   h.combine_int(hash_annot_switch(self.key))
 }
 
@@ -53,18 +53,18 @@ impl Hash for AnnotKey with hash_combine(self, h) {
 /// Vmsymtable.global_table
 priv struct GlobalTable {
   glob_val : Array[Value]
-  glob_sconst : @hashmap.HashMap[SConstKey, Int]
-  glob_annot : @hashmap.HashMap[AnnotKey, Int]
-  glob_prim : FixedArray[Int]
+  glob_sconst : @hashmap.HashMap[SConstKey, Int32]
+  glob_annot : @hashmap.HashMap[AnnotKey, Int32]
+  glob_prim : FixedArray[Int32]
   /// Environ.constant_key, keyed by the user name as upstream's [Cmap]
   /// (Constant.UserOrd): module aliases share their canonical name but have
   /// distinct declarations, which would evict each other.
-  glob_keys : @hashmap.HashMap[KerName, (ConstantBody, Int)]
+  glob_keys : @hashmap.HashMap[KerName, (ConstantBody, Int32)]
 }
 
 ///|
 /// Vmsymtable.set_global
-fn vmst_set_global(v : Value, table : GlobalTable) -> Int {
+fn vmst_set_global(v : Value, table : GlobalTable) -> Int32 {
   let n = table.glob_val.length()
   table.glob_val.push(v)
   n
@@ -72,7 +72,10 @@ fn vmst_set_global(v : Value, table : GlobalTable) -> Int {
 
 ///|
 /// Vmsymtable.slot_for_str_cst
-fn vmst_slot_for_str_cst(key : StructuredConstant, table : GlobalTable) -> Int {
+fn vmst_slot_for_str_cst(
+  key : StructuredConstant,
+  table : GlobalTable,
+) -> Int32 {
   let k : SConstKey = { key, }
   match table.glob_sconst.get(k) {
     Some(n) => n
@@ -86,7 +89,7 @@ fn vmst_slot_for_str_cst(key : StructuredConstant, table : GlobalTable) -> Int {
 
 ///|
 /// Vmsymtable.slot_for_annot
-fn vmst_slot_for_annot(key : AnnotSwitch, table : GlobalTable) -> Int {
+fn vmst_slot_for_annot(key : AnnotSwitch, table : GlobalTable) -> Int32 {
   let k : AnnotKey = { key, }
   match table.glob_annot.get(k) {
     Some(n) => n
@@ -100,7 +103,7 @@ fn vmst_slot_for_annot(key : AnnotSwitch, table : GlobalTable) -> Int {
 
 ///|
 /// Vmsymtable.eval_caml_prim (the index only)
-fn vmst_eval_caml_prim(p : CamlPrim) -> Int {
+fn vmst_eval_caml_prim(p : CamlPrim) -> Int32 {
   match p {
     CAML_Arraymake => 0
     CAML_Arrayget => 1
@@ -119,7 +122,7 @@ fn vmst_eval_caml_prim(p : CamlPrim) -> Int {
 
 ///|
 /// Vmsymtable.slot_for_caml_prim
-fn vmst_slot_for_caml_prim(op : CamlPrim, table : GlobalTable) -> Int {
+fn vmst_slot_for_caml_prim(op : CamlPrim, table : GlobalTable) -> Int32 {
   table.glob_prim[vmst_eval_caml_prim(op)]
 }
 
@@ -127,8 +130,8 @@ fn vmst_slot_for_caml_prim(op : CamlPrim, table : GlobalTable) -> Int {
 /// Vmsymtable.envcache
 priv struct EnvCache {
   named_cache : @hashmap.HashMap[String, Value]
-  rel_cache : @hashmap.HashMap[Int, Value]
-  rel_adjust : Int
+  rel_cache : @hashmap.HashMap[Int32, Value]
+  rel_adjust : Int32
 }
 
 ///|
@@ -137,13 +140,13 @@ fn vmst_cache_named(envcache : EnvCache, x : String, v : Value) -> Unit {
 }
 
 ///|
-fn vmst_cache_rel(envcache : EnvCache, i : Int, v : Value) -> Unit {
+fn vmst_cache_rel(envcache : EnvCache, i : Int32, v : Value) -> Unit {
   envcache.rel_cache.set(i + envcache.rel_adjust, v)
 }
 
 ///|
-fn vmst_envcache_of_rel(i : Int, envcache : EnvCache) -> EnvCache {
-  { ..envcache, rel_adjust: envcache.rel_adjust + i }
+fn vmst_envcache_of_rel(i : Int32, envcache : EnvCache) -> EnvCache {
+  { ..envcache, rel_adjust: envcache.rel_adjust + i, }
 }
 
 ///|
@@ -169,7 +172,7 @@ fn vmst_slot_for_getglobal(
   kn : Constant,
   envcache : EnvCache,
   table : GlobalTable,
-) -> Int raise {
+) -> Int32 raise {
   let mut kn = kn
   // aliases are followed by a loop (upstream: a tail call); the slot is
   // cached for every constant of the chain
@@ -193,7 +196,13 @@ fn vmst_slot_for_getglobal(
             if env.mem_constant(kn) {
               pending.push((kn, cb))
             }
-            let v = vmst_eval_to_patch(env, sigma, (code, patches), envcache, table)
+            let v = vmst_eval_to_patch(
+              env,
+              sigma,
+              (code, patches),
+              envcache,
+              table,
+            )
             pos = vmst_set_global(v, table)
           }
           BCalias(kn1) => {
@@ -241,7 +250,8 @@ fn vmst_slot_for_fv(
           let v = match env.lookup_named(id) {
             Some(d) =>
               match d.get_value() {
-                Some(c) => vm_val_of_constr_gen(true, env, sigma, c, envcache, table)
+                Some(c) =>
+                  vm_val_of_constr_gen(true, env, sigma, c, envcache, table)
                 None => abort("Vmsymtable.slot_for_fv: named assumption")
               }
             // Environ.lookup_named raises Not_found
@@ -283,11 +293,12 @@ fn vmst_eval_to_patch(
   envcache : EnvCache,
   table : GlobalTable,
 ) -> Value raise {
-  let slots = fn(r : RelocInfo) -> Int raise {
+  let slots = fn(r : RelocInfo) -> Int32 raise {
     match r {
       Reloc_annot(a) => vmst_slot_for_annot(a, table)
       Reloc_const(sc) => vmst_slot_for_str_cst(sc, table)
-      Reloc_getglobal(kn) => vmst_slot_for_getglobal(env, sigma, kn, envcache, table)
+      Reloc_getglobal(kn) =>
+        vmst_slot_for_getglobal(env, sigma, kn, envcache, table)
       Reloc_caml_prim(op) => vmst_slot_for_caml_prim(op, table)
     }
   }
@@ -298,7 +309,7 @@ fn vmst_eval_to_patch(
   for i, f in fv {
     a[i] = vmst_slot_for_fv(env, sigma, f, envcache, table)
   }
-  let vm_env = VClos({ code: 0, env: a })
+  let vm_env = VClos({ code: 0, env: a, })
   vm_interprete(tc, crazy_val, get_atom_rel(), table.glob_val, vm_env, 0)
 }
 
@@ -354,16 +365,23 @@ pub fn vm_val_of_constr(
   sigma : GenlambdaEvars,
   c : Constr,
 ) -> Value raise {
-  vm_val_of_constr_gen(share, env, sigma, c, vmst_fresh_envcache(), vmst_global_table)
+  vm_val_of_constr_gen(
+    share,
+    env,
+    sigma,
+    c,
+    vmst_fresh_envcache(),
+    vmst_global_table,
+  )
 }
 
 ///|
 /// Vmsymtable.vm_interp
 pub fn vm_interp(
-  code : Int,
+  code : Int32,
   v : Value,
   env : Value,
-  k : Int,
+  k : Int32,
 ) -> Value raise @lib.Break {
   vm_interprete(code, v, get_atom_rel(), vmst_global_table.glob_val, env, k)
 }
@@ -371,6 +389,6 @@ pub fn vm_interp(
 ///|
 /// The number of slots of the VM's global table (diagnostics and tests:
 /// re-evaluating a term whose constants are cached must not add slots).
-pub fn vm_global_table_length() -> Int {
+pub fn vm_global_table_length() -> Int32 {
   vmst_global_table.glob_val.length()
 }

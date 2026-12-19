@@ -82,8 +82,8 @@ pub fn drop_ltac2_env(store : @interp.Store) -> @interp.Store {
 pub fn[T] error_nargs_mismatch(
   loc? : @lib.Loc,
   kn : @kernel.KerName,
-  nargs : Int,
-  nfound : Int,
+  nargs : Int32,
+  nfound : Int32,
 ) -> T raise {
   let cstr = shortest_qualid_of_constructor(kn)
   @lib.user_err(
@@ -102,8 +102,8 @@ pub fn[T] error_nargs_mismatch(
 /// [error_nparams_mismatch ?loc nargs nfound]
 pub fn[T] error_nparams_mismatch(
   loc? : @lib.Loc,
-  nargs : Int,
-  nfound : Int,
+  nargs : Int32,
+  nfound : Int32,
 ) -> T raise {
   @lib.user_err(
     @lib.str("Type expects ") +
@@ -117,7 +117,10 @@ pub fn[T] error_nparams_mismatch(
 
 ///|
 /// [intern_type env t]
-fn t2intern_intern_type(env : TypingEnv, t : RawTypexpr) -> GlbTypexpr[Int] raise {
+fn t2intern_intern_type(
+  env : TypingEnv,
+  t : RawTypexpr,
+) -> GlbTypexpr[Int32] raise {
   let loc = t.loc
   match t.v {
     CTypVar(Name(id)) => GTypVar(get_alias(@lib.CAst::make(id, loc?), env))
@@ -186,11 +189,11 @@ fn t2intern_intern_type(env : TypingEnv, t : RawTypexpr) -> GlbTypexpr[Int] rais
 /// [fresh_type_scheme env t]
 fn t2intern_fresh_type_scheme(
   env : TypingEnv,
-  t : (Int, GlbTypexpr[Int]),
-) -> GlbTypexpr[Int] {
+  t : (Int32, GlbTypexpr[Int32]),
+) -> GlbTypexpr[Int32] {
   let (n, t) = t
   let subst = Array::makei(n, _ => fresh_id(env))
-  let substf = (i : Int) => GTypVar(subst[i])
+  let substf = (i : Int32) => GTypVar(subst[i])
   typing_env_subst_type(substf, t)
 }
 
@@ -199,12 +202,14 @@ fn t2intern_fresh_type_scheme(
 fn t2intern_fresh_mix_type_scheme(
   env : TypingEnv,
   t : MixTypeScheme,
-) -> GlbTypexpr[Int] {
+) -> GlbTypexpr[Int32] {
   let (n, t) = t
   let subst = Array::makei(n, _ => fresh_id(env))
-  let substf = (v : MixVar) => match v {
-    LVar(i) => GTypVar(subst[i])
-    GVar(n) => GTypVar(n)
+  let substf = (v : MixVar) => {
+    match v {
+      LVar(i) => GTypVar(subst[i])
+      GVar(n) => GTypVar(n)
+    }
   }
   typing_env_subst_type(substf, t)
 }
@@ -224,7 +229,7 @@ pub fn is_pure_constructor(kn : @kernel.KerName) -> Bool raise {
 
 ///|
 /// [is_pure_field kn i]
-fn t2intern_is_pure_field(kn : @kernel.KerName, i : Int) -> Bool raise {
+fn t2intern_is_pure_field(kn : @kernel.KerName, i : Int32) -> Bool raise {
   match interp_type(kn).1 {
     GTydRec(fields) =>
       match fields.nth(i) {
@@ -275,7 +280,12 @@ pub fn check_value(e : GlbTacexpr) -> NotValueReason? raise {
     }
     GTacAtm(AtmStr(_)) => Some(MutString)
     GTacApp(_) => Some(Application)
-    GTacRef(kn) => if interp_global(kn).gdata_mutable { Some(MutDef(kn)) } else { None }
+    GTacRef(kn) =>
+      if interp_global(kn).gdata_mutable {
+        Some(MutDef(kn))
+      } else {
+        None
+      }
     GTacCst(Tuple(_), _, el) => t2intern_find_map_value(el)
     GTacCst(_, _, Empty) => None
     GTacOpn(_, el) => t2intern_find_map_value(el)
@@ -336,7 +346,7 @@ fn t2intern_pp_or_abort(f : () -> @lib.Pp raise) -> @lib.Pp {
 
 ///|
 /// [warn_not_unit]
-let t2intern_warn_not_unit : @lib.WarnMsg[(TypingEnv, GlbTypexpr[Int])] = @lib.CWarnings::create(
+let t2intern_warn_not_unit : @lib.WarnMsg[(TypingEnv, GlbTypexpr[Int32])] = @lib.CWarnings::create(
   name="not-unit",
   category=@lib.CoreCategories::ltac2(),
   p => {
@@ -354,7 +364,7 @@ let t2intern_warn_not_unit : @lib.WarnMsg[(TypingEnv, GlbTypexpr[Int])] = @lib.C
 fn t2intern_check_elt_unit(
   loc : @lib.Loc?,
   env : TypingEnv,
-  t : GlbTypexpr[Int],
+  t : GlbTypexpr[Int32],
 ) -> Unit raise {
   let maybe_unit = match kind(env, t) {
     GTypVar(_) => true
@@ -369,7 +379,7 @@ fn t2intern_check_elt_unit(
 
 ///|
 /// [is_empty_type env t]
-fn t2intern_is_empty_type(env : TypingEnv, t : GlbTypexpr[Int]) -> Bool raise {
+fn t2intern_is_empty_type(env : TypingEnv, t : GlbTypexpr[Int32]) -> Bool raise {
   match kind(env, t) {
     GTypVar(_) | GTypArrow(_) | GTypRef(Tuple(_), _) => false
     GTypRef(Other(kn), _) => {
@@ -387,7 +397,7 @@ fn t2intern_is_empty_type(env : TypingEnv, t : GlbTypexpr[Int]) -> Bool raise {
 fn t2intern_check_elt_empty(
   loc : @lib.Loc?,
   env : TypingEnv,
-  t : GlbTypexpr[Int],
+  t : GlbTypexpr[Int32],
 ) -> @kernel.KerName raise {
   match kind(env, t) {
     GTypVar(_) =>
@@ -424,7 +434,10 @@ fn t2intern_check_elt_empty(
 
 ///|
 /// [check_unit ?loc t]
-pub fn check_unit(loc? : @lib.Loc, t : (Int, GlbTypexpr[Int])) -> Unit raise {
+pub fn check_unit(
+  loc? : @lib.Loc,
+  t : (Int32, GlbTypexpr[Int32]),
+) -> Unit raise {
   let env = empty_env(@engine.empty_binders)
   // Should not matter, t should be closed.
   let t = t2intern_fresh_type_scheme(env, t)
@@ -490,10 +503,12 @@ fn t2intern_get_projection(
 fn t2intern_intern_atm(
   _env : TypingEnv,
   atm : Atom,
-) -> (GlbTacexpr, GlbTypexpr[Int]) {
+) -> (GlbTacexpr, GlbTypexpr[Int32]) {
   match atm {
-    AtmInt(n) => (GTacAtm(AtmInt(n)), GTypRef(Other(t2intern_t_int), @list.List([])))
-    AtmStr(s) => (GTacAtm(AtmStr(s)), GTypRef(Other(t2intern_t_string), @list.List([])))
+    AtmInt(n) =>
+      (GTacAtm(AtmInt(n)), GTypRef(Other(t2intern_t_int), @list.List([])))
+    AtmStr(s) =>
+      (GTacAtm(AtmStr(s)), GTypRef(Other(t2intern_t_string), @list.List([])))
   }
 }
 
@@ -548,9 +563,7 @@ fn t2intern_is_unit_pattern(p : RawPatexprR) -> Bool {
 
 ///|
 /// [extract_pattern_type pat]
-fn t2intern_extract_pattern_type(
-  pat : RawPatexpr,
-) -> (RawPatexpr, RawTypexpr?) {
+fn t2intern_extract_pattern_type(pat : RawPatexpr) -> (RawPatexpr, RawTypexpr?) {
   let loc = pat.loc
   match pat.v {
     CPatCnv(pat, ty) => (pat, Some(ty))
@@ -562,7 +575,10 @@ fn t2intern_extract_pattern_type(
     | CPatRecord(_) =>
       if t2intern_is_unit_pattern(pat.v) {
         // Special handling of () patterns
-        let t_unit = @lib.CAst::make(CTypRef(AbsKn(Tuple(0)), @list.List([])), loc?)
+        let t_unit = @lib.CAst::make(
+          CTypRef(AbsKn(Tuple(0)), @list.List([])),
+          loc?,
+        )
         (pat, Some(t_unit))
       } else {
         (pat, None)
@@ -651,11 +667,13 @@ let t2intern_deprecated_ltac2_abbrev : @lib.DeprecationWarning[
 ] = @lib.Deprecation::create_warning(
   object_name="Ltac2 abbreviation",
   warning_name_if_no_since="deprecated-ltac2-abbreviation",
-  kn => t2intern_pp_or_abort(() => {
-    @library.pr_qualid(
-      shortest_qualid_of_ltac(@sorted_set.SortedSet::empty(), TacAbbrev(kn)),
-    )
-  }),
+  kn => {
+    t2intern_pp_or_abort(() => {
+      @library.pr_qualid(
+        shortest_qualid_of_ltac(@sorted_set.SortedSet::empty(), TacAbbrev(kn)),
+      )
+    })
+  },
 )
 
 ///|
@@ -666,11 +684,13 @@ let t2intern_deprecated_ltac2_def : @lib.DeprecationWarning[
 ] = @lib.Deprecation::create_warning(
   object_name="Ltac2 definition",
   warning_name_if_no_since="deprecated-ltac2-definition",
-  kn => t2intern_pp_or_abort(() => {
-    @library.pr_qualid(
-      shortest_qualid_of_ltac(@sorted_set.SortedSet::empty(), TacConstant(kn)),
-    )
-  }),
+  kn => {
+    t2intern_pp_or_abort(() => {
+      @library.pr_qualid(
+        shortest_qualid_of_ltac(@sorted_set.SortedSet::empty(), TacConstant(kn)),
+      )
+    })
+  },
 )
 
 ///|
@@ -721,11 +741,11 @@ fn[E] t2intern_intern_record(
   fs : @list.List[(OrRelid[@kernel.KerName], E)],
 ) -> (
   @kernel.KerName,
-  @list.List[GlbTypexpr[Int]],
+  @list.List[GlbTypexpr[Int32]],
   Array[
     T2internField[
-      (E, GlbTypexpr[Int]),
-      (Int, String, GlbTypexpr[Int], GlbTypexpr[Int]),
+      (E, GlbTypexpr[Int32]),
+      (Int32, String, GlbTypexpr[Int32], GlbTypexpr[Int32]),
     ],
   ],
 ) raise {
@@ -752,7 +772,7 @@ fn[E] t2intern_intern_record(
   }
   let subst = Array::makei(params, _ => fresh_id(env))
   // Set the answer [args] imperatively
-  let args : Array[(E, GlbTypexpr[Int])?] = Array::make(typdef.length(), None)
+  let args : Array[(E, GlbTypexpr[Int32])?] = Array::make(typdef.length(), None)
   for x in fs {
     let (loc, pinfo, e) = x
     if kn == pinfo.pdata_type {
@@ -760,7 +780,7 @@ fn[E] t2intern_intern_record(
       match args[index] {
         None => {
           let exp = typing_env_subst_type(
-            (i : Int) => GTypVar(subst[i]),
+            (i : Int32) => GTypVar(subst[i]),
             pinfo.pdata_ptyp,
           )
           args[index] = Some((e, exp))
@@ -784,17 +804,17 @@ fn[E] t2intern_intern_record(
       )
     }
   }
-  let args = args.mapi((i, arg) => match arg {
-    None => {
-      let (field, _, typ) = typdef.nth(i).unwrap()
-      let typ_ = typing_env_subst_type((i : Int) => GTypVar(subst[i]), typ)
-      MissingField((i, field, typ, typ_))
+  let args = args.mapi((i, arg) => {
+    match arg {
+      None => {
+        let (field, _, typ) = typdef.nth(i).unwrap()
+        let typ_ = typing_env_subst_type((i : Int32) => GTypVar(subst[i]), typ)
+        MissingField((i, field, typ, typ_))
+      }
+      Some(arg) => PresentField(arg)
     }
-    Some(arg) => PresentField(arg)
   })
-  let tparam = @list.List(
-    Array::makei(params, i => GTypVar(subst[i])),
-  )
+  let tparam = @list.List(Array::makei(params, i => GTypVar(subst[i])))
   (kn, tparam, args)
 }
 
@@ -816,8 +836,8 @@ fn t2intern_ctor_data_for_patterns(
 
 ///|
 /// [ctor_data_of_tuple n]
-fn t2intern_ctor_data_of_tuple(n : Int) -> CtorDataForPatterns {
-  { ctyp: None, cnargs: n, cindx: Closed(0) }
+fn t2intern_ctor_data_of_tuple(n : Int32) -> CtorDataForPatterns {
+  { ctyp: None, cnargs: n, cindx: Closed(0), }
 }
 
 ///|
@@ -852,9 +872,9 @@ fn t2intern_pat_or(
 ///|
 /// [Id.Map.union (fun id _ (loc, _) -> user_err ...) patvars argvars]
 fn t2intern_union_patvars(
-  patvars : @sorted_map.SortedMap[String, (@lib.Loc?, GlbTypexpr[Int])],
-  argvars : @sorted_map.SortedMap[String, (@lib.Loc?, GlbTypexpr[Int])],
-) -> @sorted_map.SortedMap[String, (@lib.Loc?, GlbTypexpr[Int])] raise {
+  patvars : @sorted_map.SortedMap[String, (@lib.Loc?, GlbTypexpr[Int32])],
+  argvars : @sorted_map.SortedMap[String, (@lib.Loc?, GlbTypexpr[Int32])],
+) -> @sorted_map.SortedMap[String, (@lib.Loc?, GlbTypexpr[Int32])] raise {
   for b in @kernel.id_map_bindings(argvars) {
     let (id, (loc, _)) = b
     if patvars.contains(id) {
@@ -874,9 +894,9 @@ fn t2intern_union_patvars(
 fn t2intern_intern_pat_rec(
   env : TypingEnv,
   cpat : RawPatexpr,
-  t : GlbTypexpr[Int],
+  t : GlbTypexpr[Int32],
 ) -> (
-  @sorted_map.SortedMap[String, (@lib.Loc?, GlbTypexpr[Int])],
+  @sorted_map.SortedMap[String, (@lib.Loc?, GlbTypexpr[Int32])],
   @lib.CAst[T2internWipPatR],
 ) raise {
   let loc = cpat.loc
@@ -897,15 +917,17 @@ fn t2intern_intern_pat_rec(
     }
     CPatAs(p, x) => {
       let (patvars, p) = t2intern_intern_pat_rec(env, p, t)
-      let patvars = patvars.update(x.v, o => match o {
-        Some(_) =>
-          @lib.user_err(
-            @lib.str("Variable ") +
-            @lib.str(x.v) +
-            @lib.str(" is bound several times in this matching."),
-            loc?,
-          )
-        None => Some((x.loc, t))
+      let patvars = patvars.update(x.v, o => {
+        match o {
+          Some(_) =>
+            @lib.user_err(
+              @lib.str("Variable ") +
+              @lib.str(x.v) +
+              @lib.str(" is bound several times in this matching."),
+              loc?,
+            )
+          None => Some((x.loc, t))
+        }
       })
       (patvars, @lib.CAst::make(WPatAs(p, x), loc?))
     }
@@ -918,9 +940,7 @@ fn t2intern_intern_pat_rec(
             guard nargs == n else {
               abort("Tac2intern.intern_pat_rec: assertion failed")
             }
-            let ts = @list.List(
-              Array::makei(n, _ => GTypVar(fresh_id(env))),
-            )
+            let ts = @list.List(Array::makei(n, _ => GTypVar(fresh_id(env))))
             typing_env_unify(loc?, env, t, GTypRef(ctor, ts))
             (t2intern_ctor_data_of_tuple(n), ts)
           }
@@ -931,13 +951,11 @@ fn t2intern_intern_pat_rec(
               error_nargs_mismatch(loc?, kn, nexpectargs, nargs)
             }
             let subst = Array::makei(data.cdata_prms, _ => fresh_id(env))
-            let substf = (i : Int) => GTypVar(subst[i])
-            let types = data.cdata_args.map(t => typing_env_subst_type(
-              substf, t,
-            ))
-            let targs = @list.List(
-              Array::makei(data.cdata_prms, substf),
-            )
+            let substf = (i : Int32) => GTypVar(subst[i])
+            let types = data.cdata_args.map(t => {
+              typing_env_subst_type(substf, t)
+            })
+            let targs = @list.List(Array::makei(data.cdata_prms, substf))
             let ans = GTypRef(Other(data.cdata_type), targs)
             typing_env_unify(loc?, env, t, ans)
             (t2intern_ctor_data_for_patterns(kn, data), types)
@@ -956,10 +974,7 @@ fn t2intern_intern_pat_rec(
         patvars = t2intern_union_patvars(patvars, argvars)
         pats.push(arg)
       }
-      (
-        patvars,
-        @lib.CAst::make(WPatRef(ctor, @list.List(pats)), loc?),
-      )
+      (patvars, @lib.CAst::make(WPatRef(ctor, @list.List(pats)), loc?))
     }
     CPatRecord(pats) => {
       let (kn, tparam, args) = t2intern_intern_record(env, loc, pats)
@@ -977,7 +992,7 @@ fn t2intern_intern_pat_rec(
         }
       }
       let args = @list.List(pats)
-      let ctor = { ctyp: Some(kn), cnargs: args.length(), cindx: Closed(0) }
+      let ctor = { ctyp: Some(kn), cnargs: args.length(), cindx: Closed(0), }
       (patvars, @lib.CAst::make(WPatRef(ctor, args), loc?))
     }
     CPatCnv(pat, typ) => {
@@ -1050,11 +1065,8 @@ fn t2intern_intern_pat_rec(
 fn t2intern_intern_pat(
   env : TypingEnv,
   cpat : RawPatexpr,
-  t : GlbTypexpr[Int],
-) -> (
-  @sorted_map.SortedMap[String, MixTypeScheme],
-  @lib.CAst[T2internWipPatR],
-) raise {
+  t : GlbTypexpr[Int32],
+) -> (@sorted_map.SortedMap[String, MixTypeScheme], @lib.CAst[T2internWipPatR]) raise {
   let (patvars, pat) = t2intern_intern_pat_rec(env, cpat, t)
   (patvars.map((_, v) => monomorphic(v.1)), pat)
 }

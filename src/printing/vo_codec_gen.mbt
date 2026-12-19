@@ -5,33 +5,42 @@
 // types: GenericNotationPrintingRules NotationPrintingRules Unparsing PatternQuoteStyle PpBox PpCut
 
 ///|
-pub impl @clib.VoCodec for GenericNotationPrintingRules with vo_encode(self, w) {
+pub impl @clib.VoCodec for GenericNotationPrintingRules with fn vo_encode(
+  self,
+  w,
+) {
   @clib.vo_encode(self.notation_printing_reserved, w)
   @clib.vo_encode(self.notation_printing_rules, w)
 }
 
 ///|
-pub impl @clib.VoCodec for GenericNotationPrintingRules with vo_decode(r) {
+pub impl @clib.VoCodec for GenericNotationPrintingRules with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  GenericNotationPrintingRules::{ notation_printing_reserved: a0, notation_printing_rules: a1 }
+  GenericNotationPrintingRules::{
+    notation_printing_reserved: a0,
+    notation_printing_rules: a1,
+  }
 }
 
 ///|
-pub impl @clib.VoCodec for NotationPrintingRules with vo_encode(self, w) {
+pub impl @clib.VoCodec for NotationPrintingRules with fn vo_encode(self, w) {
   @clib.vo_encode(self.notation_printing_unparsing, w)
   @clib.vo_encode(self.notation_printing_level, w)
 }
 
 ///|
-pub impl @clib.VoCodec for NotationPrintingRules with vo_decode(r) {
+pub impl @clib.VoCodec for NotationPrintingRules with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  NotationPrintingRules::{ notation_printing_unparsing: a0, notation_printing_level: a1 }
+  NotationPrintingRules::{
+    notation_printing_unparsing: a0,
+    notation_printing_level: a1,
+  }
 }
 
 ///|
-pub impl @clib.VoCodec for Unparsing with vo_encode(self, w) {
+pub impl @clib.VoCodec for Unparsing with fn vo_encode(self, w) {
   match self {
     Unparsing::UnpMetaVar(a0) => {
       w.tag(0)
@@ -70,7 +79,7 @@ pub impl @clib.VoCodec for Unparsing with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Unparsing with vo_decode(r) {
+pub impl @clib.VoCodec for Unparsing with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -110,7 +119,7 @@ pub impl @clib.VoCodec for Unparsing with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for PatternQuoteStyle with vo_encode(self, w) {
+pub impl @clib.VoCodec for PatternQuoteStyle with fn vo_encode(self, w) {
   match self {
     PatternQuoteStyle::QuotedPattern => w.tag(0)
     PatternQuoteStyle::NotQuotedPattern => w.tag(1)
@@ -118,7 +127,7 @@ pub impl @clib.VoCodec for PatternQuoteStyle with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for PatternQuoteStyle with vo_decode(r) {
+pub impl @clib.VoCodec for PatternQuoteStyle with fn vo_decode(r) {
   match r.tag() {
     0 => PatternQuoteStyle::QuotedPattern
     1 => PatternQuoteStyle::NotQuotedPattern
@@ -127,7 +136,7 @@ pub impl @clib.VoCodec for PatternQuoteStyle with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for PpBox with vo_encode(self, w) {
+pub impl @clib.VoCodec for PpBox with fn vo_encode(self, w) {
   match self {
     PpBox::PpHB => w.tag(0)
     PpBox::PpHOVB(a0) => {
@@ -146,7 +155,7 @@ pub impl @clib.VoCodec for PpBox with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for PpBox with vo_decode(r) {
+pub impl @clib.VoCodec for PpBox with fn vo_decode(r) {
   match r.tag() {
     0 => PpBox::PpHB
     1 => {
@@ -166,7 +175,7 @@ pub impl @clib.VoCodec for PpBox with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for PpCut with vo_encode(self, w) {
+pub impl @clib.VoCodec for PpCut with fn vo_encode(self, w) {
   match self {
     PpCut::PpBrk(a0, a1) => {
       w.tag(0)
@@ -178,7 +187,7 @@ pub impl @clib.VoCodec for PpCut with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for PpCut with vo_decode(r) {
+pub impl @clib.VoCodec for PpCut with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)

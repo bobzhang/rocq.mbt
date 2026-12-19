@@ -228,7 +228,7 @@ test "CString::compare and hash agree with the UTF-8 bytes" {
   // reference: the bytes of the UTF-8 encoding (WTF-8 for lone surrogates:
   // the code point in 3 bytes), compared lexicographically and hashed
   let ref_bytes = (s : String) => {
-    let bs : Array[Int] = []
+    let bs : Array[Int32] = []
     for c in s {
       let k = c.to_int()
       if k < 0x80 {
@@ -268,17 +268,33 @@ test "CString::compare and hash agree with the UTF-8 bytes" {
     }
   }
   // strings of UTF-16 code units, lone surrogates included
-  let units = (us : Array[Int]) => {
-    let sb = StringBuilder::new()
+  let units = (us : Array[Int32]) => {
+    let sb = StringBuilder::StringBuilder()
     for u in us {
       sb.write_char(u.unsafe_to_char())
     }
     sb.to_string()
   }
   let words = [
-    "", "a", "ab", "b", "abc", "é", "\u{7FF}", "\u{800}", "\u{D7FF}", "\u{E000}",
-    "\u{FF0B}", "\u{FFFF}", "\u{10000}", "\u{1D400}", "\u{10FFFF}", "a\u{1D400}",
-    "a\u{FF0B}", "x\u{E000}y", "x\u{10000}y",
+    "",
+    "a",
+    "ab",
+    "b",
+    "abc",
+    "é",
+    "\u{7FF}",
+    "\u{800}",
+    "\u{D7FF}",
+    "\u{E000}",
+    "\u{FF0B}",
+    "\u{FFFF}",
+    "\u{10000}",
+    "\u{1D400}",
+    "\u{10FFFF}",
+    "a\u{1D400}",
+    "a\u{FF0B}",
+    "x\u{E000}y",
+    "x\u{10000}y",
     // lone high and low surrogates, and the U+DC80..U+DCFF that stand for
     // raw bytes in rocqmakefile
     units([0xD800]),

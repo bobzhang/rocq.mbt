@@ -60,7 +60,7 @@ pub fn eq_reloc_info(r1 : RelocInfo, r2 : RelocInfo) -> Bool {
 
 ///|
 /// Vmemitcodes.hash_reloc_info
-pub fn hash_reloc_info(r : RelocInfo) -> Int {
+pub fn hash_reloc_info(r : RelocInfo) -> Int32 {
   let cs = @clib.Combine::combinesmall
   match r {
     Reloc_annot(sw) => cs(1, hash_annot_switch(sw))
@@ -72,13 +72,13 @@ pub fn hash_reloc_info(r : RelocInfo) -> Int {
 
 ///|
 /// RelocTable's equality.
-pub impl Eq for RelocInfo with equal(r1, r2) {
+pub impl Eq for RelocInfo with fn equal(r1, r2) {
   eq_reloc_info(r1, r2)
 }
 
 ///|
 /// RelocTable's hash.
-pub impl Hash for RelocInfo with hash_combine(self, hasher) {
+pub impl Hash for RelocInfo with fn hash_combine(self, hasher) {
   hasher.combine_int(hash_reloc_info(self))
 }
 
@@ -88,8 +88,8 @@ pub impl Hash for RelocInfo with hash_combine(self, hasher) {
 pub(all) enum NonSubstReloc {
   SReloc_Const_sort(Sort)
   SReloc_Const_var(String)
-  SReloc_Const_evar(Int)
-  SReloc_Const_b0(Int)
+  SReloc_Const_evar(Int32)
+  SReloc_Const_b0(Int32)
   SReloc_Const_univ_instance(Instance)
   SReloc_Const_val(Value)
   SReloc_Const_uint(Int64)
@@ -123,7 +123,7 @@ pub(all) enum Reloc {
   SReloc_Const_ind(Inductive)
   SReloc_getglobal(Constant)
   /// index in the non-subst table
-  SReloc_indirect(Int)
+  SReloc_indirect(Int32)
 }
 
 ///|
@@ -170,16 +170,16 @@ pub(all) struct Patches {
 /// Vmemitcodes.to_patch
 pub(all) struct ToPatch {
   /// the code, one word per element
-  tp_code : FixedArray[Int]
+  tp_code : FixedArray[Int32]
   tp_fv : Array[FvElem]
   /// the positions (word indices) of the relocations, increasing
-  tp_pos : Array[Int]
+  tp_pos : Array[Int32]
   tp_reloc : Array[NonSubstReloc]
 }
 
 ///|
 /// Vmemitcodes.patch_int
-fn patch_int(tp : ToPatch, reloc : Array[Int]) -> FixedArray[Int] {
+fn patch_int(tp : ToPatch, reloc : Array[Int32]) -> FixedArray[Int32] {
   let buff = FixedArray::make(tp.tp_code.length(), 0)
   FixedArray::unsafe_blit(buff, 0, tp.tp_code, 0, tp.tp_code.length())
   for pos in tp.tp_pos {
@@ -194,8 +194,8 @@ fn patch_int(tp : ToPatch, reloc : Array[Int]) -> FixedArray[Int] {
 /// relocation [r] is replaced by [f(r)], and its free variables.
 pub fn patch(
   tp_pl : (ToPatch, Patches),
-  f : (RelocInfo) -> Int raise?,
-) -> (Int, Array[FvElem]) raise? {
+  f : (RelocInfo) -> Int32 raise?,
+) -> (Int32, Array[FvElem]) raise? {
   let (tp, pl) = tp_pl
   let reloc = []
   for r in pl.reloc_infos {
@@ -210,32 +210,32 @@ pub fn patch(
 ///|
 /// Vmemitcodes.label_definition
 priv enum LabelDefinition {
-  Label_defined(Int)
-  Label_undefined(@list.List[(Int, Int)])
+  Label_defined(Int32)
+  Label_undefined(@list.List[(Int32, Int32)])
 }
 
 ///|
 /// Vmemitcodes.env. [out_position] is [out_buffer.length()] (in words).
 priv struct EmitEnv {
-  out_buffer : Array[Int]
-  mut reloc_pos : @list.List[Int]
-  mut reloc_id : Int
+  out_buffer : Array[Int32]
+  mut reloc_pos : @list.List[Int32]
+  mut reloc_id : Int32
   /// i-th table element = Label_defined n means that label i was already
   /// encountered and lives at offset n; i-th table element =
   /// Label_undefined l means that the label was not encountered yet, first
   /// integer is the location of the value to be patched in the code, second
   /// one is its origin
   mut label_table : Array[LabelDefinition]
-  reloc_info : @hashmap.HashMap[RelocInfo, Int]
+  reloc_info : @hashmap.HashMap[RelocInfo, Int32]
 }
 
 ///|
 /// The maximal size of a code, in words (see the header).
-pub let vm_max_code_words : Int = 0x3FFFFFFF / 4
+pub let vm_max_code_words : Int32 = 0x3FFFFFFF / 4
 
 ///|
 /// Vmemitcodes.out_word
-fn vm_out_word(env : EmitEnv, w : Int) -> Unit raise CompileError {
+fn vm_out_word(env : EmitEnv, w : Int32) -> Unit raise CompileError {
   if env.out_buffer.length() >= vm_max_code_words {
     // Not the right exception...
     too_large_code()
@@ -245,19 +245,19 @@ fn vm_out_word(env : EmitEnv, w : Int) -> Unit raise CompileError {
 
 ///|
 /// Vmemitcodes.out
-fn vm_out(env : EmitEnv, opcode : Int) -> Unit raise CompileError {
+fn vm_out(env : EmitEnv, opcode : Int32) -> Unit raise CompileError {
   vm_out_word(env, opcode)
 }
 
 ///|
 /// Vmemitcodes.out_int
-fn vm_out_int(env : EmitEnv, n : Int) -> Unit raise CompileError {
+fn vm_out_int(env : EmitEnv, n : Int32) -> Unit raise CompileError {
   vm_out_word(env, n)
 }
 
 ///|
 /// Vmemitcodes.is_immed: [Uint63.le (Uint63.of_int i) Uint63.maxuint31].
-fn vm_is_immed(i : Int) -> Bool {
+fn vm_is_immed(i : Int32) -> Bool {
   i >= 0
 }
 
@@ -282,7 +282,7 @@ fn is_accu_dead(c : @list.List[Instruction]) -> Bool {
 
 ///|
 /// Vmemitcodes.extend_label_table
-fn extend_label_table(env : EmitEnv, needed : Int) -> Unit {
+fn extend_label_table(env : EmitEnv, needed : Int32) -> Unit {
   let mut new_size = env.label_table.length()
   while needed >= new_size {
     new_size = 2 * new_size
@@ -296,7 +296,7 @@ fn extend_label_table(env : EmitEnv, needed : Int) -> Unit {
 
 ///|
 /// Vmemitcodes.backpatch
-fn backpatch(env : EmitEnv, p : (Int, Int)) -> Unit {
+fn backpatch(env : EmitEnv, p : (Int32, Int32)) -> Unit {
   let (pos, orig) = p
   let displ = env.out_buffer.length() - orig
   env.out_buffer[pos] = displ
@@ -304,7 +304,7 @@ fn backpatch(env : EmitEnv, p : (Int, Int)) -> Unit {
 
 ///|
 /// Vmemitcodes.define_label
-fn define_label(env : EmitEnv, lbl : Int) -> Unit raise Failure {
+fn define_label(env : EmitEnv, lbl : Int32) -> Unit raise Failure {
   if lbl >= env.label_table.length() {
     extend_label_table(env, lbl)
   }
@@ -321,8 +321,8 @@ fn define_label(env : EmitEnv, lbl : Int) -> Unit raise Failure {
 /// Vmemitcodes.out_label_with_orig
 fn out_label_with_orig(
   env : EmitEnv,
-  orig : Int,
-  lbl : Int,
+  orig : Int32,
+  lbl : Int32,
 ) -> Unit raise CompileError {
   if lbl >= env.label_table.length() {
     extend_label_table(env, lbl)
@@ -340,7 +340,7 @@ fn out_label_with_orig(
 
 ///|
 /// Vmemitcodes.out_label
-fn out_label(env : EmitEnv, l : Int) -> Unit raise CompileError {
+fn out_label(env : EmitEnv, l : Int32) -> Unit raise CompileError {
   out_label_with_orig(env, env.out_buffer.length(), l)
 }
 
@@ -348,7 +348,7 @@ fn out_label(env : EmitEnv, l : Int) -> Unit raise CompileError {
 
 ///|
 /// Vmemitcodes.enter
-fn vm_enter(env : EmitEnv, info : RelocInfo) -> Int {
+fn vm_enter(env : EmitEnv, info : RelocInfo) -> Int32 {
   let pos = env.out_buffer.length()
   env.reloc_pos = env.reloc_pos.prepend(pos)
   match env.reloc_info.get(info) {
@@ -370,7 +370,10 @@ fn slot_for(env : EmitEnv, r : RelocInfo) -> Unit raise CompileError {
 
 ///|
 /// Vmemitcodes.slot_for_const
-fn slot_for_const(env : EmitEnv, c : StructuredConstant) -> Unit raise CompileError {
+fn slot_for_const(
+  env : EmitEnv,
+  c : StructuredConstant,
+) -> Unit raise CompileError {
   slot_for(env, Reloc_const(c))
 }
 
@@ -396,7 +399,7 @@ fn slot_for_caml_prim(env : EmitEnv, op : CamlPrim) -> Unit raise CompileError {
 
 ///|
 /// Vmemitcodes.check_prim_op
-fn check_prim_op(op : CPrimitive) -> Int {
+fn check_prim_op(op : CPrimitive) -> Int32 {
   match op {
     Int63head0 => OP_CHECKHEAD0INT63
     Int63tail0 => OP_CHECKTAIL0INT63
@@ -464,7 +467,7 @@ fn check_prim_op(op : CPrimitive) -> Int {
 
 ///|
 /// Vmemitcodes.check_caml_prim_op
-fn check_caml_prim_op(op : CamlPrim) -> Int {
+fn check_caml_prim_op(op : CamlPrim) -> Int32 {
   match op {
     CAML_Arraymake => OP_CHECKCAMLCALL2_1
     CAML_Arrayget => OP_CHECKCAMLCALL2
@@ -489,7 +492,7 @@ fn inplace_prim_op(op : CPrimitive) -> Bool {
 
 ///|
 /// Vmemitcodes.check_prim_op_inplace
-fn check_prim_op_inplace(op : CPrimitive) -> Int {
+fn check_prim_op_inplace(op : CPrimitive) -> Int32 {
   match op {
     Float64next_up => OP_CHECKNEXTUPFLOATINPLACE
     Float64next_down => OP_CHECKNEXTDOWNFLOATINPLACE
@@ -666,8 +669,7 @@ fn emit_instr(env : EmitEnv, i : Instruction) -> Unit raise {
       vm_out(env, OP_SETFIELD)
       vm_out_int(env, n)
     }
-    Ksequence(_) =>
-      raise @clib.InvalidArgument("Vmemitcodes.emit_instr")
+    Ksequence(_) => raise @clib.InvalidArgument("Vmemitcodes.emit_instr")
     Kproj(p) => {
       vm_out(env, OP_PROJ)
       vm_out_int(env, p)
@@ -826,7 +828,7 @@ fn vm_emit(
 /// Vmemitcodes.subst_patches
 fn subst_patches(subst : Substitution, p : Patches) -> Patches {
   let infos = @clib.CArray::smart_map(r => reloc_subst(subst, r), p.reloc_infos)
-  { reloc_infos: infos }
+  { reloc_infos: infos, }
 }
 
 ///|
@@ -883,22 +885,24 @@ pub fn to_memory(
     table.push(r)
     SReloc_indirect(id)
   }
-  let reloc_infos = reloc.map(r => match r {
-    None => abort("Vmemitcodes.to_memory")
-    Some(Reloc_getglobal(cst)) => SReloc_getglobal(cst)
-    Some(Reloc_const(Const_ind(ind))) => SReloc_Const_ind(ind)
-    Some(Reloc_annot(annot)) => push(SReloc_annot(annot))
-    Some(Reloc_caml_prim(prm)) => push(SReloc_caml_prim(prm))
-    Some(Reloc_const(Const_sort(s))) => push(SReloc_Const_sort(s))
-    Some(Reloc_const(Const_var(id))) => push(SReloc_Const_var(id))
-    Some(Reloc_const(Const_evar(e))) => push(SReloc_Const_evar(e))
-    Some(Reloc_const(Const_b0(tag))) => push(SReloc_Const_b0(tag))
-    Some(Reloc_const(Const_univ_instance(u))) =>
-      push(SReloc_Const_univ_instance(u))
-    Some(Reloc_const(Const_val(v))) => push(SReloc_Const_val(v))
-    Some(Reloc_const(Const_uint(i))) => push(SReloc_Const_uint(i))
-    Some(Reloc_const(Const_float(f))) => push(SReloc_Const_float(f))
-    Some(Reloc_const(Const_string(s))) => push(SReloc_Const_string(s))
+  let reloc_infos = reloc.map(r => {
+    match r {
+      None => abort("Vmemitcodes.to_memory")
+      Some(Reloc_getglobal(cst)) => SReloc_getglobal(cst)
+      Some(Reloc_const(Const_ind(ind))) => SReloc_Const_ind(ind)
+      Some(Reloc_annot(annot)) => push(SReloc_annot(annot))
+      Some(Reloc_caml_prim(prm)) => push(SReloc_caml_prim(prm))
+      Some(Reloc_const(Const_sort(s))) => push(SReloc_Const_sort(s))
+      Some(Reloc_const(Const_var(id))) => push(SReloc_Const_var(id))
+      Some(Reloc_const(Const_evar(e))) => push(SReloc_Const_evar(e))
+      Some(Reloc_const(Const_b0(tag))) => push(SReloc_Const_b0(tag))
+      Some(Reloc_const(Const_univ_instance(u))) =>
+        push(SReloc_Const_univ_instance(u))
+      Some(Reloc_const(Const_val(v))) => push(SReloc_Const_val(v))
+      Some(Reloc_const(Const_uint(i))) => push(SReloc_Const_uint(i))
+      Some(Reloc_const(Const_float(f))) => push(SReloc_Const_float(f))
+      Some(Reloc_const(Const_string(s))) => push(SReloc_Const_string(s))
+    }
   })
   let positions = env.reloc_pos.rev().to_array()
   let reloc = { reloc_infos, }

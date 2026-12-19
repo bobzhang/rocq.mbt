@@ -15,19 +15,19 @@
 
 ///|
 /// Vmbytecodes.Label.t
-pub type VmLabel = Int
+pub type VmLabel = Int32
 
 ///|
 /// Vmbytecodes.Label.no
-pub const LABEL_NO : Int = -1
+pub const LABEL_NO : Int32 = -1
 
 ///|
 /// Vmbytecodes.Label.counter
-let vm_label_counter : Ref[Int] = Ref(LABEL_NO)
+let vm_label_counter : Ref[Int32] = Ref(LABEL_NO)
 
 ///|
 /// Vmbytecodes.Label.create
-pub fn label_create() -> Int {
+pub fn label_create() -> Int32 {
   vm_label_counter.val = vm_label_counter.val + 1
   vm_label_counter.val
 }
@@ -40,13 +40,13 @@ pub fn reset_label_counter() -> Unit {
 
 ///|
 /// Not in upstream: the current value of the label counter (see the header).
-pub fn get_label_counter() -> Int {
+pub fn get_label_counter() -> Int32 {
   vm_label_counter.val
 }
 
 ///|
 /// Not in upstream: restore the label counter (see the header).
-pub fn set_label_counter(n : Int) -> Unit {
+pub fn set_label_counter(n : Int32) -> Unit {
   vm_label_counter.val = n
 }
 
@@ -72,61 +72,61 @@ pub(all) enum CamlPrim {
 ///|
 /// Vmbytecodes.instruction
 pub(all) enum Instruction {
-  Klabel(Int)
+  Klabel(Int32)
   /// accu = sp[n]
-  Kacc(Int)
+  Kacc(Int32)
   /// accu = rocq_env[n]
-  Kenvacc(Int)
+  Kenvacc(Int32)
   /// accu = &rocq_env[n]
-  Koffsetclosure(Int)
+  Koffsetclosure(Int32)
   /// sp = accu :: sp
   Kpush
   /// sp = skipn n sp
-  Kpop(Int)
+  Kpop(Int32)
   /// sp = pc :: rocq_env :: rocq_extra_args :: sp ; rocq_extra_args = 0
-  Kpush_retaddr(Int)
+  Kpush_retaddr(Int32)
   /// number of arguments (arguments on top of stack)
-  Kshort_apply(Int)
+  Kshort_apply(Int32)
   /// number of arguments (arguments on top of stack)
-  Kapply(Int)
+  Kapply(Int32)
   /// number of arguments, slot size
-  Kappterm(Int, Int)
+  Kappterm(Int32, Int32)
   /// slot size
-  Kreturn(Int)
+  Kreturn(Int32)
   Kjump
   Krestart
   /// number of arguments
-  Kgrab(Int)
+  Kgrab(Int32)
   /// rec arg
-  Kgrabrec(Int)
+  Kgrabrec(Int32)
   /// label, number of free variables
-  Kclosure(Int, Int)
+  Kclosure(Int32, Int32)
   /// nb fv, init, lbl types, lbl bodies
-  Kclosurerec(Int, Int, Array[Int], Array[Int])
+  Kclosurerec(Int32, Int32, Array[Int32], Array[Int32])
   /// nb fv, init, lbl types, lbl bodies
-  Kclosurecofix(Int, Int, Array[Int], Array[Int])
+  Kclosurecofix(Int32, Int32, Array[Int32], Array[Int32])
   Kgetglobal(Constant)
   Ksubstinstance(Instance)
   Kconst(StructuredConstant)
   /// size, tag: allocate a block. Index 0 is accu, all others are popped
   /// from the top of the stack
-  Kmakeblock(Int, Int)
-  Kmakeswitchblock(Int, Int, AnnotSwitch, Int)
+  Kmakeblock(Int32, Int32)
+  Kmakeswitchblock(Int32, Int32, AnnotSwitch, Int32)
   /// consts, blocks
-  Kswitch(Array[Int], Array[Int])
-  Kpushfields(Int)
+  Kswitch(Array[Int32], Array[Int32])
+  Kpushfields(Int32)
   /// accu = accu[n]
-  Kfield(Int)
+  Kfield(Int32)
   /// accu[n] = sp[0] ; sp = pop sp
-  Ksetfield(Int)
+  Ksetfield(Int32)
   Kstop
   Ksequence(@list.List[Instruction])
-  Kproj(Int)
-  Kensurestackcapacity(Int)
+  Kproj(Int32)
+  Kensurestackcapacity(Int32)
   /// jump to label
-  Kbranch(Int)
+  Kbranch(Int32)
   Kprim(CPrimitive, (Constant, Instance))
-  Kcamlprim(CamlPrim, Int)
+  Kcamlprim(CamlPrim, Int32)
 }
 
 ///|
@@ -138,12 +138,12 @@ pub type Bytecodes = @list.List[Instruction]
 #derive(Eq, Debug)
 pub(all) enum FvElem {
   FVnamed(String)
-  FVrel(Int)
+  FVrel(Int32)
 }
 
 ///|
 /// Vmbytegen.Fv_elem.compare
-pub impl Compare for FvElem with compare(e1, e2) {
+pub impl Compare for FvElem with fn compare(e1, e2) {
   match (e1, e2) {
     (FVnamed(id1), FVnamed(id2)) => id1.compare(id2)
     (FVnamed(_), FVrel(_)) => -1
@@ -177,7 +177,7 @@ pub fn caml_prim_to_prim(p : CamlPrim) -> CPrimitive {
 
 ///|
 /// Vmbytecodes.pp_lbl
-fn vm_pp_lbl(lbl : Int) -> @lib.Pp {
+fn vm_pp_lbl(lbl : Int32) -> @lib.Pp {
   @lib.str("L") + @lib.int(lbl)
 }
 
@@ -191,7 +191,7 @@ pub fn pp_fv_elem(fv : FvElem) -> @lib.Pp {
 }
 
 ///|
-fn vm_pp_lbls(l : Array[Int]) -> @lib.Pp {
+fn vm_pp_lbls(l : Array[Int32]) -> @lib.Pp {
   @lib.prlist_with_sep(@lib.spc, vm_pp_lbl, @list.List(l))
 }
 

@@ -10,11 +10,11 @@
 /// The structured constants of Nativevalues ([mk_int], [mk_uint],
 /// [mk_float], [mk_string], [mk_block]).
 pub(all) enum NValue {
-  NConst(Int)
+  NConst(Int32)
   NUint(Int64)
   NFloat(Double)
   NString(Bytes)
-  NBlock(Int, Array[NValue])
+  NBlock(Int32, Array[NValue])
 }
 
 ///|
@@ -40,7 +40,7 @@ fn get_value(lc : NLambda) -> NValue {
 
 ///|
 /// Nativelambda.as_value
-fn as_value(tag : Int, args : Array[NLambda]) -> NValue? {
+fn as_value(tag : Int32, args : Array[NLambda]) -> NValue? {
   if args.iter().all(is_value) {
     Some(NBlock(tag, args.map(get_value)))
   } else {

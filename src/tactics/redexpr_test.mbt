@@ -22,13 +22,13 @@ fn redexpr_t_pp(pp : @lib.Pp) -> String {
 
 ///|
 fn redexpr_t_flag(
-  beta? : Bool = true,
-  match_? : Bool = true,
-  fix? : Bool = true,
-  cofix? : Bool = true,
-  zeta? : Bool = true,
-  delta? : Bool = true,
-  consts? : Array[String] = [],
+  beta~ : Bool = true,
+  match_~ : Bool = true,
+  fix~ : Bool = true,
+  cofix~ : Bool = true,
+  zeta~ : Bool = true,
+  delta~ : Bool = true,
+  consts~ : Array[String] = [],
 ) -> @tactics.GlobRedFlag[String] {
   {
     r_strength: Norm,
@@ -45,16 +45,21 @@ fn redexpr_t_flag(
 ///|
 /// Prints a reduction expression on strings, with [str] as keyword printer.
 fn redexpr_t_pr(
-  e : @tactics.RedExprGen[String, String, String, Int, String],
+  e : @tactics.RedExprGen[String, String, String, Int32, String],
 ) -> String raise {
   let pr = (s : String) => @lib.str(s)
   let pr_c : (String) -> @lib.Pp raise = s => pr(s)
-  let pr_i : (Int) -> @lib.Pp raise = n => @lib.int(n)
+  let pr_i : (Int32) -> @lib.Pp raise = n => @lib.int(n)
   redexpr_t_pp(
     @tactics.pr_red_expr(
-      (pr_c, s => pr("(" + s + ")"), pr_c, s => pr("?" + s), pr_i, s => pr(
-        "<" + s + ">",
-      )),
+      (
+        pr_c,
+        s => pr("(" + s + ")"),
+        pr_c,
+        s => pr("?" + s),
+        pr_i,
+        s => pr("<" + s + ">"),
+      ),
       s => @lib.str(s),
       e,
     ),
@@ -68,7 +73,11 @@ test "redops: make_red_flag" {
   assert_true(f.r_strength is Head)
   assert_true(f.r_beta && f.r_delta && f.r_const.is_empty())
   let f = @tactics.make_red_flag(
-    @list.List([FBeta, FConst(@list.List(["a", "b"])), FConst(@list.List(["b", "c"]))]),
+    @list.List([
+      FBeta,
+      FConst(@list.List(["a", "b"])),
+      FConst(@list.List(["b", "c"])),
+    ]),
   )
   assert_true(f.r_beta && !f.r_match && !f.r_delta && f.r_strength is Norm)
   // CList.union: the elements of l1 not in l2, then l2
@@ -79,23 +88,27 @@ test "redops: make_red_flag" {
   assert_true(f.r_delta && f.r_zeta && f.r_match && f.r_strength is Head)
   inspect(f.r_const.to_array(), content="[x]")
   inspect(
-    redexpr_t_err(() => ignore(
-      @tactics.make_red_flag(
-        @list.List([FDeltaBut(@list.List(["x"])), FConst(@list.List(["y"]))]),
-      ),
-    )),
+    redexpr_t_err(() => {
+      ignore(
+        @tactics.make_red_flag(
+          @list.List([FDeltaBut(@list.List(["x"])), FConst(@list.List(["y"]))]),
+        ),
+      )
+    }),
     content="Cannot set both constants to unfold and constants not to unfold",
   )
   inspect(
-    redexpr_t_err(() => ignore(
-      @tactics.make_red_flag(
-        @list.List([FConst(@list.List(["y"])), FDeltaBut(@list.List(["x"]))]),
-      ),
-    )),
+    redexpr_t_err(() => {
+      ignore(
+        @tactics.make_red_flag(
+          @list.List([FConst(@list.List(["y"])), FDeltaBut(@list.List(["x"]))]),
+        ),
+      )
+    }),
     content="Cannot set both constants to unfold and constants not to unfold",
   )
   // map_red_expr_gen
-  let e : @tactics.RedExprGen[String, String, String, Int, String] = Simpl(
+  let e : @tactics.RedExprGen[String, String, String, Int32, String] = Simpl(
     redexpr_t_flag(consts=["a"]),
     Some((AllOccurrences, Inr("p"))),
   )
@@ -139,10 +152,7 @@ test "ppred: printing reduction expressions" {
     redexpr_t_pr(Cbv(redexpr_t_flag(delta=false, consts=["a", "b"]))),
     content="cbv[a b]",
   )
-  inspect(
-    redexpr_t_pr(Cbn(redexpr_t_flag(consts=["a"]))),
-    content="cbn-[a]",
-  )
+  inspect(redexpr_t_pr(Cbn(redexpr_t_flag(consts=["a"]))), content="cbn-[a]")
   inspect(redexpr_t_pr(Cbn(all)), content="cbn")
   inspect(
     redexpr_t_pr(Lazy(redexpr_t_flag(cofix=false, delta=false))),
@@ -170,14 +180,16 @@ test "ppred: printing reduction expressions" {
     content="simpl x at 1 2",
   )
   inspect(
-    redexpr_t_pr(Simpl(redexpr_t_flag(consts=["c"]), Some((AllOccurrences, Inr("p"))))),
+    redexpr_t_pr(
+      Simpl(redexpr_t_flag(consts=["c"]), Some((AllOccurrences, Inr("p")))),
+    ),
     content="simpl-[c] ?p",
   )
   // ComplexRedFlag escapes from the Simpl case
   inspect(
-    redexpr_t_err(() => ignore(
-      redexpr_t_pr(Simpl(redexpr_t_flag(beta=false), None)),
-    )) !=
+    redexpr_t_err(() => {
+      ignore(redexpr_t_pr(Simpl(redexpr_t_flag(beta=false), None)))
+    }) !=
     "no error",
     content="true",
   )
@@ -194,7 +206,9 @@ test "ppred: printing reduction expressions" {
   )
   inspect(redexpr_t_pr(Fold(@list.List(["a", "b"]))), content="fold a b")
   inspect(
-    redexpr_t_pr(Pattern(@list.List([(AtLeastOneOccurrence, "t"), (AllOccurrences, "u")]))),
+    redexpr_t_pr(
+      Pattern(@list.List([(AtLeastOneOccurrence, "t"), (AllOccurrences, "u")])),
+    ),
     content="pattern t at +, u",
   )
   inspect(redexpr_t_pr(ExtraRedExpr("myred")), content="myred")
@@ -272,7 +286,7 @@ fn redexpr_t_kn(s : String) -> @kernel.Constant raise {
 
 ///|
 fn redexpr_t_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -395,7 +409,7 @@ test "redexpr: reduction_of_red_expr on red, hnf, simpl, cbv, lazy" {
   let lam = @kernel.Constr::Lambda(redexpr_t_na("x"), nat, succ_o)
   redexpr_t_check(
     "cbv head",
-    redexpr_t_reduce(env, Cbv({ ..redexpr_t_all(), r_strength: Head }), lam),
+    redexpr_t_reduce(env, Cbv({ ..redexpr_t_all(), r_strength: Head, }), lam),
     lam,
   )
   redexpr_t_check(
@@ -405,7 +419,11 @@ test "redexpr: reduction_of_red_expr on red, hnf, simpl, cbv, lazy" {
   )
   redexpr_t_check(
     "lazy head",
-    redexpr_t_reduce(env, Lazy({ ..redexpr_t_all(), r_strength: Head }), rt_two),
+    redexpr_t_reduce(
+      env,
+      Lazy({ ..redexpr_t_all(), r_strength: Head, }),
+      rt_two,
+    ),
     @kernel.mk_app(s, [succ_o]),
   )
   // beta only: no delta
@@ -417,10 +435,7 @@ test "redexpr: reduction_of_red_expr on red, hnf, simpl, cbv, lazy" {
     r_zeta: false,
     r_delta: false,
   }
-  let id_app = @kernel.mk_app(
-    Lambda(redexpr_t_na("x"), nat, Rel(1)),
-    [succ_o],
-  )
+  let id_app = @kernel.mk_app(Lambda(redexpr_t_na("x"), nat, Rel(1)), [succ_o])
   redexpr_t_check(
     "cbv beta",
     redexpr_t_reduce(env, Cbv(beta_only), id_app),
@@ -440,7 +455,7 @@ test "redexpr: reduction_of_red_expr on red, hnf, simpl, cbv, lazy" {
     "simpl head",
     redexpr_t_reduce(
       env,
-      Simpl({ ..redexpr_t_all(), r_strength: Head }, None),
+      Simpl({ ..redexpr_t_all(), r_strength: Head, }, None),
       @kernel.mk_app(s, [id_app]),
     ),
     @kernel.mk_app(s, [id_app]),
@@ -454,12 +469,13 @@ test "redexpr: reduction_of_red_expr on red, hnf, simpl, cbv, lazy" {
   redexpr_t_check(
     "cbv delta [rt_succ]",
     redexpr_t_reduce(env, Cbv(delta_succ), succ_o),
-    @kernel.mk_app(Lambda(redexpr_t_na("n"), nat, @kernel.mk_app(s, [Rel(1)])), [
-      o,
-    ]),
+    @kernel.mk_app(
+      Lambda(redexpr_t_na("n"), nat, @kernel.mk_app(s, [Rel(1)])),
+      [o],
+    ),
   )
   // delta on everything but rt_succ
-  let delta_but_succ = { ..redexpr_t_all(), r_const: delta_succ.r_const }
+  let delta_but_succ = { ..redexpr_t_all(), r_const: delta_succ.r_const, }
   redexpr_t_check(
     "cbv -[rt_succ]",
     redexpr_t_reduce(env, Cbv(delta_but_succ), rt_two),
@@ -483,7 +499,9 @@ test "redexpr: unfold, fold, pattern" {
     "unfold rt_two",
     redexpr_t_reduce(
       env,
-      Unfold(@list.List([(AllOccurrences, EvalConstRef(redexpr_t_kn("rt_two")))])),
+      Unfold(
+        @list.List([(AllOccurrences, EvalConstRef(redexpr_t_kn("rt_two")))]),
+      ),
       rt_two,
     ),
     @kernel.mk_app(rt_succ, [succ_o]),
@@ -537,17 +555,19 @@ test "redexpr: unfold, fold, pattern" {
     @kernel.mk_app(rt_succ, [s_o]),
   )
   inspect(
-    redexpr_t_err(() => ignore(
-      redexpr_t_reduce(
-        env,
-        Unfold(
-          @list.List([
-            (OnlyOccurrences(@list.List([1, -2])), EvalConstRef(succ_kn)),
-          ]),
+    redexpr_t_err(() => {
+      ignore(
+        redexpr_t_reduce(
+          env,
+          Unfold(
+            @list.List([
+              (OnlyOccurrences(@list.List([1, -2])), EvalConstRef(succ_kn)),
+            ]),
+          ),
+          succ_o,
         ),
-        succ_o,
-      ),
-    )),
+      )
+    }),
     content="Illegal negative occurrence number.",
   )
   // vm_compute at the second occurrence of rt_succ (by head)
@@ -578,15 +598,17 @@ test "redexpr: unfold, fold, pattern" {
     ]),
   )
   inspect(
-    redexpr_t_err(() => ignore(
-      redexpr_t_reduce(
-        env,
-        CbvVm(
-          Some((OnlyOccurrences(@list.List([3])), Inl(EvalConstRef(succ_kn)))),
+    redexpr_t_err(() => {
+      ignore(
+        redexpr_t_reduce(
+          env,
+          CbvVm(
+            Some((OnlyOccurrences(@list.List([3])), Inl(EvalConstRef(succ_kn)))),
+          ),
+          @kernel.mk_app(rt_succ, [succ_o]),
         ),
-        @kernel.mk_app(rt_succ, [succ_o]),
-      ),
-    )) !=
+      )
+    }) !=
     "no error",
     content="true",
   )
@@ -611,7 +633,7 @@ test "redexpr: occurrence clauses" {
   let succ_o = @kernel.mk_app(rt_succ, [o])
   let sigma = @engine.EvarMap::from_env(env)
   let at2 : @pretyping.Occurrences = OnlyOccurrences(@list.List([2]))
-  let red_val = (r : @tactics.RedExpr, occs : (@pretyping.Occurrences, Int)) => {
+  let red_val = (r : @tactics.RedExpr, occs : (@pretyping.Occurrences, Int32)) => {
     let v = @tactics.eval_red_expr(env, r)
     @tactics.reduction_of_red_expr_val(occs~, v)
   }
@@ -629,32 +651,33 @@ test "redexpr: occurrence clauses" {
     content="\"at\" clause not supported for this reduction tactic.",
   )
   inspect(
-    redexpr_t_err(() => ignore(
-      red_val(
-        Unfold(
-          @list.List([
-            (AllOccurrences, EvalConstRef(succ_kn)),
-            (AllOccurrences, EvalConstRef(succ_kn)),
-          ]),
+    redexpr_t_err(() => {
+      ignore(
+        red_val(
+          Unfold(
+            @list.List([
+              (AllOccurrences, EvalConstRef(succ_kn)),
+              (AllOccurrences, EvalConstRef(succ_kn)),
+            ]),
+          ),
+          (at2, 1),
         ),
-        (at2, 1),
-      ),
-    )),
+      )
+    }),
     content="\"at\" clause in occurences not supported with multiple patterns or references.",
   )
   inspect(
-    redexpr_t_err(() => ignore(
-      red_val(Unfold(@list.List([(at2, EvalConstRef(succ_kn))])), (at2, 1)),
-    )),
+    redexpr_t_err(() => {
+      ignore(
+        red_val(Unfold(@list.List([(at2, EvalConstRef(succ_kn))])), (at2, 1)),
+      )
+    }),
     content="\"at\" clause not supported in presence of an occurrence clause.",
   )
   inspect(
-    redexpr_t_err(() => ignore(
-      red_val(
-        Pattern(@list.List([(at2, o)])),
-        (AllOccurrences, 2),
-      ),
-    )),
+    redexpr_t_err(() => {
+      ignore(red_val(Pattern(@list.List([(at2, o)])), (AllOccurrences, 2)))
+    }),
     content="\"at\" clause not supported in presence of a non atomic \"in\" clause.",
   )
   // AllOccurrences on a single clause leaves the expression unchanged
@@ -676,9 +699,9 @@ test "redexpr: custom reductions and Declare Reduction" {
   let rt_succ = redexpr_t_c("rt_succ")
   let succ_o = @kernel.mk_app(rt_succ, [o])
   inspect(
-    redexpr_t_err(() => ignore(
-      redexpr_t_reduce(env, ExtraRedExpr("rt_nosuchred"), succ_o),
-    )),
+    redexpr_t_err(() => {
+      ignore(redexpr_t_reduce(env, ExtraRedExpr("rt_nosuchred"), succ_o))
+    }),
     content="Unknown user-defined reduction \"rt_nosuchred\".",
   )
   // an ML reduction
@@ -709,11 +732,9 @@ test "redexpr: custom reductions and Declare Reduction" {
     content="There is already a reduction expression of name rt_hnf.",
   )
   inspect(
-    redexpr_t_err(() => @tactics.declare_red_expr(
-      false,
-      "rt_bad",
-      ExtraRedExpr("rt_undefined"),
-    )),
+    redexpr_t_err(() => {
+      @tactics.declare_red_expr(false, "rt_bad", ExtraRedExpr("rt_undefined"))
+    }),
     content="Reference to undefined reduction expression rt_undefined.",
   )
   // a declared reduction may refer to an ML one, evaluated at runtime
@@ -734,7 +755,10 @@ test "redexpr: strategies" {
     redexpr_t_reduce(env, Cbv(redexpr_t_all()), opq_o),
     @kernel.mk_app(redexpr_t_c("S"), [redexpr_t_c("O")]),
   )
-  @tactics.set_strategy(false, @list.List([(Opaque, @list.List([EvalConstRef(opq_kn)]))]))
+  @tactics.set_strategy(
+    false,
+    @list.List([(Opaque, @list.List([EvalConstRef(opq_kn)]))]),
+  )
   let env = @library.Global::env()
   assert_true(env.oracle().get_strategy(EvalConstRef(opq_kn)) is Opaque)
   // cbv only unfolds transparent constants
@@ -757,7 +781,10 @@ test "redexpr: strategies" {
     ),
     @kernel.mk_app(redexpr_t_c("S"), [redexpr_t_c("O")]),
   )
-  @tactics.set_strategy(false, @list.List([(Level(0), @list.List([EvalConstRef(opq_kn)]))]))
+  @tactics.set_strategy(
+    false,
+    @list.List([(Level(0), @list.List([EvalConstRef(opq_kn)]))]),
+  )
   let env = @library.Global::env()
   assert_true(env.oracle().get_strategy(EvalConstRef(opq_kn)) is Level(0))
 }
@@ -778,7 +805,15 @@ test "redexpr: interning and interpretation" {
   )
   let (_, r) = @tactics.interp_redexp_no_ltac(env, sigma, raw)
   match r {
-    Unfold(More((AllOccurrences, EvalConstRef(k1)), tail=More((OnlyOccurrences(More(1, tail=Empty)), EvalConstRef(k2)), tail=Empty))) => {
+    Unfold(
+      More(
+        (AllOccurrences, EvalConstRef(k1)),
+        tail=More(
+          (OnlyOccurrences(More(1, tail=Empty)), EvalConstRef(k2)),
+          tail=Empty,
+        ),
+      ),
+    ) => {
       assert_true(k1 == succ_kn)
       assert_true(k2 == redexpr_t_kn("rt_two"))
     }
@@ -808,9 +843,10 @@ test "redexpr: interning and interpretation" {
   let raw : @tactics.RawRedExpr = Fold(
     @list.List([
       @lib.CAst::make(
-        @interp.CApp(@lib.CAst::make(@interp.CRef(qid("rt_succ"), None)), @list.List([
-          (@lib.CAst::make(@interp.CRef(qid("O"), None)), None),
-        ])),
+        @interp.CApp(
+          @lib.CAst::make(@interp.CRef(qid("rt_succ"), None)),
+          @list.List([(@lib.CAst::make(@interp.CRef(qid("O"), None)), None)]),
+        ),
       ),
     ]),
   )
@@ -838,9 +874,10 @@ test "redexpr: interning and interpretation" {
         AllOccurrences,
         Inr(
           @lib.CAst::make(
-            @interp.CApp(@lib.CAst::make(@interp.CRef(qid("S"), None)), @list.List([
-              (@lib.CAst::make(@interp.CHole(None)), None),
-            ])),
+            @interp.CApp(
+              @lib.CAst::make(@interp.CRef(qid("S"), None)),
+              @list.List([(@lib.CAst::make(@interp.CHole(None)), None)]),
+            ),
           ),
         ),
       ),
@@ -865,32 +902,36 @@ test "redexpr: interning and interpretation" {
   inspect(unknown, content="rt_nonexistent")
   // a constructor is not evaluable
   inspect(
-    redexpr_t_err(() => ignore(
-      @tactics.interp_redexp_no_ltac(
-        env,
-        sigma,
-        Unfold(@list.List([(AllOccurrences, rc("S"))])),
-      ),
-    )) !=
+    redexpr_t_err(() => {
+      ignore(
+        @tactics.interp_redexp_no_ltac(
+          env,
+          sigma,
+          Unfold(@list.List([(AllOccurrences, rc("S"))])),
+        ),
+      )
+    }) !=
     "no error",
     content="true",
   )
   // an occurrence variable cannot be interpreted without Ltac
   inspect(
-    redexpr_t_err(() => ignore(
-      @tactics.interp_redexp_no_ltac(
-        env,
-        sigma,
-        Unfold(
-          @list.List([
-            (
-              OnlyOccurrences(@list.List([ArgVar(@lib.CAst::make("k"))])),
-              rc("rt_succ"),
-            ),
-          ]),
+    redexpr_t_err(() => {
+      ignore(
+        @tactics.interp_redexp_no_ltac(
+          env,
+          sigma,
+          Unfold(
+            @list.List([
+              (
+                OnlyOccurrences(@list.List([ArgVar(@lib.CAst::make("k"))])),
+                rc("rt_succ"),
+              ),
+            ]),
+          ),
         ),
-      ),
-    )),
+      )
+    }),
     content="Unbound variable k.",
   )
   // Intern with a non-strict environment: unknown identifiers are variables
@@ -916,19 +957,21 @@ test "redexpr: user-defined reductions" {
   let o = redexpr_t_c("O")
   let s = redexpr_t_c("S")
   // a reduction applying S [n] times; raw payload: a string, glob: an Int
-  let spec : @tactics.UserRedSpec[String, Int] = {
+  let spec : @tactics.UserRedSpec[String, Int32] = {
     ured_intern: (_, raw) => raw.length(),
     ured_subst: (_, n) => n,
-    ured_eval: n => (
-      (_, sigma, c) => {
-        let mut c = c
-        for _ in 0..<n {
-          c = @kernel.mk_app(s, [c])
-        }
-        (sigma, c)
-      },
-      DEFAULTcast,
-    ),
+    ured_eval: n => {
+      (
+        (_, sigma, c) => {
+          let mut c = c
+          for _ in 0..<n {
+            c = @kernel.mk_app(s, [c])
+          }
+          (sigma, c)
+        },
+        DEFAULTcast,
+      )
+    },
     ured_rprint: (_, _, raw) => @lib.str("addS \"" + raw + "\""),
     ured_gprint: (_, _, n) => @lib.str("addS ") + @lib.int(n),
   }
@@ -964,22 +1007,22 @@ test "redexpr: user-defined reductions" {
     sigma,
     c,
   ) => @printing.pr_econstr_env(env, sigma, c)
-  let pr_r : (@pretyping.EvaluableRef) -> @lib.Pp raise = r => @printing.pr_evaluable_reference(
-    env, r,
-  )
+  let pr_r : (@pretyping.EvaluableRef) -> @lib.Pp raise = r => {
+    @printing.pr_evaluable_reference(env, r)
+  }
   let pr_p : (@kernel.Env, @engine.EvarMap, @pretyping.ConstrPattern) -> @lib.Pp raise = (
     env,
     sigma,
     p,
   ) => @printing.pr_constr_pattern_env(env, sigma, p)
-  let pr_i : (Int) -> @lib.Pp raise = n => @lib.int(n)
+  let pr_i : (Int32) -> @lib.Pp raise = n => @lib.int(n)
   let pr_u : (
     @kernel.Env,
     @engine.EvarMap,
     @tactics.UserRedExpr[@pretyping.GLevel],
-  ) -> @lib.Pp raise = (env, sigma, u) => @tactics.pr_glob_user_red_expr(
-    env, sigma, u,
-  )
+  ) -> @lib.Pp raise = (env, sigma, u) => {
+    @tactics.pr_glob_user_red_expr(env, sigma, u)
+  }
   let prs = (pr_c, pr_c, pr_r, pr_p, pr_i, pr_u)
   inspect(
     @lib.string_of_ppcmds(
@@ -991,7 +1034,10 @@ test "redexpr: user-defined reductions" {
   let e : @tactics.RedExpr = Unfold(
     @list.List([
       (AllOccurrences, EvalConstRef(succ_kn)),
-      (OnlyOccurrences(@list.List([1, 2])), EvalConstRef(redexpr_t_kn("rt_two"))),
+      (
+        OnlyOccurrences(@list.List([1, 2])),
+        EvalConstRef(redexpr_t_kn("rt_two")),
+      ),
     ]),
   )
   inspect(
@@ -1011,9 +1057,7 @@ test "redexpr: user-defined reductions" {
   )
   // the generic argument
   inspect(
-    @pretyping.Genarg::pr_argument_type(
-      @tactics.wit_red_expr.argument_type(),
-    )
+    @pretyping.Genarg::pr_argument_type(@tactics.wit_red_expr.argument_type())
     |> @lib.string_of_ppcmds,
     content="redexpr",
   )

@@ -103,10 +103,7 @@ pub fn mk_coq_not(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
-  let (sigma, notc) = sigma.fresh_global(
-    env,
-    @library.lib_ref("core.not.type"),
-  )
+  let (sigma, notc) = sigma.fresh_global(env, @library.lib_ref("core.not.type"))
   (sigma, @engine.mk_app_e(notc, [x]))
 }
 
@@ -146,7 +143,9 @@ pub fn mk_coq_and(
     More(hd, tail=tl) =>
       (
         sigma,
-        tl.rev().fold(init=hd, (conj, c) => @engine.mk_app_e(and_typ, [c, conj])),
+        tl
+        .rev()
+        .fold(init=hd, (conj, c) => @engine.mk_app_e(and_typ, [c, conj])),
       )
     Empty => raise @clib.InvalidArgument("unsafe_fold_right")
   }

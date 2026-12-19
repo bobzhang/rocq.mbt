@@ -3,7 +3,7 @@
 // of inconsistencies.
 
 ///|
-fn qgt_var(n : Int) -> @kernel.Quality {
+fn qgt_var(n : Int32) -> @kernel.Quality {
   QVar(QUnif("", n))
 }
 
@@ -14,7 +14,7 @@ fn qgt_pr(g : @kernel.QGraph) -> String {
 
 ///|
 fn qgt_err(f : () -> Unit raise) -> String {
-  f() catch {
+  try f() catch {
     @kernel.EliminationErrorExn(e) =>
       @lib.string_of_ppcmds(
         @kernel.explain_elimination_error(@kernel.quality_raw_printer, e),
@@ -52,7 +52,10 @@ test "QGraph.repr: equi-eliminable qualities are aliases (Show Universes)" {
   let a1 = qgt_var(1)
   let a2 = qgt_var(2)
   let a3 = qgt_var(3)
-  let g = @kernel.QGraph::initial().add_quality(a1).add_quality(a2).add_quality(a3)
+  let g = @kernel.QGraph::initial()
+    .add_quality(a1)
+    .add_quality(a2)
+    .add_quality(a3)
   let g = g
     .enforce_eliminates_to(a1, a3)
     .enforce_eliminates_to(a3, a1)
@@ -75,9 +78,7 @@ test "QGraph.repr: equi-eliminable qualities are aliases (Show Universes)" {
   // [constraints_for]: an [Eq] between kept qualities gives both directions
   let csts = g.constraints_for(kept=@sorted_set.SortedSet([a1, a3]))
   inspect(
-    @lib.string_of_ppcmds(
-      @kernel.pr_elim_constraints(q => q.raw_pr(), csts),
-    ),
+    @lib.string_of_ppcmds(@kernel.pr_elim_constraints(q => q.raw_pr(), csts)),
     content=(
       #|α1 -> α3
       #|α3 -> α1

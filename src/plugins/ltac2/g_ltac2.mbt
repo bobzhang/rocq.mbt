@@ -5854,7 +5854,7 @@ fn gltac2_pr_ltac2entry(e : Strexpr) -> @lib.Pp raise {
 ///|
 /// [pr_ltac2expr e]
 fn gltac2_pr_ltac2expr(e : RawTacexpr) -> @lib.Pp raise {
-  pr_rawexpr_gen(E5, avoid=@sorted_set.SortedSet::new(), e)
+  pr_rawexpr_gen(E5, avoid=@sorted_set.SortedSet::empty(), e)
 }
 
 ///|
@@ -6409,7 +6409,7 @@ fn g_ltac2_init_6() -> Unit {
     plugin=Some("rocq-runtime.plugins.ltac2"),
     command="VernacLtac2",
     ignore_kw=false,
-    entry?=Some(tac2mode),
+    entry=(tac2mode),
     [
       @vernac.Vernacextend::ty_ml(
         false,

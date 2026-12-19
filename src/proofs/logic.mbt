@@ -58,14 +58,14 @@ priv struct MoveQueue {
 
 ///|
 fn mt_q() -> MoveQueue {
-  { m: @sorted_map.SortedMap::empty(), l: @list.List([]) }
+  { m: @sorted_map.SortedMap::empty(), l: @list.List([]), }
 }
 
 ///|
 fn push_val(y : String, q : MoveQueue) -> MoveQueue {
   match q.l {
     Empty => q
-    More((x, l), tail=rest) => { m: q.m, l: rest.prepend((x, l.insert(y))) }
+    More((x, l), tail=rest) => { m: q.m, l: rest.prepend((x, l.insert(y))), }
   }
 }
 
@@ -75,7 +75,7 @@ fn push_item(
   v : (@kernel.VarStatus, @kernel.NamedDecl),
   q : MoveQueue,
 ) -> MoveQueue {
-  { m: q.m.insert(x, v), l: q.l.prepend((x, @sorted_set.SortedSet::empty())) }
+  { m: q.m.insert(x, v), l: q.l.prepend((x, @sorted_set.SortedSet::empty())), }
 }
 
 ///|
@@ -87,7 +87,10 @@ fn mem_q(x : String, q : MoveQueue) -> Bool {
 fn find_q(
   x : String,
   q : MoveQueue,
-) -> (((@kernel.VarStatus, @kernel.NamedDecl), @sorted_set.SortedSet[String]), MoveQueue) {
+) -> (
+  ((@kernel.VarStatus, @kernel.NamedDecl), @sorted_set.SortedSet[String]),
+  MoveQueue,
+) {
   let v = match q.m.get(x) {
     Some(v) => v
     None => abort("Logic.find_q: Not_found")
@@ -100,7 +103,7 @@ fn find_q(
     let (x1, l) = items[i]
     if i == items.length() - 1 {
       if x1 == x {
-        return ((v, accs.union(l)), { m: m2, l: @list.List(acc) })
+        return ((v, accs.union(l)), { m: m2, l: @list.List(acc), })
       } else {
         abort("Logic.find_q: Not_found")
       }
@@ -112,7 +115,7 @@ fn find_q(
         for k = i + 2; k < items.length(); k = k + 1 {
           rest.push(items[k])
         }
-        return ((v, accs.union(l)), { m: m2, l: @list.List(rest) })
+        return ((v, accs.union(l)), { m: m2, l: @list.List(rest), })
       } else {
         accs = l.union(accs)
         acc.push(items[i])
@@ -154,13 +157,14 @@ fn reorder_context(
   let mut expected = ords
   let mut ctxt_head = sign
   let mut moved_hyps = mt_q()
-  let mut ctxt_tail : @list.List[(@kernel.VarStatus, @kernel.NamedDecl)] = @list.List(
-    [],
+  let mut ctxt_tail : @list.List[(@kernel.VarStatus, @kernel.NamedDecl)] = @list.List([],
   )
   while true {
     match ord {
       Empty =>
-        return ctxt_tail.fold(init=ctxt_head, (accu, sd) => accu.push(sd.0, sd.1))
+        return ctxt_tail.fold(init=ctxt_head, (accu, sd) => {
+          accu.push(sd.0, sd.1)
+        })
       More(top, tail=ord2) if mem_q(top, moved_hyps) => {
         let (((status, d), h), mh) = find_q(top, moved_hyps)
         if logic_occur_vars_in_decl(env, sigma, h, d) {
@@ -172,7 +176,10 @@ fn reorder_context(
             @lib.str(top) +
             @lib.spc() +
             @lib.str("before ") +
-            @lib.pr_sequence(@lib.str, @list.List(@kernel.id_set_elements(inter))) +
+            @lib.pr_sequence(
+              @lib.str,
+              @list.List(@kernel.id_set_elements(inter)),
+            ) +
             @lib.str("."),
           )
         }
@@ -266,7 +273,10 @@ pub fn[A] pr_move_location(
 }
 
 ///|
-fn move_location_eq(m1 : MoveLocation[String], m2 : MoveLocation[String]) -> Bool {
+fn move_location_eq(
+  m1 : MoveLocation[String],
+  m2 : MoveLocation[String],
+) -> Bool {
   match (m1, m2) {
     (MoveAfter(id1), MoveAfter(id2)) => id1 == id2
     (MoveBefore(id1), MoveBefore(id2)) => id1 == id2
@@ -295,8 +305,7 @@ fn split_sign(
   if !mem_id_context(hfrom, l) {
     error_no_such_hypothesis(env, sigma, hfrom)
   }
-  let mut left : @list.List[(@kernel.VarStatus, @kernel.NamedDecl)] = @list.List(
-    [],
+  let mut left : @list.List[(@kernel.VarStatus, @kernel.NamedDecl)] = @list.List([],
   )
   let mut sign = l
   while true {
@@ -330,23 +339,25 @@ pub(all) suberror CannotMoveHyp {
 
 ///|
 fn init_logic() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    SelfReferringHyp(x) =>
-      Some(
-        @lib.str("Cannot create self-referring hypothesis ") +
-        @lib.str(x) +
-        @lib.str("."),
-      )
-    CannotMoveHyp({ from_, hto, hyp }) =>
-      Some(
-        @lib.str("Cannot move ") +
-        @lib.str(from_) +
-        pr_move_location(@lib.str, hto) +
-        @lib.str(": it occurs in the declaration of ") +
-        @lib.str(hyp) +
-        @lib.str("."),
-      )
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      SelfReferringHyp(x) =>
+        Some(
+          @lib.str("Cannot create self-referring hypothesis ") +
+          @lib.str(x) +
+          @lib.str("."),
+        )
+      CannotMoveHyp({ from_, hto, hyp, }) =>
+        Some(
+          @lib.str("Cannot move ") +
+          @lib.str(from_) +
+          pr_move_location(@lib.str, hto) +
+          @lib.str(": it occurs in the declaration of ") +
+          @lib.str(hyp) +
+          @lib.str("."),
+        )
+      _ => None
+    }
   })
 }
 
@@ -387,8 +398,7 @@ fn move_hyp(
   if toleft {
     // moverec_toleft right [] [declfrom] {idfrom} left
     let ans = right
-    let mut first : @list.List[(@kernel.VarStatus, @kernel.NamedDecl)] = @list.List(
-      [],
+    let mut first : @list.List[(@kernel.VarStatus, @kernel.NamedDecl)] = @list.List([],
     )
     let mut middle = @list.List::singleton(declfrom)
     let mut midvars : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::singleton(
@@ -399,7 +409,10 @@ fn move_hyp(
       match rest {
         Empty => return push_decls(middle, push_decls(first, ans))
         More((_, d), ..) if move_location_eq(hto, MoveBefore(d.id())) =>
-          return push_rev_decls(rest, push_decls(middle, push_decls(first, ans)))
+          return push_rev_decls(
+            rest,
+            push_decls(middle, push_decls(first, ans)),
+          )
         More((status, d), tail=right2) => {
           let hyp = d.id()
           if logic_occur_vars_in_decl(env, sigma, midvars, d) {
@@ -407,7 +420,7 @@ fn move_hyp(
               middle = middle.prepend((status, d))
               midvars = midvars.insert(hyp)
             } else {
-              raise CannotMoveHyp({ from_: idfrom, hto, hyp })
+              raise CannotMoveHyp({ from_: idfrom, hto, hyp, })
             }
           } else {
             first = first.prepend((status, d))
@@ -425,8 +438,7 @@ fn move_hyp(
     abort("unreachable")
   } else {
     // moverec_toright [] [declfrom] depvars right
-    let mut first : @list.List[(@kernel.VarStatus, @kernel.NamedDecl)] = @list.List(
-      [],
+    let mut first : @list.List[(@kernel.VarStatus, @kernel.NamedDecl)] = @list.List([],
     )
     let mut middle = @list.List::singleton(declfrom)
     let mut depvars = @engine.global_vars_set_of_decl(env, sigma, declfrom.1)
@@ -444,7 +456,7 @@ fn move_hyp(
               depvars = vars.union(depvars)
               middle = middle.prepend((status, d))
             } else {
-              raise CannotMoveHyp({ from_: idfrom, hto, hyp })
+              raise CannotMoveHyp({ from_: idfrom, hto, hyp, })
             }
           } else {
             first = first.prepend((status, d))
@@ -515,12 +527,7 @@ pub fn convert_hyp(
   let b = d.get_value()
   let sign = env.named_context_val()
   match sign.env_named_map.get(id) {
-    None =>
-      if check {
-        error_no_such_hypothesis(env, sigma, id)
-      } else {
-        sign
-      }
+    None => if check { error_no_such_hypothesis(env, sigma, id) } else { sign }
     Some(d2) => {
       let c = d2.get_value().map(@engine.of_constr)
       if check &&
@@ -548,9 +555,9 @@ pub fn convert_hyp(
           @lib.str("."),
         )
       }
-      let sign2 = @kernel.apply_to_hyp(sign, id, (_, status, _, _) => (
-        status, d,
-      )) catch {
+      let sign2 = @kernel.apply_to_hyp(sign, id, (_, status, _, _) => {
+        (status, d)
+      }) catch {
         HypNotFound => abort("Logic.convert_hyp: hypothesis disappeared")
       }
       if reorder {

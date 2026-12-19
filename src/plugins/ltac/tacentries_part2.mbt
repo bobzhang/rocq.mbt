@@ -52,12 +52,10 @@ enum TentSigItem {
 
 ///|
 /// ['r ty_sig]
-pub struct TySig[R] {
-  priv items : @list.List[TentSigItem]
+struct TySig[R] {
+  items : @list.List[TentSigItem]
   /// [eval_sign sign]
-  priv eval : (R, @list.List[@pretyping.Val], InterpSign) -> @engine.Tactic[
-    Unit,
-  ] raise
+  eval : (R, @list.List[@pretyping.Val], InterpSign) -> @engine.Tactic[Unit] raise
 }
 
 ///|
@@ -115,10 +113,10 @@ pub fn[A, B, C, R] Tacentries::ty_arg(
 
 ///|
 /// [ty_ml]
-pub struct TyML {
-  priv items : @list.List[TentSigItem]
+struct TyML {
+  items : @list.List[TentSigItem]
   /// [eval (TyML (t, tac))]
-  priv eval : (@list.List[@pretyping.Val], InterpSign) -> @engine.Tactic[Unit] raise
+  eval : (@list.List[@pretyping.Val], InterpSign) -> @engine.Tactic[Unit] raise
 }
 
 ///|
@@ -314,11 +312,11 @@ pub fn Tacentries::tactic_extend(
 
 ///|
 /// [(_, 'a) ml_ty_sig]
-pub struct MlTySig[R, A] {
+struct MlTySig[R, A] {
   /// [ml_sig_len sign]
-  priv len : Int32
+  len : Int32
   /// [cast_ml sign]
-  priv cast : (R, @list.List[@pretyping.Val]) -> A raise
+  cast : (R, @list.List[@pretyping.Val]) -> A raise
 }
 
 ///|
@@ -517,8 +515,8 @@ pub type ArgumentPrinter[A, B, C] = (
 
 ///|
 /// [('a, 'b) argument_intern]: the [intern_fun] of the argument.
-pub struct ArgumentIntern[A, B] {
-  priv intern : (@interp.GlobSign, A) -> (@interp.GlobSign, B) raise
+struct ArgumentIntern[A, B] {
+  intern : (@interp.GlobSign, A) -> (@interp.GlobSign, B) raise
 }
 
 ///|
@@ -550,8 +548,8 @@ pub fn[A, B, C] Tacentries::arg_intern_wit(
 
 ///|
 /// ['b argument_subst]: the [subst_fun] of the argument.
-pub struct ArgumentSubst[B] {
-  priv subst : (@kernel.Substitution, B) -> B
+struct ArgumentSubst[B] {
+  subst : (@kernel.Substitution, B) -> B
 }
 
 ///|
@@ -584,8 +582,8 @@ pub fn[A, B, C] Tacentries::arg_subst_wit(
 
 ///|
 /// [('b, 'c) argument_interp]: the [interp_fun] of the argument.
-pub struct ArgumentInterp[B, C] {
-  priv interp : InterpFun[B, C]
+struct ArgumentInterp[B, C] {
+  interp : InterpFun[B, C]
 }
 
 ///|
@@ -629,13 +627,13 @@ pub fn[B, C] Tacentries::arg_interp_simple(
 
 ///|
 /// [('a, 'b, 'c) tactic_argument]
-pub struct TacticArgument[A, B, C] {
-  priv arg_parsing : @vernac.ArgumentRule[A]
-  priv arg_tag : @pretyping.ValTag[C]?
-  priv arg_intern : ArgumentIntern[A, B]
-  priv arg_subst : ArgumentSubst[B]
-  priv arg_interp : ArgumentInterp[B, C]
-  priv arg_printer : ArgumentPrinter[A, B, C]
+struct TacticArgument[A, B, C] {
+  arg_parsing : @vernac.ArgumentRule[A]
+  arg_tag : @pretyping.ValTag[C]?
+  arg_intern : ArgumentIntern[A, B]
+  arg_subst : ArgumentSubst[B]
+  arg_interp : ArgumentInterp[B, C]
+  arg_printer : ArgumentPrinter[A, B, C]
 }
 
 ///|

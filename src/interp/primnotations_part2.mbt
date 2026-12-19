@@ -37,11 +37,13 @@ let prim_z_two : @bigint.BigInt = @bigint.BigInt::from_int(2)
 let prim_warn_large_num : @lib.WarnMsg[@library.Qualid] = @lib.CWarnings::create(
   name="large-number",
   category=@lib.CoreCategories::numbers(),
-  ty => @lib.strbrk("Stack overflow or segmentation fault happens when ") +
+  ty => {
+    @lib.strbrk("Stack overflow or segmentation fault happens when ") +
     @lib.strbrk("working with large numbers in ") +
     @library.pr_qualid(ty) +
     @lib.strbrk(" (threshold may vary depending") +
-    @lib.strbrk(" on your system limits and on the command executed)."),
+    @lib.strbrk(" on your system limits and on the command executed).")
+  },
 )
 
 ///|
@@ -67,7 +69,7 @@ let prim_warn_abstract_large_num : @lib.WarnMsg[
 ///|
 /// [digit_of_char]: Decimal.Nil has index 1, then Decimal.D0 has index 2 ..
 /// Decimal.D9 is 11 (and Hexadecimal.Da is 12 .. Hexadecimal.Df is 17).
-fn prim_digit_of_char(c : Char) -> Int {
+fn prim_digit_of_char(c : Char) -> Int32 {
   guard (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') else {
     abort("PrimNotations.digit_of_char")
   }
@@ -80,7 +82,7 @@ fn prim_digit_of_char(c : Char) -> Int {
 
 ///|
 /// [char_of_digit]
-fn prim_char_of_digit(n : Int) -> Char {
+fn prim_char_of_digit(n : Int32) -> Char {
   guard 2 <= n && n <= 17 else { abort("PrimNotations.char_of_digit") }
   if n <= 11 {
     (n - 2 + '0'.to_int()).unsafe_to_char()
@@ -268,7 +270,8 @@ fn prim_rawnum_of_rocqint_cl(
 ) -> SignedNat raise PrimNotAValidPrimToken {
   match c.kind() {
     // Pos
-    TConstruct({ idx: 1, .. }, [c_]) => (SPlus, prim_rawnum_of_rocquint_cl(cl, c_))
+    TConstruct({ idx: 1, .. }, [c_]) =>
+      (SPlus, prim_rawnum_of_rocquint_cl(cl, c_))
     // Neg
     TConstruct({ idx: 2, .. }, [c_]) =>
       (SMinus, prim_rawnum_of_rocquint_cl(cl, c_))
@@ -392,7 +395,7 @@ fn prim_z_of_bigint(
   zpos : ZPosTy,
   n : @bigint.BigInt,
 ) -> @kernel.Constr raise {
-  let { z_ty, pos_ty } = zpos
+  let { z_ty, pos_ty, } = zpos
   if n.is_zero() {
     // Z0
     prim_mk_construct(esig, z_ty, 1)
@@ -495,7 +498,7 @@ let prim_warn_inexact_float : @lib.WarnMsg[(String, Double)] = @lib.CWarnings::c
 
 ///|
 /// Value of a hexadecimal digit.
-fn prim_hex_value(c : Char) -> Int {
+fn prim_hex_value(c : Char) -> Int32 {
   if c >= '0' && c <= '9' {
     c.to_int() - '0'.to_int()
   } else if c >= 'a' && c <= 'f' {
@@ -513,7 +516,10 @@ let prim_infinity : Double = 1.0 / 0.0
 
 ///|
 /// [m * 2^e] rounded to the nearest double (ties to even); [m >= 0].
-fn prim_double_of_mantissa_exp(m : @bigint.BigInt, e : @bigint.BigInt) -> Double {
+fn prim_double_of_mantissa_exp(
+  m : @bigint.BigInt,
+  e : @bigint.BigInt,
+) -> Double {
   if m.is_zero() {
     return 0.0
   }
@@ -621,7 +627,7 @@ fn prim_float64_of_string(s : String) -> Double {
 
 ///|
 /// [int_of_string] ([None] for [Failure]).
-fn prim_int_of_string_opt(s : String) -> Int? {
+fn prim_int_of_string_opt(s : String) -> Int32? {
   let x = bigint_of_zarith_string(s)
   if x.compare_int(0x7FFFFFFF) > 0 || x.compare_int(-0x7FFFFFFF - 1) < 0 {
     None
@@ -672,9 +678,9 @@ fn prim_interp_float64(
         }
         let c2 = 2N
         let c5 = 5N
-        let pw = (b : @bigint.BigInt, k : Int) => b.pow(
-          @bigint.BigInt::from_int(k),
-        )
+        let pw = (b : @bigint.BigInt, k : Int32) => {
+          b.pow(@bigint.BigInt::from_int(k))
+        }
         // check m*5^e <> m'*2^e'
         let check = (m, e, m_, e_) => m * pw(c5, e) != m_ * pw(c2, e_)
         // check m*5^e*2^e' <> m'
@@ -734,11 +740,9 @@ fn prim_uninterp_float64(
   c : PrimTokenValue,
 ) -> Signed raise PrimNotAValidPrimToken {
   match c.kind() {
-    TFloat(f) if !(
-        @kernel.float64_is_infinity(f) ||
-        @kernel.float64_is_neg_infinity(f) ||
-        @kernel.float64_is_nan(f)
-      ) &&
+    TFloat(f) if !(@kernel.float64_is_infinity(f) ||
+      @kernel.float64_is_neg_infinity(f) ||
+      @kernel.float64_is_nan(f)) &&
       print_float => signed_of_string(@kernel.float64_to_string(f))
     _ => raise PrimNotAValidPrimToken
   }
@@ -757,7 +761,7 @@ fn prim_numbers_interp(
     _ => ()
   }
   let env = @library.Global::env()
-  let esig : PrimEsig = { env, sigma: Ref(@engine.EvarMap::from_env(env)) }
+  let esig : PrimEsig = { env, sigma: Ref(@engine.EvarMap::from_env(env)), }
   let c = match (o.to_kind.0, signed_to_int(n)) {
     (TargetInt(int_ty), Some(n)) => prim_rocqint_of_rawnum(esig, int_ty, n)
     (TargetUInt(int_ty), Some((SPlus, n))) =>
@@ -801,7 +805,15 @@ fn prim_numbers_interp(
       let res = prim_eval_constr_app(env, sigma, to_ty, c)
       match o.to_kind.1 {
         OptDirect =>
-          prim_glob_of_token("number", o.ty_name, loc, env, sigma, o.to_post, res)
+          prim_glob_of_token(
+            "number",
+            o.ty_name,
+            loc,
+            env,
+            sigma,
+            o.to_post,
+            res,
+          )
         OptOption =>
           prim_interp_option(
             "number",
@@ -837,14 +849,16 @@ fn prim_numbers_uninterp(
   n : @pretyping.GlobConstr,
 ) -> Rawnum? raise {
   prim_uninterp(
-    (p : (TargetKind, PrimTokenValue)) => match p {
-      (TargetInt(_), c) => signed_of_int(prim_rawnum_of_rocqint(c))
-      (TargetUInt(_), c) => signed_of_nat(prim_rawnum_of_rocquint(c))
-      (TargetZ(_), c) => signed_of_bigint(CDec, prim_bigint_of_z(c))
-      (TargetInt63(_), c) =>
-        signed_of_bigint(CDec, prim_bigint_of_rocqpos_neg_int63(c))
-      (TargetFloat64, c) => prim_uninterp_float64(print_float, c)
-      (TargetNumber(_), c) => prim_rawnum_of_rocqnumber(c)
+    (p : (TargetKind, PrimTokenValue)) => {
+      match p {
+        (TargetInt(_), c) => signed_of_int(prim_rawnum_of_rocqint(c))
+        (TargetUInt(_), c) => signed_of_nat(prim_rawnum_of_rocquint(c))
+        (TargetZ(_), c) => signed_of_bigint(CDec, prim_bigint_of_z(c))
+        (TargetInt63(_), c) =>
+          signed_of_bigint(CDec, prim_bigint_of_rocqpos_neg_int63(c))
+        (TargetFloat64, c) => prim_uninterp_float64(print_float, c)
+        (TargetNumber(_), c) => prim_rawnum_of_rocqnumber(c)
+      }
     },
     o,
     n,
@@ -861,7 +875,9 @@ fn prim_q_ref(n : String) -> @kernel.GlobRef raise @library.NotFoundRef {
 
 ///|
 /// [force_ind q]
-fn prim_force_ind(q : @kernel.GlobRef) -> @kernel.Inductive raise @library.NotFound {
+fn prim_force_ind(
+  q : @kernel.GlobRef,
+) -> @kernel.Inductive raise @library.NotFound {
   match q {
     IndRef(i) => i
     _ => raise @library.NotFound
@@ -885,7 +901,7 @@ fn prim_locate_byte() -> @kernel.Inductive raise {
 fn prim_rocqbyte_of_char_code(
   esig : PrimEsig,
   byte : @kernel.Inductive,
-  c : Int,
+  c : Int32,
 ) -> @kernel.Constr raise {
   prim_mk_construct(esig, byte, 1 + c)
 }
@@ -906,7 +922,9 @@ fn prim_rocqbyte_of_string(
       is_digit_byte(s[0]) &&
       is_digit_byte(s[1]) &&
       is_digit_byte(s[2]) {
-      (s[0].to_int() - 48) * 100 + (s[1].to_int() - 48) * 10 + (s[2].to_int() - 48)
+      (s[0].to_int() - 48) * 100 +
+      (s[1].to_int() - 48) * 10 +
+      (s[2].to_int() - 48)
     } else {
       256
     }
@@ -940,7 +958,7 @@ fn prim_pstring_of_string(
 
 ///|
 /// [make_ascii_string n]
-fn prim_make_ascii_string(n : Int) -> String {
+fn prim_make_ascii_string(n : Int32) -> String {
   if n >= 32 && n <= 126 {
     n.unsafe_to_char().to_string()
   } else {
@@ -954,7 +972,7 @@ fn prim_make_ascii_string(n : Int) -> String {
 /// [char_code_of_rocqbyte c]
 fn prim_char_code_of_rocqbyte(
   c : PrimTokenValue,
-) -> Int raise PrimNotAValidPrimToken {
+) -> Int32 raise PrimNotAValidPrimToken {
   match c.kind() {
     TConstruct({ idx: c, .. }, []) => c - 1
     _ => raise PrimNotAValidPrimToken
@@ -963,13 +981,17 @@ fn prim_char_code_of_rocqbyte(
 
 ///|
 /// [string_of_rocqbyte c] (as bytes).
-fn prim_string_of_rocqbyte(c : PrimTokenValue) -> Bytes raise PrimNotAValidPrimToken {
+fn prim_string_of_rocqbyte(
+  c : PrimTokenValue,
+) -> Bytes raise PrimNotAValidPrimToken {
   @utf8.encode(prim_make_ascii_string(prim_char_code_of_rocqbyte(c)))
 }
 
 ///|
 /// [string_of_pstring c] (as bytes).
-fn prim_string_of_pstring(c : PrimTokenValue) -> Bytes raise PrimNotAValidPrimToken {
+fn prim_string_of_pstring(
+  c : PrimTokenValue,
+) -> Bytes raise PrimNotAValidPrimToken {
   match c.kind() {
     TString(s) => @kernel.pstring_to_string(s)
     _ => raise PrimNotAValidPrimToken
@@ -1030,7 +1052,7 @@ fn prim_strings_interp(
   let byte_ty = prim_locate_byte()
   let list_ty = prim_locate_list()
   let env = @library.Global::env()
-  let esig : PrimEsig = { env, sigma: Ref(@engine.EvarMap::from_env(env)) }
+  let esig : PrimEsig = { env, sigma: Ref(@engine.EvarMap::from_env(env)), }
   let n = @utf8.encode(n)
   let c = match o.to_kind.0 {
     ListByte => prim_rocqlist_byte_of_string(esig, byte_ty, list_ty, n)
@@ -1078,10 +1100,12 @@ fn prim_strings_uninterp(
   n : @pretyping.GlobConstr,
 ) -> String? raise {
   let bytes = prim_uninterp(
-    (p : (StringTargetKind, PrimTokenValue)) => match p {
-      (ListByte, c) => prim_string_of_rocqlist_byte(c)
-      (ByteTarget, c) => prim_string_of_rocqbyte(c)
-      (PString, c) => prim_string_of_pstring(c)
+    (p : (StringTargetKind, PrimTokenValue)) => {
+      match p {
+        (ListByte, c) => prim_string_of_rocqlist_byte(c)
+        (ByteTarget, c) => prim_string_of_rocqbyte(c)
+        (PString, c) => prim_string_of_pstring(c)
+      }
     },
     o,
     n,

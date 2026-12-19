@@ -23,7 +23,7 @@
 ///|
 /// [exception Toberemoved_with_rel of int * constr]
 priv suberror FptToberemovedWithRel {
-  FptToberemovedWithRel(Int, @kernel.Constr)
+  FptToberemovedWithRel(Int32, @kernel.Constr)
 }
 
 ///|
@@ -55,7 +55,7 @@ fn[A] fpt_list_tl(l : @list.List[A]) -> @list.List[A] raise {
 
 ///|
 /// [a.(i)]: raises [Invalid_argument "index out of bounds"] as OCaml does.
-fn[A] fpt_aget(a : Array[A], i : Int) -> A raise {
+fn[A] fpt_aget(a : Array[A], i : Int32) -> A raise {
   if i < 0 || i >= a.length() {
     raise @clib.InvalidArgument("index out of bounds")
   }
@@ -112,11 +112,11 @@ pub fn compute_new_princ_type_from_rel(
   }
   //   observe (str "starting princ_type := " ++ pr_lconstr_env env princ_type);
   //   observe (str "princ_infos : " ++ pr_elim_scheme princ_type_info);
-  let change_predicate_sort = (i : Int, decl : @kernel.RelDecl) => {
+  let change_predicate_sort = (i : Int32, decl : @kernel.RelDecl) => {
     let new_sort = fpt_aget(sorts, i)
     let (args, _) = @kernel.decompose_prod_decls(decl.get_type())
     let real_args = if princ_type_info.indarg_in_concl {
-      @kernel.RelContext::{ decls: fpt_list_tl(args.decls) }
+      @kernel.RelContext::{ decls: fpt_list_tl(args.decls), }
     } else {
       args
     }
@@ -137,10 +137,11 @@ pub fn compute_new_princ_type_from_rel(
     }
     @list.List(acc)
   }
-  let env_with_params_and_predicates = new_predicates.to_array().rev_fold(
-    init=env_with_params,
-    (env, decl) => env.push_named(ProofVar, decl),
-  )
+  let env_with_params_and_predicates = new_predicates
+    .to_array()
+    .rev_fold(init=env_with_params, (env, decl) => {
+      env.push_named(ProofVar, decl)
+    })
   let rel_as_kn = match princ_type_info.indref {
     Some(IndRef(ind)) => ind.mind
     _ => @lib.user_err(@lib.str("Not a valid predicate"))
@@ -150,9 +151,11 @@ pub fn compute_new_princ_type_from_rel(
     let set = ptes_vars
       .to_array()
       .rev_fold(init=@sorted_set.SortedSet::empty(), (s, id) => s.insert(id))
-    (t : @kernel.Constr) => match t {
-      Var(id) => set.contains(id)
-      _ => false
+    (t : @kernel.Constr) => {
+      match t {
+        Var(id) => set.contains(id)
+        _ => false
+      }
     }
   }
   let pre_princ = {
@@ -169,20 +172,24 @@ pub fn compute_new_princ_type_from_rel(
     ptes_vars.map(@engine.mk_var).to_array(),
     pre_princ,
   )
-  let is_dom = (c : @kernel.Constr) => match c {
-    Ind(ind, _) => ind.mind == rel_as_kn
-    Construct(cstr, _) => cstr.ind.mind == rel_as_kn
-    _ => false
+  let is_dom = (c : @kernel.Constr) => {
+    match c {
+      Ind(ind, _) => ind.mind == rel_as_kn
+      Construct(cstr, _) => cstr.ind.mind == rel_as_kn
+      _ => false
+    }
   }
-  let get_fun_num = (c : @kernel.Constr) => match c {
-    Ind(ind, _) => ind.idx
-    Construct(cstr, _) => cstr.ind.idx
-    _ => abort("Functional_principles_types.get_fun_num: assert false")
+  let get_fun_num = (c : @kernel.Constr) => {
+    match c {
+      Ind(ind, _) => ind.idx
+      Construct(cstr, _) => cstr.ind.idx
+      _ => abort("Functional_principles_types.get_fun_num: assert false")
+    }
   }
   let dummy_var = @engine.mk_var("________")
   let mk_replacement = (
     c : @kernel.Constr,
-    i : Int,
+    i : Int32,
     args : Array[@kernel.Constr],
   ) => {
     // OCaml evaluates the arguments of [mkApp] right to left
@@ -194,13 +201,7 @@ pub fn compute_new_princ_type_from_rel(
     fpt_observe(@lib.str("replacing ") + pc + @lib.str(" by ") + pres)
     res
   }
-  let ctx : FptCtx = {
-    is_dom,
-    is_pte,
-    get_fun_num,
-    mk_replacement,
-    dummy_var,
-  }
+  let ctx : FptCtx = { is_dom, is_pte, get_fun_num, mk_replacement, dummy_var, }
   //   observe (str "Computing new principe from " ++ pr_lconstr_env  env_with_params_and_predicates pre_princ);
   let (pre_res, _) = fpt_compute_new_princ_type(
     ctx,
@@ -221,22 +222,29 @@ pub fn compute_new_princ_type_from_rel(
       @kernel.lift(ptes_vars.length(), pre_res),
     )
   }
-  let find_tbl = (id : String) => match tbl.get(id) {
-    Some(x) => x
-    None => raise @clib.NotFound
+  let find_tbl = (id : String) => {
+    match tbl.get(id) {
+      Some(x) => x
+      None => raise @clib.NotFound
+    }
   }
-  let predicates_ctx = new_predicates.map(d => match d {
-    NLocalAssum(id, r, b) =>
-      @kernel.RelDecl::LocalAssum({ name: Name(find_tbl(id)), relevance: r }, b)
-    NLocalDef(id, r, t, b) =>
-      @kernel.RelDecl::LocalDef(
-        { name: Name(find_tbl(id)), relevance: r },
-        t,
-        b,
-      )
+  let predicates_ctx = new_predicates.map(d => {
+    match d {
+      NLocalAssum(id, r, b) =>
+        @kernel.RelDecl::LocalAssum(
+          { name: Name(find_tbl(id)), relevance: r, },
+          b,
+        )
+      NLocalDef(id, r, t, b) =>
+        @kernel.RelDecl::LocalDef(
+          { name: Name(find_tbl(id)), relevance: r, },
+          t,
+          b,
+        )
+    }
   })
   @kernel.it_mk_prod_or_letin(
-    @kernel.it_mk_prod_or_letin(pre_res, { decls: predicates_ctx }),
+    @kernel.it_mk_prod_or_letin(pre_res, { decls: predicates_ctx, }),
     princ_type_info.params,
   )
 }
@@ -248,8 +256,8 @@ fn fpt_rel_decl_set_name(
   decl : @kernel.RelDecl,
 ) -> @kernel.RelDecl {
   match decl {
-    LocalAssum(x, t) => LocalAssum({ ..x, name: na }, t)
-    LocalDef(x, v, t) => LocalDef({ ..x, name: na }, v, t)
+    LocalAssum(x, t) => LocalAssum({ ..x, name: na, }, t)
+    LocalDef(x, v, t) => LocalDef({ ..x, name: na, }, v, t)
   }
 }
 
@@ -259,8 +267,8 @@ fn fpt_rel_decl_set_name(
 priv struct FptCtx {
   is_dom : (@kernel.Constr) -> Bool
   is_pte : (@kernel.Constr) -> Bool
-  get_fun_num : (@kernel.Constr) -> Int
-  mk_replacement : (@kernel.Constr, Int, Array[@kernel.Constr]) -> @kernel.Constr raise
+  get_fun_num : (@kernel.Constr) -> Int32
+  mk_replacement : (@kernel.Constr, Int32, Array[@kernel.Constr]) -> @kernel.Constr raise
   dummy_var : @kernel.Constr
 }
 
@@ -279,7 +287,9 @@ fn fpt_compute_new_princ_type(
           raise FptToberemoved
         Some(_) => (pre_princ, @list.List([]))
         None =>
-          abort("Functional_principles_types.compute_new_princ_type: assert false")
+          abort(
+            "Functional_principles_types.compute_new_princ_type: assert false",
+          )
       }
     Prod(x, t, b) =>
       fpt_compute_new_princ_type_for_binder(
@@ -314,19 +324,30 @@ fn fpt_compute_new_princ_type(
       )
     }
     App(f, args) => {
-      let args = if (ctx.is_pte)(f) && remove { array_get_start(args) } else { args }
+      let args = if (ctx.is_pte)(f) && remove {
+        array_get_start(args)
+      } else {
+        args
+      }
       let mut acc = (@list.List([]), @list.List([]))
       for i = args.length() - 1; i >= 0; i = i - 1 {
-        acc = fpt_compute_new_princ_type_with_acc(ctx, remove, env, args[i], acc)
+        acc = fpt_compute_new_princ_type_with_acc(
+          ctx,
+          remove,
+          env,
+          args[i],
+          acc,
+        )
       }
       let (new_args, binders_to_remove) = acc
       let (new_f, binders_to_remove_from_f) = fpt_compute_new_princ_type(
-        ctx,
-        remove, env, f,
+        ctx, remove, env, f,
       )
       (
         @kernel.mk_app(new_f, new_args.to_array()),
-        list_union_eq(@kernel.eq_constr, binders_to_remove_from_f, binders_to_remove),
+        list_union_eq(
+          @kernel.eq_constr, binders_to_remove_from_f, binders_to_remove,
+        ),
       )
     }
     LetIn(x, v, t, b) =>
@@ -335,6 +356,8 @@ fn fpt_compute_new_princ_type(
   }
   res
 }
+
+///|
 fn fpt_compute_new_princ_type_for_binder(
   ctx : FptCtx,
   remove : Bool,
@@ -346,16 +369,16 @@ fn fpt_compute_new_princ_type_for_binder(
 ) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise {
   try {
     let (new_t, binders_to_remove_from_t) = fpt_compute_new_princ_type(
-      ctx,
-      remove, env, t,
+      ctx, remove, env, t,
     )
-    let new_x = { ..x, name: get_name(@engine.ids_of_context(env), x.name) }
+    let new_x = { ..x, name: get_name(@engine.ids_of_context(env), x.name), }
     let new_env = env.push_rel(LocalAssum(x, t))
     let (new_b, binders_to_remove_from_b) = fpt_compute_new_princ_type(
-      ctx,
-      remove, new_env, b,
+      ctx, remove, new_env, b,
     )
-    if binders_to_remove_from_b.iter().any(c => @kernel.eq_constr(@engine.mk_rel(1), c)) {
+    if binders_to_remove_from_b
+      .iter()
+      .any(c => @kernel.eq_constr(@engine.mk_rel(1), c)) {
       (
         fpt_pop(new_b),
         filter_map(
@@ -405,6 +428,8 @@ fn fpt_compute_new_princ_type_for_binder(
     e => raise e
   }
 }
+
+///|
 fn fpt_compute_new_princ_type_for_letin(
   ctx : FptCtx,
   remove : Bool,
@@ -416,20 +441,19 @@ fn fpt_compute_new_princ_type_for_letin(
 ) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise {
   try {
     let (new_t, binders_to_remove_from_t) = fpt_compute_new_princ_type(
-      ctx,
-      remove, env, t,
+      ctx, remove, env, t,
     )
     let (new_v, binders_to_remove_from_v) = fpt_compute_new_princ_type(
-      ctx,
-      remove, env, v,
+      ctx, remove, env, v,
     )
-    let new_x = { ..x, name: get_name(@engine.ids_of_context(env), x.name) }
+    let new_x = { ..x, name: get_name(@engine.ids_of_context(env), x.name), }
     let new_env = env.push_rel(LocalDef(x, v, t))
     let (new_b, binders_to_remove_from_b) = fpt_compute_new_princ_type(
-      ctx,
-      remove, new_env, b,
+      ctx, remove, new_env, b,
     )
-    if binders_to_remove_from_b.iter().any(c => @kernel.eq_constr(@engine.mk_rel(1), c)) {
+    if binders_to_remove_from_b
+      .iter()
+      .any(c => @kernel.eq_constr(@engine.mk_rel(1), c)) {
       (
         fpt_pop(new_b),
         filter_map(
@@ -481,6 +505,8 @@ fn fpt_compute_new_princ_type_for_letin(
     e => raise e
   }
 }
+
+///|
 fn fpt_compute_new_princ_type_with_acc(
   ctx : FptCtx,
   remove : Bool,
@@ -489,10 +515,11 @@ fn fpt_compute_new_princ_type_with_acc(
   acc : (@list.List[@kernel.Constr], @list.List[@kernel.Constr]),
 ) -> (@list.List[@kernel.Constr], @list.List[@kernel.Constr]) raise {
   let (c_acc, to_remove_acc) = acc
-  let (new_e, to_remove_from_e) = fpt_compute_new_princ_type(ctx, remove, env, e)
+  let (new_e, to_remove_from_e) = fpt_compute_new_princ_type(
+    ctx, remove, env, e,
+  )
   (
     @list.cons(new_e, c_acc),
     list_union_eq(@kernel.eq_constr, to_remove_from_e, to_remove_acc),
   )
 }
-

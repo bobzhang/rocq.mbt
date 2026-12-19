@@ -4,18 +4,18 @@
 // certificate).
 
 ///|
-fn prv_q(n : Int, d : Int) -> @zarith.Q {
+fn prv_q(n : Int32, d : Int32) -> @zarith.Q {
   @zarith.Q::make(@zarith.z_of_int(n), @zarith.z_of_int(d))
 }
 
 ///|
-fn prv_qi(n : Int) -> @zarith.Q {
+fn prv_qi(n : Int32) -> @zarith.Q {
   @zarith.Q::of_int(n)
 }
 
 ///|
 /// A vector from (variable, integer coefficient) pairs (sorted, non-zero)
-fn prv_vect(l : Array[(Int, Int)]) -> Vect {
+fn prv_vect(l : Array[(Int32, Int32)]) -> Vect {
   l.fold(init=Vect::null(), (v, xc) => Vect::set(xc.0, prv_qi(xc.1), v))
 }
 
@@ -28,7 +28,9 @@ fn[A] prv_str(pp : (StringBuilder, A) -> Unit raise?, x : A) -> String raise? {
 
 ///|
 test "vect: construction, accessors and printing" {
-  let v = Vect::from_list(@list.List([prv_qi(3), prv_qi(0), prv_qi(-1), prv_q(1, 2)]))
+  let v = Vect::from_list(
+    @list.List([prv_qi(3), prv_qi(0), prv_qi(-1), prv_q(1, 2)]),
+  )
   inspect(prv_str(Vect::pp, v), content="3 + -x2 + 1/2*x3")
   inspect(prv_str(Vect::pp_smt, v), content="(+ 3 (- x2) (* (/ 1 2) x3) )")
   inspect(Vect::get_cst(v), content="3")
@@ -44,13 +46,17 @@ test "vect: construction, accessors and printing" {
   inspect(prv_str(Vect::pp, Vect::null()), content="0")
   // set to zero removes the variable
   inspect(prv_str(Vect::pp, Vect::set(2, prv_qi(0), v)), content="3 + 1/2*x3")
-  inspect(prv_str(Vect::pp, Vect::set(1, prv_qi(5), v)), content="3 + 5*x1 + -x2 + 1/2*x3")
+  inspect(
+    prv_str(Vect::pp, Vect::set(1, prv_qi(5), v)),
+    content="3 + 5*x1 + -x2 + 1/2*x3",
+  )
   inspect(
     prv_str(Vect::pp, Vect::update(3, q => q + prv_q(1, 2), v)),
     content="3 + -x2 + x3",
   )
   match Vect::choose(v) {
-    Some((x, n, rst)) => inspect((x, n, prv_str(Vect::pp, rst)), content="(0, 3, -x2 + 1/2*x3)")
+    Some((x, n, rst)) =>
+      inspect((x, n, prv_str(Vect::pp, rst)), content="(0, 3, -x2 + 1/2*x3)")
     None => fail("choose")
   }
 }
@@ -60,9 +66,15 @@ test "vect: arithmetic" {
   let v1 = prv_vect([(0, 1), (1, 2), (3, -1)])
   let v2 = prv_vect([(1, -2), (2, 5)])
   inspect(prv_str(Vect::pp, Vect::add(v1, v2)), content="1 + 5*x2 + -x3")
-  inspect(prv_str(Vect::pp, Vect::mul(prv_qi(-2), v1)), content="-2 + -4*x1 + 2*x3")
+  inspect(
+    prv_str(Vect::pp, Vect::mul(prv_qi(-2), v1)),
+    content="-2 + -4*x1 + 2*x3",
+  )
   inspect(prv_str(Vect::pp, Vect::mul(prv_qi(0), v1)), content="0")
-  inspect(prv_str(Vect::pp, Vect::div(prv_qi(2), v1)), content="1/2 + x1 + -1/2*x3")
+  inspect(
+    prv_str(Vect::pp, Vect::div(prv_qi(2), v1)),
+    content="1/2 + x1 + -1/2*x3",
+  )
   inspect(prv_str(Vect::pp, Vect::uminus(v1)), content="-1 + -2*x1 + x3")
   inspect(
     prv_str(Vect::pp, Vect::mul_add(prv_qi(2), v1, prv_qi(3), v2)),
@@ -122,7 +134,10 @@ test "vect: Bound" {
     None => fail("bound")
   }
   inspect(VectBound::of_vect(prv_vect([(0, 1)])) is None, content="true")
-  inspect(VectBound::of_vect(prv_vect([(1, 1), (2, 1)])) is None, content="true")
+  inspect(
+    VectBound::of_vect(prv_vect([(1, 1), (2, 1)])) is None,
+    content="true",
+  )
 }
 
 ///|
@@ -144,7 +159,10 @@ test "itv" {
   inspect(Itv::smaller_itv(i2, i1), content="false")
   inspect(Itv::in_bound(i1, prv_qi(1)), content="true")
   inspect(Itv::in_bound(i1, prv_qi(0)), content="false")
-  inspect(Itv::norm_itv((Some(prv_qi(2)), Some(prv_qi(1)))) is None, content="true")
+  inspect(
+    Itv::norm_itv((Some(prv_qi(2)), Some(prv_qi(1)))) is None,
+    content="true",
+  )
 }
 
 ///|
@@ -156,7 +174,10 @@ test "linsolve: solutions of x1 + 2.x2 = 4" {
     Linsolve::make_mon(0, 2, 2, Linsolve::empty()),
   )
   let eqn = Linsolve::set_constant(0, 4, s)
-  inspect(prv_str(Linsolve::output_equations, @list.List([eqn])), content="[1.x1 + 2.x2 = 4; ]")
+  inspect(
+    prv_str(Linsolve::output_equations, @list.List([eqn])),
+    content="[1.x1 + 2.x2 = 4; ]",
+  )
   let sols = Linsolve::solve_and_enum(@list.List([eqn]))
   inspect(
     prv_str(Linsolve::output_solutions, sols),
@@ -168,7 +189,11 @@ test "linsolve: solutions of x1 + 2.x2 = 4" {
     ),
   )
   // no solution: 2.x1 = 3
-  let eqn = Linsolve::set_constant(0, 3, Linsolve::make_mon(0, 1, 2, Linsolve::empty()))
+  let eqn = Linsolve::set_constant(
+    0,
+    3,
+    Linsolve::make_mon(0, 1, 2, Linsolve::empty()),
+  )
   inspect(Linsolve::solve_and_enum(@list.List([eqn])).length(), content="0")
 }
 
@@ -176,7 +201,11 @@ test "linsolve: solutions of x1 + 2.x2 = 4" {
 /// A zero coefficient: OCaml's integer division raises [Division_by_zero]
 /// ([Itv.div] for a single monomial, [init_bound]'s [c / coe] otherwise).
 test "linsolve: division by a zero coefficient" {
-  let eqn = Linsolve::set_constant(0, 3, Linsolve::make_mon(0, 1, 0, Linsolve::empty()))
+  let eqn = Linsolve::set_constant(
+    0,
+    3,
+    Linsolve::make_mon(0, 1, 0, Linsolve::empty()),
+  )
   let r = try Linsolve::solve_and_enum(@list.List([eqn])) catch {
     @zarith.DivisionByZero => "Division_by_zero"
     e => raise e

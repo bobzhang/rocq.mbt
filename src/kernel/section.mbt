@@ -66,7 +66,10 @@ pub fn[A] Section::context(self : Section[A]) -> NamedContext {
 }
 
 ///|
-pub fn[A] Section::map_custom(self : Section[A], f : (A) -> A raise?) -> Section[A] raise? {
+pub fn[A] Section::map_custom(
+  self : Section[A],
+  f : (A) -> A raise?,
+) -> Section[A] raise? {
   { ..self, custom: f(self.custom), }
 }
 

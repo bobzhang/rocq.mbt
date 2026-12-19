@@ -11,8 +11,9 @@ test "combine formulas" {
 
 ///|
 test "hashset repr returns the first representative" {
-  let set : @clib.Hashset[Array[Int]] = @clib.Hashset::create(1, (a, b) => a ==
-    b)
+  let set : @clib.Hashset[Array[Int32]] = @clib.Hashset::create(1, (a, b) => {
+    a == b
+  })
   let a1 = [1, 2, 3]
   let a2 = [1, 2, 3]
   assert_false(physical_equal(a1, a2))
@@ -72,7 +73,7 @@ test "hcons sets and recursive types" {
   assert_eq(h1, h2)
   assert_true(physical_equal(c1, c2))
   // MakeRec: arrays of arrays, children shared through the result
-  let tab : @clib.Hashcons[Array[Int]] = @clib.Hashcons::make_rec(
+  let tab : @clib.Hashcons[Array[Int32]] = @clib.Hashcons::make_rec(
     (_, a) => (a.fold(init=0, (h, x) => @clib.Combine::combine(h, x)), a),
     (a, b) => a == b,
   )

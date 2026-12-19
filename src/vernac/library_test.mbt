@@ -169,7 +169,11 @@ let libt_name_obj : (String, Unit) -> @library.Obj = @library.declare_named_obje
     },
     open_function: (_, i, on) => {
       let ((sp, kn), _) = on
-      @library.Nametab::push(Exactly(i), sp, ConstRef(@kernel.KerPair::make1(kn)))
+      @library.Nametab::push(
+        Exactly(i),
+        sp,
+        ConstRef(@kernel.KerPair::make1(kn)),
+      )
     },
     classify_function: _ => Keep,
   },
@@ -258,10 +262,12 @@ fn libt_compile_a(extra? : String) -> Unit raise {
   let h = @kernel.opaque_handle_of_constant(th, @library.Global::safe_env()).unwrap()
   @vernac.declare_defined_opaque(
     h,
-    @vernac.Future::from_val((
-      (@kernel.mk_const(ax), @kernel.empty_context_set),
-      @kernel.empty_private_constants(),
-    )),
+    @vernac.Future::from_val(
+      (
+        (@kernel.mk_const(ax), @kernel.empty_context_set),
+        @kernel.empty_private_constants(),
+      ),
+    ),
   )
   // Module M. Axiom x : Set. End M.
   let empty : @vernac.ModuleParams = @list.List([])
@@ -462,8 +468,14 @@ test "library: a corrupted table of opaque proofs" {
   let expected =
     #|The file /lib/A.vo (bound to Lt.A) is corrupted,
     #|cannot load some opaque proofs in it.
-  inspect(libt_err(() => ignore((access.access_proof)(o))) == expected + "\n", content="true")
-  inspect(libt_err(() => ignore((access.access_unchecked)(o))) == expected + "\n", content="true")
+  inspect(
+    libt_err(() => ignore((access.access_proof)(o))) == expected + "\n",
+    content="true",
+  )
+  inspect(
+    libt_err(() => ignore((access.access_unchecked)(o))) == expected + "\n",
+    content="true",
+  )
 }
 
 ///|

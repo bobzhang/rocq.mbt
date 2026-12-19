@@ -5,7 +5,7 @@
 // types: GlobEvarKind QuestionMark ObligationDefinitionStatus RecordField MatchingVarKind Rigid IntroPatternNamingExpr GoalRangeSelector SortContextSet QualityOrSet
 
 ///|
-pub impl @clib.VoCodec for GlobEvarKind with vo_encode(self, w) {
+pub impl @clib.VoCodec for GlobEvarKind with fn vo_encode(self, w) {
   match self {
     GlobEvarKind::GImplicitArg(a0, a1, a2) => {
       w.tag(0)
@@ -33,7 +33,7 @@ pub impl @clib.VoCodec for GlobEvarKind with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for GlobEvarKind with vo_decode(r) {
+pub impl @clib.VoCodec for GlobEvarKind with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -62,22 +62,22 @@ pub impl @clib.VoCodec for GlobEvarKind with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for QuestionMark with vo_encode(self, w) {
+pub impl @clib.VoCodec for QuestionMark with fn vo_encode(self, w) {
   @clib.vo_encode(self.qm_obligation, w)
   @clib.vo_encode(self.qm_name, w)
   @clib.vo_encode(self.qm_record_field, w)
 }
 
 ///|
-pub impl @clib.VoCodec for QuestionMark with vo_decode(r) {
+pub impl @clib.VoCodec for QuestionMark with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
-  QuestionMark::{ qm_obligation: a0, qm_name: a1, qm_record_field: a2 }
+  QuestionMark::{ qm_obligation: a0, qm_name: a1, qm_record_field: a2, }
 }
 
 ///|
-pub impl @clib.VoCodec for ObligationDefinitionStatus with vo_encode(self, w) {
+pub impl @clib.VoCodec for ObligationDefinitionStatus with fn vo_encode(self, w) {
   match self {
     ObligationDefinitionStatus::Define(a0) => {
       w.tag(0)
@@ -88,7 +88,7 @@ pub impl @clib.VoCodec for ObligationDefinitionStatus with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for ObligationDefinitionStatus with vo_decode(r) {
+pub impl @clib.VoCodec for ObligationDefinitionStatus with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -100,20 +100,20 @@ pub impl @clib.VoCodec for ObligationDefinitionStatus with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for RecordField with vo_encode(self, w) {
+pub impl @clib.VoCodec for RecordField with fn vo_encode(self, w) {
   @clib.vo_encode(self.field_idx, w)
   @clib.vo_encode(self.recordname, w)
 }
 
 ///|
-pub impl @clib.VoCodec for RecordField with vo_decode(r) {
+pub impl @clib.VoCodec for RecordField with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  RecordField::{ field_idx: a0, recordname: a1 }
+  RecordField::{ field_idx: a0, recordname: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for MatchingVarKind with vo_encode(self, w) {
+pub impl @clib.VoCodec for MatchingVarKind with fn vo_encode(self, w) {
   match self {
     MatchingVarKind::FirstOrderPatVar(a0) => {
       w.tag(0)
@@ -127,7 +127,7 @@ pub impl @clib.VoCodec for MatchingVarKind with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for MatchingVarKind with vo_decode(r) {
+pub impl @clib.VoCodec for MatchingVarKind with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -142,7 +142,7 @@ pub impl @clib.VoCodec for MatchingVarKind with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Rigid with vo_encode(self, w) {
+pub impl @clib.VoCodec for Rigid with fn vo_encode(self, w) {
   match self {
     Rigid::UnivRigid => w.tag(0)
     Rigid::UnivFlexible(a0) => {
@@ -153,7 +153,7 @@ pub impl @clib.VoCodec for Rigid with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Rigid with vo_decode(r) {
+pub impl @clib.VoCodec for Rigid with fn vo_decode(r) {
   match r.tag() {
     0 => Rigid::UnivRigid
     1 => {
@@ -165,7 +165,7 @@ pub impl @clib.VoCodec for Rigid with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for IntroPatternNamingExpr with vo_encode(self, w) {
+pub impl @clib.VoCodec for IntroPatternNamingExpr with fn vo_encode(self, w) {
   match self {
     IntroPatternNamingExpr::IntroIdentifier(a0) => {
       w.tag(0)
@@ -180,7 +180,7 @@ pub impl @clib.VoCodec for IntroPatternNamingExpr with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for IntroPatternNamingExpr with vo_decode(r) {
+pub impl @clib.VoCodec for IntroPatternNamingExpr with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -196,7 +196,7 @@ pub impl @clib.VoCodec for IntroPatternNamingExpr with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for GoalRangeSelector with vo_encode(self, w) {
+pub impl @clib.VoCodec for GoalRangeSelector with fn vo_encode(self, w) {
   match self {
     GoalRangeSelector::NthSelector(a0) => {
       w.tag(0)
@@ -214,7 +214,7 @@ pub impl @clib.VoCodec for GoalRangeSelector with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for GoalRangeSelector with vo_decode(r) {
+pub impl @clib.VoCodec for GoalRangeSelector with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -233,22 +233,22 @@ pub impl @clib.VoCodec for GoalRangeSelector with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for SortContextSet with vo_encode(self, w) {
+pub impl @clib.VoCodec for SortContextSet with fn vo_encode(self, w) {
   @clib.vo_encode(self.qvars, w)
   @clib.vo_encode(self.levels, w)
   @clib.vo_encode(self.csts, w)
 }
 
 ///|
-pub impl @clib.VoCodec for SortContextSet with vo_decode(r) {
+pub impl @clib.VoCodec for SortContextSet with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
-  SortContextSet::{ qvars: a0, levels: a1, csts: a2 }
+  SortContextSet::{ qvars: a0, levels: a1, csts: a2, }
 }
 
 ///|
-pub impl @clib.VoCodec for QualityOrSet with vo_encode(self, w) {
+pub impl @clib.VoCodec for QualityOrSet with fn vo_encode(self, w) {
   match self {
     QualityOrSet::Qual(a0) => {
       w.tag(0)
@@ -259,7 +259,7 @@ pub impl @clib.VoCodec for QualityOrSet with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for QualityOrSet with vo_decode(r) {
+pub impl @clib.VoCodec for QualityOrSet with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)

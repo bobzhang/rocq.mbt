@@ -33,18 +33,22 @@ fn gp_tauto() -> @engine.Tactic[Unit] {
 /// [generalize_dependent_of x hyp]: generalize every hypothesis which
 /// depends of [x] but [hyp].
 fn generalize_dependent_of(x : String, hyp : String) -> @engine.Tactic[Unit] {
-  @engine.Goal::enter(g => @tactics.tcl_map(
-    (decl : @kernel.NamedDecl) => match decl {
-      NLocalAssum(id, _, t) if id != hyp &&
-        @engine.occur_var(g.env(), g.sigma(), x, t) =>
-        @tactics.tcl_then(
-          @tactics.generalize(@list.List([@engine.mk_var(id)])),
-          gp_thin(@list.List([id])),
-        )
-      _ => @engine.tcl_unit(())
-    },
-    g.hyps(),
-  ))
+  @engine.Goal::enter(g => {
+    @tactics.tcl_map(
+      (decl : @kernel.NamedDecl) => {
+        match decl {
+          NLocalAssum(id, _, t) if id != hyp &&
+            @engine.occur_var(g.env(), g.sigma(), x, t) =>
+            @tactics.tcl_then(
+              @tactics.generalize(@list.List([@engine.mk_var(id)])),
+              gp_thin(@list.List([id])),
+            )
+          _ => @engine.tcl_unit(())
+        }
+      },
+      g.hyps(),
+    )
+  })
 }
 
 ///|
@@ -64,11 +68,14 @@ fn gp_unfold_var_everywhere(
   @list.List([
     @tactics.unfold_in_concl(@list.List([(AllOccurrences, EvalVarRef(v))])),
     @tactics.tcl_map(
-      _id => @tactics.tcl_try(
-        @tactics.unfold_in_hyp(@list.List([(AllOccurrences, EvalVarRef(v))]), (
-          v, InHyp,
-        )),
-      ),
+      _id => {
+        @tactics.tcl_try(
+          @tactics.unfold_in_hyp(
+            @list.List([(AllOccurrences, EvalVarRef(v))]),
+            (v, InHyp),
+          ),
+        )
+      },
       @proofs.pf_ids_of_hyps(g),
     ),
   ])
@@ -210,32 +217,39 @@ fn reflexivity_with_destruct_cases() -> @engine.Tactic[Unit] {
       injection_pattern_l2r_order: false,
       // probably does not matter; except maybe with dependent hyps
     })
-    let discr_inject = @tactics.on_all_hyps_and_concl(sc => match sc {
-      None => @engine.tcl_unit(())
-      Some(id) =>
-        @engine.Goal::enter(g => match
-          @engine.kind(g.sigma(), @proofs.pf_get_hyp_typ(id, g)) {
-          App(eq, [_, _t1, _t2]) if @engine.eq_constr_e(g.sigma(), eq, eq_ind) =>
-            @tactics.tcl_first(
-              @list.List([
-                @tactics.discr_hyp(id),
-                @tactics.tcl_thenlist(
+    let discr_inject = @tactics.on_all_hyps_and_concl(sc => {
+      match sc {
+        None => @engine.tcl_unit(())
+        Some(id) =>
+          @engine.Goal::enter(g => {
+            match @engine.kind(g.sigma(), @proofs.pf_get_hyp_typ(id, g)) {
+              App(eq, [_, _t1, _t2]) if @engine.eq_constr_e(
+                  g.sigma(),
+                  eq,
+                  eq_ind,
+                ) =>
+                @tactics.tcl_first(
                   @list.List([
-                    @tactics.inj_hyp(
-                      my_inj_flags,
-                      injection_in_context=false,
-                      None,
-                      id,
+                    @tactics.discr_hyp(id),
+                    @tactics.tcl_thenlist(
+                      @list.List([
+                        @tactics.inj_hyp(
+                          my_inj_flags,
+                          injection_in_context=false,
+                          None,
+                          id,
+                        ),
+                        gp_thin(@list.List([id])),
+                        intros_with_rewrite(),
+                      ]),
                     ),
-                    gp_thin(@list.List([id])),
-                    intros_with_rewrite(),
+                    @engine.tcl_unit(()),
                   ]),
-                ),
-                @engine.tcl_unit(()),
-              ]),
-            )
-          _ => @engine.tcl_unit(())
-        })
+                )
+              _ => @engine.tcl_unit(())
+            }
+          })
+      }
     })
     @tactics.tcl_first(
       @list.List([
@@ -279,7 +293,7 @@ fn prove_fun_complete(
   lemmas_types_infos : Array[
     (@kernel.Constr, (@list.List[@kernel.RelDecl], @kernel.Constr)),
   ],
-  i : Int,
+  i : Int32,
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(g => {
     // We compute the types of the different mutually recursive lemmas in
@@ -317,15 +331,15 @@ fn prove_fun_complete(
       // we also compute fresh names for each hyptohesis of each branch of
       // the principle
       let branches = princ_infos.branches.decls.rev()
-      let intro_pats = branches.map(decl => generate_fresh_id(
-          "y",
-          ids,
-          @engine.nb_prod(g.sigma(), decl.get_type()),
-        ).map(id => id))
+      let intro_pats = branches.map(decl => {
+        generate_fresh_id("y", ids, @engine.nb_prod(g.sigma(), decl.get_type())).map(id =>
+            id,
+        )
+      })
       // We will need to change the function by its body using [f_equation]
       // if it is recursive (that is the graph is infinite or unfold if the
       // graph is finite
-      let rewrite_tac = (j : Int, ids : @list.List[String]) => {
+      let rewrite_tac = (j : Int32, ids : @list.List[String]) => {
         let graph_def = gp_array_get(graphs, j)
         let infos = match
           find_function_infos(@engine.dest_const(g.sigma(), funcs[j]).0) {
@@ -359,7 +373,7 @@ fn prove_fun_complete(
       // The proof of each branche itself
       let ind_number = Ref(0)
       let min_constr_number = Ref(0)
-      let prove_branch = (i : Int, this_branche_ids : @list.List[String]) => {
+      let prove_branch = (i : Int32, this_branche_ids : @list.List[String]) => {
         // we fist compute the inductive corresponding to the branch
         let this_ind_number = {
           let constructor_num = i - min_constr_number.val
@@ -388,16 +402,12 @@ fn prove_fun_complete(
       }
       let params_names = gp_list_chop(princ_infos.nparams, args_names).0
       let params = params_names.map(@engine.mk_var)
-      let branch_tacs = intro_pats.mapi((i0, pat) => gp_observe_tac(
-        "prove_branch",
-        prove_branch(i0 + 1, pat),
-      ))
+      let branch_tacs = intro_pats.mapi((i0, pat) => {
+        gp_observe_tac("prove_branch", prove_branch(i0 + 1, pat))
+      })
       @tactics.tcl_thenlist(
         @list.List([
-          @tactics.tcl_map(
-            gp_intro,
-            args_names.concat(@list.List([res, hres])),
-          ),
+          @tactics.tcl_map(gp_intro, args_names.concat(@list.List([res, hres]))),
           gp_observe_tac(
             "h_generalize",
             @tactics.generalize(
@@ -446,18 +456,21 @@ priv suberror GpNotRec
 fn get_funs_constant(
   mp : @kernel.ModPath,
   const_ : @kernel.KerPair,
-) -> Array[(@kernel.KerPair, Int)] raise {
-  let get_funs_constant = (const_ : @kernel.KerPair, e : @kernel.Constr) => match
-    gp_strip_lam(e) {
-    Fix({ decl: { names: na, .. }, .. }) =>
-      na.mapi((i, na) => match na.name {
-        Name(id) => {
-          let const_ = @kernel.KerPair::make2(mp, id)
-          (const_, i)
-        }
-        Anonymous => @lib.anomaly(@lib.str("Anonymous fix."))
-      })
-    _ => [(const_, 0)]
+) -> Array[(@kernel.KerPair, Int32)] raise {
+  let get_funs_constant = (const_ : @kernel.KerPair, e : @kernel.Constr) => {
+    match gp_strip_lam(e) {
+      Fix({ decl: { names: na, .. }, .. }) =>
+        na.mapi((i, na) => {
+          match na.name {
+            Name(id) => {
+              let const_ = @kernel.KerPair::make2(mp, id)
+              (const_, i)
+            }
+            Anonymous => @lib.anomaly(@lib.str("Anonymous fix."))
+          }
+        })
+      _ => [(const_, 0)]
+    }
   }
   let find_constant_body = (const_ : @kernel.KerPair) => {
     let env = @library.Global::env()
@@ -487,23 +500,24 @@ fn get_funs_constant(
   // all the parameters must be equal
   let _check_params = {
     let first_params = gp_list_hd(l_params)
-    l_params.each(params => if !gp_list_equal(
-        (p1 : (@kernel.BinderAnnot, @kernel.Constr), p2 : (
-          @kernel.BinderAnnot,
-          @kernel.Constr,
-        )) => p1.0 == p2.0 && @kernel.eq_constr(p1.1, p2.1),
-        first_params,
-        params,
-      ) {
-      @lib.user_err(@lib.str("Not a mutal recursive block"))
+    l_params.each(params => {
+      if !gp_list_equal(
+          (
+            p1 : (@kernel.BinderAnnot, @kernel.Constr),
+            p2 : (@kernel.BinderAnnot, @kernel.Constr),
+          ) => p1.0 == p2.0 && @kernel.eq_constr(p1.1, p2.1),
+          first_params,
+          params,
+        ) {
+        @lib.user_err(@lib.str("Not a mutal recursive block"))
+      }
     })
   }
   // The bodies has to be very similar
-  let _check_bodies = {
-    try {
-      let extract_info = (is_first : Bool, body : @kernel.Constr) => match
-        body {
-        Fix({ recindxs: idxs, decl: { names: na, types: ta, bodies: ca }, .. }) =>
+  let _check_bodies = try {
+    let extract_info = (is_first : Bool, body : @kernel.Constr) => {
+      match body {
+        Fix({ recindxs: idxs, decl: { names: na, types: ta, bodies: ca, }, .. }) =>
           (idxs, na, ta, ca)
         _ =>
           if is_first && l_bodies.length() == 1 {
@@ -512,39 +526,39 @@ fn get_funs_constant(
             @lib.user_err(@lib.str("Not a mutal recursive block"))
           }
       }
-      let first_infos = extract_info(true, gp_list_hd(l_bodies))
-      let check = (body : @kernel.Constr) => {
-        // Hope this is correct
-        let eq_infos = (
-          i1 : (
-            Array[Int],
-            Array[@kernel.BinderAnnot],
-            Array[@kernel.Constr],
-            Array[@kernel.Constr],
-          ),
-          i2 : (
-            Array[Int],
-            Array[@kernel.BinderAnnot],
-            Array[@kernel.Constr],
-            Array[@kernel.Constr],
-          ),
-        ) => {
-          let (ia1, na1, ta1, ca1) = i1
-          let (ia2, na2, ta2, ca2) = i2
-          gp_array_equal((a, b) => a == b, ia1, ia2) &&
-          gp_array_equal((a, b) => a == b, na1, na2) &&
-          gp_array_equal(@kernel.eq_constr, ta1, ta2) &&
-          gp_array_equal(@kernel.eq_constr, ca1, ca2)
-        }
-        if !eq_infos(first_infos, extract_info(false, body)) {
-          @lib.user_err(@lib.str("Not a mutal recursive block"))
-        }
-      }
-      l_bodies.each(check)
-    } catch {
-      GpNotRec => ()
-      e => raise e
     }
+    let first_infos = extract_info(true, gp_list_hd(l_bodies))
+    let check = (body : @kernel.Constr) => {
+      // Hope this is correct
+      let eq_infos = (
+        i1 : (
+          Array[Int32],
+          Array[@kernel.BinderAnnot],
+          Array[@kernel.Constr],
+          Array[@kernel.Constr],
+        ),
+        i2 : (
+          Array[Int32],
+          Array[@kernel.BinderAnnot],
+          Array[@kernel.Constr],
+          Array[@kernel.Constr],
+        ),
+      ) => {
+        let (ia1, na1, ta1, ca1) = i1
+        let (ia2, na2, ta2, ca2) = i2
+        gp_array_equal((a, b) => a == b, ia1, ia2) &&
+        gp_array_equal((a, b) => a == b, na1, na2) &&
+        gp_array_equal(@kernel.eq_constr, ta1, ta2) &&
+        gp_array_equal(@kernel.eq_constr, ca1, ca2)
+      }
+      if !eq_infos(first_infos, extract_info(false, body)) {
+        @lib.user_err(@lib.str("Not a mutal recursive block"))
+      }
+    }
+    l_bodies.each(check)
+  } catch {
+    GpNotRec => ()
+    e => raise e
   }
   l_const
 }
@@ -552,7 +566,7 @@ fn get_funs_constant(
 ///|
 /// [exception Found_type of int] (local to [make_scheme])
 priv suberror GpFoundType {
-  GpFoundType(Int)
+  GpFoundType(Int32)
 }
 
 ///|
@@ -585,7 +599,7 @@ fn make_scheme(
     funs.map(cst => gp_assoc_f(eq, cst.0, this_block_funs_indexes))
   }
   let ind_list = funs_indexes.map(idx => {
-    let ind = @kernel.Inductive::{ mind: first_fun_kn, idx }
+    let ind = @kernel.Inductive::{ mind: first_fun_kn, idx, }
     (ind, true, @engine.ESorts::prop())
   })
   let (sigma, schemes) = @pretyping.build_mutual_induction_scheme(
@@ -595,9 +609,9 @@ fn make_scheme(
     first_fun.1,
   )
   evd.val = sigma
-  let l_schemes = schemes.map(c => @engine.Unsafe::to_constr(
-    @pretyping.get_type_of(env, sigma, c),
-  ))
+  let l_schemes = schemes.map(c => {
+    @engine.Unsafe::to_constr(@pretyping.get_type_of(env, sigma, c))
+  })
   let i = Ref(-1)
   let sorts = fas.rev_map(p => {
     let (sigma, fs) = evd.val.fresh_sort_in_quality(p.1)
@@ -632,9 +646,9 @@ fn make_scheme(
     sorts.to_array(),
     this_block_funs,
     0,
-    (all_funs, nparams) => prove_princ_for_struct(
-      evd, false, 0, fnames, all_funs, nparams,
-    ),
+    (all_funs, nparams) => {
+      prove_princ_for_struct(evd, false, 0, fnames, all_funs, nparams)
+    },
     (_, _) => (),
   ) catch {
     e if @lib.CErrors::noncritical(e) => raise DefiningPrinciple(e)
@@ -647,18 +661,14 @@ fn make_scheme(
     @list.List([(body, typ, univs, opaque_)])
   } else {
     let other_fun_princ_types = {
-      let funs = this_block_funs.map(f => @engine.to_constr(
-        sigma,
-        @engine.mk_const_u(f.0, f.1),
-      ))
+      let funs = this_block_funs.map(f => {
+        @engine.to_constr(sigma, @engine.mk_const_u(f.0, f.1))
+      })
       let sorts = sorts.to_array()
       let sorts = sorts.map(s => @engine.ESorts::kind(sigma, s))
-      other_princ_types.map(t => compute_new_princ_type_from_rel(
-        @library.Global::env(),
-        funs,
-        sorts,
-        t,
-      ))
+      other_princ_types.map(t => {
+        compute_new_princ_type_from_rel(@library.Global::env(), funs, sorts, t)
+      })
     }
     let first_princ_body = body
     let (ctxt, fix) = gp_decompose_lambda_decls(first_princ_body)
@@ -701,9 +711,11 @@ fn make_scheme(
           sorts.to_array(),
           this_block_funs,
           i.val,
-          (all_funs, nparams) => prove_princ_for_struct(
-            evd, false, fun_num, fnames, all_funs, nparams,
-          ),
+          (all_funs, nparams) => {
+            prove_princ_for_struct(
+              evd, false, fun_num, fnames, all_funs, nparams,
+            )
+          },
           (_, _) => (),
         )
         evd.val = sigma0
@@ -711,7 +723,7 @@ fn make_scheme(
       } catch {
         GpFoundType(i) => {
           let princ_body = @kernel.it_mk_lambda_or_letin(
-            @engine.mk_fix(@kernel.Fixpoint::{ recindxs: idxs, index: i, decl }),
+            @engine.mk_fix(@kernel.Fixpoint::{ recindxs: idxs, index: i, decl, }),
             ctxt,
           )
           (princ_body, scheme_type, univs, opaque_)
@@ -779,40 +791,42 @@ fn derive_correctness(
           let (sigma, _) = @pretyping.type_of(env, evd.val, type_of_lemma)
           evd.val = sigma
           let type_of_lemma = @pretyping.nf_zeta(env, evd.val, type_of_lemma)
-          observe(() => @lib.str("type_of_lemma := ") +
-            @printing.pr_leconstr_env(env, evd.val, type_of_lemma))
+          observe(() => {
+            @lib.str("type_of_lemma := ") +
+            @printing.pr_leconstr_env(env, evd.val, type_of_lemma)
+          })
           (type_of_lemma, type_info)
         },
         funs_constr,
         graphs_constr,
       )
-      let schemes = {
+      let schemes = try {
         // The functional induction schemes are computed and not saved if
         // there is more that one function if the block contains only one
         // function we can safely reuse [f_rect]
-        try {
-          if funs_constr.length() != 1 {
-            raise @clib.NotFound
-          }
-          [find_induction_principle(env, evd, funs_constr[0])]
-        } catch {
-          e if @lib.Loc::strip(e) is @clib.NotFound =>
-            make_scheme(
-              evd,
-              @list.List(funs).map(c => (c, @engine.quality_or_set_qtype)),
-            )
-            .map(bt => {
-              let (body, typ, _opaque, _univs) = bt
-              (@engine.of_constr(body), @engine.of_constr(typ))
-            })
-            .to_array()
-          e => raise e
+        if funs_constr.length() != 1 {
+          raise @clib.NotFound
         }
+        [find_induction_principle(env, evd, funs_constr[0])]
+      } catch {
+        e if @lib.Loc::strip(e) is @clib.NotFound =>
+          make_scheme(
+            evd,
+            @list.List(funs).map(c => (c, @engine.quality_or_set_qtype)),
+          )
+          .map(bt => {
+            let (body, typ, _opaque, _univs) = bt
+            (@engine.of_constr(body), @engine.of_constr(typ))
+          })
+          .to_array()
+        e => raise e
       }
       let proving_evd = evd.val
-      let proving_tac = (i : Int) => prove_fun_correct(
-        proving_evd, graphs_constr, schemes, lemmas_types_infos, i,
-      )
+      let proving_tac = (i : Int32) => {
+        prove_fun_correct(
+          proving_evd, graphs_constr, schemes, lemmas_types_infos, i,
+        )
+      }
       funs.eachi((i, f_as_constant) => {
         let f_id = f_as_constant.0.get_label()
         // The next call to mk_correct_id is valid since we are constructing
@@ -823,10 +837,10 @@ fn derive_correctness(
         let cinfo = @vernac.CInfo::make(name=lem_id, typ~)
         let lemma = @vernac.DeclareProof::start(cinfo~, info~, evd.val)
         let lemma = @vernac.DeclareProof::by(
-          @library.Global::env(),
-          proving_tac(i),
-          lemma,
-        ).0
+            @library.Global::env(),
+            proving_tac(i),
+            lemma,
+          ).0
         let _ : @list.List[@kernel.GlobRef] = @vernac.DeclareProof::save_regular(
           proof=lemma,
           opaque_=Transparent,
@@ -844,7 +858,7 @@ fn derive_correctness(
           ),
         )
         let (lem_cst, _) = @engine.dest_const(evd.val, lem_cst_constr)
-        update_function({ ..finfo, correctness_lemma: Some(lem_cst) })
+        update_function({ ..finfo, correctness_lemma: Some(lem_cst), })
       })
       let env = @library.Global::env()
       let lemmas_types_infos = gp_array_map2_i(
@@ -859,8 +873,10 @@ fn derive_correctness(
             gp_rel(type_of_lemma_ctxt),
           )
           let type_of_lemma = @pretyping.nf_zeta(env, evd.val, type_of_lemma)
-          observe(() => @lib.str("type_of_lemma := ") +
-            @printing.pr_leconstr_env(env, evd.val, type_of_lemma))
+          observe(() => {
+            @lib.str("type_of_lemma := ") +
+            @printing.pr_leconstr_env(env, evd.val, type_of_lemma)
+          })
           (type_of_lemma, type_info)
         },
         funs_constr,
@@ -876,21 +892,28 @@ fn derive_correctness(
               rigid=UnivRigid,
               @engine.quality_or_set_qtype,
             )
-            (sigma, (@kernel.Inductive::{ mind: kn, idx: i }, true, s))
+            (sigma, (@kernel.Inductive::{ mind: kn, idx: i, }, true, s))
           },
           evd.val,
           mib.mind_packets,
         )
-        @pretyping.build_mutual_induction_scheme(env, sigma, @list.List(inds), u)
+        @pretyping.build_mutual_induction_scheme(
+          env,
+          sigma,
+          @list.List(inds),
+          u,
+        )
       }
       let schemes = scheme.map(@engine.Unsafe::to_constr).to_array()
-      let proving_tac = (i : Int) => prove_fun_complete(
-        funs_constr,
-        mib.mind_packets,
-        schemes,
-        lemmas_types_infos,
-        i,
-      )
+      let proving_tac = (i : Int32) => {
+        prove_fun_complete(
+          funs_constr,
+          mib.mind_packets,
+          schemes,
+          lemmas_types_infos,
+          i,
+        )
+      }
       let sigma = Ref(sigma)
       funs.eachi((i, f_as_constant) => {
         let f_id = f_as_constant.0.get_label()
@@ -904,13 +927,10 @@ fn derive_correctness(
         )
         let lemma = @vernac.DeclareProof::start(cinfo~, sigma.val, info~)
         let lemma = @vernac.DeclareProof::by(
-          @library.Global::env(),
-          gp_observe_tac(
-            "prove completeness (" + f_id + ")",
-            proving_tac(i),
-          ),
-          lemma,
-        ).0
+            @library.Global::env(),
+            gp_observe_tac("prove completeness (" + f_id + ")", proving_tac(i)),
+            lemma,
+          ).0
         let _ : @list.List[@kernel.GlobRef] = @vernac.DeclareProof::save_regular(
           proof=lemma,
           opaque_=Transparent,
@@ -928,7 +948,7 @@ fn derive_correctness(
           ),
         )
         let (lem_cst, _) = @engine.dest_const(evd.val, lem_cst_constr)
-        update_function({ ..finfo, completeness_lemma: Some(lem_cst) })
+        update_function({ ..finfo, completeness_lemma: Some(lem_cst), })
       })
     },
     (),
@@ -940,17 +960,22 @@ fn derive_correctness(
 let warn_funind_cannot_build_inversion : @lib.WarnMsg[Error] = @lib.CWarnings::create(
   name="funind-cannot-build-inversion",
   category=@lib.CoreCategories::funind(),
-  e1 => @lib.strbrk("Cannot build inversion information") +
-  (if do_observe() {
-    @lib.fnl() + @lib.CErrors::print(e1)
-  } else {
-    @lib.mt()
-  }),
+  e1 => {
+    @lib.strbrk("Cannot build inversion information") +
+    (if do_observe() {
+      @lib.fnl() + @lib.CErrors::print(e1)
+    } else {
+      @lib.mt()
+    })
+  },
 )
 
 ///|
 /// [derive_inversion env fix_names]
-fn derive_inversion(env : @kernel.Env, fix_names : @list.List[String]) -> Unit raise {
+fn derive_inversion(
+  env : @kernel.Env,
+  fix_names : @list.List[String],
+) -> Unit raise {
   try {
     let evd1 = @engine.EvarMap::from_env(env)
     // we first transform the fix_names identifier into their corresponding

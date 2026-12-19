@@ -18,16 +18,16 @@
 #derive(Eq, Debug)
 pub(all) enum PpBox {
   PpHB
-  PpHOVB(Int)
-  PpHVB(Int)
-  PpVB(Int)
+  PpHOVB(Int32)
+  PpHVB(Int32)
+  PpVB(Int32)
 }
 
 ///|
 /// [ppcut]
 #derive(Eq, Debug)
 pub(all) enum PpCut {
-  PpBrk(Int, Int)
+  PpBrk(Int32, Int32)
   PpFnl
 }
 
@@ -119,7 +119,7 @@ pub fn unparsing_eq(unp1 : Unparsing, unp2 : Unparsing) -> Bool {
 /// [notation_printing_rules]
 pub(all) struct NotationPrintingRules {
   notation_printing_unparsing : UnparsingRule
-  notation_printing_level : Int
+  notation_printing_level : Int32
 }
 
 ///|

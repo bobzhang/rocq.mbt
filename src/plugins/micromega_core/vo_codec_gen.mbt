@@ -5,7 +5,7 @@
 // types: Nat Positive N Z Op1 Q Pol Psatz ZArithProof Term Positivstellensatz
 
 ///|
-pub impl @clib.VoCodec for Nat with vo_encode(self, w) {
+pub impl @clib.VoCodec for Nat with fn vo_encode(self, w) {
   match self {
     Nat::O => w.tag(0)
     Nat::S(a0) => {
@@ -16,7 +16,7 @@ pub impl @clib.VoCodec for Nat with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Nat with vo_decode(r) {
+pub impl @clib.VoCodec for Nat with fn vo_decode(r) {
   match r.tag() {
     0 => Nat::O
     1 => {
@@ -28,7 +28,7 @@ pub impl @clib.VoCodec for Nat with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Positive with vo_encode(self, w) {
+pub impl @clib.VoCodec for Positive with fn vo_encode(self, w) {
   match self {
     Positive::XI(a0) => {
       w.tag(0)
@@ -43,7 +43,7 @@ pub impl @clib.VoCodec for Positive with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Positive with vo_decode(r) {
+pub impl @clib.VoCodec for Positive with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -59,7 +59,7 @@ pub impl @clib.VoCodec for Positive with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for N with vo_encode(self, w) {
+pub impl @clib.VoCodec for N with fn vo_encode(self, w) {
   match self {
     N::N0 => w.tag(0)
     N::Npos(a0) => {
@@ -70,7 +70,7 @@ pub impl @clib.VoCodec for N with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for N with vo_decode(r) {
+pub impl @clib.VoCodec for N with fn vo_decode(r) {
   match r.tag() {
     0 => N::N0
     1 => {
@@ -82,7 +82,7 @@ pub impl @clib.VoCodec for N with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Z with vo_encode(self, w) {
+pub impl @clib.VoCodec for Z with fn vo_encode(self, w) {
   match self {
     Z::Z0 => w.tag(0)
     Z::Zpos(a0) => {
@@ -97,7 +97,7 @@ pub impl @clib.VoCodec for Z with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Z with vo_decode(r) {
+pub impl @clib.VoCodec for Z with fn vo_decode(r) {
   match r.tag() {
     0 => Z::Z0
     1 => {
@@ -113,7 +113,7 @@ pub impl @clib.VoCodec for Z with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Op1 with vo_encode(self, w) {
+pub impl @clib.VoCodec for Op1 with fn vo_encode(self, w) {
   match self {
     Op1::Equal => w.tag(0)
     Op1::NonEqual => w.tag(1)
@@ -123,7 +123,7 @@ pub impl @clib.VoCodec for Op1 with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Op1 with vo_decode(r) {
+pub impl @clib.VoCodec for Op1 with fn vo_decode(r) {
   match r.tag() {
     0 => Op1::Equal
     1 => Op1::NonEqual
@@ -134,20 +134,20 @@ pub impl @clib.VoCodec for Op1 with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Q with vo_encode(self, w) {
+pub impl @clib.VoCodec for Q with fn vo_encode(self, w) {
   @clib.vo_encode(self.qnum, w)
   @clib.vo_encode(self.qden, w)
 }
 
 ///|
-pub impl @clib.VoCodec for Q with vo_decode(r) {
+pub impl @clib.VoCodec for Q with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  Q::{ qnum: a0, qden: a1 }
+  Q::{ qnum: a0, qden: a1, }
 }
 
 ///|
-pub impl[C : @clib.VoCodec] @clib.VoCodec for Pol[C] with vo_encode(self, w) {
+pub impl[C : @clib.VoCodec] @clib.VoCodec for Pol[C] with fn vo_encode(self, w) {
   match self {
     Pol::Pc(a0) => {
       w.tag(0)
@@ -168,7 +168,7 @@ pub impl[C : @clib.VoCodec] @clib.VoCodec for Pol[C] with vo_encode(self, w) {
 }
 
 ///|
-pub impl[C : @clib.VoCodec] @clib.VoCodec for Pol[C] with vo_decode(r) {
+pub impl[C : @clib.VoCodec] @clib.VoCodec for Pol[C] with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -190,7 +190,10 @@ pub impl[C : @clib.VoCodec] @clib.VoCodec for Pol[C] with vo_decode(r) {
 }
 
 ///|
-pub impl[C : @clib.VoCodec] @clib.VoCodec for Psatz[C] with vo_encode(self, w) {
+pub impl[C : @clib.VoCodec] @clib.VoCodec for Psatz[C] with fn vo_encode(
+  self,
+  w,
+) {
   match self {
     Psatz::PsatzLet(a0, a1) => {
       w.tag(0)
@@ -229,7 +232,7 @@ pub impl[C : @clib.VoCodec] @clib.VoCodec for Psatz[C] with vo_encode(self, w) {
 }
 
 ///|
-pub impl[C : @clib.VoCodec] @clib.VoCodec for Psatz[C] with vo_decode(r) {
+pub impl[C : @clib.VoCodec] @clib.VoCodec for Psatz[C] with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -269,7 +272,7 @@ pub impl[C : @clib.VoCodec] @clib.VoCodec for Psatz[C] with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for ZArithProof with vo_encode(self, w) {
+pub impl @clib.VoCodec for ZArithProof with fn vo_encode(self, w) {
   match self {
     ZArithProof::DoneProof => w.tag(0)
     ZArithProof::RatProof(a0, a1) => {
@@ -303,7 +306,7 @@ pub impl @clib.VoCodec for ZArithProof with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for ZArithProof with vo_decode(r) {
+pub impl @clib.VoCodec for ZArithProof with fn vo_decode(r) {
   match r.tag() {
     0 => ZArithProof::DoneProof
     1 => {
@@ -338,7 +341,7 @@ pub impl @clib.VoCodec for ZArithProof with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Term with vo_encode(self, w) {
+pub impl @clib.VoCodec for Term with fn vo_encode(self, w) {
   match self {
     Term::Zero => w.tag(0)
     Term::Const(a0) => {
@@ -373,7 +376,7 @@ pub impl @clib.VoCodec for Term with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Term with vo_decode(r) {
+pub impl @clib.VoCodec for Term with fn vo_decode(r) {
   match r.tag() {
     0 => Term::Zero
     1 => {
@@ -409,7 +412,7 @@ pub impl @clib.VoCodec for Term with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Positivstellensatz with vo_encode(self, w) {
+pub impl @clib.VoCodec for Positivstellensatz with fn vo_encode(self, w) {
   match self {
     Positivstellensatz::Axiom_eq(a0) => {
       w.tag(0)
@@ -462,7 +465,7 @@ pub impl @clib.VoCodec for Positivstellensatz with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Positivstellensatz with vo_decode(r) {
+pub impl @clib.VoCodec for Positivstellensatz with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)

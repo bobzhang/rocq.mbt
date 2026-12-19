@@ -22,9 +22,9 @@
 ///|
 /// Proof_bullet.t
 pub(all) enum Bullet {
-  Dash(Int)
-  Star(Int)
-  Plus(Int)
+  Dash(Int32)
+  Star(Int32)
+  Plus(Int32)
 }
 
 ///|
@@ -196,12 +196,7 @@ fn suggest_bullet(prf : Proof) -> StrictSuggestion raise {
             ignore(bullet_push(b, prf2))
             true
           } catch {
-            e =>
-              if @lib.CErrors::noncritical(e) {
-                false
-              } else {
-                raise e
-              }
+            e => if @lib.CErrors::noncritical(e) { false } else { raise e }
           }
           if ok {
             return Suggest(b)
@@ -273,14 +268,14 @@ pub let strict_behavior : BulletBehavior = {
 ///|
 fn init_proof_bullet_1() -> Unit {
   Bullet::register_behavior(none_behavior)
-  @lib.CErrors::register_handler(e => match e {
-    FailedBullet(b, sugg) => {
-      let prefix = @lib.str("Wrong bullet ") + pr_bullet(b) + @lib.str(": ")
-      Some(
-        @lib.str("[Focus]") + @lib.spc() + prefix + suggest_on_error(sugg),
-      )
+  @lib.CErrors::register_handler(e => {
+    match e {
+      FailedBullet(b, sugg) => {
+        let prefix = @lib.str("Wrong bullet ") + pr_bullet(b) + @lib.str(": ")
+        Some(@lib.str("[Focus]") + @lib.spc() + prefix + suggest_on_error(sugg))
+      }
+      _ => None
     }
-    _ => None
   })
   Bullet::register_behavior(strict_behavior)
 }
@@ -294,10 +289,12 @@ let current_behavior_getter : @library.Getter[BulletBehavior] = {
   @library.declare_interpreted_string_option_and_ref(
     key=["Bullet", "Behavior"],
     value=strict_behavior,
-    n => match behaviors.get(n) {
-      Some(b) => b
-      None =>
-        @lib.user_err(@lib.str("Unknown bullet behavior: \"" + n + "\"."))
+    n => {
+      match behaviors.get(n) {
+        Some(b) => b
+        None =>
+          @lib.user_err(@lib.str("Unknown bullet behavior: \"" + n + "\"."))
+      }
     },
     v => v.name,
   ) catch {
@@ -328,25 +325,27 @@ pub fn Bullet::suggest(p : Proof) -> @lib.Pp raise {
 
 ///|
 fn init_proof_bullet_2() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    SuggestNoSuchGoals(n, proof) => {
-      // An error raised by the printer is reported as in
-      // [CErrors.print_gen] ("exception in error printer").
-      let suffix = Bullet::suggest(proof) catch {
-        e2 =>
-          return Some(
-            @lib.str("<in exception printer>:") +
-            @lib.spc() +
-            @lib.CErrors::print(e2),
-          )
+  @lib.CErrors::register_handler(e => {
+    match e {
+      SuggestNoSuchGoals(n, proof) => {
+        // An error raised by the printer is reported as in
+        // [CErrors.print_gen] ("exception in error printer").
+        let suffix = Bullet::suggest(proof) catch {
+          e2 =>
+            return Some(
+              @lib.str("<in exception printer>:") +
+              @lib.spc() +
+              @lib.CErrors::print(e2),
+            )
+        }
+        Some(
+          @lib.str("No such ") +
+          @lib.str(@clib.CString::plural(n, "goal")) +
+          @lib.str(".") +
+          @lib.pr_non_empty_arg(x => x, suffix),
+        )
       }
-      Some(
-        @lib.str("No such ") +
-        @lib.str(@clib.CString::plural(n, "goal")) +
-        @lib.str(".") +
-        @lib.pr_non_empty_arg(x => x, suffix),
-      )
+      _ => None
     }
-    _ => None
   })
 }

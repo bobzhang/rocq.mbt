@@ -1026,9 +1026,9 @@ pub(all) struct StateType[S] {
 ///|
 /// [MakeState(S)]: a piece of state of type [S] attached to the goals (a
 /// field of their [Proofview_monad.StateStore]), [S.init] when unset.
-pub struct MakeState[S] {
-  priv init : S
-  priv state_field : @engine.StoreField[S]
+struct MakeState[S] {
+  init : S
+  state_field : @engine.StoreField[S]
 }
 
 ///|

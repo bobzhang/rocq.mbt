@@ -7,11 +7,11 @@ test "exninfo_capture consumes the recorded info" {
   // info would stick to the next raise (upstream: [Exninfo.info] finds and
   // removes the info of the last raise)
   let e : Error = @clib.NotFound
-  @ltac2.exninfo_record(e, { backtrace: None, fatal: true })
+  @ltac2.exninfo_record(e, { backtrace: None, fatal: true, })
   assert_true(@ltac2.exninfo_capture(e).1.fatal)
   assert_false(@ltac2.exninfo_capture(e).1.fatal)
   // [exninfo_info] only reads it
-  @ltac2.exninfo_record(e, { backtrace: None, fatal: true })
+  @ltac2.exninfo_record(e, { backtrace: None, fatal: true, })
   assert_true(@ltac2.exninfo_info(e).fatal)
   assert_true(@ltac2.exninfo_info(e).fatal)
   ignore(@ltac2.exninfo_capture(e))
@@ -31,10 +31,9 @@ test "tcl_zero_info records the info when the tactic runs" {
 ///|
 test "the backtrace printer consumes the info of fatal errors; iprint prints the given info" {
   let e : Error = @clib.NotFound
-  let frame = (name : String) => @ltac2.Frame::FrPrim({
-    mltac_plugin: "p",
-    mltac_tactic: name,
-  })
+  let frame = (name : String) => {
+    @ltac2.Frame::FrPrim({ mltac_plugin: "p", mltac_tactic: name, })
+  }
   let info = (name : String, fatal : Bool) => @ltac2.ExnInfo::{
     backtrace: Some(@list.List([frame(name)])),
     fatal,
@@ -72,10 +71,9 @@ test "unify0 unifies the arguments in lockstep (List.iter2)" {
   // two types that do not unify (no type alias to look up)
   let unit_ = @ltac2.GlbTypexpr::GTypRef(Tuple(0), @list.List([]))
   let arrow = @ltac2.GlbTypexpr::GTypArrow(unit_, unit_)
-  let tuple = (l : Array[@ltac2.GlbTypexpr[Int]]) => @ltac2.GlbTypexpr::GTypRef(
-    Tuple(2),
-    @list.List(l),
-  )
+  let tuple = (l : Array[@ltac2.GlbTypexpr[Int32]]) => {
+    @ltac2.GlbTypexpr::GTypRef(Tuple(2), @list.List(l))
+  }
   // the first arguments do not unify: [CannotUnify], not
   // [Invalid_argument]
   let r = try {

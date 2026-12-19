@@ -232,8 +232,8 @@ fn dirpath_of_repr(l : Array[String]) -> @kernel.DirPath {
 
 ///|
 /// Nametab.Make(E).t: a map from basenames to suffix trees.
-pub struct NameTree[E] {
-  priv tab : @sorted_map.SortedMap[String, Nametree[E]]
+struct NameTree[E] {
+  tab : @sorted_map.SortedMap[String, Nametree[E]]
 }
 
 ///|
@@ -724,10 +724,10 @@ pub fn[E : Eq] NameTree::match_prefixes(
 
 ///|
 /// Nametab.MakeTab(E).t
-pub struct FunctionalNametab[E] {
-  priv is_var : (E) -> String?
-  priv tab : NameTree[E]
-  priv revtab : @sorted_map.SortedMap[E, FullPath]
+struct FunctionalNametab[E] {
+  is_var : (E) -> String?
+  tab : NameTree[E]
+  revtab : @sorted_map.SortedMap[E, FullPath]
 }
 
 ///|
@@ -885,8 +885,8 @@ pub fn[E] FunctionalNametab::exists(
 
 ///|
 /// Nametab.NAMETAB: an imperative name table synchronized with the summary.
-pub struct ImperativeNametab[E] {
-  priv the_tab : Ref[FunctionalNametab[E]]
+struct ImperativeNametab[E] {
+  the_tab : Ref[FunctionalNametab[E]]
 }
 
 ///|
@@ -1029,10 +1029,10 @@ pub fn[E] ImperativeNametab::exists(
 
 ///|
 /// Nametab.WarnedTab: [W] is the warning data.
-pub struct WarnedNametab[E, W] {
-  priv inner : ImperativeNametab[E]
-  priv warntab : Ref[@sorted_map.SortedMap[E, W]]
-  priv warn_fn : (@lib.Loc?, E, W) -> Unit raise
+struct WarnedNametab[E, W] {
+  inner : ImperativeNametab[E]
+  warntab : Ref[@sorted_map.SortedMap[E, W]]
+  warn_fn : (@lib.Loc?, E, W) -> Unit raise
 }
 
 ///|

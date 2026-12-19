@@ -15,8 +15,8 @@ priv enum IStreamCell[A] {
 
 ///|
 /// Type of pure streams.
-pub struct IStream[A] {
-  priv cell : Ref[IStreamCell[A]]
+struct IStream[A] {
+  cell : Ref[IStreamCell[A]]
 }
 
 ///|
@@ -79,7 +79,10 @@ pub fn[A, B] IStream::map(self : IStream[A], f : (A) -> B) -> IStream[B] {
 
 ///|
 /// Iteration over streams.
-pub fn[A] IStream::iter(self : IStream[A], f : (A) -> Unit raise?) -> Unit raise? {
+pub fn[A] IStream::iter(
+  self : IStream[A],
+  f : (A) -> Unit raise?,
+) -> Unit raise? {
   let mut s = self
   while s.peek() is ICons(x, tl) {
     f(x)
@@ -89,7 +92,11 @@ pub fn[A] IStream::iter(self : IStream[A], f : (A) -> Unit raise?) -> Unit raise
 
 ///|
 /// Fold over streams.
-pub fn[A, B] IStream::fold(self : IStream[B], f : (A, B) -> A raise?, init : A) -> A raise? {
+pub fn[A, B] IStream::fold(
+  self : IStream[B],
+  f : (A, B) -> A raise?,
+  init : A,
+) -> A raise? {
   let mut acc = init
   let mut s = self
   while s.peek() is ICons(x, tl) {

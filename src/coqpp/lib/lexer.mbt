@@ -130,16 +130,16 @@ let keywords : Map[String, Token] = {
 
 ///|
 /// Lexer state (`Lexing.lexbuf` plus the global buffers of upstream).
-pub struct Lexer {
-  priv src : Array[Char]
-  priv fname : String
-  priv mut pos : Int32
-  priv mut lnum : Int32
-  priv mut bol : Int32
+struct Lexer {
+  src : Array[Char]
+  fname : String
+  mut pos : Int32
+  mut lnum : Int32
+  mut bol : Int32
   /// Start of the current lexeme.
-  priv mut lex_start : LexPos
+  mut lex_start : LexPos
   /// End of the current lexeme.
-  priv mut lex_end : LexPos
+  mut lex_end : LexPos
 }
 
 ///|

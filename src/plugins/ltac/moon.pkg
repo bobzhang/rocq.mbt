@@ -35,6 +35,7 @@ import {
 
 // the e2e tests of patterns_e2e*_test.mbt read the upstream sources (file
 // system access: native and wasm only)
+
 options(
   targets: {
     "patterns_e2e_test.mbt": [ "native", "wasm" ],

@@ -138,7 +138,7 @@ pub fn Loc::finer(l1 : Loc?, l2 : Loc?) -> Bool {
     (Some(l1), Some(l2)) =>
       l1.fname == l2.fname &&
       // mergeable: the file names are equal
-      (try Loc::merge(l1, l2) catch { _ => abort("unreachable") }) == l2
+      (Loc::merge(l1, l2) catch { _ => abort("unreachable") }) == l2
   }
 }
 
@@ -160,7 +160,10 @@ pub fn[A] Loc::tag(x : A, loc? : Loc) -> (Loc?, A) {
 
 ///|
 /// Map over a located value ([Loc.map]).
-pub fn[A, B] Loc::map_located(f : (A) -> B raise?, l : (Loc?, A)) -> (Loc?, B) raise? {
+pub fn[A, B] Loc::map_located(
+  f : (A) -> B raise?,
+  l : (Loc?, A),
+) -> (Loc?, B) raise? {
   (l.0, f(l.1))
 }
 

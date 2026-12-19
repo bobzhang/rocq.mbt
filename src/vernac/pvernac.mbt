@@ -84,9 +84,9 @@ pub fn lookup_proof_mode(name : String) -> ProofMode? {
 ///|
 /// [Pvernac.list_proof_modes]
 pub fn list_proof_modes() -> @sorted_map.SortedMap[String, ProofModeEntry] {
-  let mut m = @sorted_map.SortedMap::new()
+  let mut m = @sorted_map.SortedMap::empty()
   for k, v in pvernac_proof_modes {
-    m = m.add(k, v)
+    m = m.insert(k, v)
   }
   m
 }

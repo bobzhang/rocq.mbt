@@ -22,7 +22,10 @@ priv struct ConvState[S, E] {
 }
 
 ///|
-fn[S, E] ConvState::check(self : ConvState[S, E], r : Result[S, E?]) -> Unit raise ConvFail {
+fn[S, E] ConvState::check(
+  self : ConvState[S, E],
+  r : Result[S, E?],
+) -> Unit raise ConvFail {
   match r {
     Ok(s) => self.state = s
     Err(None) => raise NotConv
@@ -41,7 +44,11 @@ priv struct Conv[S, E] {
 }
 
 ///|
-fn[S, E] Conv::eta_expand_apply(self : Conv[S, E], v : NVal, x : NVal) -> NVal raise NativeError {
+fn[S, E] Conv::eta_expand_apply(
+  self : Conv[S, E],
+  v : NVal,
+  x : NVal,
+) -> NVal raise NativeError {
   // [eta_expand v] applied to [x] is [v x]
   self.q.apply(v, x)
 }
@@ -50,7 +57,7 @@ fn[S, E] Conv::eta_expand_apply(self : Conv[S, E], v : NVal, x : NVal) -> NVal r
 fn[S, E] Conv::conv_val(
   self : Conv[S, E],
   pb : @kernel.ConvPb,
-  lvl : Int,
+  lvl : Int32,
   v1 : NVal,
   v2 : NVal,
 ) -> Unit raise {
@@ -88,7 +95,7 @@ fn[S, E] Conv::conv_val(
 fn[S, E] Conv::conv_val_node(
   self : Conv[S, E],
   pb : @kernel.ConvPb,
-  lvl : Int,
+  lvl : Int32,
   v1 : NVal,
   v2 : NVal,
 ) -> Unit raise {
@@ -150,7 +157,7 @@ fn[S, E] Conv::conv_val_node(
 fn[S, E] Conv::conv_accu(
   self : Conv[S, E],
   pb : @kernel.ConvPb,
-  lvl : Int,
+  lvl : Int32,
   k1 : NVal,
   k2 : NVal,
 ) -> Unit raise {
@@ -175,7 +182,7 @@ fn[S, E] Conv::conv_accu(
 fn[S, E] Conv::conv_atom(
   self : Conv[S, E],
   pb : @kernel.ConvPb,
-  lvl : Int,
+  lvl : Int32,
   a1 : Atom,
   a2 : Atom,
 ) -> Unit raise {
@@ -264,7 +271,7 @@ fn[S, E] Conv::conv_atom(
 ///|
 fn[S, E] Conv::conv_fix(
   self : Conv[S, E],
-  lvl : Int,
+  lvl : Int32,
   t1 : Array[NVal],
   f1 : Array[NVal],
   t2 : Array[NVal],
@@ -300,8 +307,8 @@ pub fn[S, E] native_conv_gen(
   let inst = execute_library(prefix, bytes, symbols, upds)
   let q = NQuery::new(inst)
   let mark = q.mark()
-  let cu = { state, cmp, err: None }
-  let c = { q, env, cu }
+  let cu = { state, cmp, err: None, }
+  let c = { q, env, cu, }
   // Deviation: upstream starts at level 0 ("TODO change 0 when we can have
   // de Bruijn"), which confuses the binders met during the comparison with
   // the free variables of open terms (Reductionops.native_infer_conv); as

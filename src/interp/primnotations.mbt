@@ -60,8 +60,8 @@ pub type Rawnum = Signed
 /// [prim_token_uid]: the unique id string used to refer to a particular
 /// registered interpreter/uninterpreter of number or string notation.
 #derive(Eq, Compare, Hash, Debug)
-pub struct PrimTokenUid {
-  priv uid : String
+struct PrimTokenUid {
+  uid : String
 }
 
 ///|
@@ -101,7 +101,7 @@ pub(all) suberror PrimTokenNotationError {
     String,
     @kernel.Env,
     @engine.EvarMap,
-    PrimTokenNotationErrorKind
+    PrimTokenNotationErrorKind,
   )
 }
 
@@ -209,7 +209,7 @@ pub type ConversionKind[T] = (T, OptionKind)
 #derive(Eq, Debug)
 pub(all) enum ToPostArg {
   ToPostCopy
-  ToPostAs(Int)
+  ToPostAs(Int32)
   ToPostHole(String)
   ToPostCheck(@kernel.Constr)
 }
@@ -269,9 +269,9 @@ fn prim_mk_ref(esig : PrimEsig, r : @kernel.GlobRef) -> @kernel.Constr raise {
 fn prim_mk_construct(
   esig : PrimEsig,
   ind : @kernel.Inductive,
-  idx : Int,
+  idx : Int32,
 ) -> @kernel.Constr raise {
-  prim_mk_ref(esig, ConstructRef({ ind, idx }))
+  prim_mk_ref(esig, ConstructRef({ ind, idx, }))
 }
 
 ///|
@@ -436,7 +436,8 @@ fn PrimTokenValue::kind(self : PrimTokenValue) -> PrimTokenKind {
     Int(i) => TInt(i)
     Float(f) => TFloat(f)
     String(s) => TString(s)
-    Array(_, t, u, v) => TArray(t.map(c => PrimTokenValue::{ c, }), { c: u }, { c: v })
+    Array(_, t, u, v) =>
+      TArray(t.map(c => PrimTokenValue::{ c, }), { c: u, }, { c: v, })
     Rel(_)
     | Meta(_)
     | Evar(_)
@@ -468,10 +469,10 @@ fn PrimTokenValue::make(
       vm_share_values: false,
     }
     let c_ = @pretyping.cbv_vm(flags~, env, sigma, c.uj_val, c.uj_type)
-    { c: c_ }
+    { c: c_, }
   } else {
     let c_ = @pretyping.compute(env, sigma, c.uj_val)
-    { c: c_ }
+    { c: c_, }
   }
 }
 
@@ -491,7 +492,7 @@ fn prim_type_judgment(
   c : @kernel.Constr,
 ) -> (@engine.EvarMap, @kernel.Judgment) raise {
   let (sigma, t) = @pretyping.type_of(env, sigma, c)
-  (sigma, { uj_val: c, uj_type: t })
+  (sigma, { uj_val: c, uj_type: t, })
 }
 
 ///|
@@ -636,18 +637,36 @@ fn prim_constr_of_glob_post_args(
   match (a, gcl) {
     ([], []) => (sigma, @list.List([]))
     ([ToPostCopy, .. a], [gc, .. gcl]) => {
-      let (sigma, c) = prim_constr_of_glob_rec([], @list.List([]), env, sigma, gc)
-      let (sigma, cl) = prim_constr_of_glob_post_args(to_post, env, sigma, a, gcl)
+      let (sigma, c) = prim_constr_of_glob_rec(
+        [],
+        @list.List([]),
+        env,
+        sigma,
+        gc,
+      )
+      let (sigma, cl) = prim_constr_of_glob_post_args(
+        to_post, env, sigma, a, gcl,
+      )
       (sigma, cl.prepend(c))
     }
     ([ToPostCheck(r), .. a], [gc, .. gcl]) => {
       let (sigma, c) = prim_check_glob(env, sigma, gc, r)
-      let (sigma, cl) = prim_constr_of_glob_post_args(to_post, env, sigma, a, gcl)
+      let (sigma, cl) = prim_constr_of_glob_post_args(
+        to_post, env, sigma, a, gcl,
+      )
       (sigma, cl.prepend(c))
     }
     ([ToPostAs(i), .. a], [gc, .. gcl]) => {
-      let (sigma, c) = prim_constr_of_glob_rec(to_post, to_post[i], env, sigma, gc)
-      let (sigma, cl) = prim_constr_of_glob_post_args(to_post, env, sigma, a, gcl)
+      let (sigma, c) = prim_constr_of_glob_rec(
+        to_post,
+        to_post[i],
+        env,
+        sigma,
+        gc,
+      )
+      let (sigma, cl) = prim_constr_of_glob_post_args(
+        to_post, env, sigma, a, gcl,
+      )
       (sigma, cl.prepend(c))
     }
     ([ToPostHole(_), .. post], [_, .. gcl]) =>
@@ -739,7 +758,9 @@ fn prim_constr_of_glob_node(
       }
       match o {
         None => {
-          let (sigma, c) = prim_constr_of_glob_rec(to_post, post, env, sigma, gc)
+          let (sigma, c) = prim_constr_of_glob_rec(
+            to_post, post, env, sigma, gc,
+          )
           let mut sigma = sigma
           let cl = []
           for g in gcl {
@@ -769,7 +790,9 @@ fn prim_constr_of_glob_node(
     GString(s) => (sigma, String(s))
     GArray(_, t, def, ty) => {
       let (sigma, u_) = sigma.fresh_array_instance(env)
-      let (sigma, def_) = prim_constr_of_glob_rec(to_post, post, env, sigma, def)
+      let (sigma, def_) = prim_constr_of_glob_rec(
+        to_post, post, env, sigma, def,
+      )
       let mut sigma = sigma
       let t_ = []
       for g in t {
@@ -931,8 +954,7 @@ fn prim_glob_of_token_leaf(
     TSort(SProp) => prim_gmk(loc, GSort(@pretyping.glob_sprop_sort))
     TSort(Prop) => prim_gmk(loc, GSort(@pretyping.glob_prop_sort))
     TSort(Set) => prim_gmk(loc, GSort(@pretyping.glob_set_sort))
-    TSort(Type(_) | VSort(_)) =>
-      prim_gmk(loc, GSort(@pretyping.glob_type_sort))
+    TSort(Type(_) | VSort(_)) => prim_gmk(loc, GSort(@pretyping.glob_type_sort))
     TSort(GSort(q, _)) => {
       let q = @pretyping.GlobQuality::GQuality(QGlobal(q))
       prim_gmk(loc, GSort((Some(q), @pretyping.glob_rigid_univ())))
@@ -1217,7 +1239,9 @@ fn[V] prim_hashtbl_check_and_set(
       @lib.user_err(
         @lib.str("Unique identifier ") +
         @lib.str(uid) +
-        @lib.str(" already used to register a number or string (un)interpreter."),
+        @lib.str(
+          " already used to register a number or string (un)interpreter.",
+        ),
       )
   }
 }
@@ -1291,15 +1315,15 @@ fn[T, W] prim_subst_obj(
   o : PrimTokenNotationObj[T, W],
 ) -> PrimTokenNotationObj[T, W] {
   let subst_ref = r => @library.subst_global_reference(subst, r)
-  let subst_arg = (a : ToPostArg) => match a {
-    ToPostCheck(c) => ToPostCheck(@kernel.subst_mps(subst, c))
-    ToPostCopy | ToPostAs(_) | ToPostHole(_) => a
+  let subst_arg = (a : ToPostArg) => {
+    match a {
+      ToPostCheck(c) => ToPostCheck(@kernel.subst_mps(subst, c))
+      ToPostCopy | ToPostAs(_) | ToPostHole(_) => a
+    }
   }
-  let subst_post = (p : (
-    @kernel.GlobRef,
-    @kernel.GlobRef,
-    @list.List[ToPostArg],
-  )) => {
+  let subst_post = (
+    p : (@kernel.GlobRef, @kernel.GlobRef, @list.List[ToPostArg]),
+  ) => {
     let (f, t, args) = p
     (subst_ref(f), subst_ref(t), args.map(subst_arg))
   }
@@ -1338,8 +1362,10 @@ pub fn do_interp(
         Some(i) => i
         None => raise @library.NotFound
       }
-    NumberNotation(o) => RawNumInterp((loc, n) => prim_numbers_interp(o, loc, n))
-    StringNotation(o) => StringInterp((loc, s) => prim_strings_interp(o, loc, s))
+    NumberNotation(o) =>
+      RawNumInterp((loc, n) => prim_numbers_interp(o, loc, n))
+    StringNotation(o) =>
+      StringInterp((loc, s) => prim_strings_interp(o, loc, s))
   }
   prim_inner_do_interp(loc, interp, p)
 }

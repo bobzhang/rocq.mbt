@@ -383,15 +383,13 @@ fn tent_prod_item_of_symbol(
 ) -> TentEntryName raise {
   match symb {
     Ulist1(s) =>
-      tent_symbol_list(
-        tent_prod_item_of_symbol(lev, s),
-        e => @parsing.Procq::symbol_list1(e),
-      )
+      tent_symbol_list(tent_prod_item_of_symbol(lev, s), e => {
+        @parsing.Procq::symbol_list1(e)
+      })
     Ulist0(s) =>
-      tent_symbol_list(
-        tent_prod_item_of_symbol(lev, s),
-        e => @parsing.Procq::symbol_list0(e),
-      )
+      tent_symbol_list(tent_prod_item_of_symbol(lev, s), e => {
+        @parsing.Procq::symbol_list0(e)
+      })
     Ulist1sep(s, sep) => {
       let r = tent_prod_item_of_symbol(lev, s)
       tent_symbol_list(r, e => {
@@ -667,11 +665,11 @@ fn tent_make_fresh_key(prods : GrammarTerminals) -> @kernel.KerName raise {
 
 ///|
 /// [tactic_grammar_obj]
-pub struct TacticGrammarObj {
-  priv tacobj_key : @kernel.KerName
-  priv tacobj_local : Bool
-  priv tacobj_tacgram : TentTacticGrammar
-  priv tacobj_forml : Bool
+struct TacticGrammarObj {
+  tacobj_key : @kernel.KerName
+  tacobj_local : Bool
+  tacobj_tacgram : TentTacticGrammar
+  tacobj_forml : Bool
 }
 
 ///|

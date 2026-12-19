@@ -46,7 +46,11 @@ let dmt_name_obj : (String, Unit) -> @library.Obj = @library.declare_named_objec
     },
     open_function: (_, i, on) => {
       let ((sp, kn), _) = on
-      @library.Nametab::push(Exactly(i), sp, ConstRef(@kernel.KerPair::make1(kn)))
+      @library.Nametab::push(
+        Exactly(i),
+        sp,
+        ConstRef(@kernel.KerPair::make1(kn)),
+      )
     },
     subst_function: (_, x) => x,
     classify_function: _ => Substitute,

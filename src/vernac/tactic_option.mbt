@@ -139,9 +139,14 @@ pub fn declare_tactic_option(
     let (local_, tac) = o
     // non-raising closure (Libobject [subst_function]): [Gentactic.subst]'s
     // [Not_found] aborts here
-    (local_, tac.map(t => @tactics.Gentactic::subst(s, t) catch {
-      e => abort("Tactic_option: " + e.to_string())
-    }))
+    (
+      local_,
+      tac.map(t => {
+        @tactics.Gentactic::subst(s, t) catch {
+          e => abort("Tactic_option: " + e.to_string())
+        }
+      }),
+    )
   }
   let input : ((TacOptionLocality, @tactics.GlobGenericTactic?)) -> @clib.Dyn = @library.declare_object({
       ..@library.default_object(name),

@@ -25,7 +25,7 @@ priv enum RsvKey {
 }
 
 ///|
-impl Compare for RsvKey with compare(k1, k2) {
+impl Compare for RsvKey with fn compare(k1, k2) {
   match (k1, k2) {
     // [GlobRef.UserOrd.compare], not the HMap key order
     (RefKey(gr1), RefKey(gr2)) => @kernel.GlobRef::raw_compare(gr1, gr2)
@@ -123,9 +123,10 @@ let rsv_reserve_revtable : Ref[
 fn rsv_notation_constr_key(
   env : @kernel.Env,
   c : NotationConstr,
-) -> (RsvKey, Int?) {
+) -> (RsvKey, Int32?) {
   match c {
-    NApp(NRef(ref_, _), args) => (rsv_mk_ref_key(env, ref_), Some(args.length()))
+    NApp(NRef(ref_, _), args) =>
+      (rsv_mk_ref_key(env, ref_), Some(args.length()))
     NList(_, _, NApp(NRef(ref_, _), args), _, _)
     | NBinderList(_, _, NApp(NRef(ref_, _), args), _, _) =>
       (rsv_mk_ref_key(env, ref_), Some(args.length()))
@@ -232,20 +233,22 @@ fn rsv_revert_reserved_type(
       let factorize_eqns = @pretyping.FactorizeEqnsFlags::current()
       // pedrot: if [Notation_ops.match_notation_constr] may raise
       // [Failure _] then I've introduced a bug...
-      let filter : (String, NotationConstr) -> Bool raise = (_, pat) => try {
-        ignore(
-          match_notation_constr(
-            print_parentheses=true,
-            factorize_eqns~,
-            t,
-            vars=@sorted_set.SortedSet::empty(),
-            (@list.List([]), pat),
-          ),
-        )
-        true
-      } catch {
-        NoMatch => false
-        e => raise e
+      let filter : (String, NotationConstr) -> Bool raise = (_, pat) => {
+        try {
+          ignore(
+            match_notation_constr(
+              print_parentheses=true,
+              factorize_eqns~,
+              t,
+              vars=@sorted_set.SortedSet::empty(),
+              (@list.List([]), pat),
+            ),
+          )
+          true
+        } catch {
+          NoMatch => false
+          e => raise e
+        }
       }
       let found = rsv_set_find(filter, reserved) catch {
         NopsFailure(_) | Failure(_) | @library.NotFound => None

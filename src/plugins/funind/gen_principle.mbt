@@ -94,7 +94,7 @@ fn[A] gp_list_hd(l : @list.List[A]) -> A raise {
 
 ///|
 /// [List.nth]
-fn[A] gp_list_nth(l : @list.List[A], n : Int) -> A raise {
+fn[A] gp_list_nth(l : @list.List[A], n : Int32) -> A raise {
   if n < 0 {
     raise @clib.InvalidArgument("List.nth")
   }
@@ -107,7 +107,7 @@ fn[A] gp_list_nth(l : @list.List[A], n : Int) -> A raise {
 ///|
 /// [CList.chop n l]
 fn[A] gp_list_chop(
-  n : Int,
+  n : Int32,
   l : @list.List[A],
 ) -> (@list.List[A], @list.List[A]) raise {
   if n < 0 {
@@ -126,7 +126,7 @@ fn[A] gp_list_chop(
 
 ///|
 /// [CList.index Name.equal x l]: 1-based, [Not_found] if absent.
-fn gp_list_index(x : @kernel.Name, l : @list.List[@kernel.Name]) -> Int raise {
+fn gp_list_index(x : @kernel.Name, l : @list.List[@kernel.Name]) -> Int32 raise {
   for l = l, n = 1 {
     match l {
       Empty => raise @clib.NotFound
@@ -262,7 +262,7 @@ fn[A] gp_array_equal(eq : (A, A) -> Bool, a1 : Array[A], a2 : Array[A]) -> Bool 
 ///|
 /// [CArray.map2_i f v1 v2]
 fn[A, B, C] gp_array_map2_i(
-  f : (Int, A, B) -> C raise?,
+  f : (Int32, A, B) -> C raise?,
   v1 : Array[A],
   v2 : Array[B],
 ) -> Array[C] raise {
@@ -278,7 +278,7 @@ fn[A, B, C] gp_array_map2_i(
 
 ///|
 /// [a.(i)]: OCaml's bound-checked access.
-fn[A] gp_array_get(a : Array[A], i : Int) -> A raise {
+fn[A] gp_array_get(a : Array[A], i : Int32) -> A raise {
   if i < 0 || i >= a.length() {
     raise @clib.InvalidArgument("index out of bounds")
   }
@@ -294,7 +294,7 @@ fn gp_set_of_list(l : @list.List[String]) -> @sorted_set.SortedSet[String] {
 ///|
 /// A rel context from its list of declarations (innermost first).
 fn gp_rel(l : @list.List[@kernel.RelDecl]) -> @kernel.RelContext {
-  @kernel.RelContext::{ decls: l }
+  @kernel.RelContext::{ decls: l, }
 }
 
 ///|
@@ -318,7 +318,8 @@ fn gp_decompose_lambda_decls(
 ) -> (@kernel.RelContext, @kernel.Constr) {
   for l = @list.List([]), c = c {
     match c {
-      Lambda(x, t, c) => continue l.prepend(@kernel.RelDecl::LocalAssum(x, t)), c
+      Lambda(x, t, c) =>
+        continue l.prepend(@kernel.RelDecl::LocalAssum(x, t)), c
       LetIn(x, b, t, c) =>
         continue l.prepend(@kernel.RelDecl::LocalDef(x, b, t)), c
       Cast(c, _, _) => continue l, c
@@ -364,8 +365,8 @@ fn gp_cbv_no_delta(
 ) -> @engine.Tactic[Unit] {
   let flags : @tactics.GlobRedFlag[@pretyping.EvaluableRef] = @tactics.all_flags()
   let flags = match consts {
-    Some(c) => { ..flags, r_delta: false, r_const: c }
-    None => { ..flags, r_delta: false }
+    Some(c) => { ..flags, r_delta: false, r_const: c, }
+    None => { ..flags, r_delta: false, }
   }
   @tactics.reduce(Cbv(flags), @pretyping.on_concl())
 }
@@ -426,7 +427,12 @@ fn build_newrecursive(
         program_mode=false,
       )
       let impl_ = @interp.compute_internalization_data(
-        env0, evd, recname, RefRecursive, arity, impls1,
+        env0,
+        evd,
+        recname,
+        RefRecursive,
+        arity,
+        impls1,
       )
       let r = @kernel.Relevance::Relevant
       // TODO relevance
@@ -438,12 +444,14 @@ fn build_newrecursive(
   )
   let recdef = {
     // Declare local notations
-    let f = (fe : @vernac.RecursiveExprGen) => match fe.body_def {
-      Some(body_def) => {
-        let def = abstract_glob_constr(body_def, fe.binders)
-        interp_casted_constr_with_implicits(rec_sign, sigma, rec_impls, def)
+    let f = (fe : @vernac.RecursiveExprGen) => {
+      match fe.body_def {
+        Some(body_def) => {
+          let def = abstract_glob_constr(body_def, fe.binders)
+          interp_casted_constr_with_implicits(rec_sign, sigma, rec_impls, def)
+        }
+        None => @lib.user_err(@lib.str("Body of Function must be given."))
       }
-      None => @lib.user_err(@lib.str("Body of Function must be given."))
     }
     @vernac.VernacstateSystem::protect(
       (l : @list.List[@vernac.RecursiveExprGen]) => l.map(f),
@@ -473,8 +481,15 @@ fn is_rec_lookup(
 ) -> Bool raise {
   match gt.get() {
     GVar(id) => names.contains(id)
-    GRef(_) | GEvar(_) | GPatVar(_) | GSort(_) | GHole(_) | GGenarg(_)
-    | GInt(_) | GFloat(_) | GString(_) => false
+    GRef(_)
+    | GEvar(_)
+    | GPatVar(_)
+    | GSort(_)
+    | GHole(_)
+    | GGenarg(_)
+    | GInt(_)
+    | GFloat(_)
+    | GString(_) => false
     GCast(b, _, _) => is_rec_lookup(names, b)
     GRec(_) => @lib.user_err(@lib.str("GRec not handled"))
     GIf(b, _, lhs, rhs) =>
@@ -482,8 +497,7 @@ fn is_rec_lookup(
       is_rec_lookup(names, lhs) ||
       is_rec_lookup(names, rhs)
     GProd(na, _, _, t, b) | GLambda(na, _, _, t, b) =>
-      is_rec_lookup(names, t) ||
-      is_rec_lookup(is_rec_name_remove(na, names), b)
+      is_rec_lookup(names, t) || is_rec_lookup(is_rec_name_remove(na, names), b)
     GLetIn(na, _, b, t, c) =>
       is_rec_lookup(names, b) ||
       (match t {
@@ -522,10 +536,7 @@ fn is_rec_lookup_br(
 
 ///|
 /// [is_rec names]: checks whether or not the mutual bloc is recursive.
-fn is_rec(
-  names : @list.List[String],
-  gt : @pretyping.GlobConstr,
-) -> Bool raise {
+fn is_rec(names : @list.List[String], gt : @pretyping.GlobConstr) -> Bool raise {
   let names = gp_set_of_list(names)
   is_rec_lookup(names, gt)
 }
@@ -568,7 +579,10 @@ fn rebuild_nal(
     Empty => rebuild_bl(aux, bl1, typ)
     More(na, tail=nal0) =>
       match typ.v {
-        CProdN(More(CLocalAssum(More(na1, tail=nal1), _, bk1, nal_t), tail=rest), typ1) =>
+        CProdN(
+          More(CLocalAssum(More(na1, tail=nal1), _, bk1, nal_t), tail=rest),
+          typ1,
+        ) =>
           if na.v == na1.v || na1.v is Anonymous {
             let assum = @interp.LocalBinderExpr::CLocalAssum(
               @list.List([na]),
@@ -623,33 +637,37 @@ fn recompute_binder_list(
   // The types are printed and reinterpreted in other evar maps, where the
   // unification levels of [sigma] are meaningless: name them globally
   let typel = {
-    let levels = typel.fold(init=@sorted_set.SortedSet::empty(), (acc, c) => acc.union(
-      @kernel.sort_and_universes_of_constr(c).1,
-    ))
+    let levels = typel.fold(init=@sorted_set.SortedSet::empty(), (acc, c) => {
+      acc.union(@kernel.sort_and_universes_of_constr(c).1)
+    })
     let (_, subst) = @engine.globalize_context_set(@kernel.ContextSet::{
       levels,
       constraints: @sorted_set.SortedSet::empty(),
     })
-    typel.map(c => @kernel.subst_univs_level_constr(
-      @kernel.SortLevelSubst::make(@sorted_map.SortedMap::empty(), subst),
-      c,
-    ))
+    typel.map(c => {
+      @kernel.subst_univs_level_constr(
+        @kernel.SortLevelSubst::make(@sorted_map.SortedMap::empty(), subst),
+        c,
+      )
+    })
   }
   let constr_expr_typel = {
     let flags = full_printing_flags()
-    typel.map(c => @interp.extern_constr(
-      flags~,
-      @library.Global::env(),
-      sigma,
-      @engine.of_constr(c),
-    ))
+    typel.map(c => {
+      @interp.extern_constr(
+        flags~,
+        @library.Global::env(),
+        sigma,
+        @engine.of_constr(c),
+      )
+    })
   }
   let fixpoint_exprl_with_new_bl = gp_list_map2(
     fixpoint_exprl,
     constr_expr_typel,
     (fp, fix_typ) => {
       let (binders, rtype) = rebuild_bl(@list.List([]), fp.binders, fix_typ)
-      { ..fp, binders, rtype }
+      { ..fp, binders, rtype, }
     },
   )
   fixpoint_exprl_with_new_bl
@@ -665,26 +683,30 @@ fn name_anonymous_binders(
     Some(b) => extra.prepend(b)
     None => extra
   }).prepend(@interp.mk_cprod_n(fp.binders, fp.rtype))
-  let avoid = exprs.fold(init=@sorted_set.SortedSet::empty(), (acc, c) => acc.union(
-    @interp.names_of_constr_expr(c),
-  ))
+  let avoid = exprs.fold(init=@sorted_set.SortedSet::empty(), (acc, c) => {
+    acc.union(@interp.names_of_constr_expr(c))
+  })
   let name_binder = (
     avoid : @sorted_set.SortedSet[String],
     na : @lib.CAst[@kernel.Name],
-  ) => match na.v {
-    Anonymous => {
-      let id = @engine.next_ident_away("H", avoid)
-      (avoid.insert(id), @lib.CAst::make(@kernel.Name::Name(id), loc?=na.loc))
+  ) => {
+    match na.v {
+      Anonymous => {
+        let id = @engine.next_ident_away("H", avoid)
+        (avoid.insert(id), @lib.CAst::make(@kernel.Name::Name(id), loc?=na.loc))
+      }
+      Name(_) => (avoid, na)
     }
-    Name(_) => (avoid, na)
   }
   let (_, binders) = gp_list_fold_left_map(
-    (avoid, b : @interp.LocalBinderExpr) => match b {
-      CLocalAssum(nal, r, bk, t) => {
-        let (avoid, nal) = gp_list_fold_left_map(name_binder, avoid, nal)
-        (avoid, @interp.LocalBinderExpr::CLocalAssum(nal, r, bk, t))
+    (avoid, b : @interp.LocalBinderExpr) => {
+      match b {
+        CLocalAssum(nal, r, bk, t) => {
+          let (avoid, nal) = gp_list_fold_left_map(name_binder, avoid, nal)
+          (avoid, @interp.LocalBinderExpr::CLocalAssum(nal, r, bk, t))
+        }
+        b => (avoid, b)
       }
-      b => (avoid, b)
     },
     avoid,
     fp.binders,
@@ -694,7 +716,7 @@ fn name_anonymous_binders(
 
 ///|
 /// [local_binders_length bl] (assumes that no [`{ ... }] contexts occur)
-fn local_binders_length(bl : @list.List[@interp.LocalBinderExpr]) -> Int {
+fn local_binders_length(bl : @list.List[@interp.LocalBinderExpr]) -> Int32 {
   match bl {
     Empty => 0
     More(CLocalDef(_), tail=bl) => 1 + local_binders_length(bl)
@@ -728,8 +750,8 @@ fn build_functional_principle(
   old_princ_type : @kernel.Constr,
   sorts : Array[@kernel.Sort],
   funs : Array[(@kernel.KerPair, @kernel.Instance)],
-  _i : Int,
-  proof_tac : (Array[@kernel.Constr], Int) -> @engine.Tactic[Unit] raise,
+  _i : Int32,
+  proof_tac : (Array[@kernel.Constr], Int32) -> @engine.Tactic[Unit] raise,
   hook : (@kernel.Constr, @vernac.DeclareHookS) -> Unit raise,
 ) -> (
   @kernel.Constr,
@@ -740,9 +762,9 @@ fn build_functional_principle(
 ) raise {
   // First we get the type of the old graph principle
   let mutr_nparams = @tactics.compute_elim_sig(
-    sigma,
-    @engine.of_constr(old_princ_type),
-  ).nparams
+      sigma,
+      @engine.of_constr(old_princ_type),
+    ).nparams
   let funs = funs.map(f => @engine.mk_const_u(f.0, f.1))
   let new_principle_type = compute_new_princ_type_from_rel(
     @library.Global::env(),
@@ -782,11 +804,10 @@ fn change_property_sort(
   let to_sort = @engine.ESorts::kind(evd, to_sort)
   let princ = @engine.of_constr(princ)
   let princ_info = @tactics.compute_elim_sig(evd, princ)
-  let change_sort_in_predicate = (
-    evd : @engine.EvarMap,
-    decl : @kernel.RelDecl,
-  ) => {
-    let (args, ty) = gp_decompose_prod(@engine.Unsafe::to_constr(decl.get_type()))
+  let change_sort_in_predicate = (evd : @engine.EvarMap, decl : @kernel.RelDecl) => {
+    let (args, ty) = gp_decompose_prod(
+      @engine.Unsafe::to_constr(decl.get_type()),
+    )
     let s = match ty {
       Sort(s) => s
       _ => raise @kernel.DestKO
@@ -834,8 +855,8 @@ fn generate_functional_principle(
   sorts : Array[@kernel.Sort]?,
   new_princ_name : @lib.CAst[String]?,
   funs : Array[(@kernel.KerPair, @kernel.Instance)],
-  i : Int,
-  proof_tac : (Array[@kernel.Constr], Int) -> @engine.Tactic[Unit] raise,
+  i : Int32,
+  proof_tac : (Array[@kernel.Constr], Int32) -> @engine.Tactic[Unit] raise,
 ) -> Unit raise {
   try {
     let f = gp_array_get(funs, i)
@@ -848,7 +869,7 @@ fn generate_functional_principle(
       Some(a) => a
     }
     let (base_new_princ_name, new_princ_name, loc) = match new_princ_name {
-      Some({ v: id, loc }) => (id, id, loc)
+      Some({ v: id, loc, }) => (id, id, loc)
       None => {
         let id_of_f = f.0.get_label()
         (
@@ -877,11 +898,11 @@ fn generate_functional_principle(
             evd1, s, new_principle_type, new_princ_name,
           )
           let evd1 = @pretyping.type_of(
-            refresh=true,
-            @library.Global::env(),
-            evd1,
-            @engine.of_constr(value),
-          ).0
+              refresh=true,
+              @library.Global::env(),
+              evd1,
+              @engine.of_constr(value),
+            ).0
           let univs = evd1.univ_entry(poly=@engine.poly_flags_default)
           let ce = @vernac.definition_entry(univs~, value)
           ignore(
@@ -922,7 +943,6 @@ fn generate_functional_principle(
       uctx~,
       entry,
     )
-
   } catch {
     e if @lib.CErrors::noncritical(e) => raise DefiningPrinciple(e)
     e => raise e
@@ -940,7 +960,7 @@ fn generate_principle(
   do_built : Bool,
   fix_rec_l : @list.List[@vernac.RecursiveExprGen],
   recdefs : @list.List[@pretyping.GlobConstr],
-  continue_proof : (Int, Array[@kernel.KerPair], Array[@kernel.Constr], Int) -> @engine.Tactic[
+  continue_proof : (Int32, Array[@kernel.KerPair], Array[@kernel.Constr], Int32) -> @engine.Tactic[
     Unit,
   ] raise,
 ) -> Unit raise {
@@ -956,10 +976,10 @@ fn generate_principle(
       // the graph. Ensures by : do_built
       let f_R_mut = @library.qualid_of_ident(mk_rel_id(gp_list_nth(names, 0)))
       let ind_kn = locate_with_msg(
-        @library.pr_qualid(f_R_mut) + @lib.str(": Not an inductive type!"),
-        locate_ind,
-        f_R_mut,
-      ).mind
+          @library.pr_qualid(f_R_mut) + @lib.str(": Not an inductive type!"),
+          locate_ind,
+          f_R_mut,
+        ).mind
       let fname_kn = (fe : @vernac.RecursiveExprGen) => {
         let fname = fe.fname
         let f_ref = @library.qualid_of_ident(loc?=fname.loc, fname.v)
@@ -975,7 +995,7 @@ fn generate_principle(
         let env = @library.Global::env()
         let princ = @tactics.lookup_eliminator(
           env,
-          @kernel.Inductive::{ mind: ind_kn, idx: i },
+          @kernel.Inductive::{ mind: ind_kn, idx: i, },
           @engine.quality_or_set_prop,
         )
         let evd = Ref(@engine.EvarMap::from_env(env))
@@ -1016,10 +1036,7 @@ fn gp_register_struct_pconstants(
   fixpoint_exprl : @list.List[@vernac.RecursiveExprGen],
 ) -> (@engine.EvarMap, @list.List[(@kernel.KerPair, @kernel.Instance)]) raise {
   let (evd, rev_pconstants) = fixpoint_exprl.fold(
-    init=(
-      @engine.EvarMap::from_env(@library.Global::env()),
-      @list.List([]),
-    ),
+    init=(@engine.EvarMap::from_env(@library.Global::env()), @list.List([])),
     (acc, fe) => {
       let (evd, l) : (
         @engine.EvarMap,
@@ -1098,13 +1115,13 @@ fn generate_correction_proof_wf(
   is_mes : Bool,
   functional_ref : @kernel.KerPair,
   eq_ref : @kernel.KerPair,
-  rec_arg_num : Int,
+  rec_arg_num : Int32,
   rec_arg_type : @kernel.Constr,
   relation : @kernel.Constr,
-  _ : Int,
+  _ : Int32,
   _ : Array[@kernel.KerPair],
   _ : Array[@kernel.Constr],
-  _ : Int,
+  _ : Int32,
 ) -> @engine.Tactic[Unit] {
   prove_principle_for_gen(
     (f_ref, functional_ref, eq_ref),
@@ -1147,7 +1164,7 @@ fn generate_type(
     More(decl, tail=fun_ctxt) => (fun_ctxt, decl.get_type())
   }
   fn args_from_decl(
-    i : Int,
+    i : Int32,
     accu : @list.List[@kernel.Constr],
     l : @list.List[@kernel.RelDecl],
   ) -> @list.List[@kernel.Constr] {
@@ -1162,9 +1179,11 @@ fn generate_type(
   }
 
   // We need to name the vars [res] and [fv]
-  let filter = (decl : @kernel.RelDecl) => match decl.name() {
-    Name(id) => Some(id)
-    Anonymous => None
+  let filter = (decl : @kernel.RelDecl) => {
+    match decl.name() {
+      Name(id) => Some(id)
+      Anonymous => None
+    }
   }
   let named_ctxt = gp_set_of_list(fun_ctxt.filter_map(filter))
   let res_id = @engine.next_ident_away_in_goal(env, "_res", named_ctxt)
@@ -1272,7 +1291,7 @@ fn find_induction_principle(
 fn generate_fresh_id(
   x : String,
   avoid : @list.List[String],
-  i : Int,
+  i : Int32,
 ) -> @list.List[String] {
   if i == 0 {
     @list.List([])
@@ -1312,7 +1331,7 @@ fn prove_fun_correct(
   lemmas_types_infos : Array[
     (@kernel.Constr, (@list.List[@kernel.RelDecl], @kernel.Constr)),
   ],
-  i : Int,
+  i : Int32,
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(g => {
     // first of all we recreate the lemmas types to be used as predicates of
@@ -1343,13 +1362,17 @@ fn prove_fun_correct(
     // We get the branches of the principle
     let branches = princ_infos.branches.decls.rev()
     // and built the intro pattern for each of them
-    let intro_pats : @list.List[GpIntroPats] = branches.map(decl => generate_fresh_id(
+    let intro_pats : @list.List[GpIntroPats] = branches.map(decl => {
+      generate_fresh_id(
         "y",
         ids,
         @engine.decompose_prod_decls_e(evd, decl.get_type()).0.length(),
-      ).map(id => @lib.CAst::make(
-        @proofs.IntroPatternExpr::IntroNaming(IntroIdentifier(id)),
-      )))
+      ).map(id => {
+        @lib.CAst::make(
+          @proofs.IntroPatternExpr::IntroNaming(IntroIdentifier(id)),
+        )
+      })
+    })
     // before building the full intro pattern for the principle
     let eq_ind = make_eq()
     let eq_construct = {
@@ -1361,13 +1384,15 @@ fn prove_fun_correct(
     let ind_number = Ref(0)
     let min_constr_number = Ref(0)
     // The tactic to prove the ith branch of the principle
-    let prove_branch = (i : Int, pat : GpIntroPats) => {
+    let prove_branch = (i : Int32, pat : GpIntroPats) => {
       // We get the identifiers of this branch
       let pre_args = pat
         .rev()
-        .fold(init=@list.List([]), (acc, p) => match p.v {
-          IntroNaming(IntroIdentifier(id)) => acc.prepend(id)
-          _ => @lib.anomaly(@lib.str("Not an identifier."))
+        .fold(init=@list.List([]), (acc, p) => {
+          match p.v {
+            IntroNaming(IntroIdentifier(id)) => acc.prepend(id)
+            _ => @lib.anomaly(@lib.str("Not an identifier."))
+          }
         })
       // We can then recompute the arguments of the constructor. For each
       // [hid] introduced by this branch, if [hid] has type
@@ -1375,7 +1400,8 @@ fn prove_fun_correct(
       // arguments of the constructor are [fv (hid fv (refl_equal fv))].
       // If [hid] has another type the corresponding argument of the
       // constructor is [hid]
-      let constructor_args0 = (g : @engine.Goal) => pre_args
+      let constructor_args0 = (g : @engine.Goal) => {
+        pre_args
         .rev()
         .fold(init=@list.List([]), (acc, hid) => {
           let type_of_hid = @proofs.pf_get_hyp_typ(hid, g)
@@ -1388,9 +1414,9 @@ fn prove_fun_correct(
                     (App(eq, args), App(graph1, _)) if @engine.eq_constr_e(
                         sigma, eq, eq_ind,
                       ) &&
-                      graphs_constr.iter().any(c => @engine.eq_constr_nounivs(
-                        sigma, graph1, c,
-                      )) =>
+                      graphs_constr
+                      .iter()
+                      .any(c => @engine.eq_constr_nounivs(sigma, graph1, c)) =>
                       acc
                       .prepend(
                         @kernel.mk_app(@engine.mk_var(hid), [
@@ -1406,6 +1432,7 @@ fn prove_fun_correct(
             _ => acc.prepend(@engine.mk_var(hid))
           }
         })
+      }
       // in fact we must also add the parameters to the constructor args
       let constructor_args = (g : @engine.Goal) => {
         let params_id = gp_list_chop(princ_infos.nparams, args_names).0
@@ -1422,20 +1449,25 @@ fn prove_fun_correct(
         let length = gp_array_get(mib.mind_packets, ind_number.val).mind_consnames.length()
         if constructor_num <= length {
           @kernel.Constructor::{
-            ind: { mind: kn, idx: ind_number.val },
+            ind: { mind: kn, idx: ind_number.val, },
             idx: constructor_num,
           }
         } else {
           ind_number.val += 1
           min_constr_number.val = min_constr_number.val + length
-          @kernel.Constructor::{ ind: { mind: kn, idx: ind_number.val }, idx: 1 }
+          @kernel.Constructor::{
+            ind: { mind: kn, idx: ind_number.val, },
+            idx: 1,
+          }
         }
       }
       // we can then build the final proof term
-      let app_constructor = (g : @engine.Goal) => @engine.applist(
-        @engine.mk_construct_u(constructor_, u),
-        constructor_args(g),
-      )
+      let app_constructor = (g : @engine.Goal) => {
+        @engine.applist(
+          @engine.mk_construct_u(constructor_, u),
+          constructor_args(g),
+        )
+      }
       // an apply the tactic
       let (res, hres) = match generate_fresh_id("z", ids, 2) {
         More(res, tail=More(hres, tail=Empty)) => (res, hres)
@@ -1443,10 +1475,13 @@ fn prove_fun_correct(
       }
       @tactics.tcl_thenlist(
         @list.List([
-          gp_observe_tac("h_intro_patterns ", match pat {
-            Empty => @tactics.tcl_idtac()
-            _ => @tactics.intro_patterns(false, pat)
-          }),
+          gp_observe_tac(
+            "h_intro_patterns ",
+            match pat {
+              Empty => @tactics.tcl_idtac()
+              _ => @tactics.intro_patterns(false, pat)
+            },
+          ),
           // unfolding of all the defined variables introduced by this branch
           // zeta normalizing of the conclusion
           gp_cbv_no_delta(consts=@list.List([])),
@@ -1475,7 +1510,10 @@ fn prove_fun_correct(
       match ctxt {
         More(hres, tail=More(res, tail=More(decl, tail=ctxt))) =>
           @engine.it_mk_lambda_or_letin_e(
-            @engine.it_mk_prod_or_letin_e(concl, gp_rel(@list.List([hres, res]))),
+            @engine.it_mk_prod_or_letin_e(
+              concl,
+              gp_rel(@list.List([hres, res])),
+            ),
             gp_rel(ctxt.prepend(LocalAssum(decl.annot(), decl.get_type()))),
           )
         _ => @lib.anomaly(@lib.str("bad context."))
@@ -1483,9 +1521,7 @@ fn prove_fun_correct(
     })
     let param_names = gp_list_chop(princ_infos.nparams, args_names).0
     let params = param_names.map(@engine.mk_var)
-    let lemmas = @list.List(
-      lemmas.map(c => @engine.applist(c, params)),
-    )
+    let lemmas = @list.List(lemmas.map(c => @engine.applist(c, params)))
     // The bindings of the principle that is the params of the principle and
     // the different lemma types
     let bindings = {
@@ -1553,9 +1589,9 @@ fn prove_fun_correct(
                 @engine.mk_var(principle_id),
                 bindings.to_array(),
               )
-              @tactics.tcl_typeofthen(refresh=true, term, (_, _) => @tactics.apply(
-                term,
-              ))
+              @tactics.tcl_typeofthen(refresh=true, term, (_, _) => {
+                @tactics.apply(term)
+              })
             }),
           ),
           branch_tacs,

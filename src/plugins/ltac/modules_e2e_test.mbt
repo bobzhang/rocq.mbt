@@ -60,24 +60,27 @@ test "modules e2e: modules/grammar.v" {
     #|Import M.
     #|Check (f 0 0).
     #|Check (N.f 0 0).
-  inspect(modules_file("grammar", src), content=(
-    #||f 0 0
-    #|     : nat
-    #||N.f 0 0
-    #|     : nat
-    #||f 0 0
-    #|     : nat
-    #||f 0 0
-    #|     : nat
-    #||f 0 0
-    #|     : nat
-    #||f 0 0
-    #|     : nat
-    #||f 0 0
-    #|     : nat
-    #||N.f 0 0
-    #|     : nat
-  ))
+  inspect(
+    modules_file("grammar", src),
+    content=(
+      #||f 0 0
+      #|     : nat
+      #||N.f 0 0
+      #|     : nat
+      #||f 0 0
+      #|     : nat
+      #||f 0 0
+      #|     : nat
+      #||f 0 0
+      #|     : nat
+      #||f 0 0
+      #|     : nat
+      #||f 0 0
+      #|     : nat
+      #||N.f 0 0
+      #|     : nat
+    ),
+  )
 }
 
 ///|
@@ -134,15 +137,18 @@ test "modules e2e: modules/ind.v" {
     #|Module Type S. Inductive I (x:=0) (y:nat): Set := c: x=y -> I y. End S.
     #|Module P.  Inductive I (y':nat) (z:=y'): Set := c : 0=y' -> I y'. End P.
     #|Fail Module PP : S := P.
-  inspect(modules_file("ind", src), content=(
-    #||N.f M.A
-    #|     : N.w
-    #|Warning: |[747-755] This interactive proof is not started by the "Proof" command.
-    #|[missing-proof-command,fragile,default]
-    #||[1318-1342] The command has indeed failed with message:
-    #|Signature components for field I do not match: parameters differs: expected
-    #|(x : nat := 0) (y : nat) but found (y' : nat) (z : nat := y').
-  ))
+  inspect(
+    modules_file("ind", src),
+    content=(
+      #||N.f M.A
+      #|     : N.w
+      #|Warning: |[747-755] This interactive proof is not started by the "Proof" command.
+      #|[missing-proof-command,fragile,default]
+      #||[1318-1342] The command has indeed failed with message:
+      #|Signature components for field I do not match: parameters differs: expected
+      #|(x : nat := 0) (y : nat) but found (y' : nat) (z : nat := y').
+    ),
+  )
 }
 
 ///|
@@ -175,46 +181,49 @@ test "modules e2e: modules/obj.v" {
     #|Module W := K.N.
     #|
     #|Print W.apap.
-  inspect(modules_file("obj", src), content=(
-    #||a = fun s : Set => s
-    #|     : Set -> Set
-    #|
-    #|Arguments a s%_type_scope
-    #||M.a = fun s : Set => s
-    #|     : Set -> Set
-    #|
-    #|Arguments M.a s%_type_scope
-    #||app =
-    #|fun (A B : Set) (f : A -> B) (x : A) => f x
-    #|     : forall [A B : Set], (A -> B) -> A -> B
-    #|
-    #|Arguments app [A B]%_type_scope f%_function_scope x
-    #||apap =
-    #|fun A B : Set => app (app (B:=B))
-    #|     : forall [A B : Set], (A -> B) -> A -> B
-    #|
-    #|Arguments apap [A B]%_type_scope x%_function_scope x
-    #||N.apap =
-    #|fun A B : Set => app (app (B:=B))
-    #|     : forall [A B : Set], (A -> B) -> A -> B
-    #|
-    #|Arguments N.apap [A B]%_type_scope x%_function_scope x
-    #||K.app =
-    #|fun (A B : Set) (f : A -> B) (x : A) => f x
-    #|     : forall [A B : Set], (A -> B) -> A -> B
-    #|
-    #|Arguments K.app [A B]%_type_scope f%_function_scope x
-    #||K.N.apap =
-    #|fun A B : Set => K.app (K.app (B:=B))
-    #|     : forall [A B : Set], (A -> B) -> A -> B
-    #|
-    #|Arguments K.N.apap [A B]%_type_scope x%_function_scope x
-    #||W.apap =
-    #|fun A B : Set => K.app (K.app (B:=B))
-    #|     : forall [A B : Set], (A -> B) -> A -> B
-    #|
-    #|Arguments W.apap [A B]%_type_scope x%_function_scope x
-  ))
+  inspect(
+    modules_file("obj", src),
+    content=(
+      #||a = fun s : Set => s
+      #|     : Set -> Set
+      #|
+      #|Arguments a s%_type_scope
+      #||M.a = fun s : Set => s
+      #|     : Set -> Set
+      #|
+      #|Arguments M.a s%_type_scope
+      #||app =
+      #|fun (A B : Set) (f : A -> B) (x : A) => f x
+      #|     : forall [A B : Set], (A -> B) -> A -> B
+      #|
+      #|Arguments app [A B]%_type_scope f%_function_scope x
+      #||apap =
+      #|fun A B : Set => app (app (B:=B))
+      #|     : forall [A B : Set], (A -> B) -> A -> B
+      #|
+      #|Arguments apap [A B]%_type_scope x%_function_scope x
+      #||N.apap =
+      #|fun A B : Set => app (app (B:=B))
+      #|     : forall [A B : Set], (A -> B) -> A -> B
+      #|
+      #|Arguments N.apap [A B]%_type_scope x%_function_scope x
+      #||K.app =
+      #|fun (A B : Set) (f : A -> B) (x : A) => f x
+      #|     : forall [A B : Set], (A -> B) -> A -> B
+      #|
+      #|Arguments K.app [A B]%_type_scope f%_function_scope x
+      #||K.N.apap =
+      #|fun A B : Set => K.app (K.app (B:=B))
+      #|     : forall [A B : Set], (A -> B) -> A -> B
+      #|
+      #|Arguments K.N.apap [A B]%_type_scope x%_function_scope x
+      #||W.apap =
+      #|fun A B : Set => K.app (K.app (B:=B))
+      #|     : forall [A B : Set], (A -> B) -> A -> B
+      #|
+      #|Arguments W.apap [A B]%_type_scope x%_function_scope x
+    ),
+  )
 }
 
 ///|
@@ -289,10 +298,13 @@ test "modules e2e: modules/sub_objects.v" {
     #|Module Ubrany : M.SIG := M.N.
     #|
     #|Definition Ubrane_zero := Ubrany.idid 0.
-  inspect(modules_file("sub_objects", src), content=(
-    #|Warning: |[293-301] Use of "Notation" keyword for abbreviations is deprecated, use "Abbreviation"
-    #|instead. [notation-for-abbreviation,deprecated-since-9.2,deprecated,default]
-  ))
+  inspect(
+    modules_file("sub_objects", src),
+    content=(
+      #|Warning: |[293-301] Use of "Notation" keyword for abbreviations is deprecated, use "Abbreviation"
+      #|instead. [notation-for-abbreviation,deprecated-since-9.2,deprecated,default]
+    ),
+  )
 }
 
 ///|
@@ -449,12 +461,15 @@ test "modules e2e: modules/include_application_transient.v" {
     #|
     #|(* ... and the two inclusions must not be confused. *)
     #|Fail Definition same : N1.m = N2.m := eq_refl.
-  inspect(modules_file("include_application_transient", src), content=(
-    #||[1240-1247] The command has indeed failed with message:
-    #|The term "eq_refl" has type "N1.m = N1.m" while it is expected to have type
-    #| "N1.m = N2.m"
-    #|(cannot unify "N1.m" and "N2.m").
-  ))
+  inspect(
+    modules_file("include_application_transient", src),
+    content=(
+      #||[1240-1247] The command has indeed failed with message:
+      #|The term "eq_refl" has type "N1.m = N1.m" while it is expected to have type
+      #| "N1.m = N2.m"
+      #|(cannot unify "N1.m" and "N2.m").
+    ),
+  )
 }
 
 ///|
@@ -597,40 +612,43 @@ test "modules e2e: modules/include_functor_alias.v" {
     #|End C11.
     #|Definition c11_ok1 : C11.n = A.n := eq_refl.
     #|Definition c11_ok2 : C11.Sub.n = A.Sub.n := eq_refl.
-  inspect(modules_file("include_functor_alias", src), content=(
-    #||[1772-1779] The command has indeed failed with message:
-    #|The term "eq_refl" has type "A.extra = A.extra"
-    #|while it is expected to have type "A.extra = C1.extra"
-    #|(cannot unify "A.extra" and "C1.extra").
-    #||[1955-1958] The command has indeed failed with message:
-    #|The term "A.c" has type "A.I" while it is expected to have type "C2.I".
-    #||[2144-2151] The command has indeed failed with message:
-    #|The term "eq_refl" has type "A.extra = A.extra"
-    #|while it is expected to have type "A.extra = C3.extra"
-    #|(cannot unify "A.extra" and "C3.extra").
-    #||[2363-2370] The command has indeed failed with message:
-    #|The term "eq_refl" has type "A.extra = A.extra"
-    #|while it is expected to have type "A.extra = C4.extra"
-    #|(cannot unify "A.extra" and "C4.extra").
-    #||[2591-2598] The command has indeed failed with message:
-    #|The term "eq_refl" has type "A.Sub.extra = A.Sub.extra"
-    #|while it is expected to have type "A.Sub.extra = C5.extra"
-    #|(cannot unify "A.Sub.extra" and "C5.extra").
-    #||[3109-3116] The command has indeed failed with message:
-    #|The term "eq_refl" has type "A.extra = A.extra"
-    #|while it is expected to have type "A.extra = C7.extra"
-    #|(cannot unify "A.extra" and "C7.extra").
-    #||[3329-3336] The command has indeed failed with message:
-    #|The term "eq_refl" has type "A.extra = A.extra"
-    #|while it is expected to have type "A.extra = C8.extra"
-    #|(cannot unify "A.extra" and "C8.extra").
-    #||[3432-3435] The command has indeed failed with message:
-    #|The term "A.c" has type "A.I" while it is expected to have type "C9.I".
-    #||[3853-3860] The command has indeed failed with message:
-    #|The term "eq_refl" has type "A.extra = A.extra"
-    #|while it is expected to have type "A.extra = C10.extra"
-    #|(cannot unify "A.extra" and "C10.extra").
-  ))
+  inspect(
+    modules_file("include_functor_alias", src),
+    content=(
+      #||[1772-1779] The command has indeed failed with message:
+      #|The term "eq_refl" has type "A.extra = A.extra"
+      #|while it is expected to have type "A.extra = C1.extra"
+      #|(cannot unify "A.extra" and "C1.extra").
+      #||[1955-1958] The command has indeed failed with message:
+      #|The term "A.c" has type "A.I" while it is expected to have type "C2.I".
+      #||[2144-2151] The command has indeed failed with message:
+      #|The term "eq_refl" has type "A.extra = A.extra"
+      #|while it is expected to have type "A.extra = C3.extra"
+      #|(cannot unify "A.extra" and "C3.extra").
+      #||[2363-2370] The command has indeed failed with message:
+      #|The term "eq_refl" has type "A.extra = A.extra"
+      #|while it is expected to have type "A.extra = C4.extra"
+      #|(cannot unify "A.extra" and "C4.extra").
+      #||[2591-2598] The command has indeed failed with message:
+      #|The term "eq_refl" has type "A.Sub.extra = A.Sub.extra"
+      #|while it is expected to have type "A.Sub.extra = C5.extra"
+      #|(cannot unify "A.Sub.extra" and "C5.extra").
+      #||[3109-3116] The command has indeed failed with message:
+      #|The term "eq_refl" has type "A.extra = A.extra"
+      #|while it is expected to have type "A.extra = C7.extra"
+      #|(cannot unify "A.extra" and "C7.extra").
+      #||[3329-3336] The command has indeed failed with message:
+      #|The term "eq_refl" has type "A.extra = A.extra"
+      #|while it is expected to have type "A.extra = C8.extra"
+      #|(cannot unify "A.extra" and "C8.extra").
+      #||[3432-3435] The command has indeed failed with message:
+      #|The term "A.c" has type "A.I" while it is expected to have type "C9.I".
+      #||[3853-3860] The command has indeed failed with message:
+      #|The term "eq_refl" has type "A.extra = A.extra"
+      #|while it is expected to have type "A.extra = C10.extra"
+      #|(cannot unify "A.extra" and "C10.extra").
+    ),
+  )
 }
 
 ///|
@@ -651,9 +669,12 @@ test "modules e2e: modules/include_module_type.v" {
     #|Module Type type3''.
     #|  Include type1 <+ type2 with Definition B := True.
     #|End type3''.
-  inspect(modules_file("include_module_type", src), content=(
-    #||Module Type type3 = Sig Parameter A : Prop. Definition B : Prop. End
-  ))
+  inspect(
+    modules_file("include_module_type", src),
+    content=(
+      #||Module Type type3 = Sig Parameter A : Prop. Definition B : Prop. End
+    ),
+  )
 }
 
 ///|
@@ -844,71 +865,74 @@ test "modules e2e: modules/inline_parameter.v" {
     #|Module K1 := K A.
     #|Definition check_alias : K1.t = A.t := eq_refl.
     #|Definition check_alias' : K1.u = A.u := eq_refl.
-  inspect(modules_file("inline_parameter", src), content=(
-    #||[384-418] The command has indeed failed with message:
-    #|Ignoring the Inline annotation of inline_parameter.M.x outside of a module
-    #|type or inside a module functor.
-    #|[inline-parameter-in-module,vernacular,default]
-    #||[584-614] The command has indeed failed with message:
-    #|Ignoring the Inline annotation of inline_parameter.BadT.F.x outside of a
-    #|module type or inside a module functor.
-    #|[inline-parameter-in-module,vernacular,default]
-    #||[619-634] The command has indeed failed with message:
-    #|Inclusion of the module type inline_parameter.T in the plain module inline_parameter.BadT.F is deprecated.
-    #|[include-module-type-in-module,deprecated,default]
-    #||tt
-    #|     : unit
-    #||A1.u 1
-    #|     : nat
-    #||tt
-    #|     : unit
-    #||A2.u 1
-    #|     : nat
-    #||tt
-    #|     : unit
-    #||A3.u 1
-    #|     : nat
-    #||tt
-    #|     : unit
-    #||B4.Sub.u 1
-    #|     : nat
-    #||tt
-    #|     : unit
-    #||B5.Sub.u 1
-    #|     : nat
-    #||tt
-    #|     : unit
-    #||A6.u 1
-    #|     : nat
-    #||tt
-    #|     : unit
-    #||A7.u 1
-    #|     : nat
-    #||tt
-    #|     : unit
-    #||C.v 1
-    #|     : nat
-    #||tt
-    #|     : unit
-    #||I1.u 1
-    #|     : nat
-    #||tt
-    #|     : unit
-    #||I2.Inner.u 1
-    #|     : nat
-    #||tt
-    #|     : unit
-    #||I3.N.u 1
-    #|     : nat
-    #||tt
-    #|     : unit
-    #||J1.u 1
-    #|     : nat
-    #||tt
-    #|     : unit
-    #||J2.u 1
-    #|     : nat
-  ))
+  inspect(
+    modules_file("inline_parameter", src),
+    content=(
+      #||[384-418] The command has indeed failed with message:
+      #|Ignoring the Inline annotation of inline_parameter.M.x outside of a module
+      #|type or inside a module functor.
+      #|[inline-parameter-in-module,vernacular,default]
+      #||[584-614] The command has indeed failed with message:
+      #|Ignoring the Inline annotation of inline_parameter.BadT.F.x outside of a
+      #|module type or inside a module functor.
+      #|[inline-parameter-in-module,vernacular,default]
+      #||[619-634] The command has indeed failed with message:
+      #|Inclusion of the module type inline_parameter.T in the plain module inline_parameter.BadT.F is deprecated.
+      #|[include-module-type-in-module,deprecated,default]
+      #||tt
+      #|     : unit
+      #||A1.u 1
+      #|     : nat
+      #||tt
+      #|     : unit
+      #||A2.u 1
+      #|     : nat
+      #||tt
+      #|     : unit
+      #||A3.u 1
+      #|     : nat
+      #||tt
+      #|     : unit
+      #||B4.Sub.u 1
+      #|     : nat
+      #||tt
+      #|     : unit
+      #||B5.Sub.u 1
+      #|     : nat
+      #||tt
+      #|     : unit
+      #||A6.u 1
+      #|     : nat
+      #||tt
+      #|     : unit
+      #||A7.u 1
+      #|     : nat
+      #||tt
+      #|     : unit
+      #||C.v 1
+      #|     : nat
+      #||tt
+      #|     : unit
+      #||I1.u 1
+      #|     : nat
+      #||tt
+      #|     : unit
+      #||I2.Inner.u 1
+      #|     : nat
+      #||tt
+      #|     : unit
+      #||I3.N.u 1
+      #|     : nat
+      #||tt
+      #|     : unit
+      #||J1.u 1
+      #|     : nat
+      #||tt
+      #|     : unit
+      #||J2.u 1
+      #|     : nat
+    ),
+  )
 }
 
 ///|
@@ -979,14 +1003,17 @@ test "modules e2e: modules/injection_discriminate_inversion.v" {
     #|     *)
     #|  inversion H. reflexivity.
     #|Qed.
-  inspect(modules_file("injection_discriminate_inversion", src), content=(
-    #|Warning: |[116-127] This interactive proof is not started by the "Proof" command.
-    #|[missing-proof-command,fragile,default]
-    #|Warning: |[389-412] This interactive proof is not started by the "Proof" command.
-    #|[missing-proof-command,fragile,default]
-    #|Warning: |[463-474] This interactive proof is not started by the "Proof" command.
-    #|[missing-proof-command,fragile,default]
-  ))
+  inspect(
+    modules_file("injection_discriminate_inversion", src),
+    content=(
+      #|Warning: |[116-127] This interactive proof is not started by the "Proof" command.
+      #|[missing-proof-command,fragile,default]
+      #|Warning: |[389-412] This interactive proof is not started by the "Proof" command.
+      #|[missing-proof-command,fragile,default]
+      #|Warning: |[463-474] This interactive proof is not started by the "Proof" command.
+      #|[missing-proof-command,fragile,default]
+    ),
+  )
 }
 
 ///|
@@ -1030,44 +1057,47 @@ test "modules e2e: fields of inclusions and aliases" {
     #|Check IM2.d1.
     #|Definition f (x : IM2.J) : IM.J := x.
     #|Check (eq_refl : IM2.d1 = IM.d1).
-  inspect(modules_file("Inc", src), content=(
-    #||t = Abis.u
-    #|     : nat
-    #||Abis.u = 0
-    #|     : nat
-    #||eq_refl : Abis.u = A.u
-    #|     : Abis.u = A.u
-    #||Constant Inc.A.u (shorter name to refer to it in current context is A.u)
-    #|Constant Inc.Abis.u (syntactically equal to Inc.A.u)
-    #|  (shorter name to refer to it in current context is Abis.u) (alias of A.u)
-    #||Constant Inc.Abis.u (syntactically equal to Inc.A.u) (alias of A.u)
-    #||Module Abis := Struct Definition u : nat. End
-    #||t2 = B.u
-    #|     : nat
-    #||Constant Inc.B.u (syntactically equal to Inc.A.u) (alias of A.u)
-    #||B.u : nat
-    #|
-    #|B.u is not universe polymorphic
-    #|B.u is transparent
-    #|Expands to: Constant Inc.B.u (syntactically equal to Inc.A.u)
-    #|Declared in toplevel input, characters 6182-6183
-    #||Closed under the global context
-    #||Module Type
-    #| T2 =
-    #| Sig Parameter x : nat. Definition y : nat. Parameter z : nat. End
-    #||FM.w = M.y
-    #|     : nat
-    #||     = S (S 1)
-    #|     : nat
-    #||N.w = M.y
-    #|     : nat
-    #||     = S (S 1)
-    #|     : nat
-    #||     = S (S 1)
-    #|     : nat
-    #||IM2.d1
-    #|     : IM2.J
-    #||eq_refl : IM2.d1 = IM.d1
-    #|     : IM2.d1 = IM.d1
-  ))
+  inspect(
+    modules_file("Inc", src),
+    content=(
+      #||t = Abis.u
+      #|     : nat
+      #||Abis.u = 0
+      #|     : nat
+      #||eq_refl : Abis.u = A.u
+      #|     : Abis.u = A.u
+      #||Constant Inc.A.u (shorter name to refer to it in current context is A.u)
+      #|Constant Inc.Abis.u (syntactically equal to Inc.A.u)
+      #|  (shorter name to refer to it in current context is Abis.u) (alias of A.u)
+      #||Constant Inc.Abis.u (syntactically equal to Inc.A.u) (alias of A.u)
+      #||Module Abis := Struct Definition u : nat. End
+      #||t2 = B.u
+      #|     : nat
+      #||Constant Inc.B.u (syntactically equal to Inc.A.u) (alias of A.u)
+      #||B.u : nat
+      #|
+      #|B.u is not universe polymorphic
+      #|B.u is transparent
+      #|Expands to: Constant Inc.B.u (syntactically equal to Inc.A.u)
+      #|Declared in toplevel input, characters 6182-6183
+      #||Closed under the global context
+      #||Module Type
+      #| T2 =
+      #| Sig Parameter x : nat. Definition y : nat. Parameter z : nat. End
+      #||FM.w = M.y
+      #|     : nat
+      #||     = S (S 1)
+      #|     : nat
+      #||N.w = M.y
+      #|     : nat
+      #||     = S (S 1)
+      #|     : nat
+      #||     = S (S 1)
+      #|     : nat
+      #||IM2.d1
+      #|     : IM2.J
+      #||eq_refl : IM2.d1 = IM.d1
+      #|     : IM2.d1 = IM.d1
+    ),
+  )
 }

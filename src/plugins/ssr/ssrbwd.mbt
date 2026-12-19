@@ -55,7 +55,7 @@ fn ssrb_interp_nbargs(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   rc : @pretyping.GlobConstr,
-) -> Int raise {
+) -> Int32 raise {
   try {
     let rc6 = mk_r_app(rc, mk_r_holes(6))
     let t = interp_open_constr(env, sigma, ist, (rc6, None))
@@ -73,7 +73,7 @@ fn ssrb_interp_view_nbimps(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   rc : @pretyping.GlobConstr,
-) -> Int raise {
+) -> Int32 raise {
   try {
     let t = interp_open_constr(env, sigma, ist, (rc, None))
     let (pl, c) = splay_open_constr(env, t)
@@ -105,7 +105,7 @@ fn ssrb_interp_agens(
   match acc {
     (clr, More(rlemma, tail=args)) => {
       let n = ssrb_interp_nbargs(ist, env, sigma, rlemma) - args.length()
-      fn loop_(i : Int) -> (@engine.EvarMap, @kernel.Constr) raise {
+      fn loop_(i : Int32) -> (@engine.EvarMap, @kernel.Constr) raise {
         if i > n {
           errorstrm(
             @lib.str("Cannot apply lemma ") +
@@ -147,8 +147,8 @@ fn ssrb_apply_rconstr(
       (Some(ist), _) => ssrb_interp_nbargs(ist, env, sigma, t)
       _ => anomaly("apply_rconstr without ist and not RVar")
     }
-    let mk_rlemma = (i : Int) => mk_r_app(t, mk_r_holes(i))
-    fn loop_(i : Int) -> (@engine.EvarMap, @kernel.Constr) raise {
+    let mk_rlemma = (i : Int32) => mk_r_app(t, mk_r_holes(i))
+    fn loop_(i : Int32) -> (@engine.EvarMap, @kernel.Constr) raise {
       if i > n {
         errorstrm(
           @lib.str("Cannot apply lemma ") +
@@ -274,11 +274,21 @@ pub fn inner_ssrapplytac(
         .unwrap()
         .map(g => {
           let (x, (k, p)) = g
-          (x, @ssrmatching.Cpattern::{ kind: k, pattern: p, interpretation: Some(ist) })
+          (
+            x,
+            @ssrmatching.Cpattern::{
+              kind: k,
+              pattern: p,
+              interpretation: Some(ist),
+            },
+          )
         })
-      (@list.List([]), (tac : @engine.Tactic[Unit]) => {
-        @tactics.tcl_then(genstac((ggenl, @list.List([]))), tac)
-      })
+      (
+        @list.List([]),
+        (tac : @engine.Tactic[Unit]) => {
+          @tactics.tcl_then(genstac((ggenl, @list.List([]))), tac)
+        },
+      )
     } else {
       (ggenl, (tac : @engine.Tactic[Unit]) => tac)
     }
@@ -298,7 +308,13 @@ pub fn inner_ssrapplytac(
             let sigma = gl.sigma()
             let env = gl.env()
             let concl = gl.concl()
-            let (clr_, lemma) = ssrb_interp_agens(ist, env, sigma, concl~, agens)
+            let (clr_, lemma) = ssrb_interp_agens(
+              ist,
+              env,
+              sigma,
+              concl~,
+              agens,
+            )
             // [lemma] was interpreted in [sigma], so its universe state
             // extends it
             let sigma = sigma.set_ustate(lemma.0.ustate())

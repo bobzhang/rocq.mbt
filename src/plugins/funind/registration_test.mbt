@@ -16,11 +16,11 @@ test "registration: summaries and library object of Indfun_common" {
 ///|
 test "registration: options of Indfun_common" {
   for
-    key in [["Functional", "Induction", "Rewrite", "Dependent"], ["Function_raw_tcc"]] {
-    assert_true(
-      @library.get_option_value(key) is Some(_),
-      msg=key.join(" "),
-    )
+    key in [
+      ["Functional", "Induction", "Rewrite", "Dependent"],
+      ["Function_raw_tcc"],
+    ] {
+    assert_true(@library.get_option_value(key) is Some(_), msg=key.join(" "))
   }
 }
 
@@ -37,7 +37,9 @@ test "registration: warnings of Gen_principle" {
 ///|
 test "registration: arguments of g_indfun" {
   for
-    name in ["fun_ind_using", "with_names", "function_fix_definition", "fun_scheme_arg"] {
+    name in [
+      "fun_ind_using", "with_names", "function_fix_definition", "fun_scheme_arg",
+    ] {
     assert_true(@pretyping.Genarg::argt_name(name) is Some(_), msg=name)
   }
 }

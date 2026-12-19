@@ -30,7 +30,7 @@ fn schtest_ind(s : String) -> @kernel.Inductive {
 
 ///|
 fn schtest_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -89,7 +89,10 @@ fn schtest_eq() -> (@kernel.Env, @kernel.Inductive) raise {
     None => {
       let ind = tt_add_ind(
         "schtest_eq",
-        [LocalAssum(schtest_na("A"), tt_type_u()), LocalAssum(schtest_na("x"), Rel(1))],
+        [
+          LocalAssum(schtest_na("A"), tt_type_u()),
+          LocalAssum(schtest_na("x"), Rel(1)),
+        ],
         Prod(schtest_na("y"), Rel(2), @kernel.mk_prop),
         ["schtest_eq_refl"],
         [App(Rel(3), [Rel(2), Rel(1), Rel(1)])],
@@ -139,25 +142,23 @@ test "schemes: elimination suffixes and scheme kinds" {
 
 ///|
 test "schemes: declaring scheme objects" {
-  let f : @tactics.IndividualSchemeObjectFunction = (_, _, _) => abort(
-    "never called",
-  )
+  let f : @tactics.IndividualSchemeObjectFunction = (_, _, _) => {
+    abort("never called")
+  }
   // already declared
   assert_eq(
-    schtest_err(() => ignore(
-      @tactics.declare_individual_scheme_object("sym", f),
-    )),
+    schtest_err(() => {
+      ignore(@tactics.declare_individual_scheme_object("sym", f))
+    }),
     "Scheme object sym already declared.",
   )
   // illegal suffix
   assert_eq(
-    schtest_err(() => ignore(
-      @tactics.declare_individual_scheme_object(
-        "schtest_bad",
-        suff="a b",
-        f,
-      ),
-    )),
+    schtest_err(() => {
+      ignore(
+        @tactics.declare_individual_scheme_object("schtest_bad", suff="a b", f),
+      )
+    }),
     "Illegal induction scheme suffix: a b",
   )
   assert_true(!@tactics.is_declared_scheme_object("schtest_bad"))
@@ -177,27 +178,26 @@ test "schemes: Locmap" {
   let l2 = @lib.Loc::make_loc(5, 9)
   let lm = @tactics.Locmap::make(kn, @list.List([None, Some(l1), Some(l2)]))
   // the default is the first loc given
-  assert_eq(@tactics.Locmap::lookup(locmap=lm, { mind: kn, idx: 0 }), Some(l1))
-  assert_eq(@tactics.Locmap::lookup(locmap=lm, { mind: kn, idx: 2 }), Some(l2))
+  assert_eq(@tactics.Locmap::lookup(locmap=lm, { mind: kn, idx: 0, }), Some(l1))
+  assert_eq(@tactics.Locmap::lookup(locmap=lm, { mind: kn, idx: 2, }), Some(l2))
   let lm = @tactics.Locmap::make(default_=l2, kn, @list.List([Some(l1), None]))
-  assert_eq(@tactics.Locmap::lookup(locmap=lm, { mind: kn, idx: 0 }), Some(l1))
-  assert_eq(@tactics.Locmap::lookup(locmap=lm, { mind: kn, idx: 1 }), Some(l2))
+  assert_eq(@tactics.Locmap::lookup(locmap=lm, { mind: kn, idx: 0, }), Some(l1))
+  assert_eq(@tactics.Locmap::lookup(locmap=lm, { mind: kn, idx: 1, }), Some(l2))
   let lm = @tactics.Locmap::default(None)
-  assert_eq(@tactics.Locmap::lookup(locmap=lm, { mind: kn, idx: 3 }), None)
+  assert_eq(@tactics.Locmap::lookup(locmap=lm, { mind: kn, idx: 3, }), None)
 }
 
 ///|
 test "schemes: nat_ind via define_individual_scheme and lookup_eliminator" {
   let (_, nat_ind) = schtest_nat()
   let nat = @kernel.mk_ind(nat_ind)
-  let o = @kernel.mk_construct({ ind: nat_ind, idx: 1 })
-  let s = (c : @kernel.Constr) => @kernel.mk_app(
-    @kernel.mk_construct({ ind: nat_ind, idx: 2 }),
-    [c],
-  )
-  let app = (f : @kernel.Constr, args : Array[@kernel.Constr]) => @kernel.mk_app(
-    f, args,
-  )
+  let o = @kernel.mk_construct({ ind: nat_ind, idx: 1, })
+  let s = (c : @kernel.Constr) => {
+    @kernel.mk_app(@kernel.mk_construct({ ind: nat_ind, idx: 2, }), [c])
+  }
+  let app = (f : @kernel.Constr, args : Array[@kernel.Constr]) => {
+    @kernel.mk_app(f, args)
+  }
   let kind = @tactics.elim_scheme(dep=true, to_kind=@engine.quality_or_set_prop)
   assert_eq(@tactics.lookup_scheme(kind, nat_ind), None)
   @tactics.define_individual_scheme(
@@ -222,7 +222,11 @@ test "schemes: nat_ind via define_individual_scheme and lookup_eliminator" {
         Prod(
           schtest_na("n"),
           nat,
-          Prod(schtest_na("IHn"), app(Rel(3), [Rel(1)]), app(Rel(4), [s(Rel(2))])),
+          Prod(
+            schtest_na("IHn"),
+            app(Rel(3), [Rel(1)]),
+            app(Rel(4), [s(Rel(2))]),
+          ),
         ),
         Prod(schtest_na("n"), nat, app(Rel(4), [Rel(1)])),
       ),
@@ -230,29 +234,33 @@ test "schemes: nat_ind via define_individual_scheme and lookup_eliminator" {
   )
   assert_true(@kernel.eq_constr(schtest_const_type(r), expected))
   // the global name is in the nametab
-  let located = @library.Nametab::locate(@library.qualid_of_ident("schtest_nat_ind"))
+  let located = @library.Nametab::locate(
+    @library.qualid_of_ident("schtest_nat_ind"),
+  )
   assert_true(Some(located) == r)
   // lookup_eliminator finds the registered scheme
   let elim = @tactics.lookup_eliminator(
-    env,
-    nat_ind,
-    @engine.quality_or_set_prop,
+    env, nat_ind, @engine.quality_or_set_prop,
   )
   assert_true(Some(elim) == r)
   // no scheme into SProp: lookup by name fails
   assert_eq(
-    schtest_err(() => ignore(
-      @tactics.lookup_eliminator(env, nat_ind, @engine.quality_or_set_sprop),
-    )),
+    schtest_err(() => {
+      ignore(
+        @tactics.lookup_eliminator(env, nat_ind, @engine.quality_or_set_sprop),
+      )
+    }),
     "Cannot find the elimination combinator schtest_nat_sind, the elimination of\nthe inductive definition schtest_nat on sort SProp is probably not allowed.",
   )
   // a second definition with the same name is refused by the kernel
-  let refused = @tactics.define_individual_scheme(
-    poly=schtest_mono,
-    @tactics.elim_scheme(dep=false, to_kind=@engine.quality_or_set_prop),
-    Some("schtest_nat_ind"),
-    nat_ind,
-  ) catch {
+  let refused = try
+    @tactics.define_individual_scheme(
+      poly=schtest_mono,
+      @tactics.elim_scheme(dep=false, to_kind=@engine.quality_or_set_prop),
+      Some("schtest_nat_ind"),
+      nat_ind,
+    )
+  catch {
     @kernel.ModuleTypingError(LabelAlreadyDeclared(l)) => l == "schtest_nat_ind"
     _ => false
   } noraise {
@@ -287,7 +295,11 @@ test "schemes: case analysis and recursion schemes on nat" {
     Prod(
       { name: Name("P"), .. },
       Prod(_, n1, Sort(Type(_))),
-      Prod(_, App(Rel(1), _), Prod(_, Prod(_, n2, App(Rel(3), _)), Prod(_, n3, App(Rel(4), [Rel(1)]))))
+      Prod(
+        _,
+        App(Rel(1), _),
+        Prod(_, Prod(_, n2, App(Rel(3), _)), Prod(_, n3, App(Rel(4), [Rel(1)]))),
+      ),
     ) => {
       assert_true(@kernel.eq_constr(n1, nat))
       assert_true(@kernel.eq_constr(n2, nat))
@@ -342,7 +354,23 @@ test "schemes: equality schemes on eq" {
   assert_eq(schtest_const_label(r), "schtest_eq_sym")
   // forall A x y, eq A x y -> eq A y x
   match schtest_const_type(r) {
-    Prod(_, _, Prod(_, Rel(1), Prod(_, Rel(2), Prod(_, App(e1, [Rel(3), Rel(2), Rel(1)]), App(e2, [Rel(4), Rel(2), Rel(3)]))))) => {
+    Prod(
+      _,
+      _,
+      Prod(
+        _,
+        Rel(1),
+        Prod(
+          _,
+          Rel(2),
+          Prod(
+            _,
+            App(e1, [Rel(3), Rel(2), Rel(1)]),
+            App(e2, [Rel(4), Rel(2), Rel(3)]),
+          ),
+        ),
+      ),
+    ) => {
       assert_true(@kernel.eq_constr(e1, eq))
       assert_true(@kernel.eq_constr(e2, eq))
     }
@@ -407,12 +435,12 @@ test "schemes: equality schemes on eq" {
               Prod(
                 _,
                 App(e1, [Rel(5), Rel(4), Rel(1)]),
-                App(e2, [Rel(4), App(Rel(3), [Rel(5)]), App(Rel(3), [Rel(2)])])
-              )
-            )
-          )
-        )
-      )
+                App(e2, [Rel(4), App(Rel(3), [Rel(5)]), App(Rel(3), [Rel(2)])]),
+              ),
+            ),
+          ),
+        ),
+      ),
     ) => {
       assert_true(@kernel.eq_constr(e1, eq))
       assert_true(@kernel.eq_constr(e2, core_eq))
@@ -425,21 +453,25 @@ test "schemes: equality schemes on eq" {
 test "schemes: equality scheme errors" {
   let (_, nat_ind) = schtest_nat()
   assert_eq(
-    schtest_err(() => @tactics.define_individual_scheme(
-      poly=schtest_mono,
-      @tactics.sym_scheme_kind,
-      None,
-      nat_ind,
-    )),
+    schtest_err(() => {
+      @tactics.define_individual_scheme(
+        poly=schtest_mono,
+        @tactics.sym_scheme_kind,
+        None,
+        nat_ind,
+      )
+    }),
     "Not an inductive type with a single constructor.",
   )
   assert_eq(
-    schtest_err(() => @tactics.define_individual_scheme(
-      poly=schtest_mono,
-      @tactics.congr_scheme_kind,
-      None,
-      nat_ind,
-    )),
+    schtest_err(() => {
+      @tactics.define_individual_scheme(
+        poly=schtest_mono,
+        @tactics.congr_scheme_kind,
+        None,
+        nat_ind,
+      )
+    }),
     "Not an inductive type with a single constructor.",
   )
   assert_eq(@tactics.lookup_scheme(@tactics.sym_scheme_kind, nat_ind), None)
@@ -472,7 +504,11 @@ fn schtest_list() -> (@kernel.Env, @kernel.Constant) raise {
               Prod(
                 schtest_na("a"),
                 Rel(1),
-                Prod(schtest_na("l"), App(Rel(3), [Rel(2)]), App(Rel(4), [Rel(3)])),
+                Prod(
+                  schtest_na("l"),
+                  App(Rel(3), [Rel(2)]),
+                  App(Rel(4), [Rel(3)]),
+                ),
               ),
             ],
           },
@@ -482,10 +518,10 @@ fn schtest_list() -> (@kernel.Env, @kernel.Constant) raise {
         mind_entry_private: None,
       }
       let (kn, _) = @library.Global::add_mind("schtest_list", e)
-      let ind : @kernel.Inductive = { mind: kn, idx: 0 }
+      let ind : @kernel.Inductive = { mind: kn, idx: 0, }
       tt_push("schtest_list", IndRef(ind))
-      tt_push("schtest_nil", ConstructRef({ ind, idx: 1 }))
-      tt_push("schtest_cons", ConstructRef({ ind, idx: 2 }))
+      tt_push("schtest_nil", ConstructRef({ ind, idx: 1, }))
+      tt_push("schtest_cons", ConstructRef({ ind, idx: 2, }))
       schtest_list_kn.val = Some(kn)
       (@library.Global::env(), kn)
     }
@@ -497,7 +533,10 @@ test "schemes: positivity of uniform parameters for Scheme All" {
   let (env, kn) = schtest_list()
   let mib = env.lookup_mind(kn)
   let (strpos, (s1, s2), (k1, k2)) = @tactics.compute_positive_uparams_and_suffix(
-    env, kn, mib, None,
+    env,
+    kn,
+    mib,
+    None,
   )
   assert_eq(strpos, @list.List([true]))
   assert_eq((s1, s2, k1, k2), ("_all", "_all_forall", "All", "AllForall"))
@@ -508,7 +547,10 @@ test "schemes: positivity of uniform parameters for Scheme All" {
     Some(@list.List(["A"])),
   )
   assert_eq(strpos, @list.List([true]))
-  assert_eq((s1, s2, k1, k2), ("_all_1", "_all_forall_1", "All_1", "AllForall_1"))
+  assert_eq(
+    (s1, s2, k1, k2),
+    ("_all_1", "_all_forall_1", "All_1", "AllForall_1"),
+  )
   // no user parameter
   let (strpos, (s1, _), _) = @tactics.compute_positive_uparams_and_suffix(
     env,
@@ -520,27 +562,31 @@ test "schemes: positivity of uniform parameters for Scheme All" {
   assert_eq(s1, "_all_0")
   // an unknown parameter
   assert_eq(
-    schtest_err(() => ignore(
-      @tactics.compute_positive_uparams_and_suffix(
-        env,
-        kn,
-        mib,
-        Some(@list.List(["B"])),
-      ),
-    )),
+    schtest_err(() => {
+      ignore(
+        @tactics.compute_positive_uparams_and_suffix(
+          env,
+          kn,
+          mib,
+          Some(@list.List(["B"])),
+        ),
+      )
+    }),
     "The variable B is not included in the uniform parameters that are strictly positive and can be nested on.\nAllowed parameters are A.",
   )
   // nat has no uniform parameters
   let (env, nat) = schtest_nat()
   assert_eq(
-    schtest_err(() => ignore(
-      @tactics.compute_positive_uparams_and_suffix(
-        env,
-        nat.mind,
-        env.lookup_mind(nat.mind),
-        Some(@list.List(["A"])),
-      ),
-    )),
+    schtest_err(() => {
+      ignore(
+        @tactics.compute_positive_uparams_and_suffix(
+          env,
+          nat.mind,
+          env.lookup_mind(nat.mind),
+          Some(@list.List(["A"])),
+        ),
+      )
+    }),
     "The variable A is not included in the uniform parameters that are strictly positive and can be nested on\nbecause there are no such parameters.",
   )
 }
@@ -562,23 +608,21 @@ test "schemes: all predicate and all theorem for a list" {
   assert_eq(mie.mind_entry_inds.length(), 1)
   let ind = mie.mind_entry_inds[0]
   assert_eq(ind.mind_entry_typename, "schtest_list_all")
-  assert_eq(ind.mind_entry_consnames, [
-    "schtest_nil_all", "schtest_cons_all",
-  ])
+  assert_eq(ind.mind_entry_consnames, ["schtest_nil_all", "schtest_cons_all"])
   // parameters: (A : Set) (PA : A -> Type)
   match mie.mind_entry_params.decls {
     More(
       LocalAssum({ name: Name("PA"), .. }, Prod(_, Rel(1), Sort(_))),
-      tail=More(LocalAssum({ name: Name("A"), .. }, Sort(Set)), tail=Empty)
+      tail=More(LocalAssum({ name: Name("A"), .. }, Sort(Set)), tail=Empty),
     ) => ()
     _ => fail("schtest_list_all: unexpected parameters")
   }
   // the kernel accepts the entry
   let (kn_all, _) = @library.Global::add_mind("schtest_list_all", mie)
-  let ind_all : @kernel.Inductive = { mind: kn_all, idx: 0 }
+  let ind_all : @kernel.Inductive = { mind: kn_all, idx: 0, }
   tt_push("schtest_list_all", IndRef(ind_all))
   for i, c in ind.mind_entry_consnames {
-    tt_push(c, ConstructRef({ ind: ind_all, idx: i + 1 }))
+    tt_push(c, ConstructRef({ ind: ind_all, idx: i + 1, }))
   }
   let env = @library.Global::env()
   // the theorem: forall A PA (HPA : forall a, PA a) l, schtest_list_all A PA l
@@ -605,9 +649,13 @@ test "schemes: all predicate and all theorem for a list" {
         Prod(
           { name: Name("HPA"), .. },
           Prod(_, Rel(2), App(Rel(2), [Rel(1)])),
-          Prod(_, App(Ind({ mind: l, idx: 0 }, _), [Rel(3)]), App(Ind({ mind: la, idx: 0 }, _), [Rel(4), Rel(3), Rel(1)]))
-        )
-      )
+          Prod(
+            _,
+            App(Ind({ mind: l, idx: 0, }, _), [Rel(3)]),
+            App(Ind({ mind: la, idx: 0, }, _), [Rel(4), Rel(3), Rel(1)]),
+          ),
+        ),
+      ),
     ) => {
       assert_eq(l, kn)
       assert_eq(la, kn_all)

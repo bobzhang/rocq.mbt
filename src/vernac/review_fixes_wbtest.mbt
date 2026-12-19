@@ -20,7 +20,10 @@ test "review: %.3G rounds the exact value, ties to even" {
 ///|
 test "review: CList.duplicates order" {
   let l = @list.List(["x", "y", "x", "x", "y"])
-  inspect(msyn_duplicates((a, b) => a == b, l).to_array().join(" "), content="y x")
+  inspect(
+    msyn_duplicates((a, b) => a == b, l).to_array().join(" "),
+    content="y x",
+  )
   inspect(
     msyn_first_duplicate((a, b) => a == b, l).unwrap_or("none"),
     content="y",
@@ -48,9 +51,11 @@ test "review: parse_format locations end on the last byte of a token" {
   inspect(
     toks
     .to_array()
-    .map(t => match t.0 {
-      Some(l) => "\{l.bp}-\{l.ep}"
-      None => "-"
+    .map(t => {
+      match t.0 {
+        Some(l) => "\{l.bp}-\{l.ep}"
+        None => "-"
+      }
     })
     .join(" "),
     content="11-17 19-25",
@@ -60,7 +65,10 @@ test "review: parse_format locations end on the last byte of a token" {
 ///|
 test "review: fuzzy search threshold counts bytes" {
   // "αβγ" is 6 bytes: fuzzy matching applies (edit distance 1 <= 2)
-  inspect(search_string_contains_upto(pattern="αβγ", "xαβδx"), content="true")
+  inspect(
+    search_string_contains_upto(pattern="αβγ", "xαβδx"),
+    content="true",
+  )
   // "abc" is 3 bytes: exact substring
   inspect(search_string_contains_upto(pattern="abc", "xabdx"), content="false")
 }
@@ -150,9 +158,11 @@ test "review: Context.Named.instance skips local definitions" {
   ])
   inspect(
     crr_named_instance(ctx)
-    .map(c => match c {
-      Var(id) => id
-      _ => "?"
+    .map(c => {
+      match c {
+        Var(id) => id
+        _ => "?"
+      }
     })
     .join(" "),
     content="x z",

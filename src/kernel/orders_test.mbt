@@ -9,7 +9,7 @@ fn ord_dp(ids : Array[String]) -> @kernel.DirPath {
 }
 
 ///|
-fn ord_sign(c : Int) -> Int {
+fn ord_sign(c : Int32) -> Int32 {
   if c < 0 {
     -1
   } else if c > 0 {
@@ -36,7 +36,10 @@ test "orders: CString.hash on UTF-8 bytes, 63-bit hash" {
 ///|
 test "orders: DirPath.compare is innermost-first, byte-lexicographic" {
   // Corelib.Z vs A.Y: the innermost identifiers Y < Z decide
-  assert_eq(ord_sign(Compare::compare(ord_dp(["B", "Y"]), ord_dp(["A", "Z"]))), -1)
+  assert_eq(
+    ord_sign(Compare::compare(ord_dp(["B", "Y"]), ord_dp(["A", "Z"]))),
+    -1,
+  )
   // a prefix of the innermost-first list comes first
   assert_eq(ord_sign(Compare::compare(ord_dp(["Y"]), ord_dp(["X", "Y"]))), -1)
   // String.compare: "Zb" < "a" (MoonBit's String order is length-first)
@@ -53,7 +56,9 @@ test "orders: Name, ModPath and KerName.compare" {
   let other : @kernel.ModPath = MPfile(ord_dp(["A"]))
   // MPdot compares the labels first
   assert_eq(
-    ord_sign(Compare::compare(@kernel.ModPath::MPdot(top, "a"), MPdot(other, "b"))),
+    ord_sign(
+      Compare::compare(@kernel.ModPath::MPdot(top, "a"), MPdot(other, "b")),
+    ),
     -1,
   )
   assert_eq(ord_sign(Compare::compare(top, MPdot(other, "a"))), -1)
@@ -70,11 +75,11 @@ test "orders: Ind/Construct compare the index first" {
   let top : @kernel.ModPath = MPfile(ord_dp(["Top"]))
   let a = @kernel.KerPair::make2(top, "a")
   let b = @kernel.KerPair::make2(top, "b")
-  let ia : @kernel.Inductive = { mind: a, idx: 1 }
-  let ib : @kernel.Inductive = { mind: b, idx: 0 }
+  let ia : @kernel.Inductive = { mind: a, idx: 1, }
+  let ib : @kernel.Inductive = { mind: b, idx: 0, }
   assert_eq(ord_sign(Compare::compare(ib, ia)), -1)
-  let ca : @kernel.Constructor = { ind: ia, idx: 1 }
-  let cb : @kernel.Constructor = { ind: ib, idx: 2 }
+  let ca : @kernel.Constructor = { ind: ia, idx: 1, }
+  let cb : @kernel.Constructor = { ind: ib, idx: 2, }
   assert_eq(ord_sign(Compare::compare(ca, cb)), -1)
 }
 
@@ -95,10 +100,10 @@ test "orders: kernel names and global references in HMap key order" {
     "O", "S", "a", "b", "zz", "bar", "foo", "nat", "plus",
   ])
   let con = (l : String) => @kernel.KerPair::make1(kn(l))
-  let nat : @kernel.Inductive = { mind: con("nat"), idx: 0 }
+  let nat : @kernel.Inductive = { mind: con("nat"), idx: 0, }
   let grs : Array[@kernel.GlobRef] = [
-    ConstructRef({ ind: nat, idx: 2 }),
-    ConstructRef({ ind: nat, idx: 1 }),
+    ConstructRef({ ind: nat, idx: 2, }),
+    ConstructRef({ ind: nat, idx: 1, }),
     IndRef(nat),
     ConstRef(con("plus")),
     VarRef("x"),
@@ -106,7 +111,7 @@ test "orders: kernel names and global references in HMap key order" {
   ]
   assert_eq(@kernel.GlobRef::ocaml_hash(IndRef(nat)), 28583129982127L)
   assert_eq(
-    @kernel.GlobRef::ocaml_hash(ConstructRef({ ind: nat, idx: 1 })),
+    @kernel.GlobRef::ocaml_hash(ConstructRef({ ind: nat, idx: 1, })),
     1875024743696630709L,
   )
   let gs = @sorted_set.SortedSet(grs)
@@ -115,8 +120,8 @@ test "orders: kernel names and global references in HMap key order" {
     VarRef("x"),
     ConstRef(con("plus")),
     IndRef(nat),
-    ConstructRef({ ind: nat, idx: 1 }),
-    ConstructRef({ ind: nat, idx: 2 }),
+    ConstructRef({ ind: nat, idx: 1, }),
+    ConstructRef({ ind: nat, idx: 2, }),
   ])
   // GlobRef.UserOrd.compare: VarRef < ConstRef < IndRef < ConstructRef
   assert_eq(
@@ -126,7 +131,7 @@ test "orders: kernel names and global references in HMap key order" {
 }
 
 ///|
-fn ord_glob(ids : Array[String], uid : Int) -> @kernel.Level {
+fn ord_glob(ids : Array[String], uid : Int32) -> @kernel.Level {
   @kernel.Level::make(@kernel.UGlobal::make(ord_dp(ids), "", uid))
 }
 
@@ -214,10 +219,10 @@ test "orders: Level.Set.pr prints the elements in reverse HMap order" {
 test "orders: UnivConstraint.compare is kind first, printed in that order" {
   let top1 = ord_glob(["Top"], 1)
   let csts : Array[@kernel.UnivConstraint] = [
-    { left: top1, kind: Eq, right: @kernel.Level::make_var(0) },
-    { left: @kernel.Level::set(), kind: Le, right: top1 },
-    { left: @kernel.Level::make_var(0), kind: Lt, right: top1 },
-    { left: @kernel.Level::set(), kind: Lt, right: @kernel.Level::make_var(0) },
+    { left: top1, kind: Eq, right: @kernel.Level::make_var(0), },
+    { left: @kernel.Level::set(), kind: Le, right: top1, },
+    { left: @kernel.Level::make_var(0), kind: Lt, right: top1, },
+    { left: @kernel.Level::set(), kind: Lt, right: @kernel.Level::make_var(0), },
   ]
   let s = @sorted_set.SortedSet(csts)
   let pp = @kernel.pr_univ_constraints(l => @lib.str(l.to_string()), s)
@@ -245,7 +250,10 @@ test "orders: QVar.compare and Quality.compare" {
   let b : @kernel.QVar = QUnif("a", 2)
   assert_eq(ord_sign(Compare::compare(a, b)), -1)
   assert_eq(ord_sign(Compare::compare(@kernel.QVar::QV(5), QSecvar(0))), -1)
-  assert_eq(ord_sign(Compare::compare(@kernel.QVar::QSecvar(5), QUnif("", 0))), -1)
+  assert_eq(
+    ord_sign(Compare::compare(@kernel.QVar::QSecvar(5), QUnif("", 0))),
+    -1,
+  )
   let q : @kernel.Quality = QVar(QV(0))
   assert_eq(ord_sign(Compare::compare(q, @kernel.qprop)), -1)
   assert_eq(ord_sign(Compare::compare(@kernel.qprop, @kernel.qsprop)), -1)

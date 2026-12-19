@@ -4,13 +4,13 @@
 // a forced lazy value; a delayed one is forced first).
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for DAst[A] with vo_encode(self, w) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for DAst[A] with fn vo_encode(self, w) {
   @clib.vo_encode(self.get(), w)
   @clib.vo_encode(self.loc, w)
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for DAst[A] with vo_decode(r) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for DAst[A] with fn vo_decode(r) {
   let v : A = @clib.vo_decode(r)
   let loc : Loc? = @clib.vo_decode(r)
   DAst::make(v, loc?)

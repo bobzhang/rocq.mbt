@@ -559,7 +559,7 @@ test "safe_typing: export a library and import it elsewhere" {
 ///|
 /// Named universe levels of the section tests (as declared by
 /// [Universe u v.] in a polymorphic section).
-fn sft_named_level(uid : Int) -> @kernel.Level {
+fn sft_named_level(uid : Int32) -> @kernel.Level {
   @kernel.Level::make(@kernel.UGlobal::make(sft_dp(), "", uid))
 }
 
@@ -590,10 +590,10 @@ test "safe_typing: section universes are abstracted at section closing" {
   // Universes u v. Constraint u < v.
   let u = sft_named_level(1)
   let v = sft_named_level(2)
-  let lt : @kernel.UnivConstraint = { left: u, kind: Lt, right: v }
+  let lt : @kernel.UnivConstraint = { left: u, kind: Lt, right: v, }
   let uctx = @kernel.UContext::make(
-    { quals: [], univs: [Name("u"), Name("v")] },
-    { quals: [], univs: [u, v] },
+    { quals: [], univs: [Name("u"), Name("v")], },
+    { quals: [], univs: [u, v], },
     {
       elims: @sorted_set.SortedSet::empty(),
       univs: @sorted_set.SortedSet::singleton(lt),
@@ -625,7 +625,7 @@ test "safe_typing: section universes are abstracted at section closing" {
   //   fun A B => A.   (with its own universe w, bound as Var 0)
   let w = @kernel.Level::make_var(0)
   let k_auctx : @kernel.AbstractContext = {
-    names: { quals: [], univs: [Name("w")] },
+    names: { quals: [], univs: [Name("w")], },
     constraints: @kernel.empty_pconstraints,
   }
   let (k, senv) = @kernel.add_constant(
@@ -663,9 +663,9 @@ test "safe_typing: section universes are abstracted at section closing" {
   // section constraint is abstracted along.
   let var0 = @kernel.Level::make_var(0)
   let var1 = @kernel.Level::make_var(1)
-  let var_lt : @kernel.UnivConstraint = { left: var0, kind: Lt, right: var1 }
+  let var_lt : @kernel.UnivConstraint = { left: var0, kind: Lt, right: var1, }
   let sec_auctx : @kernel.AbstractContext = {
-    names: { quals: [], univs: [Name("u"), Name("v")] },
+    names: { quals: [], univs: [Name("u"), Name("v")], },
     constraints: {
       elims: @sorted_set.SortedSet::empty(),
       univs: @sorted_set.SortedSet::singleton(var_lt),
@@ -689,7 +689,7 @@ test "safe_typing: section universes are abstracted at section closing" {
   match uset_cb.const_body {
     Def(b) =>
       assert_true(
-        @kernel.eq_constr(b, Const(idt, { quals: [], univs: [var0, var1] })),
+        @kernel.eq_constr(b, Const(idt, { quals: [], univs: [var0, var1], })),
       )
     _ => fail("useT should be a definition")
   }
@@ -699,7 +699,7 @@ test "safe_typing: section universes are abstracted at section closing" {
   assert_eq(
     k_cb.const_universes,
     Polymorphic({
-      names: { quals: [], univs: [Name("u"), Name("v"), Name("w")] },
+      names: { quals: [], univs: [Name("u"), Name("v"), Name("w")], },
       constraints: sec_auctx.constraints,
     }),
   )
@@ -769,7 +769,8 @@ test "safe_typing: functor instance of an opaque proof filled afterwards" {
   let senv = @kernel.fill_opaque(cert, senv)
   let env = @kernel.env_of_safe_env(senv)
   let mc = sft_const(@kernel.KerPair::make2(m, "c"))
-  let o = match env.lookup_constant(@kernel.KerPair::make2(fm, "e")).const_body {
+  let o = match
+    env.lookup_constant(@kernel.KerPair::make2(fm, "e")).const_body {
     OpaqueDef(o) => o
     _ => fail("FM.e should be opaque")
   }

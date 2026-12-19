@@ -75,7 +75,7 @@ pub(all) struct StructureProjection {
 pub(all) struct Structure {
   name : @kernel.Inductive
   projections : @list.List[StructureProjection]
-  nparams : Int
+  nparams : Int32
 }
 
 ///|
@@ -86,7 +86,7 @@ pub fn Structure::make(
   projections : @list.List[StructureProjection],
 ) -> Structure {
   let nparams = inductive_nparams(env, name)
-  { name, projections, nparams }
+  { name, projections, nparams, }
 }
 
 ///|
@@ -107,24 +107,31 @@ pub fn Structure::register(s : Structure) -> Unit {
   structure_table.val = structure_table.val.insert(s.name.canonize(), s)
   projection_table.val = s.projections
     .rev()
-    .fold(init=projection_table.val, (m, p) => match p.proj_body {
-      None => m
-      Some(proj) => m.insert(proj.canonize(), s)
+    .fold(init=projection_table.val, (m, p) => {
+      match p.proj_body {
+        None => m
+        Some(proj) => m.insert(proj.canonize(), s)
+      }
     })
 }
 
 ///|
 /// [Structure.subst subst s]
-pub fn Structure::subst(subst : @kernel.Substitution, s : Structure) -> Structure {
+pub fn Structure::subst(
+  subst : @kernel.Substitution,
+  s : Structure,
+) -> Structure {
   let projections = list_smart_map(
-    (p : StructureProjection) => match p.proj_body {
-      None => p
-      Some(c) => {
-        let c2 = @kernel.subst_constant(subst, c)
-        if physical_equal(c2, c) {
-          p
-        } else {
-          { ..p, proj_body: Some(c2) }
+    (p : StructureProjection) => {
+      match p.proj_body {
+        None => p
+        Some(c) => {
+          let c2 = @kernel.subst_constant(subst, c)
+          if physical_equal(c2, c) {
+            p
+          } else {
+            { ..p, proj_body: Some(c2), }
+          }
         }
       }
     },
@@ -134,7 +141,7 @@ pub fn Structure::subst(subst : @kernel.Substitution, s : Structure) -> Structur
   if physical_equal(projections, s.projections) && physical_equal(name, s.name) {
     s
   } else {
-    { name, projections, nparams: s.nparams }
+    { name, projections, nparams: s.nparams, }
   }
 }
 
@@ -142,7 +149,7 @@ pub fn Structure::subst(subst : @kernel.Substitution, s : Structure) -> Structur
 /// [Structure.rebuild env s]
 pub fn Structure::rebuild(env : @kernel.Env, s : Structure) -> Structure {
   let mib = env.lookup_mind(s.name.mind)
-  { ..s, nparams: mib.mind_nparams }
+  { ..s, nparams: mib.mind_nparams, }
 }
 
 ///|
@@ -184,7 +191,7 @@ pub fn Structure::find_from_projection(
 pub fn Structure::projection_nparams(
   env : @kernel.Env,
   cst : @kernel.Constant,
-) -> Int? {
+) -> Int32? {
   Structure::find_from_projection(env, cst).map(s => s.nparams)
 }
 
@@ -199,7 +206,7 @@ pub fn Structure::is_projection(cst : @kernel.Constant) -> Bool {
 pub fn Structure::projection_number(
   env : @kernel.Env,
   cst : @kernel.Constant,
-) -> Int? {
+) -> Int32? {
   guard Structure::find_from_projection(env, cst) is Some(s) else {
     return None
   }

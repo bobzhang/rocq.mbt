@@ -49,10 +49,7 @@ pub(all) struct GlobRedFlag[A] {
 
 ///|
 /// [('b, 'c, 'occvar) red_context]
-pub type RedContext[B, C, O] = (
-  @pretyping.OccurrencesGen[O],
-  @clib.Union[B, C],
-)?
+pub type RedContext[B, C, O] = (@pretyping.OccurrencesGen[O], @clib.Union[B, C])?
 
 ///|
 /// [('a, 'b, 'c, 'occvar, 'flags, 'usr) red_expr_gen0]
@@ -94,7 +91,7 @@ pub type RawRedExprGen[U] = RedExprGen[
   RTrm,
   RCst,
   RPat,
-  @pretyping.OrVar[Int],
+  @pretyping.OrVar[Int32],
   U,
 ]
 
@@ -116,4 +113,10 @@ pub type GCst = @pretyping.OrVar[AndShortName[@pretyping.EvaluableRef]]
 
 ///|
 /// ['usr glob_red_expr]
-pub type GlobRedExprGen[U] = RedExprGen[GTrm, GCst, GTrm, @pretyping.OrVar[Int], U]
+pub type GlobRedExprGen[U] = RedExprGen[
+  GTrm,
+  GCst,
+  GTrm,
+  @pretyping.OrVar[Int32],
+  U,
+]

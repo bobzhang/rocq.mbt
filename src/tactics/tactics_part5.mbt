@@ -39,22 +39,20 @@ pub fn unfold_body(x : String) -> @engine.Tactic[Unit] {
       Some(NLocalDef(_, _, xval, _)) => xval
     }
     after_hyp(x, aft => {
-      let hl : @list.List[@pretyping.HypLocation] = aft.map(decl => (
-        decl.id(),
-        InHyp,
-      ))
-      let rfun : TacticReduction = (_, _, c) => @engine.Vars::replace_vars(
-        sigma,
-        @list.List([(x, xval)]),
-        c,
-      )
-      let reducth = (h : @pretyping.HypLocation) => reduct_in_hyp(
+      let hl : @list.List[@pretyping.HypLocation] = aft.map(decl => {
+        (decl.id(), InHyp)
+      })
+      let rfun : TacticReduction = (_, _, c) => {
+        @engine.Vars::replace_vars(sigma, @list.List([(x, xval)]), c)
+      }
+      let reducth = (h : @pretyping.HypLocation) => {
+        reduct_in_hyp(check=false, reorder=false, rfun, h)
+      }
+      let reductc = reduct_in_concl(
+        cast=false,
         check=false,
-        reorder=false,
-        rfun,
-        h,
+        (rfun, DEFAULTcast),
       )
-      let reductc = reduct_in_concl(cast=false, check=false, (rfun, DEFAULTcast))
       tcl_thenlist(@list.List([tcl_map(reducth, hl), reductc]))
     })
   })
@@ -128,16 +126,16 @@ fn tac2_specialize_eqs(id : String) -> @engine.Tactic[Unit] {
       evars : Ref[@engine.EvarMap],
       c1 : @kernel.Constr,
       c2 : @kernel.Constr,
-    ) => tac2_compare_upto_variables(evars.val, c1, c2) &&
-      (
-        try {
-          let sigma = @pretyping.unify_delay(env, evars.val, c1, c2)
-          evars.val = sigma
-          true
-        } catch {
-          e => if tac2_is_unable_to_unify(e) { false } else { raise e }
-        }
-      )
+    ) => {
+      tac2_compare_upto_variables(evars.val, c1, c2) &&
+      (try {
+        let sigma = @pretyping.unify_delay(env, evars.val, c1, c2)
+        evars.val = sigma
+        true
+      } catch {
+        e => if tac2_is_unable_to_unify(e) { false } else { raise e }
+      })
+    }
     fn aux(
       in_eqs : Bool,
       ctx : @list.List[@kernel.RelDecl],
@@ -147,7 +145,7 @@ fn tac2_specialize_eqs(id : String) -> @engine.Tactic[Unit] {
       match @engine.kind(evars.val, ty) {
         Prod(na, t, b) => {
           let t_kind = @engine.kind(evars.val, t)
-          let ctx_env = () => @engine.push_rel_context({ decls: ctx }, env)
+          let ctx_env = () => @engine.push_rel_context({ decls: ctx, }, env)
           match t_kind {
             App(eq, args) if args.length() == 3 &&
               @engine.is_lib_ref(env, evars.val, "core.eq.type", eq) => {
@@ -242,11 +240,13 @@ fn tac2_specialize_eqs(id : String) -> @engine.Tactic[Unit] {
       @engine.mk_var(id),
       ty,
     )
-    let ctx1 = @engine.nf_rel_context_evar(evars.val, { decls: ctx })
+    let ctx1 = @engine.nf_rel_context_evar(evars.val, { decls: ctx, })
     let ctx2 : @kernel.RelContext = {
-      decls: ctx1.decls.map(decl => match decl {
-        LocalDef(n, k, t) if @engine.is_evar(evars.val, k) => LocalAssum(n, t)
-        decl => decl
+      decls: ctx1.decls.map(decl => {
+        match decl {
+          LocalDef(n, k, t) if @engine.is_evar(evars.val, k) => LocalAssum(n, t)
+          decl => decl
+        }
       }),
     }
     let ty1 = @engine.it_mk_prod_or_letin_e(ty, ctx2)
@@ -340,9 +340,11 @@ pub fn reflexivity_red(allowred : Bool) -> @engine.Tactic[Unit] {
 /// Variant of [reflexivity_red] which does not perform reduction, and falls
 /// back to [setoid_reflexivity] in case of failure.
 pub fn reflexivity() -> @engine.Tactic[Unit] {
-  @engine.tcl_orelse(reflexivity_red(false), e => match e {
-    NoEquationFound => setoid_reflexivity()
-    e => @engine.tcl_zero(e)
+  @engine.tcl_orelse(reflexivity_red(false), e => {
+    match e {
+      NoEquationFound => setoid_reflexivity()
+      e => @engine.tcl_zero(e)
+    }
   })
 }
 
@@ -386,16 +388,15 @@ fn tac2_prove_symmetry(
 fn tac2_match_with_equation(
   c : @kernel.Constr,
 ) -> @engine.Tactic[(@library.RocqEqData?, @kernel.Constr, EquationKind)] {
-  @engine.tcl_bind(@engine.tcl_evarmap(), sigma => @engine.tcl_bind(
-    @engine.tcl_env(),
-    env => {
+  @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+    @engine.tcl_bind(@engine.tcl_env(), env => {
       let res = match_with_equation(env, sigma, c) catch {
         NoEquationFound => return @engine.tcl_zero(NoEquationFound)
         e => raise e
       }
       @engine.tcl_unit(res)
-    },
-  ))
+    })
+  })
 }
 
 ///|
@@ -407,14 +408,15 @@ pub fn symmetry_red(allowred : Bool) -> @engine.Tactic[Unit] {
     // equality, but we may need to do some when called back from inside
     // setoid_reflexivity (see Optimize cases in setoid_replace.ml).
     let concl = tac2_maybe_betadeltaiota_concl(allowred, gl)
-    @engine.tcl_bind(tac2_match_with_equation(concl), with_eqn => match
-      with_eqn {
-      (Some(eq_data), _, _) =>
-        tcl_then(
-          convert_concl(cast=false, check=false, concl, DEFAULTcast),
-          @engine.tcl_bind(pf_constr_of_global(eq_data.sym), c => apply(c)),
-        )
-      (None, eq, eq_kind) => tac2_prove_symmetry(eq, eq_kind)
+    @engine.tcl_bind(tac2_match_with_equation(concl), with_eqn => {
+      match with_eqn {
+        (Some(eq_data), _, _) =>
+          tcl_then(
+            convert_concl(cast=false, check=false, concl, DEFAULTcast),
+            @engine.tcl_bind(pf_constr_of_global(eq_data.sym), c => apply(c)),
+          )
+        (None, eq, eq_kind) => tac2_prove_symmetry(eq, eq_kind)
+      }
     })
   })
 }
@@ -423,9 +425,11 @@ pub fn symmetry_red(allowred : Bool) -> @engine.Tactic[Unit] {
 /// Variant of [symmetry_red] which does not perform reduction, and falls
 /// back to [setoid_symmetry] in case of failure.
 pub fn symmetry() -> @engine.Tactic[Unit] {
-  @engine.tcl_orelse(symmetry_red(false), e => match e {
-    NoEquationFound => setoid_symmetry()
-    e => @engine.tcl_zero(e)
+  @engine.tcl_orelse(symmetry_red(false), e => {
+    match e {
+      NoEquationFound => setoid_symmetry()
+      e => @engine.tcl_zero(e)
+    }
   })
 }
 
@@ -464,9 +468,11 @@ fn tac2_symmetry_in(id : String) -> @engine.Tactic[Unit] {
             ]),
           )
         }),
-        e => match e {
-          NoEquationFound => setoid_symmetry_in(id)
-          e => @engine.tcl_zero(e)
+        e => {
+          match e {
+            NoEquationFound => setoid_symmetry_in(id)
+            e => @engine.tcl_zero(e)
+          }
         },
       ),
     )
@@ -478,9 +484,11 @@ fn tac2_symmetry_in(id : String) -> @engine.Tactic[Unit] {
 /// the locations indicated by [clause].
 pub fn intros_symmetry(cl : @pretyping.Clause) -> @engine.Tactic[Unit] {
   on_clause(
-    o => match o {
-      None => tcl_then(intros(), symmetry())
-      Some(id) => tac2_symmetry_in(id)
+    o => {
+      match o {
+        None => tcl_then(intros(), symmetry())
+        Some(id) => tac2_symmetry_in(id)
+      }
     },
     cl,
   )
@@ -524,7 +532,11 @@ fn tac2_prove_transitivity(
       tcl_thenfirst(
         cut(eq1),
         tcl_thenlist(
-          @list.List([tcl_do(2, intro()), on_last_hyp(c => simplest_case(c)), assumption()]),
+          @list.List([
+            tcl_do(2, intro()),
+            on_last_hyp(c => simplest_case(c)),
+            assumption(),
+          ]),
         ),
       ),
     )
@@ -543,39 +555,42 @@ pub fn transitivity_red(
     // an equality, but we may need to do some when called back from inside
     // setoid_reflexivity (see Optimize cases in setoid_replace.ml).
     let concl = tac2_maybe_betadeltaiota_concl(allowred, gl)
-    @engine.tcl_bind(tac2_match_with_equation(concl), with_eqn => match
-      with_eqn {
-      (Some(eq_data), _, _) =>
-        tcl_then(
-          convert_concl(cast=false, check=false, concl, DEFAULTcast),
+    @engine.tcl_bind(tac2_match_with_equation(concl), with_eqn => {
+      match with_eqn {
+        (Some(eq_data), _, _) =>
+          tcl_then(
+            convert_concl(cast=false, check=false, concl, DEFAULTcast),
+            match t {
+              None =>
+                @engine.tcl_bind(pf_constr_of_global(eq_data.trans), c => {
+                  eapply(c)
+                })
+              Some(t) =>
+                @engine.tcl_bind(pf_constr_of_global(eq_data.trans), trans => {
+                  tac2_apply_list(@list.List([trans, t]))
+                })
+            },
+          )
+        (None, eq, eq_kind) =>
           match t {
             None =>
-              @engine.tcl_bind(pf_constr_of_global(eq_data.trans), c => eapply(
-                c,
-              ))
-            Some(t) =>
-              @engine.tcl_bind(pf_constr_of_global(eq_data.trans), trans => tac2_apply_list(
-                @list.List([trans, t]),
-              ))
-          },
-        )
-      (None, eq, eq_kind) =>
-        match t {
-          None =>
-            tcl_zeromsg(
-              @lib.str("etransitivity not supported for this relation."),
-            )
-          Some(t) => tac2_prove_transitivity(eq, eq_kind, t)
-        }
+              tcl_zeromsg(
+                @lib.str("etransitivity not supported for this relation."),
+              )
+            Some(t) => tac2_prove_transitivity(eq, eq_kind, t)
+          }
+      }
     })
   })
 }
 
 ///|
 fn tac2_transitivity_gen(t : @kernel.Constr?) -> @engine.Tactic[Unit] {
-  @engine.tcl_orelse(transitivity_red(false, t), e => match e {
-    NoEquationFound => setoid_transitivity(t)
-    e => @engine.tcl_zero(e)
+  @engine.tcl_orelse(transitivity_red(false, t), e => {
+    match e {
+      NoEquationFound => setoid_transitivity(t)
+      e => @engine.tcl_zero(e)
+    }
   })
 }
 
@@ -639,7 +654,7 @@ pub fn constr_eq(
 ///|
 /// Legacy unification. Use [evarconv_unify] instead.
 pub fn unify(
-  state? : @kernel.TransparentState = @kernel.transparent_state_full,
+  state~ : @kernel.TransparentState = @kernel.transparent_state_full,
   x : @kernel.Constr,
   y : @kernel.Constr,
 ) -> @engine.Tactic[Unit] {
@@ -681,8 +696,8 @@ pub fn unify(
 /// [evarconv_unify ?state ?with_ho x y] unifies [x] and [y], instantiating
 /// evars and adding universe constraints as needed.
 pub fn evarconv_unify(
-  state? : @kernel.TransparentState = @kernel.transparent_state_full,
-  with_ho? : Bool = true,
+  state~ : @kernel.TransparentState = @kernel.transparent_state_full,
+  with_ho~ : Bool = true,
   x : @kernel.Constr,
   y : @kernel.Constr,
 ) -> @engine.Tactic[Unit] {
@@ -713,26 +728,30 @@ pub fn[A] with_set_strategy(
   lvl_ql : @list.List[(@kernel.OracleLevel, @list.List[@kernel.GlobRef])],
   k : @engine.Tactic[A],
 ) -> @engine.Tactic[A] raise {
-  let glob_key = (r : @kernel.GlobRef) => match r {
-    ConstRef(sp) =>
-      match @pretyping.PrimitiveProjections::find_opt(sp) {
-        None => @pretyping.EvaluableRef::EvalConstRef(sp)
-        Some(p) => EvalProjectionRef(p)
-      }
-    VarRef(id) => EvalVarRef(id)
-    _ =>
-      @lib.CErrors::user_err(
-        @lib.str(
-          "cannot set an inductive type or a constructor as transparent",
-        ),
-      )
+  let glob_key = (r : @kernel.GlobRef) => {
+    match r {
+      ConstRef(sp) =>
+        match @pretyping.PrimitiveProjections::find_opt(sp) {
+          None => @pretyping.EvaluableRef::EvalConstRef(sp)
+          Some(p) => EvalProjectionRef(p)
+        }
+      VarRef(id) => EvalVarRef(id)
+      _ =>
+        @lib.CErrors::user_err(
+          @lib.str(
+            "cannot set an inductive type or a constructor as transparent",
+          ),
+        )
+    }
   }
   let get_strategy = (
     env : @kernel.Env,
     kl : @list.List[(@kernel.OracleLevel, @pretyping.EvaluableRef)],
   ) => {
     let ts = env.oracle()
-    kl.map(lk => (ts.get_strategy(@pretyping.evaluable_to_kevaluable(lk.1)), lk.1))
+    kl.map(lk => {
+      (ts.get_strategy(@pretyping.evaluable_to_kevaluable(lk.1)), lk.1)
+    })
   }
   let set_strategy = (
     env : @kernel.Env,
@@ -755,13 +774,15 @@ pub fn[A] with_set_strategy(
   @engine.tcl_bind(@engine.tcl_env(), env => {
     let orig_kl = get_strategy(env, kl)
     let env = set_strategy(env, kl)
-    @engine.tcl_bind(
-      @engine.tcl_then(@engine.PvUnsafe::tcl_setenv(env), k),
-      res => @engine.tcl_bind(@engine.tcl_env(), env => {
+    @engine.tcl_bind(@engine.tcl_then(@engine.PvUnsafe::tcl_setenv(env), k), res => {
+      @engine.tcl_bind(@engine.tcl_env(), env => {
         let env = set_strategy(env, orig_kl)
-        @engine.tcl_then(@engine.PvUnsafe::tcl_setenv(env), @engine.tcl_unit(res))
-      }),
-    )
+        @engine.tcl_then(
+          @engine.PvUnsafe::tcl_setenv(env),
+          @engine.tcl_unit(res),
+        )
+      })
+    })
   })
 }
 
@@ -803,7 +824,10 @@ pub fn Simple::case(c : @kernel.Constr) -> @engine.Tactic[Unit] {
 }
 
 ///|
-pub fn Simple::apply_in(id : String, c : @kernel.Constr) -> @engine.Tactic[Unit] {
+pub fn Simple::apply_in(
+  id : String,
+  c : @kernel.Constr,
+) -> @engine.Tactic[Unit] {
   apply_in(
     false,
     false,

@@ -5,7 +5,7 @@
 // types: DclConstantObj ClassesInstance DunvUniverseSource DunvSortNameDecl DunvSortSource InductiveObj MltopMlModuleObject PluginSpec MsynSyntaxExtension MsynNotationObj MsynScopeCommand TacOptionLocality SearchBlacklistArg LibraryObjects LibrarySummaryDisk LibraryDisk OpaqueDisk VernacFlagType VernacFlagValue
 
 ///|
-pub impl @clib.VoCodec for DclConstantObj with vo_encode(self, w) {
+pub impl @clib.VoCodec for DclConstantObj with fn vo_encode(self, w) {
   @clib.vo_encode(self.cst_kind, w)
   @clib.vo_encode(self.cst_locl, w)
   @clib.vo_encode(self.cst_warn, w)
@@ -13,16 +13,16 @@ pub impl @clib.VoCodec for DclConstantObj with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for DclConstantObj with vo_decode(r) {
+pub impl @clib.VoCodec for DclConstantObj with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
   let a3 = @clib.vo_decode(r)
-  DclConstantObj::{ cst_kind: a0, cst_locl: a1, cst_warn: a2, cst_loc: a3 }
+  DclConstantObj::{ cst_kind: a0, cst_locl: a1, cst_warn: a2, cst_loc: a3, }
 }
 
 ///|
-pub impl @clib.VoCodec for ClassesInstance with vo_encode(self, w) {
+pub impl @clib.VoCodec for ClassesInstance with fn vo_encode(self, w) {
   @clib.vo_encode(self.class_name, w)
   @clib.vo_encode(self.instance, w)
   @clib.vo_encode(self.info, w)
@@ -30,16 +30,16 @@ pub impl @clib.VoCodec for ClassesInstance with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for ClassesInstance with vo_decode(r) {
+pub impl @clib.VoCodec for ClassesInstance with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
   let a3 = @clib.vo_decode(r)
-  ClassesInstance::{ class_name: a0, instance: a1, info: a2, locality: a3 }
+  ClassesInstance::{ class_name: a0, instance: a1, info: a2, locality: a3, }
 }
 
 ///|
-impl @clib.VoCodec for DunvUniverseSource with vo_encode(self, w) {
+impl @clib.VoCodec for DunvUniverseSource with fn vo_encode(self, w) {
   match self {
     DunvUniverseSource::BoundUniv => w.tag(0)
     DunvUniverseSource::QualifiedUniv(a0) => {
@@ -51,7 +51,7 @@ impl @clib.VoCodec for DunvUniverseSource with vo_encode(self, w) {
 }
 
 ///|
-impl @clib.VoCodec for DunvUniverseSource with vo_decode(r) {
+impl @clib.VoCodec for DunvUniverseSource with fn vo_decode(r) {
   match r.tag() {
     0 => DunvUniverseSource::BoundUniv
     1 => {
@@ -64,20 +64,20 @@ impl @clib.VoCodec for DunvUniverseSource with vo_decode(r) {
 }
 
 ///|
-impl @clib.VoCodec for DunvSortNameDecl with vo_encode(self, w) {
+impl @clib.VoCodec for DunvSortNameDecl with fn vo_encode(self, w) {
   @clib.vo_encode(self.sdecl_src, w)
   @clib.vo_encode(self.sdecl_named, w)
 }
 
 ///|
-impl @clib.VoCodec for DunvSortNameDecl with vo_decode(r) {
+impl @clib.VoCodec for DunvSortNameDecl with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  DunvSortNameDecl::{ sdecl_src: a0, sdecl_named: a1 }
+  DunvSortNameDecl::{ sdecl_src: a0, sdecl_named: a1, }
 }
 
 ///|
-impl @clib.VoCodec for DunvSortSource with vo_encode(self, w) {
+impl @clib.VoCodec for DunvSortSource with fn vo_encode(self, w) {
   match self {
     DunvSortSource::BoundQuality => w.tag(0)
     DunvSortSource::UnqualifiedQuality => w.tag(1)
@@ -85,7 +85,7 @@ impl @clib.VoCodec for DunvSortSource with vo_encode(self, w) {
 }
 
 ///|
-impl @clib.VoCodec for DunvSortSource with vo_decode(r) {
+impl @clib.VoCodec for DunvSortSource with fn vo_decode(r) {
   match r.tag() {
     0 => DunvSortSource::BoundQuality
     1 => DunvSortSource::UnqualifiedQuality
@@ -94,44 +94,44 @@ impl @clib.VoCodec for DunvSortSource with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for InductiveObj with vo_encode(self, w) {
+pub impl @clib.VoCodec for InductiveObj with fn vo_encode(self, w) {
   @clib.vo_encode(self.ind_names, w)
 }
 
 ///|
-pub impl @clib.VoCodec for InductiveObj with vo_decode(r) {
+pub impl @clib.VoCodec for InductiveObj with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
-  InductiveObj::{ ind_names: a0 }
+  InductiveObj::{ ind_names: a0, }
 }
 
 ///|
-impl @clib.VoCodec for MltopMlModuleObject with vo_encode(self, w) {
+impl @clib.VoCodec for MltopMlModuleObject with fn vo_encode(self, w) {
   @clib.vo_encode(self.mlocal, w)
   @clib.vo_encode(self.mnames, w)
   @clib.vo_encode(self.mdigests, w)
 }
 
 ///|
-impl @clib.VoCodec for MltopMlModuleObject with vo_decode(r) {
+impl @clib.VoCodec for MltopMlModuleObject with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
-  MltopMlModuleObject::{ mlocal: a0, mnames: a1, mdigests: a2 }
+  MltopMlModuleObject::{ mlocal: a0, mnames: a1, mdigests: a2, }
 }
 
 ///|
-pub impl @clib.VoCodec for PluginSpec with vo_encode(self, w) {
+pub impl @clib.VoCodec for PluginSpec with fn vo_encode(self, w) {
   @clib.vo_encode(self.lib, w)
 }
 
 ///|
-pub impl @clib.VoCodec for PluginSpec with vo_decode(r) {
+pub impl @clib.VoCodec for PluginSpec with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
-  PluginSpec::{ lib: a0 }
+  PluginSpec::{ lib: a0, }
 }
 
 ///|
-impl @clib.VoCodec for MsynSyntaxExtension with vo_encode(self, w) {
+impl @clib.VoCodec for MsynSyntaxExtension with fn vo_encode(self, w) {
   @clib.vo_encode(self.synext_level, w)
   @clib.vo_encode(self.synext_hack_level, w)
   @clib.vo_encode(self.synext_nottyps, w)
@@ -141,18 +141,25 @@ impl @clib.VoCodec for MsynSyntaxExtension with vo_encode(self, w) {
 }
 
 ///|
-impl @clib.VoCodec for MsynSyntaxExtension with vo_decode(r) {
+impl @clib.VoCodec for MsynSyntaxExtension with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
   let a3 = @clib.vo_decode(r)
   let a4 = @clib.vo_decode(r)
   let a5 = @clib.vo_decode(r)
-  MsynSyntaxExtension::{ synext_level: a0, synext_hack_level: a1, synext_nottyps: a2, synext_notgram: a3, synext_notprint: a4, synext_location: a5 }
+  MsynSyntaxExtension::{
+    synext_level: a0,
+    synext_hack_level: a1,
+    synext_nottyps: a2,
+    synext_notgram: a3,
+    synext_notprint: a4,
+    synext_location: a5,
+  }
 }
 
 ///|
-impl @clib.VoCodec for MsynNotationObj with vo_encode(self, w) {
+impl @clib.VoCodec for MsynNotationObj with fn vo_encode(self, w) {
   @clib.vo_encode(self.notobj_local, w)
   @clib.vo_encode(self.notobj_scope, w)
   @clib.vo_encode(self.notobj_interp, w)
@@ -164,7 +171,7 @@ impl @clib.VoCodec for MsynNotationObj with vo_encode(self, w) {
 }
 
 ///|
-impl @clib.VoCodec for MsynNotationObj with vo_decode(r) {
+impl @clib.VoCodec for MsynNotationObj with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
@@ -173,11 +180,20 @@ impl @clib.VoCodec for MsynNotationObj with vo_decode(r) {
   let a5 = @clib.vo_decode(r)
   let a6 = @clib.vo_decode(r)
   let a7 = @clib.vo_decode(r)
-  MsynNotationObj::{ notobj_local: a0, notobj_scope: a1, notobj_interp: a2, notobj_coercion: a3, notobj_use: a4, notobj_user_warns: a5, notobj_notation: a6, notobj_specific_pp_rules: a7 }
+  MsynNotationObj::{
+    notobj_local: a0,
+    notobj_scope: a1,
+    notobj_interp: a2,
+    notobj_coercion: a3,
+    notobj_use: a4,
+    notobj_user_warns: a5,
+    notobj_notation: a6,
+    notobj_specific_pp_rules: a7,
+  }
 }
 
 ///|
-impl @clib.VoCodec for MsynScopeCommand with vo_encode(self, w) {
+impl @clib.VoCodec for MsynScopeCommand with fn vo_encode(self, w) {
   match self {
     MsynScopeCommand::ScopeDeclare => w.tag(0)
     MsynScopeCommand::ScopeDelimAdd(a0) => {
@@ -194,7 +210,7 @@ impl @clib.VoCodec for MsynScopeCommand with vo_encode(self, w) {
 }
 
 ///|
-impl @clib.VoCodec for MsynScopeCommand with vo_decode(r) {
+impl @clib.VoCodec for MsynScopeCommand with fn vo_decode(r) {
   match r.tag() {
     0 => MsynScopeCommand::ScopeDeclare
     1 => {
@@ -212,7 +228,7 @@ impl @clib.VoCodec for MsynScopeCommand with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for TacOptionLocality with vo_encode(self, w) {
+pub impl @clib.VoCodec for TacOptionLocality with fn vo_encode(self, w) {
   match self {
     TacOptionLocality::Default => w.tag(0)
     TacOptionLocality::Global => w.tag(1)
@@ -223,7 +239,7 @@ pub impl @clib.VoCodec for TacOptionLocality with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for TacOptionLocality with vo_decode(r) {
+pub impl @clib.VoCodec for TacOptionLocality with fn vo_decode(r) {
   match r.tag() {
     0 => TacOptionLocality::Default
     1 => TacOptionLocality::Global
@@ -235,7 +251,7 @@ pub impl @clib.VoCodec for TacOptionLocality with vo_decode(r) {
 }
 
 ///|
-impl @clib.VoCodec for SearchBlacklistArg with vo_encode(self, w) {
+impl @clib.VoCodec for SearchBlacklistArg with fn vo_encode(self, w) {
   match self {
     SearchBlacklistArg::BlacklistPattern(a0) => {
       w.tag(0)
@@ -249,7 +265,7 @@ impl @clib.VoCodec for SearchBlacklistArg with vo_encode(self, w) {
 }
 
 ///|
-impl @clib.VoCodec for SearchBlacklistArg with vo_decode(r) {
+impl @clib.VoCodec for SearchBlacklistArg with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -264,22 +280,22 @@ impl @clib.VoCodec for SearchBlacklistArg with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for LibraryObjects with vo_encode(self, w) {
+pub impl @clib.VoCodec for LibraryObjects with fn vo_encode(self, w) {
   @clib.vo_encode(self.substobjs, w)
   @clib.vo_encode(self.keepobjs, w)
   @clib.vo_encode(self.escapeobjs, w)
 }
 
 ///|
-pub impl @clib.VoCodec for LibraryObjects with vo_decode(r) {
+pub impl @clib.VoCodec for LibraryObjects with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
-  LibraryObjects::{ substobjs: a0, keepobjs: a1, escapeobjs: a2 }
+  LibraryObjects::{ substobjs: a0, keepobjs: a1, escapeobjs: a2, }
 }
 
 ///|
-pub impl @clib.VoCodec for LibrarySummaryDisk with vo_encode(self, w) {
+pub impl @clib.VoCodec for LibrarySummaryDisk with fn vo_encode(self, w) {
   @clib.vo_encode(self.md_name, w)
   @clib.vo_encode(self.md_deps, w)
   @clib.vo_encode(self.md_ocaml, w)
@@ -287,42 +303,42 @@ pub impl @clib.VoCodec for LibrarySummaryDisk with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for LibrarySummaryDisk with vo_decode(r) {
+pub impl @clib.VoCodec for LibrarySummaryDisk with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
   let a3 = @clib.vo_decode(r)
-  LibrarySummaryDisk::{ md_name: a0, md_deps: a1, md_ocaml: a2, md_info: a3 }
+  LibrarySummaryDisk::{ md_name: a0, md_deps: a1, md_ocaml: a2, md_info: a3, }
 }
 
 ///|
-pub impl @clib.VoCodec for LibraryDisk with vo_encode(self, w) {
+pub impl @clib.VoCodec for LibraryDisk with fn vo_encode(self, w) {
   @clib.vo_encode(self.md_compiled, w)
   @clib.vo_encode(self.md_syntax_objects, w)
   @clib.vo_encode(self.md_objects, w)
 }
 
 ///|
-pub impl @clib.VoCodec for LibraryDisk with vo_decode(r) {
+pub impl @clib.VoCodec for LibraryDisk with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
-  LibraryDisk::{ md_compiled: a0, md_syntax_objects: a1, md_objects: a2 }
+  LibraryDisk::{ md_compiled: a0, md_syntax_objects: a1, md_objects: a2, }
 }
 
 ///|
-pub impl @clib.VoCodec for OpaqueDisk with vo_encode(self, w) {
+pub impl @clib.VoCodec for OpaqueDisk with fn vo_encode(self, w) {
   @clib.vo_encode(self.table, w)
 }
 
 ///|
-pub impl @clib.VoCodec for OpaqueDisk with vo_decode(r) {
+pub impl @clib.VoCodec for OpaqueDisk with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
-  OpaqueDisk::{ table: a0 }
+  OpaqueDisk::{ table: a0, }
 }
 
 ///|
-pub impl @clib.VoCodec for VernacFlagType with vo_encode(self, w) {
+pub impl @clib.VoCodec for VernacFlagType with fn vo_encode(self, w) {
   match self {
     VernacFlagType::FlagQualid(a0) => {
       w.tag(0)
@@ -336,7 +352,7 @@ pub impl @clib.VoCodec for VernacFlagType with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for VernacFlagType with vo_decode(r) {
+pub impl @clib.VoCodec for VernacFlagType with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -351,7 +367,7 @@ pub impl @clib.VoCodec for VernacFlagType with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for VernacFlagValue with vo_encode(self, w) {
+pub impl @clib.VoCodec for VernacFlagValue with fn vo_encode(self, w) {
   match self {
     VernacFlagValue::VernacFlagEmpty => w.tag(0)
     VernacFlagValue::VernacFlagLeaf(a0) => {
@@ -366,7 +382,7 @@ pub impl @clib.VoCodec for VernacFlagValue with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for VernacFlagValue with vo_decode(r) {
+pub impl @clib.VoCodec for VernacFlagValue with fn vo_decode(r) {
   match r.tag() {
     0 => VernacFlagValue::VernacFlagEmpty
     1 => {

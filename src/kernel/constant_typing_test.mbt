@@ -144,7 +144,9 @@ test "infer_primitive: int63 type and add" {
 ///|
 fn ct_env_with_levels() -> @kernel.Env raise {
   let mut g = @kernel.UGraph::initial()
-  g = g.add_universe(@kernel.Level::make_var(0)).add_universe(@kernel.Level::make_var(1))
+  g = g
+    .add_universe(@kernel.Level::make_var(0))
+    .add_universe(@kernel.Level::make_var(1))
   @kernel.Env::empty().set_universes(g)
 }
 
@@ -162,8 +164,16 @@ test "push_subgraph: private levels between existing ones" {
     }),
   }
   let env = env.push_subgraph(ctx)
-  assert_true(env.universes().check_leq_level(@kernel.Level::make_var(0), @kernel.Level::make_var(2)))
-  assert_false(env.universes().check_leq_level(@kernel.Level::make_var(0), @kernel.Level::make_var(1)))
+  assert_true(
+    env
+    .universes()
+    .check_leq_level(@kernel.Level::make_var(0), @kernel.Level::make_var(2)),
+  )
+  assert_false(
+    env
+    .universes()
+    .check_leq_level(@kernel.Level::make_var(0), @kernel.Level::make_var(1)),
+  )
 }
 
 ///|
@@ -172,8 +182,16 @@ test "push_subgraph: new transitive constraint is an anomaly" {
   let ctx = @kernel.ContextSet::{
     levels: @sorted_set.SortedSet::singleton(@kernel.Level::make_var(2)),
     constraints: @sorted_set.SortedSet::from_array([
-      { left: @kernel.Level::make_var(0), kind: Le, right: @kernel.Level::make_var(2), },
-      { left: @kernel.Level::make_var(2), kind: Le, right: @kernel.Level::make_var(1), },
+      {
+        left: @kernel.Level::make_var(0),
+        kind: Le,
+        right: @kernel.Level::make_var(2),
+      },
+      {
+        left: @kernel.Level::make_var(2),
+        kind: Le,
+        right: @kernel.Level::make_var(1),
+      },
     ]),
   }
   let r = try {

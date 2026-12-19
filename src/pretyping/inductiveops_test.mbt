@@ -60,7 +60,9 @@ test "inductiveops: parametric inductive families" {
   assert_eq(css[0].cs_nargs, 0)
   assert_eq(css[1].cs_name, "Some")
   assert_eq(css[1].cs_nargs, 1)
-  assert_true(@kernel.eq_constr(css[1].cs_args.decls.unsafe_head().get_type(), pt_nat()))
+  assert_true(
+    @kernel.eq_constr(css[1].cs_args.decls.unsafe_head().get_type(), pt_nat()),
+  )
   assert_true(
     @kernel.eq_constr(
       @pretyping.build_dependent_constructor(css[1]),
@@ -83,7 +85,9 @@ test "inductiveops: parametric inductive families" {
     ),
   )
   // eliminations
-  assert_true(@pretyping.top_allowed_sort(env, opt) == @engine.quality_or_set_qtype)
+  assert_true(
+    @pretyping.top_allowed_sort(env, opt) == @engine.quality_or_set_qtype,
+  )
   assert_true(@pretyping.has_dependent_elim(sigma, (opt_mib, opt_mip), u))
   assert_true(@pretyping.is_squashed(sigma, (opt_mib, opt_mip), u) is None)
 }
@@ -110,7 +114,9 @@ test "inductiveops/retyping: case on a parametric inductive" {
   )
   let f = @kernel.Constr::Lambda(pt_na("x"), ty, c)
   let fty = @pretyping.get_type_of(env, sigma, f)
-  assert_true(@kernel.eq_constr(fty, @kernel.Constr::Prod(pt_na("x"), ty, pt_nat())))
+  assert_true(
+    @kernel.eq_constr(fty, @kernel.Constr::Prod(pt_na("x"), ty, pt_nat())),
+  )
   // the kernel agrees
   let kty = @kernel.infer(env, f).uj_type
   assert_true(@kernel.eq_constr(kty, fty))
@@ -119,7 +125,8 @@ test "inductiveops/retyping: case on a parametric inductive" {
   assert_true(@kernel.eq_constr(@pretyping.get_type_of(env, sigma, some), ty))
   assert_true(@pretyping.get_sort_of(env, sigma, ty) == Set)
   assert_true(
-    @pretyping.get_judgment_of(env, sigma, some).uj_type |> @kernel.eq_constr(ty),
+    @pretyping.get_judgment_of(env, sigma, some).uj_type
+    |> @kernel.eq_constr(ty),
   )
   assert_true(@pretyping.relevance_of_term(env, sigma, some) is Relevant)
   assert_true(@pretyping.relevance_of_type(env, sigma, ty) is Relevant)

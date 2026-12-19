@@ -85,7 +85,7 @@ fn shim_parse_args(args : Array[String]) -> ShimOpts {
     }
     i += 1
   }
-  { boot, coqlib, queries }
+  { boot, coqlib, queries, }
 }
 
 ///|
@@ -161,15 +161,15 @@ let subcommands : Array[(String, String, Subcommand)] = [
   ("repl-with-drop", "repl with Drop command", ReplWithDrop),
   ("top-with-drop", "Alias for repl-with-drop", ReplWithDrop),
   (
-    "native-precompile", "Preprocess a compiled Rocq file for use by native_compute",
+    "native-precompile",
+    "Preprocess a compiled Rocq file for use by native_compute",
     NativePrecompile,
   ),
-  (
-    "check", "Check a compiled Rocq file (alias for command rocqchk)", Check,
-  ),
+  ("check", "Check a compiled Rocq file (alias for command rocqchk)", Check),
   ("votour", "Low level debugging of compiled files", Votour),
   (
-    "preprocess-mlg", "Preprocess Rocq grammar files (.mlg) to produce OCaml sources",
+    "preprocess-mlg",
+    "Preprocess Rocq grammar files (.mlg) to produce OCaml sources",
     PpMlg,
   ),
   ("pp-mlg", "Alias for preprocess-mlg", PpMlg),
@@ -177,16 +177,17 @@ let subcommands : Array[(String, String, Subcommand)] = [
   ("find", "Print load-path information for Rocq findlib packages", Find),
   ("doc", "Generate documentation from a Rocq source file", Doc),
   ("wc", "Count lines of code in a Rocq source file", Wc),
-  (
-    "workmgr", "Control the number of parallel workers used by Rocq", Workmgr,
-  ),
+  ("workmgr", "Control the number of parallel workers used by Rocq", Workmgr),
   ("tex", "Process Rocq code in a Latex document", Tex),
   ("makefile", "Generate a Makefile to compile a Rocq project", Makefile),
   (
-    "timelog2html", "Combine timing information and a Rocq source file", Timelog2Html,
+    "timelog2html",
+    "Combine timing information and a Rocq source file",
+    Timelog2Html,
   ),
   (
-    "print-mod-uid", "Print the native-compile name of the library in a .vo file (internal)",
+    "print-mod-uid",
+    "Print the native-compile name of the library in a .vo file (internal)",
     PrintModUid,
   ),
 ]
@@ -323,8 +324,8 @@ fn install_micromega_cache_fs() -> Unit {
     append: (f, data) => {
       let old = if @fs.path_exists(f) { @fs.read_file_to_bytes(f) } else { b"" }
       let buf = @buffer.new()
-      buf.write_bytes(old)
-      buf.write_bytes(data)
+      buf.write_bytesview(old)
+      buf.write_bytesview(data)
       @fs.write_bytes_to_file(f, buf.to_bytes())
     },
   })
@@ -343,10 +344,10 @@ pub fn run() -> Unit {
   if argv.length() < 2 {
     error_usage()
   }
-  let args = argv[1:].to_array()
+  let args = argv[1:].to_owned()
   // [Rocqshim.parse_opts]
   let (debug_shim, args) = if args.length() > 0 && args[0] == "-debug-shim" {
-    (true, args[1:].to_array())
+    (true, args[1:].to_owned())
   } else {
     (false, args)
   }
@@ -359,7 +360,14 @@ pub fn run() -> Unit {
       }
       [cmd, .. rest] =>
         match subcommands.search_by(s => s.0 == cmd) {
-          Some(i) => run_subcommand(debug_shim, argv[0], cmd, rest.to_array(), subcommands[i].2)
+          Some(i) =>
+            run_subcommand(
+              debug_shim,
+              argv[0],
+              cmd,
+              rest.to_owned(),
+              subcommands[i].2,
+            )
           None => {
             @toplevel.install_os_hooks()
             if !shim_try_run_queries(args) {

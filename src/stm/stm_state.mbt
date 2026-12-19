@@ -724,7 +724,7 @@ fn get_hint_ctx(
   let ids = s
     .split(" ")
     .filter(x => x.length() > 0)
-    .map(x => x.to_string())
+    .map(x => x.to_owned())
     .to_array()
   let ids = ids.map(id => @lib.CAst::make(id))
   match ids {

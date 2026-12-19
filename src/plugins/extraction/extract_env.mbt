@@ -41,10 +41,14 @@ fn toplevel_env() -> (
 /// [environment_until dir_opt]
 fn environment_until(
   dir_opt : @kernel.DirPath?,
-) -> @list.List[(@kernel.ModPath, @list.List[(String, @kernel.StructureFieldBody)])] raise {
+) -> @list.List[
+  (@kernel.ModPath, @list.List[(String, @kernel.StructureFieldBody)]),
+] raise {
   fn parse(
     l : @list.List[@kernel.DirPath],
-  ) -> @list.List[(@kernel.ModPath, @list.List[(String, @kernel.StructureFieldBody)])] raise {
+  ) -> @list.List[
+    (@kernel.ModPath, @list.List[(String, @kernel.StructureFieldBody)]),
+  ] raise {
     match l {
       Empty =>
         if dir_opt is None {
@@ -81,13 +85,13 @@ priv struct XenvKn {
 }
 
 ///|
-impl Eq for XenvKn with equal(a, b) {
+impl Eq for XenvKn with fn equal(a, b) {
   a.kn == b.kn && a.inst.equal(b.inst)
 }
 
 ///|
 /// [KNOrd.compare]
-impl Compare for XenvKn with compare(a, b) {
+impl Compare for XenvKn with fn compare(a, b) {
   let c = Compare::compare(a.kn, b.kn)
   if c == 0 {
     a.inst.compare(b.inst)
@@ -121,7 +125,7 @@ fn XenvVisit::needed_ind(
   i : @kernel.MutInd,
   inst : InfvInst,
 ) -> Bool {
-  self.kn.contains({ kn: i.user, inst })
+  self.kn.contains({ kn: i.user, inst, })
 }
 
 ///|
@@ -131,7 +135,7 @@ fn XenvVisit::needed_cst(
   c : @kernel.Constant,
   inst : InfvInst,
 ) -> Bool {
-  self.kn.contains({ kn: c.user, inst })
+  self.kn.contains({ kn: c.user, inst, })
 }
 
 ///|
@@ -169,7 +173,7 @@ fn XenvVisit::add_kn(
   kn : @kernel.KerName,
   inst : InfvInst,
 ) -> Unit raise {
-  self.kn = self.kn.insert({ kn, inst })
+  self.kn = self.kn.insert({ kn, inst, })
   self.add_mp(kn.modpath)
 }
 
@@ -196,7 +200,12 @@ fn XenvVisit::add_refs(self : XenvVisit, refs : Array[Global]) -> Unit raise {
 /// [Visit.add_decl_deps v decl]
 fn XenvVisit::add_decl_deps(self : XenvVisit, decl : MlDecl) -> Unit raise {
   let refs = []
-  decl_iter_references(r => refs.push(r), r => refs.push(r), r => refs.push(r), decl)
+  decl_iter_references(
+    r => refs.push(r),
+    r => refs.push(r),
+    r => refs.push(r),
+    decl,
+  )
   self.add_refs(refs)
 }
 
@@ -204,7 +213,12 @@ fn XenvVisit::add_decl_deps(self : XenvVisit, decl : MlDecl) -> Unit raise {
 /// [Visit.add_spec_deps v spec]
 fn XenvVisit::add_spec_deps(self : XenvVisit, spec : MlSpec) -> Unit raise {
   let refs = []
-  spec_iter_references(r => refs.push(r), r => refs.push(r), r => refs.push(r), spec)
+  spec_iter_references(
+    r => refs.push(r),
+    r => refs.push(r),
+    r => refs.push(r),
+    spec,
+  )
   self.add_refs(refs)
 }
 
@@ -257,9 +271,10 @@ fn add_labels(
 ) -> Unit raise {
   match sign {
     MoreFunctor(_, _, m) => add_labels(venv, mp, m)
-    NoFunctor(sign) => for f in sign {
-      add_field_label(venv, mp, f)
-    }
+    NoFunctor(sign) =>
+      for f in sign {
+        add_field_label(venv, mp, f)
+      }
   }
 }
 
@@ -291,7 +306,7 @@ fn check_fix(
   env : @kernel.Env,
   sg : @engine.EvarMap,
   cb : @kernel.ConstantBody,
-  i : Int,
+  i : Int32,
 ) -> (Bool, @kernel.RecDecl) raise XenvImpossible {
   match cb.const_body {
     Def(lbody) =>
@@ -593,16 +608,18 @@ fn extract_structure_spec(
     More((l, SFBconst(cb)), tail=msig) => {
       let insts = get_mono_inst_univs(cb.const_universes)
       let c = make_cst(cb, mp, l)
-      let consts = insts.map(inst => extract_constant_spec(table, env, c, inst, cb))
+      let consts = insts.map(inst => {
+        extract_constant_spec(table, env, c, inst, cb)
+      })
       let specs = extract_structure_spec(table, venv, env, mp, msig)
       xenv_fold_specs(venv, l, consts, specs)
     }
     More((l, SFBmind(mib)), tail=msig) => {
       let insts = get_mono_inst_univs(mib.mind_universes)
       let mind = make_mind(mib, mp, l)
-      let minds = insts.map(inst => Sind(
-        extraction_extract_inductive(table, env, mind, inst),
-      ))
+      let minds = insts.map(inst => {
+        Sind(extraction_extract_inductive(table, env, mind, inst))
+      })
       let specs = extract_structure_spec(table, venv, env, mp, msig)
       xenv_fold_specs(venv, l, minds, specs)
     }
@@ -689,10 +706,7 @@ fn extract_mexpr_spec(
           let refs = []
           type_iter_references(r => refs.push(r), typ)
           venv.add_refs(refs)
-          MTwith(
-            mt,
-            ML_With_type(InfvInst::empty(), @list.List(idl), vl, typ),
-          )
+          MTwith(mt, ML_With_type(InfvInst::empty(), @list.List(idl), vl, typ))
         }
       }
     }
@@ -755,13 +769,7 @@ fn extract_msignature_spec(
       let env1 = env.overwrite_structure(mp1, struc)
       MTsig(
         mp1,
-        extract_structure_spec(
-          table,
-          venv,
-          env1,
-          mp1,
-          @list.List(struc),
-        ),
+        extract_structure_spec(table, venv, env1, mp1, @list.List(struc)),
       )
     }
     MoreFunctor(mbid, mtb, me) => {
@@ -886,7 +894,10 @@ fn extract_structure(
       let all1 = all || venv.needed_mp_all(mp)
       if all1 || venv.needed_mp(mp) {
         ms.prepend(
-          (l, SEmodule(extract_module(table, access, venv, env, mp, all=all1, mb))),
+          (
+            l,
+            SEmodule(extract_module(table, access, venv, env, mp, all=all1, mb)),
+          ),
         )
       } else {
         ms
@@ -896,7 +907,9 @@ fn extract_structure(
       let ms = extract_structure(table, access, venv, env, mp, all~, struc)
       let mp : @kernel.ModPath = MPdot(mp, l)
       if all || venv.needed_mp(mp) {
-        ms.prepend((l, SEmodtype(extract_mbody_spec(table, venv, env, mp, mtb))))
+        ms.prepend(
+          (l, SEmodtype(extract_mbody_spec(table, venv, env, mp, mtb))),
+        )
       } else {
         ms
       }
@@ -1010,7 +1023,16 @@ fn extract_msignature(
       let mp1 : @kernel.ModPath = MPbound(mbid)
       let env1 = env.overwrite_module_parameter(mbid, mtb)
       // [Miniml.MEfunctor (mbid, spec, body)]: the body first
-      let body = extract_msignature(table, access, venv, env1, mp, reso, all~, me)
+      let body = extract_msignature(
+        table,
+        access,
+        venv,
+        env1,
+        mp,
+        reso,
+        all~,
+        me,
+      )
       let spec = extract_mbody_spec(table, venv, env, mp1, mtb)
       MEfunctor(mbid, spec, body)
     }
@@ -1037,7 +1059,15 @@ fn extract_module(
   let impl_ = match @kernel.mod_expr(mb) {
     Abstract => error_no_module_expr(mp)
     Algebraic(me) =>
-      extract_mexpression(table, access, venv, env, mp, @kernel.mod_type(mb), me)
+      extract_mexpression(
+        table,
+        access,
+        venv,
+        env,
+        mp,
+        @kernel.mod_type(mb),
+        me,
+      )
     Struct(reso, sign) => {
       // This module has a signature, otherwise it would be FullStruct.
       // We extract just the elements required by this signature.
@@ -1069,7 +1099,7 @@ fn extract_module(
     }
     _ => extract_mbody_spec(table, venv, env, mp, mb)
   }
-  { ml_mod_expr: impl_, ml_mod_type: typ }
+  { ml_mod_expr: impl_, ml_mod_type: typ, }
 }
 
 ///|

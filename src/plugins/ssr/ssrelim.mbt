@@ -54,11 +54,11 @@ fn ssrelim_analyze_eliminator(
   elimty : @kernel.Constr,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-) -> (Int, Int, Bool, Bool, Int, (@kernel.RelContext, @kernel.Constr)) raise {
+) -> (Int32, Int32, Bool, Bool, Int32, (@kernel.RelContext, @kernel.Constr)) raise {
   fn loop_(
     ctx : @list.List[@kernel.RelDecl],
     t : @kernel.Constr,
-  ) -> (@list.List[@kernel.RelDecl], Int, Bool, Int, @kernel.Constr) raise {
+  ) -> (@list.List[@kernel.RelDecl], Int32, Bool, Int32, @kernel.Constr) raise {
     match @engine.kind_of_type(sigma, t) {
       AtomicType(hd, args) if @engine.is_rel(sigma, hd) =>
         (
@@ -73,7 +73,7 @@ fn ssrelim_analyze_eliminator(
       LetInType(x, b, ty, t) =>
         loop_(ctx.prepend(LocalDef(x, b, ty)), @engine.Vars::subst1(b, t))
       _ => {
-        let env_ = @engine.push_rel_context({ decls: ctx }, env)
+        let env_ = @engine.push_rel_context({ decls: ctx, }, env)
         let t_ = @pretyping.whd_all(env_, sigma, t)
         if !@engine.eq_constr_e(sigma, t, t_) {
           loop_(ctx, t_)
@@ -81,7 +81,9 @@ fn ssrelim_analyze_eliminator(
           errorstrm(
             @lib.str("The eliminator has the wrong shape.") +
             @lib.spc() +
-            @lib.str("A (applied) bound variable was expected as the conclusion of ") +
+            @lib.str(
+              "A (applied) bound variable was expected as the conclusion of ",
+            ) +
             @lib.str("the eliminator's") +
             @lib.cut() +
             @lib.str("type:") +
@@ -97,18 +99,23 @@ fn ssrelim_analyze_eliminator(
     @list.List([]),
     elimty,
   )
-  let ctx : @kernel.RelContext = { decls: ctx }
+  let ctx : @kernel.RelContext = { decls: ctx, }
   let n_elim_args = ctx.nhyps()
   let is_rec_elim = {
-    let count_occurn = (n : Int, term : @kernel.Constr) => {
+    let count_occurn = (n : Int32, term : @kernel.Constr) => {
       let count = Ref(0)
-      fn occur_rec(n : Int, c : @kernel.Constr) -> Unit {
+      fn occur_rec(n : Int32, c : @kernel.Constr) -> Unit {
         match @engine.kind(sigma, c) {
           Rel(m) => if m == n { count.val += 1 }
           Evar(_, args) => args.skip_iter(c => occur_rec(n, c))
           // (not in upstream: deep applications by a loop)
           App(_) =>
-            @kernel.fold_app_spine(c => @engine.kind(sigma, c), (_, c) => occur_rec(n, c), (), c)
+            @kernel.fold_app_spine(
+              c => @engine.kind(sigma, c),
+              (_, c) => occur_rec(n, c),
+              (),
+              c,
+            )
           _ => @engine.iter_with_binders_e(sigma, k => k + 1, occur_rec, n, c)
         }
       }
@@ -116,7 +123,7 @@ fn ssrelim_analyze_eliminator(
       occur_rec(n, term)
       count.val
     }
-    let occurr2 = (n : Int, t : @kernel.Constr) => count_occurn(n, t) > 1
+    let occurr2 = (n : Int32, t : @kernel.Constr) => count_occurn(n, t) > 1
     let mut ok = true
     let mut i = 1
     for decl in @engine.assums_of_rel_context(ctx) {
@@ -148,14 +155,15 @@ fn ssrelim_subgoals_tys(
 ) -> Array[@kernel.Constr] {
   let (relctx, concl) = ctx_concl
   fn aux(
-    cur_depth : Int,
+    cur_depth : Int32,
     acc : @list.List[@kernel.Constr],
     l : @list.List[@kernel.RelDecl],
   ) -> Array[@kernel.Constr] {
     match l {
       More(hd, tail=rest) => {
         let ty = hd.get_type()
-        let indep = @engine.Vars::noccurn(sigma, cur_depth, concl) && {
+        let indep = @engine.Vars::noccurn(sigma, cur_depth, concl) &&
+          ({
             let mut ok = true
             let mut i = 1
             for d in rest {
@@ -172,7 +180,7 @@ fn ssrelim_subgoals_tys(
               i += 1
             }
             ok
-          }
+          })
         if indep {
           aux(cur_depth - 1, acc.prepend(ty), rest)
         } else {
@@ -254,7 +262,7 @@ fn ssrelim_match_pat(
   sigma0 : @engine.EvarMap,
   p : @ssrmatching.Pattern,
   occ : @ssrmatching.Occ,
-  h : Int,
+  h : Int32,
   cl : @kernel.Constr,
 ) -> (@kernel.Constr, @kernel.Constr, @engine.UState) raise {
   debug_ssr(() => {
@@ -293,11 +301,15 @@ fn ssrelim_mk_tpat(
   st : (@engine.EvarMap, @kernel.Constr),
 ) -> @ssrmatching.Pattern raise {
   let (sigma, t) = st
-  let (t, evs, _) = abs_evars(env, sigma0, (sigma, ssrelim_fire_subst(sigma, t)))
+  let (t, evs, _) = abs_evars(
+    env,
+    sigma0,
+    (sigma, ssrelim_fire_subst(sigma, t)),
+  )
   // [saturate] extends [sigma], whose universe state is the one returned by
   // [abs_evars]
   let (t, _, _, sigma) = saturate(beta=true, env, sigma, t, evs.length())
-  { pat_sigma: sigma, pat_pat: T(t) }
+  { pat_sigma: sigma, pat_pat: T(t), }
 }
 
 ///|
@@ -325,24 +337,23 @@ fn ssrelim_unif_redex(
   t : @kernel.Constr,
 ) -> @ssrmatching.Pattern raise {
   let p = @ssrmatching.extend_pattern(nsigma, pext)
-  let (t, evs, _) = abs_evars(env, sigma0, (
-    nsigma,
-    ssrelim_fire_subst(nsigma, t),
-  ))
+  let (t, evs, _) = abs_evars(
+    env,
+    sigma0,
+    (nsigma, ssrelim_fire_subst(nsigma, t)),
+  )
   let (t, _, _, sigma) = saturate(beta=true, env, p.pat_sigma, t, evs.length())
   match p.pat_pat {
-    X_In_T(ip) => { pat_sigma: sigma, pat_pat: E_As_X_In_T(t, ip) }
+    X_In_T(ip) => { pat_sigma: sigma, pat_pat: E_As_X_In_T(t, ip), }
     _ =>
-      try {
-        {
-          ..p,
-          pat_sigma: @ssrmatching.unify_HO(
-            env,
-            sigma,
-            t,
-            ssrelim_redex_of_pattern(env, p).0,
-          ),
-        }
+      {
+        ..p,
+        pat_sigma: @ssrmatching.unify_HO(
+          env,
+          sigma,
+          t,
+          ssrelim_redex_of_pattern(env, p).0,
+        ),
       } catch {
         e if @lib.CErrors::noncritical(e) => p
         e => raise e
@@ -353,8 +364,8 @@ fn ssrelim_unif_redex(
 ///|
 /// [get_nth_arg n args]
 fn ssrelim_get_nth_arg(
-  n : Int,
-  args : @list.List[(Int, @kernel.Constr, @kernel.Constr)],
+  n : Int32,
+  args : @list.List[(Int32, @kernel.Constr, @kernel.Constr)],
 ) -> @kernel.Constr raise {
   for a in args {
     let (i, x, _) = a
@@ -368,8 +379,8 @@ fn ssrelim_get_nth_arg(
 ///|
 /// [get_nth_arg_type n args]
 fn ssrelim_get_nth_arg_type(
-  n : Int,
-  args : @list.List[(Int, @kernel.Constr, @kernel.Constr)],
+  n : Int32,
+  args : @list.List[(Int32, @kernel.Constr, @kernel.Constr)],
 ) -> @kernel.Constr raise {
   for a in args {
     let (i, _, t) = a
@@ -388,8 +399,8 @@ priv struct SsrelimElim {
   cty : (@kernel.Constr, @kernel.Constr, @ssrmatching.PatternExtension)?
   elim : @kernel.Constr
   elimty : @kernel.Constr
-  elim_args : @list.List[(Int, @kernel.Constr, @kernel.Constr)]
-  n_elim_args : Int
+  elim_args : @list.List[(Int32, @kernel.Constr, @kernel.Constr)]
+  n_elim_args : Int32
   elim_is_dep : Bool
   is_rec : Bool
   pred : @kernel.Constr
@@ -461,7 +472,9 @@ fn ssrelim_find_eliminator(
             _ => ssrelim_mk_tpat(env, sigma, (sigma, c))
           }
           (
-            Some((c, c_ty, @ssrmatching.pattern_extension(env~, base=sigma, pc))),
+            Some(
+              (c, c_ty, @ssrmatching.pattern_extension(env~, base=sigma, pc)),
+            ),
             sigma,
           )
         }
@@ -521,7 +534,7 @@ fn ssrelim_find_eliminator(
           let t = @pretyping.rename_type(
             env,
             t,
-            ConstructRef({ ind, idx: j + 1 }),
+            ConstructRef({ ind, idx: j + 1, }),
           )
           debug_ssr(() => {
             @lib.str("Done Search ") + @printing.pr_constr_env(env, sigma, t)
@@ -541,13 +554,7 @@ fn ssrelim_find_eliminator(
       }
       let rctx = @engine.decompose_prod_decls_e(sigma, unfolded_c_ty).0
       let n_c_args = rctx.length()
-      let (c, c_ty, _t_args, sigma) = saturate(
-        env,
-        sigma,
-        c,
-        ty=c_ty,
-        n_c_args,
-      )
+      let (c, c_ty, _t_args, sigma) = saturate(env, sigma, c, ty=c_ty, n_c_args)
       let (elim, elimty, elim_args, sigma) = saturate(
         beta=is_case,
         env,
@@ -600,7 +607,7 @@ fn ssrelim_saturate_until(
   f : (@engine.EvarMap, @kernel.Constr, @kernel.Constr) -> @engine.EvarMap raise,
 ) -> (@kernel.Constr, @kernel.Constr, @engine.EvarMap, @engine.EvarMap)? raise {
   fn loop_(
-    n : Int,
+    n : Int32,
   ) -> (@kernel.Constr, @kernel.Constr, @engine.EvarMap, @engine.EvarMap)? raise {
     let r = try {
       let (c, c_ty, _, sigma) = saturate(env, sigma, c, ty=c_ty, n)
@@ -631,8 +638,8 @@ fn ssrelim_get_head_pattern(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   elim_is_dep : Bool,
-  elim_args : @list.List[(Int, @kernel.Constr, @kernel.Constr)],
-  n_elim_args : Int,
+  elim_args : @list.List[(Int32, @kernel.Constr, @kernel.Constr)],
+  n_elim_args : Int32,
   inf_deps_r : @list.List[@kernel.Constr],
   cty : (@kernel.Constr, @kernel.Constr, @ssrmatching.PatternExtension)?,
 ) -> (@engine.EvarMap, Bool) raise {
@@ -720,7 +727,7 @@ fn ssrelim_check_pattern_instantiated(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   patterns : @list.List[
-    (Int, @ssrmatching.PatternExtension, @kernel.Constr, @ssrmatching.Occ),
+    (Int32, @ssrmatching.PatternExtension, @kernel.Constr, @ssrmatching.Occ),
   ],
 ) -> Unit raise {
   let evars_of_term = (t : @kernel.Constr) => {
@@ -731,7 +738,7 @@ fn ssrelim_check_pattern_instantiated(
   let ev = patterns_ev.fold(init=@sorted_set.SortedSet::empty(), (acc, s) => {
     acc.union(s)
   })
-  let mut ty_ev : @sorted_set.SortedSet[Int] = @sorted_set.SortedSet::empty()
+  let mut ty_ev : @sorted_set.SortedSet[Int32] = @sorted_set.SortedSet::empty()
   for i in ev {
     let i_ty = @engine.evar_concl(sigma.find_undefined(i))
     ty_ev = ty_ev.union(evars_of_term(i_ty))
@@ -750,7 +757,9 @@ fn ssrelim_check_pattern_instantiated(
       @lib.spc() +
       @lib.str("was not completely instantiated and one of its variables") +
       @lib.spc() +
-      @lib.str("occurs in the type of another non-instantiated pattern variable"),
+      @lib.str(
+        "occurs in the type of another non-instantiated pattern variable",
+      ),
     )
   }
 }

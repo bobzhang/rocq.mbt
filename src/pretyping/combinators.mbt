@@ -32,10 +32,9 @@ fn get_sigmatypes(
     _ => abort("Assert_failure: Combinators.get_sigmatypes")
   }
   let env = @library.Global::env()
-  let make_ref = (sigma : @engine.EvarMap, ref_ : String) => sigma.fresh_global(
-    env,
-    @library.lib_ref(ref_),
-  )
+  let make_ref = (sigma : @engine.EvarMap, ref_ : String) => {
+    sigma.fresh_global(env, @library.lib_ref(ref_))
+  }
   let (sigma, ty) = make_ref(sigma, "core." + which + ".type")
   let (_, uinstance) = @engine.dest_ref(sigma, ty)
   let intro = @kernel.mk_ref(
@@ -55,7 +54,12 @@ fn get_sigmatypes(
 fn telescope_aux(
   sigma : @engine.EvarMap,
   l : @list.List[(@kernel.RelDecl, @kernel.Quality)],
-) -> (@engine.EvarMap, @kernel.Constr, @list.List[@kernel.RelDecl], @kernel.Constr) raise {
+) -> (
+  @engine.EvarMap,
+  @kernel.Constr,
+  @list.List[@kernel.RelDecl],
+  @kernel.Constr,
+) raise {
   match l {
     Empty => abort("Assert_failure: Combinators.telescope")
     More((LocalAssum(n, t), _), tail=Empty) =>
@@ -153,7 +157,7 @@ pub fn telescope(
     sigma,
     @list.List(res),
   )
-  (sigma, letcontext, { telescope_type, telescope_value })
+  (sigma, letcontext, { telescope_type, telescope_value, })
 }
 
 ///|
@@ -163,8 +167,8 @@ pub fn expand_let_rels(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> @kernel.Constr raise {
-  let succ : (Int) -> Int raise = k => k + 1
-  fn aux(k : Int, c : @kernel.Constr) -> @kernel.Constr raise {
+  let succ : (Int32) -> Int32 raise = k => k + 1
+  fn aux(k : Int32, c : @kernel.Constr) -> @kernel.Constr raise {
     match @engine.kind(sigma, c) {
       Rel(n) if n > k =>
         match env.lookup_rel(n - k) {
@@ -173,7 +177,9 @@ pub fn expand_let_rels(
         }
       // (not in upstream: deep applications by a loop)
       App(_) as tv =>
-        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, c => aux(k, c))
+        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, c => {
+          aux(k, c)
+        })
       _ => @engine.map_with_binders_e(sigma, succ, aux, k, c)
     }
   }
@@ -190,7 +196,7 @@ fn make_tuple(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   rt : (@kernel.Constr, @kernel.Constr),
-  lind : Int,
+  lind : Int32,
 ) -> (@engine.EvarMap, (@kernel.Constr, @kernel.Constr)) raise {
   let (rterm, rty) = rt
   if @engine.Vars::noccurn(sigma, lind, rty) {
@@ -229,7 +235,7 @@ fn minimal_free_rels(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   ccty : (@kernel.Constr, @kernel.Constr),
-) -> (@kernel.Constr, @sorted_set.SortedSet[Int]) raise {
+) -> (@kernel.Constr, @sorted_set.SortedSet[Int32]) raise {
   let (_, cty) = ccty
   let cty = expand_let_rels(env, sigma, cty)
   let cty_rels = @engine.free_rels(sigma, cty)
@@ -246,18 +252,20 @@ fn minimal_free_rels(
 fn minimalrec_free_rels_rec(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  prev_rels : @sorted_set.SortedSet[Int],
+  prev_rels : @sorted_set.SortedSet[Int32],
   ccty : (@kernel.Constr, @kernel.Constr),
-) -> (@kernel.Constr, @sorted_set.SortedSet[Int]) raise {
+) -> (@kernel.Constr, @sorted_set.SortedSet[Int32]) raise {
   let (c, _) = ccty
   let (cty, direct_rels) = minimal_free_rels(env, sigma, ccty)
   let combined_rels = prev_rels.union(direct_rels)
   let mut rels = combined_rels
   for i in direct_rels.difference(prev_rels).to_array() {
-    rels = minimalrec_free_rels_rec(env, sigma, rels, (
-      c,
-      get_type_of(env, sigma, @engine.mk_rel(i)),
-    )).1
+    rels = minimalrec_free_rels_rec(
+        env,
+        sigma,
+        rels,
+        (c, get_type_of(env, sigma, @engine.mk_rel(i))),
+      ).1
   }
   (cty, rels)
 }
@@ -270,7 +278,7 @@ fn minimal_free_rels_rec(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   ccty : (@kernel.Constr, @kernel.Constr),
-) -> (@kernel.Constr, @sorted_set.SortedSet[Int]) raise {
+) -> (@kernel.Constr, @sorted_set.SortedSet[Int32]) raise {
   minimalrec_free_rels_rec(env, sigma, @sorted_set.SortedSet::empty(), ccty)
 }
 
@@ -280,7 +288,7 @@ fn sigrec_clausal_form(
   sigdata : @library.RocqSigmaData,
   dflt : @kernel.Constr,
   sigma : @engine.EvarMap,
-  siglen : Int,
+  siglen : Int32,
   p_i : @kernel.Constr,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
   if siglen == 0 {
@@ -298,10 +306,7 @@ fn sigrec_clausal_form(
   } else {
     let (a, p_i_minus_1) = match whd_beta_stack(env, sigma, p_i) {
       (_, More(a, tail=More(p, tail=Empty))) => (a, p)
-      _ =>
-        abort(
-          "Anomaly: sig_clausal_form: should be a sigma type.",
-        )
+      _ => abort("Anomaly: sig_clausal_form: should be a sigma type.")
     }
     let typeclass_candidate = is_maybe_class_type(env, sigma, a)
     let (sigma, ev) = @engine.new_evar(typeclass_candidate~, env, sigma, a)
@@ -339,7 +344,7 @@ fn sig_clausal_form(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   _sort_of_ty : @kernel.Sort,
-  siglen : Int,
+  siglen : Int32,
   ty : @kernel.Constr,
   dflt : @kernel.Constr,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
@@ -376,14 +381,9 @@ pub fn make_iterated_tuple(
   }
   let n = sorted_rels.length()
   let (sigma, dfltval) = sig_clausal_form(
-    env,
-    sigma,
-    sort_of_cty,
-    n,
-    telescope_type,
-    default,
+    env, sigma, sort_of_cty, n, telescope_type, default,
   )
-  (sigma, { telescope_value, telescope_type }, dfltval)
+  (sigma, { telescope_value, telescope_type, }, dfltval)
 }
 
 ///|
@@ -393,7 +393,7 @@ pub fn make_iterated_tuple(
 pub fn make_selector(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  pos~ : Int,
+  pos~ : Int32,
   special~ : @kernel.Constr,
   default~ : @kernel.Constr,
   c : @kernel.Constr,

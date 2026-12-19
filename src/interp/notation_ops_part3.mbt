@@ -76,7 +76,7 @@ priv struct NopsMatchFlags {
 
 ///|
 fn[A] nops_chop(
-  n : Int,
+  n : Int32,
   l : @list.List[A],
 ) -> (@list.List[A], @list.List[A]) raise NopsFailure {
   if n < 0 || n > l.length() {
@@ -96,7 +96,8 @@ fn[A, B, C] nops_fold_left2(
 ) -> A raise {
   match (l1, l2) {
     (Empty, Empty) => acc
-    (More(a, tail=r1), More(b, tail=r2)) => nops_fold_left2(f, f(acc, a, b), r1, r2)
+    (More(a, tail=r1), More(b, tail=r2)) =>
+      nops_fold_left2(f, f(acc, a, b), r1, r2)
     _ => raise @clib.InvalidArgument("List.fold_left2")
   }
 }
@@ -149,15 +150,17 @@ fn nops_abstract_return_type_context_glob_constr(
       Some(
         nal
         .rev()
-        .fold(init=rtn, (c, na) => @lib.DAst::make(
-          @pretyping.GLambda(
-            na,
-            None,
-            Explicit,
-            @lib.DAst::make(@pretyping.GHole(GInternalHole)),
-            c,
-          ),
-        )),
+        .fold(init=rtn, (c, na) => {
+          @lib.DAst::make(
+            @pretyping.GLambda(
+              na,
+              None,
+              Explicit,
+              @lib.DAst::make(@pretyping.GHole(GInternalHole)),
+              c,
+            ),
+          )
+        }),
       )
     }
   }
@@ -234,20 +237,20 @@ fn nops_is_pattern_meta(
   match t {
     NtnTypeVar(
       _,
-      NtnTypeVarPattern(NtnBinderParsedAsConstr(AsAnyPattern | AsStrictPattern))
+      NtnTypeVarPattern(NtnBinderParsedAsConstr(AsAnyPattern | AsStrictPattern)),
     ) => true
     NtnTypeVar(
       _,
-      NtnTypeVarPattern(NtnBinderParsedAsSomeBinderKind(AsStrictPattern))
+      NtnTypeVarPattern(NtnBinderParsedAsSomeBinderKind(AsStrictPattern)),
     ) => strict
     NtnTypeVar(_, NtnTypeVarPattern(NtnBinderParsedAsBinder)) => binder
     NtnTypeVar(
       _,
-      NtnTypeVarPattern(NtnBinderParsedAsSomeBinderKind(AsAnyPattern))
+      NtnTypeVarPattern(NtnBinderParsedAsSomeBinderKind(AsAnyPattern)),
     ) => true
     NtnTypeVar(
       _,
-      NtnTypeVarPattern(NtnBinderParsedAsSomeBinderKind(AsIdent | AsName))
+      NtnTypeVarPattern(NtnBinderParsedAsSomeBinderKind(AsIdent | AsName)),
     ) => isvar
     NtnTypeVar(_, NtnTypeVarPattern(NtnBinderParsedAsConstr(AsIdent | AsName))) =>
       isvar
@@ -293,9 +296,11 @@ fn nops_static_binder_escape(
   staticbinders : @list.List[(@kernel.Name, String)],
   v : @pretyping.GlobConstr,
 ) -> Bool {
-  staticbinders.any(p => match p {
-    (Name(id), _) => @pretyping.occur_glob_constr(id, v)
-    (Anonymous, _) => false
+  staticbinders.any(p => {
+    match p {
+      (Name(id), _) => @pretyping.occur_glob_constr(id, v)
+      (Anonymous, _) => false
+    }
   })
 }
 
@@ -330,9 +335,11 @@ fn nops_add_termlist_env(
     raise NoMatch
   }
   let vl = vl.map(v => nops_alpha_rename(alp.renaming, v))
-  let vl = vl.map(c => GlobConstrNotationArg::NtnTypeArg(
-    NtnTypeArgConstr((alp.actualvars, alp.staticbinders, c)),
-  ))
+  let vl = vl.map(c => {
+    GlobConstrNotationArg::NtnTypeArg(
+      NtnTypeArgConstr((alp.actualvars, alp.staticbinders, c)),
+    )
+  })
   sigma.insert(vr, NtnTypeArgList(vl))
 }
 
@@ -463,13 +470,13 @@ fn nops_unify_name_upto(
 ) -> (NopsAlpha, @kernel.Name) {
   match (na, na2) {
     (Anonymous, na2) =>
-      ({ ..alp, actualvars: @engine.add_vname(alp.actualvars, na2) }, na2)
+      ({ ..alp, actualvars: @engine.add_vname(alp.actualvars, na2), }, na2)
     (na, Anonymous) =>
-      ({ ..alp, actualvars: @engine.add_vname(alp.actualvars, na) }, na)
+      ({ ..alp, actualvars: @engine.add_vname(alp.actualvars, na), }, na)
     (Name(id), Name(id2)) => {
       let vars = @engine.add_vname(alp.actualvars, na2)
       if id == id2 {
-        ({ ..alp, actualvars: vars }, na2)
+        ({ ..alp, actualvars: vars, }, na2)
       } else {
         (
           {
@@ -698,9 +705,11 @@ fn nops_unify_pat(
   p : @pretyping.CasesPattern,
   p2 : @pretyping.CasesPattern,
 ) -> @pretyping.CasesPattern raise {
-  let ren : (@kernel.Name) -> @kernel.Name raise = na => match na {
-    Name(id) => @kernel.Name::Name(@pretyping.rename_var(renaming, id))
-    Anonymous => na
+  let ren : (@kernel.Name) -> @kernel.Name raise = na => {
+    match na {
+      Name(id) => @kernel.Name::Name(@pretyping.rename_var(renaming, id))
+      Anonymous => na
+    }
   }
   if nops_cases_pattern_eq(nops_map_cases_pattern_name_left(ren, p), p2) {
     p2
@@ -825,7 +834,7 @@ fn nops_bind_term_env(
         sigma
       } else {
         let sigma = sigma.remove(vr)
-        let alp2 = { ..alp, actualvars: vars.union(alp.actualvars) }
+        let alp2 = { ..alp, actualvars: vars.union(alp.actualvars), }
         nops_add_term_env(alp2, sigma, vr, v)
       }
     }
@@ -853,7 +862,7 @@ fn nops_bind_termlist_env(
       let vl2 = vl2.map(x => x.2)
       let vl = nops_unify_terms(alp.renaming, vl, vl2)
       let sigma = sigma.remove(vr)
-      let alp2 = { ..alp, actualvars: vars.union(alp.actualvars) }
+      let alp2 = { ..alp, actualvars: vars.union(alp.actualvars), }
       nops_add_termlist_env(alp2, sigma, vr, vl)
     }
     None => nops_add_termlist_env(alp, sigma, vr, vl)
@@ -870,16 +879,12 @@ fn nops_bind_singleton_binders_as_term_env(
   match nops_find_binders(sigma, vr) {
     // If already bound to a binder, unify the term and the binder
     Some((vars, _, patl2)) => {
-      let patl3 = nops_unify_terms_binders(
-        alp.renaming,
-        @list.List([c]),
-        patl2,
-      )
+      let patl3 = nops_unify_terms_binders(alp.renaming, @list.List([c]), patl2)
       if physical_equal(patl2, patl3) {
         sigma
       } else {
         let sigma = sigma.remove(vr)
-        let alp2 = { ..alp, actualvars: vars.union(alp.actualvars) }
+        let alp2 = { ..alp, actualvars: vars.union(alp.actualvars), }
         nops_add_binders_env(alp2, sigma, vr, patl3)
       }
     }
@@ -917,7 +922,7 @@ fn nops_bind_pattern_as_term_env(
         sigma
       } else {
         let sigma = sigma.remove(vr)
-        let alp2 = { ..alp, actualvars: vars.union(alp.actualvars) }
+        let alp2 = { ..alp, actualvars: vars.union(alp.actualvars), }
         nops_add_pattern_env(alp2, sigma, vr, disjpatl3)
       }
     }
@@ -939,7 +944,7 @@ fn nops_bind_pattern_env(
       // if, maybe, there is eventually casts in patterns, the common types
       // have to exclude the spine of variable from the two locations they
       // occur
-      let alp2 = { ..alp, actualvars: vars.union(alp.actualvars) }
+      let alp2 = { ..alp, actualvars: vars.union(alp.actualvars), }
       let (alp, disjpat) = nops_fold_left2_map(
         (a, p, p2) => nops_unify_pat_upto(a, p, p2),
         alp,
@@ -980,7 +985,7 @@ fn nops_bind_binders_env(
       // The shared subterm can be under two different spines of variables
       // (themselves bound in the notation), so we take the union of both
       // locations
-      let alp2 = { ..alp, actualvars: vars.union(alp.actualvars) }
+      let alp2 = { ..alp, actualvars: vars.union(alp.actualvars), }
       let (alp, bl) = nops_unify_binders_upto(alp, bl, bl2)
       let sigma = sigma.remove(vr)
       (alp, nops_add_binders_env(alp2, sigma, vr, bl))
@@ -1006,12 +1011,14 @@ fn nops_bind_binders_as_termlist_env(
     // If already bound to a list of binders, unify the terms and binders
     Some((vars, _, bl2)) => {
       let bl = nops_unify_terms_binders(alp.renaming, cl, bl2)
-      let alp = { ..alp, actualvars: vars.union(alp.actualvars) }
+      let alp = { ..alp, actualvars: vars.union(alp.actualvars), }
       let sigma = sigma.remove(vr)
       nops_add_binders_env(alp, sigma, vr, bl)
     }
     None =>
-      abort("Anomaly: There should be a binder list bindings this list of terms.")
+      abort(
+        "Anomaly: There should be a binder list bindings this list of terms.",
+      )
   }
 }
 
@@ -1023,10 +1030,12 @@ fn nops_match_fix_kind(
   match (fk1, fk2) {
     (GCoFix(n1), GCoFix(n2)) => n1 == n2
     (GFix(nl1, n1), GFix(nl2, n2)) => {
-      let test_ = (n1 : Int?, n2 : Int?) => match (n1, n2) {
-        (_, None) => true
-        (Some(id1), Some(id2)) => id1 == id2
-        _ => false
+      let test_ = (n1 : Int32?, n2 : Int32?) => {
+        match (n1, n2) {
+          (_, None) => true
+          (Some(id1), Some(id2)) => id1 == id2
+          _ => false
+        }
       }
       if n1 != n2 {
         return false
@@ -1134,7 +1143,7 @@ fn nops_match_names_non_var(
   let (alp, sigma) = acc
   match (na1, na2) {
     (na1, Name(id2)) =>
-      ({ ..alp, staticbinders: alp.staticbinders.prepend((na1, id2)) }, sigma)
+      ({ ..alp, staticbinders: alp.staticbinders.prepend((na1, id2)), }, sigma)
     (Anonymous, Anonymous) => (alp, sigma)
     _ => raise NoMatch
   }
@@ -1177,9 +1186,14 @@ fn nops_match_cases_pattern_binders(
         match pat {
           PatVar(id1) => {
             let t1 = @lib.DAst::make(@pretyping.GHole(GBinderType(id1)))
-            nops_bind_binders_env(alp, sigma, id2, @list.List([
-              @lib.DAst::make(@pretyping.GLocalAssum(id1, None, Explicit, t1)),
-            ]))
+            nops_bind_binders_env(
+              alp,
+              sigma,
+              id2,
+              @list.List([
+                @lib.DAst::make(@pretyping.GLocalAssum(id1, None, Explicit, t1)),
+              ]),
+            )
           }
           _ => {
             // dummy data; should not be used anyway
@@ -1189,16 +1203,21 @@ fn nops_match_cases_pattern_binders(
             )
             let t1 = @lib.DAst::make(@pretyping.GHole(GBinderType(Name(id1))))
             let ids1 = @list.List([])
-            nops_bind_binders_env(alp, sigma, id2, @list.List([
-              @lib.DAst::make(
-                @pretyping.GLocalPattern(
-                  (@list.List([pat1]), ids1),
-                  id1,
-                  Explicit,
-                  t1,
+            nops_bind_binders_env(
+              alp,
+              sigma,
+              id2,
+              @list.List([
+                @lib.DAst::make(
+                  @pretyping.GLocalPattern(
+                    (@list.List([pat1]), ids1),
+                    id1,
+                    Explicit,
+                    t1,
+                  ),
                 ),
-              ),
-            ]))
+              ]),
+            )
           }
         }
       } else {
@@ -1211,9 +1230,9 @@ fn nops_match_cases_pattern_binders(
         (PatCstr(c1, patl1, na1), PatCstr(c2, patl2, na2)) if c1 == c2 &&
           patl1.length() == patl2.length() =>
           nops_fold_left2(
-            (acc, p1, p2) => nops_match_cases_pattern_binders(
-              false, metas, acc, p1, p2,
-            ),
+            (acc, p1, p2) => {
+              nops_match_cases_pattern_binders(false, metas, acc, p1, p2)
+            },
             nops_match_names(metas, acc, na1, na2),
             patl1,
             patl2,
@@ -1327,16 +1346,14 @@ fn nops_match_binderlist(
     let r = try {
       let metas = nops_add_ldots_var(nops_add_meta_binders(y, metas))
       let sigma = match_iter_fun(alp, metas, sigma, rest, iter)
-      let (_, newstaticbinders, rest) = nops_get_term_or_abort(
-        sigma, ldots_var,
-      )
+      let (_, newstaticbinders, rest) = nops_get_term_or_abort(sigma, ldots_var)
       let b = match nops_find_binders(sigma, y) {
         Some((_, _, More(b, tail=Empty))) => b
         Some(_) => abort("Assert_failure: Notation_ops.match_binderlist")
         None => abort("Not_found: Notation_ops.get_binders")
       }
       let sigma = sigma.remove(ldots_var).remove(y)
-      let alp2 = { ..alp, staticbinders: newstaticbinders }
+      let alp2 = { ..alp, staticbinders: newstaticbinders, }
       Some(aux(false, alp2, sigma, bl.prepend(b), rest))
     } catch {
       NoMatch => None
@@ -1352,10 +1369,9 @@ fn nops_match_binderlist(
               loc?=rest.loc,
             )
             // collect let-in
-            try aux(true, alp, sigma, bl.prepend(b), rest2) catch {
-              NopsOnlyTrailingLetIns if !(
-                  trailing_letins && !nops_glue_trailing_letin_with_decls
-                ) =>
+            aux(true, alp, sigma, bl.prepend(b), rest2) catch {
+              NopsOnlyTrailingLetIns if !(trailing_letins &&
+                !nops_glue_trailing_letin_with_decls) =>
                 // renounce to take into account trailing let-ins
                 if !bl.is_empty() {
                   (alp, bl, rest, sigma)
@@ -1435,9 +1451,7 @@ fn nops_match_termlist(
     try {
       let metas = nops_add_ldots_var(nops_add_meta_term(y, metas))
       let sigma = match_fun(alp, metas, sigma, rest, iter)
-      let (_, newstaticbinders, rest) = nops_get_term_or_abort(
-        sigma, ldots_var,
-      )
+      let (_, newstaticbinders, rest) = nops_get_term_or_abort(sigma, ldots_var)
       let (vars, _, t) = nops_get_term_or_abort(sigma, y)
       let sigma = sigma.remove(ldots_var).remove(y)
       if flags.print_parentheses && !acc.is_empty() {
@@ -1539,9 +1553,11 @@ fn nops_match_(
         a1 : @pretyping.GlobConstr,
         a2 : NotationConstr,
       ) => nops_match_hd(u, alp, metas, sigma, a1, a2)
-      let mi = (sigma : GlobConstrNotationSubstitution, x : @pretyping.GlobConstr, y : NotationConstr) => nops_match_in(
-        u, alp, metas, sigma, x, y,
-      )
+      let mi = (
+        sigma : GlobConstrNotationSubstitution,
+        x : @pretyping.GlobConstr,
+        y : NotationConstr,
+      ) => nops_match_in(u, alp, metas, sigma, x, y)
       match (r1, a2) {
         // Matching recursive notations for terms
         (_, NList(x, y, iter, termin, revert)) =>
@@ -1553,9 +1569,9 @@ fn nops_match_(
           // When revert=true, binders are considered "inner" and thus not
           // cumulative (see the OCaml comment)
           nops_match_binderlist(
-            (alp, metas, sigma, a1, a2) => nops_match_(
-              revert, u, alp, metas, sigma, a1, a2,
-            ),
+            (alp, metas, sigma, a1, a2) => {
+              nops_match_(revert, u, alp, metas, sigma, a1, a2)
+            },
             match_hd_,
             alp,
             metas,
@@ -1585,14 +1601,12 @@ fn nops_match_(
           } else {
             (f1, l1, f2, l2)
           }
-          let may_use_eta = nops_does_not_come_from_already_eta_expanded_var(
-              f1,
-            ) &&
+          let may_use_eta = nops_does_not_come_from_already_eta_expanded_var(f1) &&
             nops_eta_well_typed(f2)
           nops_fold_left2(
-            (sigma, x, y) => nops_match_(
-              may_use_eta, u, alp, metas, sigma, x, y,
-            ),
+            (sigma, x, y) => {
+              nops_match_(may_use_eta, u, alp, metas, sigma, x, y)
+            },
             nops_match_hd(u, alp, metas, sigma, f1, f2),
             l1,
             l2,
@@ -1690,31 +1704,27 @@ fn nops_match_(
             _ => raise NoMatch
           }
           let sigma = nops_fold_left2(
-            (s, t1 : @pretyping.TomatchTuple, t2 : (NotationConstr, _)) => mi(
-              s,
-              t1.0,
-              t2.0,
-            ),
+            (s, t1 : @pretyping.TomatchTuple, t2 : (NotationConstr, _)) => {
+              mi(s, t1.0, t2.0)
+            },
             sigma,
             tml1,
             tml2,
           )
           // Try two different strategies for matching clauses
-          try {
-            nops_fold_left2_set(
-              (sigma, e1, e2, _rest1, rest2) => nops_match_equations(
-                u, alp, metas, sigma, e1, e2, rest2,
-              ),
-              sigma,
-              eqnl1,
-              eqnl2,
-            )
-          } catch {
+          nops_fold_left2_set(
+            (sigma, e1, e2, _rest1, rest2) => {
+              nops_match_equations(u, alp, metas, sigma, e1, e2, rest2)
+            },
+            sigma,
+            eqnl1,
+            eqnl2,
+          ) catch {
             NoMatch =>
               nops_fold_left2_set(
-                (sigma, e1, e2, _, _) => nops_match_disjunctive_equations(
-                  u, alp, metas, sigma, e1, e2,
-                ),
+                (sigma, e1, e2, _, _) => {
+                  nops_match_disjunctive_equations(u, alp, metas, sigma, e1, e2)
+                },
                 sigma,
                 @pretyping.factorize_eqns(flags=u.factorize_eqns, eqnl1),
                 eqnl2.map(e => (@list.List([e.0]), e.1)),
@@ -1722,12 +1732,14 @@ fn nops_match_(
             e => raise e
           }
         }
-        (GLetTuple(nal1, (na1, to1), b1, c1), NLetTuple(nal2, (na2, to2), b2, c2)) if nal1.length() ==
-          nal2.length() => {
+        (
+          GLetTuple(nal1, (na1, to1), b1, c1),
+          NLetTuple(nal2, (na2, to2), b2, c2),
+        ) if nal1.length() == nal2.length() => {
           let sigma = nops_match_opt(
-            (sigma, x, y) => nops_match_binders(
-              u, alp, metas, na1, na2, sigma, x, y,
-            ),
+            (sigma, x, y) => {
+              nops_match_binders(u, alp, metas, na1, na2, sigma, x, y)
+            },
             sigma,
             to1,
             to2,
@@ -1743,9 +1755,9 @@ fn nops_match_(
         }
         (GIf(a1, (na1, to1), b1, c1), NIf(a2, (na2, to2), b2, c2)) => {
           let sigma = nops_match_opt(
-            (sigma, x, y) => nops_match_binders(
-              u, alp, metas, na1, na2, sigma, x, y,
-            ),
+            (sigma, x, y) => {
+              nops_match_binders(u, alp, metas, na1, na2, sigma, x, y)
+            },
             sigma,
             to1,
             to2,
@@ -1762,8 +1774,10 @@ fn nops_match_(
           ) &&
           idl1.length() == idl2.length() &&
           nops_array_for_all2(
-            (l1 : @list.List[@pretyping.GlobDecl], l2 : @list.List[(@kernel.Name, NotationConstr?, NotationConstr)]) => l1.length() ==
-              l2.length(),
+            (
+              l1 : @list.List[@pretyping.GlobDecl],
+              l2 : @list.List[(@kernel.Name, NotationConstr?, NotationConstr)],
+            ) => l1.length() == l2.length(),
             dll1,
             dll2,
           ) => {
@@ -1846,7 +1860,7 @@ fn nops_match_(
         (_, NHole(_)) => sigma
         // On the fly eta-expansion so as to use notations of the form
         // "exists x, P x" for "ex P" (see the OCaml comment)
-        (_, NLambda(Name(id) as na, (None | Some(NVar(_))) as t2, b2)) if inner => {
+        (_, NLambda(Name(id) as na, None | Some(NVar(_)) as t2, b2)) if inner => {
           let avoid = @pretyping.free_glob_vars(a1).union(
             // as in Namegen:
             @pretyping.glob_visible_short_qualid(a1),
@@ -1859,11 +1873,16 @@ fn nops_match_(
             _ => abort("Assert_failure: Notation_ops.match_")
           }
           let (alp, sigma) = if nops_is_binders_meta_var(id, metas) {
-            nops_bind_binders_env(alp, sigma, id, @list.List([
-              @lib.DAst::make(
-                @pretyping.GLocalAssum(Name(id2), None, Explicit, t1),
-              ),
-            ]))
+            nops_bind_binders_env(
+              alp,
+              sigma,
+              id,
+              @list.List([
+                @lib.DAst::make(
+                  @pretyping.GLocalAssum(Name(id2), None, Explicit, t1),
+                ),
+              ]),
+            )
           } else {
             nops_match_names(metas, (alp, sigma), Name(id2), na)
           }
@@ -1872,9 +1891,10 @@ fn nops_match_(
             alp,
             metas,
             sigma,
-            @pretyping.mk_gapp(a1, @list.List([
-              @lib.DAst::make(@pretyping.GVar(id2)),
-            ])),
+            @pretyping.mk_gapp(
+              a1,
+              @list.List([@lib.DAst::make(@pretyping.GVar(id2))]),
+            ),
             b2,
           )
         }
@@ -1995,10 +2015,7 @@ fn nops_match_extended_binders(
             nops_is_binders_meta(typ) ||
             nops_is_pattern_meta(strict=true, binder=true, isvar=false, typ)
           ) => {
-          let stored = @pretyping.factorize_eqns(
-            flags=u.factorize_eqns,
-            eqns,
-          )
+          let stored = @pretyping.factorize_eqns(flags=u.factorize_eqns, eqns)
           if stored.length() == 1 {
             Some((p, stored))
           } else {
@@ -2011,9 +2028,12 @@ fn nops_match_extended_binders(
         Some((p, stored)) =>
           match stored {
             More({ v: (ids, disj_of_patl, b1), .. }, tail=Empty) => {
-              let disjpat = disj_of_patl.map(l => match l {
-                More(pat, tail=Empty) => pat
-                _ => abort("Assert_failure: Notation_ops.match_extended_binders")
+              let disjpat = disj_of_patl.map(l => {
+                match l {
+                  More(pat, tail=Empty) => pat
+                  _ =>
+                    abort("Assert_failure: Notation_ops.match_extended_binders")
+                }
               })
               let disjpat = if @pretyping.occur_glob_constr(p, b1) {
                 disjpat.map(pat => @pretyping.set_pat_alias(p, pat))
@@ -2021,12 +2041,17 @@ fn nops_match_extended_binders(
                 disjpat
               }
               let (alp, sigma) = if nops_is_binders_meta(typ) {
-                nops_bind_binders_env(alp, sigma, id2, @list.List([
-                  @lib.DAst::make(
-                    @pretyping.GLocalPattern((disjpat, ids), p, bk, t),
-                    loc?,
-                  ),
-                ]))
+                nops_bind_binders_env(
+                  alp,
+                  sigma,
+                  id2,
+                  @list.List([
+                    @lib.DAst::make(
+                      @pretyping.GLocalPattern((disjpat, ids), p, bk, t),
+                      loc?,
+                    ),
+                  ]),
+                )
               } else {
                 // bk, t?
                 nops_bind_pattern_env(alp, sigma, id2, disjpat)
@@ -2041,9 +2066,14 @@ fn nops_match_extended_binders(
               // prefer using "A -> B" for anonymous forall
               raise NoMatch
             }
-            let (alp, sigma) = nops_bind_binders_env(alp, sigma, id2, @list.List([
-              @lib.DAst::make(@pretyping.GLocalAssum(na1, None, bk, t), loc?),
-            ]))
+            let (alp, sigma) = nops_bind_binders_env(
+              alp,
+              sigma,
+              id2,
+              @list.List([
+                @lib.DAst::make(@pretyping.GLocalAssum(na1, None, bk, t), loc?),
+              ]),
+            )
             nops_match_in(u, alp, metas, sigma, b1, b2)
           } else {
             let (alp, sigma) = nops_match_names_var((alp, sigma), na1, id2, typ)
@@ -2071,9 +2101,9 @@ fn nops_match_equations(
   // correspond to some tml1 and tml2 that have the same length
   let allow_catchall = rest2.is_empty() && ids.is_empty()
   let (alp, sigma) = nops_fold_left2(
-    (acc, p1, p2) => nops_match_cases_pattern_binders(
-      allow_catchall, metas, acc, p1, p2,
-    ),
+    (acc, p1, p2) => {
+      nops_match_cases_pattern_binders(allow_catchall, metas, acc, p1, p2)
+    },
     (alp, sigma),
     patl1,
     patl2,
@@ -2088,24 +2118,23 @@ fn nops_match_disjunctive_equations(
   metas : @list.List[(String, NotationVarType)],
   sigma : GlobConstrNotationSubstitution,
   eqn1 : @pretyping.DisjunctiveCasesClause,
-  eqn2 : (
-    @list.List[@list.List[@pretyping.CasesPattern]],
-    NotationConstr,
-  ),
+  eqn2 : (@list.List[@list.List[@pretyping.CasesPattern]], NotationConstr),
 ) -> GlobConstrNotationSubstitution raise {
   let (_, disjpatl1, rhs1) = eqn1.v
   let (disjpatl2, rhs2) = eqn2
   // patl1 and patl2 have the same length because they respectively
   // correspond to some tml1 and tml2 that have the same length
   let (alp, sigma) = nops_fold_left2_set(
-    (alp_sigma, patl1, patl2, _, _) => nops_fold_left2(
-      (acc, p1, p2) => nops_match_cases_pattern_binders(
-        false, metas, acc, p1, p2,
-      ),
-      alp_sigma,
-      patl1,
-      patl2,
-    ),
+    (alp_sigma, patl1, patl2, _, _) => {
+      nops_fold_left2(
+        (acc, p1, p2) => {
+          nops_match_cases_pattern_binders(false, metas, acc, p1, p2)
+        },
+        alp_sigma,
+        patl1,
+        patl2,
+      )
+    },
     (alp, sigma),
     disjpatl1,
     disjpatl2,
@@ -2125,11 +2154,15 @@ pub fn match_notation_constr(
   interp : Interpretation,
 ) -> GlobConstrNotationSubstitution raise {
   let (metas, pat) = interp
-  let flags = { print_parentheses, factorize_eqns }
+  let flags = { print_parentheses, factorize_eqns, }
   nops_match_(
     false,
     flags,
-    { actualvars: vars, staticbinders: @list.List([]), renaming: @list.List([]) },
+    {
+      actualvars: vars,
+      staticbinders: @list.List([]),
+      renaming: @list.List([]),
+    },
     metas,
     @sorted_map.SortedMap::empty(),
     c,
@@ -2190,7 +2223,10 @@ fn nops_match_cases_pattern_list(
     sigma : GlobCasesPatternNotationSubstitution,
     acc : @list.List[@pretyping.CasesPattern],
     rest : @pretyping.CasesPattern,
-  ) -> (@list.List[@pretyping.CasesPattern], GlobCasesPatternNotationSubstitution) raise {
+  ) -> (
+    @list.List[@pretyping.CasesPattern],
+    GlobCasesPatternNotationSubstitution,
+  ) raise {
     try {
       let metas = nops_add_ldots_var(nops_add_meta_term(y, metas))
       let sigma = match_fun(metas, sigma, rest, iter)
@@ -2205,9 +2241,9 @@ fn nops_match_cases_pattern_list(
   }
 
   let (l, sigma) = aux(sigma, @list.List([]), rest)
-  let l = (if revert { l } else { l.rev() }).map(c => NotationArgType::NtnTypeArg(
-    NtnTypeArgPattern(c),
-  ))
+  let l = (if revert { l } else { l.rev() }).map(c => {
+    NotationArgType::NtnTypeArg(NtnTypeArgPattern(c))
+  })
   sigma.insert(x, NtnTypeArgList(l))
 }
 
@@ -2219,7 +2255,7 @@ fn nops_match_cases_pattern(
   a2 : NotationConstr,
 ) -> (
   GlobCasesPatternNotationSubstitution,
-  (Bool, Int, @list.List[@pretyping.CasesPattern]),
+  (Bool, Int32, @list.List[@pretyping.CasesPattern]),
 ) raise {
   match (a1.get(), a2) {
     (_, NVar(id2)) if metas.lookup(id2) is Some(_) =>
@@ -2265,14 +2301,7 @@ fn nops_match_cases_pattern(
     (_, NList(x, y, iter, termin, revert)) =>
       (
         nops_match_cases_pattern_list(
-          nops_match_cases_pattern_no_more_args,
-          metas,
-          sigma,
-          a1,
-          x,
-          y,
-          iter,
-          termin,
+          nops_match_cases_pattern_no_more_args, metas, sigma, a1, x, y, iter, termin,
           revert,
         ),
         (false, 0, @list.List([])),
@@ -2303,7 +2332,7 @@ fn nops_match_ind_pattern(
   a2 : NotationConstr,
 ) -> (
   GlobCasesPatternNotationSubstitution,
-  (Bool, Int, @list.List[@pretyping.CasesPattern]),
+  (Bool, Int32, @list.List[@pretyping.CasesPattern]),
 ) raise {
   match a2 {
     NRef(IndRef(r2), None) if ind == r2 => (sigma, (false, 0, pats))
@@ -2341,7 +2370,7 @@ pub fn match_notation_constr_cases_pattern(
   interp : Interpretation,
 ) -> (
   GlobCasesPatternNotationSubstitution,
-  (Bool, Int, @list.List[@pretyping.CasesPattern]),
+  (Bool, Int32, @list.List[@pretyping.CasesPattern]),
 ) raise {
   let (metas, pat) = interp
   nops_match_cases_pattern(metas, @sorted_map.SortedMap::empty(), c, pat)
@@ -2355,7 +2384,7 @@ pub fn match_notation_constr_ind_pattern(
   interp : Interpretation,
 ) -> (
   GlobCasesPatternNotationSubstitution,
-  (Bool, Int, @list.List[@pretyping.CasesPattern]),
+  (Bool, Int32, @list.List[@pretyping.CasesPattern]),
 ) raise {
   let (metas, pat) = interp
   nops_match_ind_pattern(metas, @sorted_map.SortedMap::empty(), ind, args, pat)

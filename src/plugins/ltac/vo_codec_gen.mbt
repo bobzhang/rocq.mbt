@@ -5,7 +5,7 @@
 // types: UnaryStrategy BinaryStrategy NaryStrategy StrategyAst LazyFlag GlobalFlag InversionStrength MessageToken MatchPattern MatchContextHyps MatchRule MlTacticName MlTacticEntry GenAtomicTacticExpr[L:@pretyping.GenLevel] MayEval GenTacticArg[L:@pretyping.GenLevel] GenTacticExprR[L:@pretyping.GenLevel] GTacexpr RTacexpr TacticGrammarObj TentTacticGrammar GrammarTacticProdItemExpr AliasTactic TenvTacdef TenvTacreplace Cmp Test MemUnit TentMlLtacVal
 
 ///|
-pub impl @clib.VoCodec for UnaryStrategy with vo_encode(self, w) {
+pub impl @clib.VoCodec for UnaryStrategy with fn vo_encode(self, w) {
   match self {
     UnaryStrategy::USubterms => w.tag(0)
     UnaryStrategy::USubterm => w.tag(1)
@@ -21,7 +21,7 @@ pub impl @clib.VoCodec for UnaryStrategy with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for UnaryStrategy with vo_decode(r) {
+pub impl @clib.VoCodec for UnaryStrategy with fn vo_decode(r) {
   match r.tag() {
     0 => UnaryStrategy::USubterms
     1 => UnaryStrategy::USubterm
@@ -38,14 +38,14 @@ pub impl @clib.VoCodec for UnaryStrategy with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for BinaryStrategy with vo_encode(self, w) {
+pub impl @clib.VoCodec for BinaryStrategy with fn vo_encode(self, w) {
   match self {
     BinaryStrategy::Compose => w.tag(0)
   }
 }
 
 ///|
-pub impl @clib.VoCodec for BinaryStrategy with vo_decode(r) {
+pub impl @clib.VoCodec for BinaryStrategy with fn vo_decode(r) {
   match r.tag() {
     0 => BinaryStrategy::Compose
     n => @clib.vo_bad_tag("BinaryStrategy", n)
@@ -53,14 +53,14 @@ pub impl @clib.VoCodec for BinaryStrategy with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for NaryStrategy with vo_encode(self, w) {
+pub impl @clib.VoCodec for NaryStrategy with fn vo_encode(self, w) {
   match self {
     NaryStrategy::Choice => w.tag(0)
   }
 }
 
 ///|
-pub impl @clib.VoCodec for NaryStrategy with vo_decode(r) {
+pub impl @clib.VoCodec for NaryStrategy with fn vo_decode(r) {
   match r.tag() {
     0 => NaryStrategy::Choice
     n => @clib.vo_bad_tag("NaryStrategy", n)
@@ -68,7 +68,13 @@ pub impl @clib.VoCodec for NaryStrategy with vo_decode(r) {
 }
 
 ///|
-pub impl[C : @clib.VoCodec, P : @clib.VoCodec, R : @clib.VoCodec, I : @clib.VoCodec, T : @clib.VoCodec] @clib.VoCodec for StrategyAst[C, P, R, I, T] with vo_encode(self, w) {
+pub impl[
+  C : @clib.VoCodec,
+  P : @clib.VoCodec,
+  R : @clib.VoCodec,
+  I : @clib.VoCodec,
+  T : @clib.VoCodec,
+] @clib.VoCodec for StrategyAst[C, P, R, I, T] with fn vo_encode(self, w) {
   match self {
     StrategyAst::StratId => w.tag(0)
     StrategyAst::StratFail => w.tag(1)
@@ -132,7 +138,13 @@ pub impl[C : @clib.VoCodec, P : @clib.VoCodec, R : @clib.VoCodec, I : @clib.VoCo
 }
 
 ///|
-pub impl[C : @clib.VoCodec, P : @clib.VoCodec, R : @clib.VoCodec, I : @clib.VoCodec, T : @clib.VoCodec] @clib.VoCodec for StrategyAst[C, P, R, I, T] with vo_decode(r) {
+pub impl[
+  C : @clib.VoCodec,
+  P : @clib.VoCodec,
+  R : @clib.VoCodec,
+  I : @clib.VoCodec,
+  T : @clib.VoCodec,
+] @clib.VoCodec for StrategyAst[C, P, R, I, T] with fn vo_decode(r) {
   match r.tag() {
     0 => StrategyAst::StratId
     1 => StrategyAst::StratFail
@@ -197,7 +209,7 @@ pub impl[C : @clib.VoCodec, P : @clib.VoCodec, R : @clib.VoCodec, I : @clib.VoCo
 }
 
 ///|
-pub impl @clib.VoCodec for LazyFlag with vo_encode(self, w) {
+pub impl @clib.VoCodec for LazyFlag with fn vo_encode(self, w) {
   match self {
     LazyFlag::General => w.tag(0)
     LazyFlag::Select => w.tag(1)
@@ -206,7 +218,7 @@ pub impl @clib.VoCodec for LazyFlag with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for LazyFlag with vo_decode(r) {
+pub impl @clib.VoCodec for LazyFlag with fn vo_decode(r) {
   match r.tag() {
     0 => LazyFlag::General
     1 => LazyFlag::Select
@@ -216,7 +228,7 @@ pub impl @clib.VoCodec for LazyFlag with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for GlobalFlag with vo_encode(self, w) {
+pub impl @clib.VoCodec for GlobalFlag with fn vo_encode(self, w) {
   match self {
     GlobalFlag::TacGlobal => w.tag(0)
     GlobalFlag::TacLocal => w.tag(1)
@@ -224,7 +236,7 @@ pub impl @clib.VoCodec for GlobalFlag with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for GlobalFlag with vo_decode(r) {
+pub impl @clib.VoCodec for GlobalFlag with fn vo_decode(r) {
   match r.tag() {
     0 => GlobalFlag::TacGlobal
     1 => GlobalFlag::TacLocal
@@ -233,7 +245,11 @@ pub impl @clib.VoCodec for GlobalFlag with vo_decode(r) {
 }
 
 ///|
-pub impl[C : @clib.VoCodec, D : @clib.VoCodec, Id : @clib.VoCodec] @clib.VoCodec for InversionStrength[C, D, Id] with vo_encode(self, w) {
+pub impl[C : @clib.VoCodec, D : @clib.VoCodec, Id : @clib.VoCodec] @clib.VoCodec for InversionStrength[
+  C,
+  D,
+  Id,
+] with fn vo_encode(self, w) {
   match self {
     InversionStrength::NonDepInversion(a0, a1, a2) => {
       w.tag(0)
@@ -256,7 +272,11 @@ pub impl[C : @clib.VoCodec, D : @clib.VoCodec, Id : @clib.VoCodec] @clib.VoCodec
 }
 
 ///|
-pub impl[C : @clib.VoCodec, D : @clib.VoCodec, Id : @clib.VoCodec] @clib.VoCodec for InversionStrength[C, D, Id] with vo_decode(r) {
+pub impl[C : @clib.VoCodec, D : @clib.VoCodec, Id : @clib.VoCodec] @clib.VoCodec for InversionStrength[
+  C,
+  D,
+  Id,
+] with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -280,7 +300,10 @@ pub impl[C : @clib.VoCodec, D : @clib.VoCodec, Id : @clib.VoCodec] @clib.VoCodec
 }
 
 ///|
-pub impl[Id : @clib.VoCodec] @clib.VoCodec for MessageToken[Id] with vo_encode(self, w) {
+pub impl[Id : @clib.VoCodec] @clib.VoCodec for MessageToken[Id] with fn vo_encode(
+  self,
+  w,
+) {
   match self {
     MessageToken::MsgString(a0) => {
       w.tag(0)
@@ -298,7 +321,9 @@ pub impl[Id : @clib.VoCodec] @clib.VoCodec for MessageToken[Id] with vo_encode(s
 }
 
 ///|
-pub impl[Id : @clib.VoCodec] @clib.VoCodec for MessageToken[Id] with vo_decode(r) {
+pub impl[Id : @clib.VoCodec] @clib.VoCodec for MessageToken[Id] with fn vo_decode(
+  r,
+) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -317,7 +342,10 @@ pub impl[Id : @clib.VoCodec] @clib.VoCodec for MessageToken[Id] with vo_decode(r
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for MatchPattern[A] with vo_encode(self, w) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for MatchPattern[A] with fn vo_encode(
+  self,
+  w,
+) {
   match self {
     MatchPattern::Term(a0) => {
       w.tag(0)
@@ -332,7 +360,9 @@ pub impl[A : @clib.VoCodec] @clib.VoCodec for MatchPattern[A] with vo_encode(sel
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for MatchPattern[A] with vo_decode(r) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for MatchPattern[A] with fn vo_decode(
+  r,
+) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -348,7 +378,10 @@ pub impl[A : @clib.VoCodec] @clib.VoCodec for MatchPattern[A] with vo_decode(r) 
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for MatchContextHyps[A] with vo_encode(self, w) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for MatchContextHyps[A] with fn vo_encode(
+  self,
+  w,
+) {
   match self {
     MatchContextHyps::Hyp(a0, a1) => {
       w.tag(0)
@@ -365,7 +398,9 @@ pub impl[A : @clib.VoCodec] @clib.VoCodec for MatchContextHyps[A] with vo_encode
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for MatchContextHyps[A] with vo_decode(r) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for MatchContextHyps[A] with fn vo_decode(
+  r,
+) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -383,7 +418,10 @@ pub impl[A : @clib.VoCodec] @clib.VoCodec for MatchContextHyps[A] with vo_decode
 }
 
 ///|
-pub impl[A : @clib.VoCodec, T : @clib.VoCodec] @clib.VoCodec for MatchRule[A, T] with vo_encode(self, w) {
+pub impl[A : @clib.VoCodec, T : @clib.VoCodec] @clib.VoCodec for MatchRule[A, T] with fn vo_encode(
+  self,
+  w,
+) {
   match self {
     MatchRule::Pat(a0, a1, a2) => {
       w.tag(0)
@@ -399,7 +437,9 @@ pub impl[A : @clib.VoCodec, T : @clib.VoCodec] @clib.VoCodec for MatchRule[A, T]
 }
 
 ///|
-pub impl[A : @clib.VoCodec, T : @clib.VoCodec] @clib.VoCodec for MatchRule[A, T] with vo_decode(r) {
+pub impl[A : @clib.VoCodec, T : @clib.VoCodec] @clib.VoCodec for MatchRule[A, T] with fn vo_decode(
+  r,
+) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -416,33 +456,47 @@ pub impl[A : @clib.VoCodec, T : @clib.VoCodec] @clib.VoCodec for MatchRule[A, T]
 }
 
 ///|
-pub impl @clib.VoCodec for MlTacticName with vo_encode(self, w) {
+pub impl @clib.VoCodec for MlTacticName with fn vo_encode(self, w) {
   @clib.vo_encode(self.mltac_plugin, w)
   @clib.vo_encode(self.mltac_tactic, w)
 }
 
 ///|
-pub impl @clib.VoCodec for MlTacticName with vo_decode(r) {
+pub impl @clib.VoCodec for MlTacticName with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  MlTacticName::{ mltac_plugin: a0, mltac_tactic: a1 }
+  MlTacticName::{ mltac_plugin: a0, mltac_tactic: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for MlTacticEntry with vo_encode(self, w) {
+pub impl @clib.VoCodec for MlTacticEntry with fn vo_encode(self, w) {
   @clib.vo_encode(self.mltac_name, w)
   @clib.vo_encode(self.mltac_index, w)
 }
 
 ///|
-pub impl @clib.VoCodec for MlTacticEntry with vo_decode(r) {
+pub impl @clib.VoCodec for MlTacticEntry with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  MlTacticEntry::{ mltac_name: a0, mltac_index: a1 }
+  MlTacticEntry::{ mltac_name: a0, mltac_index: a1, }
 }
 
 ///|
-pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec + @pretyping.GenLevel] @clib.VoCodec for GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L] with vo_encode(self, w) {
+pub impl[
+  T : @clib.VoCodec,
+  D : @clib.VoCodec,
+  P : @clib.VoCodec,
+  RP : @clib.VoCodec,
+  C : @clib.VoCodec,
+  R : @clib.VoCodec,
+  N : @clib.VoCodec,
+  O : @clib.VoCodec,
+  X : @clib.VoCodec,
+  L : @clib.VoCodec + @pretyping.GenLevel,
+] @clib.VoCodec for GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L] with fn vo_encode(
+  self,
+  w,
+) {
   match self {
     GenAtomicTacticExpr::TacIntroPattern(a0, a1) => {
       w.tag(0)
@@ -533,7 +587,20 @@ pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoC
 }
 
 ///|
-pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec + @pretyping.GenLevel] @clib.VoCodec for GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L] with vo_decode(r) {
+pub impl[
+  T : @clib.VoCodec,
+  D : @clib.VoCodec,
+  P : @clib.VoCodec,
+  RP : @clib.VoCodec,
+  C : @clib.VoCodec,
+  R : @clib.VoCodec,
+  N : @clib.VoCodec,
+  O : @clib.VoCodec,
+  X : @clib.VoCodec,
+  L : @clib.VoCodec + @pretyping.GenLevel,
+] @clib.VoCodec for GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L] with fn vo_decode(
+  r,
+) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -625,7 +692,13 @@ pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoC
 }
 
 ///|
-pub impl[A : @clib.VoCodec, B : @clib.VoCodec, C : @clib.VoCodec, O : @clib.VoCodec, U : @clib.VoCodec] @clib.VoCodec for MayEval[A, B, C, O, U] with vo_encode(self, w) {
+pub impl[
+  A : @clib.VoCodec,
+  B : @clib.VoCodec,
+  C : @clib.VoCodec,
+  O : @clib.VoCodec,
+  U : @clib.VoCodec,
+] @clib.VoCodec for MayEval[A, B, C, O, U] with fn vo_encode(self, w) {
   match self {
     MayEval::ConstrTerm(a0) => {
       w.tag(0)
@@ -649,7 +722,13 @@ pub impl[A : @clib.VoCodec, B : @clib.VoCodec, C : @clib.VoCodec, O : @clib.VoCo
 }
 
 ///|
-pub impl[A : @clib.VoCodec, B : @clib.VoCodec, C : @clib.VoCodec, O : @clib.VoCodec, U : @clib.VoCodec] @clib.VoCodec for MayEval[A, B, C, O, U] with vo_decode(r) {
+pub impl[
+  A : @clib.VoCodec,
+  B : @clib.VoCodec,
+  C : @clib.VoCodec,
+  O : @clib.VoCodec,
+  U : @clib.VoCodec,
+] @clib.VoCodec for MayEval[A, B, C, O, U] with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -674,7 +753,21 @@ pub impl[A : @clib.VoCodec, B : @clib.VoCodec, C : @clib.VoCodec, O : @clib.VoCo
 }
 
 ///|
-pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec + @pretyping.GenLevel] @clib.VoCodec for GenTacticArg[T, D, P, RP, C, R, N, O, X, L] with vo_encode(self, w) {
+pub impl[
+  T : @clib.VoCodec,
+  D : @clib.VoCodec,
+  P : @clib.VoCodec,
+  RP : @clib.VoCodec,
+  C : @clib.VoCodec,
+  R : @clib.VoCodec,
+  N : @clib.VoCodec,
+  O : @clib.VoCodec,
+  X : @clib.VoCodec,
+  L : @clib.VoCodec + @pretyping.GenLevel,
+] @clib.VoCodec for GenTacticArg[T, D, P, RP, C, R, N, O, X, L] with fn vo_encode(
+  self,
+  w,
+) {
   match self {
     GenTacticArg::TacGeneric(a0, a1) => {
       w.tag(0)
@@ -710,7 +803,20 @@ pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoC
 }
 
 ///|
-pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec + @pretyping.GenLevel] @clib.VoCodec for GenTacticArg[T, D, P, RP, C, R, N, O, X, L] with vo_decode(r) {
+pub impl[
+  T : @clib.VoCodec,
+  D : @clib.VoCodec,
+  P : @clib.VoCodec,
+  RP : @clib.VoCodec,
+  C : @clib.VoCodec,
+  R : @clib.VoCodec,
+  N : @clib.VoCodec,
+  O : @clib.VoCodec,
+  X : @clib.VoCodec,
+  L : @clib.VoCodec + @pretyping.GenLevel,
+] @clib.VoCodec for GenTacticArg[T, D, P, RP, C, R, N, O, X, L] with fn vo_decode(
+  r,
+) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -747,7 +853,21 @@ pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoC
 }
 
 ///|
-pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec + @pretyping.GenLevel] @clib.VoCodec for GenTacticExprR[T, D, P, RP, C, R, N, O, X, L] with vo_encode(self, w) {
+pub impl[
+  T : @clib.VoCodec,
+  D : @clib.VoCodec,
+  P : @clib.VoCodec,
+  RP : @clib.VoCodec,
+  C : @clib.VoCodec,
+  R : @clib.VoCodec,
+  N : @clib.VoCodec,
+  O : @clib.VoCodec,
+  X : @clib.VoCodec,
+  L : @clib.VoCodec + @pretyping.GenLevel,
+] @clib.VoCodec for GenTacticExprR[T, D, P, RP, C, R, N, O, X, L] with fn vo_encode(
+  self,
+  w,
+) {
   match self {
     GenTacticExprR::TacAtom(a0) => {
       w.tag(0)
@@ -899,7 +1019,20 @@ pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoC
 }
 
 ///|
-pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec + @pretyping.GenLevel] @clib.VoCodec for GenTacticExprR[T, D, P, RP, C, R, N, O, X, L] with vo_decode(r) {
+pub impl[
+  T : @clib.VoCodec,
+  D : @clib.VoCodec,
+  P : @clib.VoCodec,
+  RP : @clib.VoCodec,
+  C : @clib.VoCodec,
+  R : @clib.VoCodec,
+  N : @clib.VoCodec,
+  O : @clib.VoCodec,
+  X : @clib.VoCodec,
+  L : @clib.VoCodec + @pretyping.GenLevel,
+] @clib.VoCodec for GenTacticExprR[T, D, P, RP, C, R, N, O, X, L] with fn vo_decode(
+  r,
+) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -1052,29 +1185,29 @@ pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoC
 }
 
 ///|
-pub impl @clib.VoCodec for GTacexpr with vo_encode(self, w) {
+pub impl @clib.VoCodec for GTacexpr with fn vo_encode(self, w) {
   @clib.vo_encode(self.0, w)
 }
 
 ///|
-pub impl @clib.VoCodec for GTacexpr with vo_decode(r) {
+pub impl @clib.VoCodec for GTacexpr with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   GTacexpr(a0)
 }
 
 ///|
-pub impl @clib.VoCodec for RTacexpr with vo_encode(self, w) {
+pub impl @clib.VoCodec for RTacexpr with fn vo_encode(self, w) {
   @clib.vo_encode(self.0, w)
 }
 
 ///|
-pub impl @clib.VoCodec for RTacexpr with vo_decode(r) {
+pub impl @clib.VoCodec for RTacexpr with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   RTacexpr(a0)
 }
 
 ///|
-pub impl @clib.VoCodec for TacticGrammarObj with vo_encode(self, w) {
+pub impl @clib.VoCodec for TacticGrammarObj with fn vo_encode(self, w) {
   @clib.vo_encode(self.tacobj_key, w)
   @clib.vo_encode(self.tacobj_local, w)
   @clib.vo_encode(self.tacobj_tacgram, w)
@@ -1082,29 +1215,37 @@ pub impl @clib.VoCodec for TacticGrammarObj with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for TacticGrammarObj with vo_decode(r) {
+pub impl @clib.VoCodec for TacticGrammarObj with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
   let a3 = @clib.vo_decode(r)
-  TacticGrammarObj::{ tacobj_key: a0, tacobj_local: a1, tacobj_tacgram: a2, tacobj_forml: a3 }
+  TacticGrammarObj::{
+    tacobj_key: a0,
+    tacobj_local: a1,
+    tacobj_tacgram: a2,
+    tacobj_forml: a3,
+  }
 }
 
 ///|
-impl @clib.VoCodec for TentTacticGrammar with vo_encode(self, w) {
+impl @clib.VoCodec for TentTacticGrammar with fn vo_encode(self, w) {
   @clib.vo_encode(self.tacgram_level, w)
   @clib.vo_encode(self.tacgram_prods, w)
 }
 
 ///|
-impl @clib.VoCodec for TentTacticGrammar with vo_decode(r) {
+impl @clib.VoCodec for TentTacticGrammar with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  TentTacticGrammar::{ tacgram_level: a0, tacgram_prods: a1 }
+  TentTacticGrammar::{ tacgram_level: a0, tacgram_prods: a1, }
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for GrammarTacticProdItemExpr[A] with vo_encode(self, w) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for GrammarTacticProdItemExpr[A] with fn vo_encode(
+  self,
+  w,
+) {
   match self {
     GrammarTacticProdItemExpr::TacTerm(a0) => {
       w.tag(0)
@@ -1119,7 +1260,9 @@ pub impl[A : @clib.VoCodec] @clib.VoCodec for GrammarTacticProdItemExpr[A] with 
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for GrammarTacticProdItemExpr[A] with vo_decode(r) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for GrammarTacticProdItemExpr[A] with fn vo_decode(
+  r,
+) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -1135,7 +1278,7 @@ pub impl[A : @clib.VoCodec] @clib.VoCodec for GrammarTacticProdItemExpr[A] with 
 }
 
 ///|
-pub impl @clib.VoCodec for AliasTactic with vo_encode(self, w) {
+pub impl @clib.VoCodec for AliasTactic with fn vo_encode(self, w) {
   @clib.vo_encode(self.alias_args, w)
   @clib.vo_encode(self.alias_body, w)
   @clib.vo_encode(self.alias_deprecation, w)
@@ -1143,16 +1286,21 @@ pub impl @clib.VoCodec for AliasTactic with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for AliasTactic with vo_decode(r) {
+pub impl @clib.VoCodec for AliasTactic with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
   let a3 = @clib.vo_decode(r)
-  AliasTactic::{ alias_args: a0, alias_body: a1, alias_deprecation: a2, alias_is_ml: a3 }
+  AliasTactic::{
+    alias_args: a0,
+    alias_body: a1,
+    alias_deprecation: a2,
+    alias_is_ml: a3,
+  }
 }
 
 ///|
-impl @clib.VoCodec for TenvTacdef with vo_encode(self, w) {
+impl @clib.VoCodec for TenvTacdef with fn vo_encode(self, w) {
   @clib.vo_encode(self.local_, w)
   @clib.vo_encode(self.id, w)
   @clib.vo_encode(self.for_ml, w)
@@ -1161,32 +1309,32 @@ impl @clib.VoCodec for TenvTacdef with vo_encode(self, w) {
 }
 
 ///|
-impl @clib.VoCodec for TenvTacdef with vo_decode(r) {
+impl @clib.VoCodec for TenvTacdef with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
   let a3 = @clib.vo_decode(r)
   let a4 = @clib.vo_decode(r)
-  TenvTacdef::{ local_: a0, id: a1, for_ml: a2, expr: a3, depr: a4 }
+  TenvTacdef::{ local_: a0, id: a1, for_ml: a2, expr: a3, depr: a4, }
 }
 
 ///|
-impl @clib.VoCodec for TenvTacreplace with vo_encode(self, w) {
+impl @clib.VoCodec for TenvTacreplace with fn vo_encode(self, w) {
   @clib.vo_encode(self.repl_local, w)
   @clib.vo_encode(self.repl_tac, w)
   @clib.vo_encode(self.repl_expr, w)
 }
 
 ///|
-impl @clib.VoCodec for TenvTacreplace with vo_decode(r) {
+impl @clib.VoCodec for TenvTacreplace with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
-  TenvTacreplace::{ repl_local: a0, repl_tac: a1, repl_expr: a2 }
+  TenvTacreplace::{ repl_local: a0, repl_tac: a1, repl_expr: a2, }
 }
 
 ///|
-pub impl @clib.VoCodec for Cmp with vo_encode(self, w) {
+pub impl @clib.VoCodec for Cmp with fn vo_encode(self, w) {
   match self {
     Cmp::Eq => w.tag(0)
     Cmp::Lt => w.tag(1)
@@ -1197,7 +1345,7 @@ pub impl @clib.VoCodec for Cmp with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Cmp with vo_decode(r) {
+pub impl @clib.VoCodec for Cmp with fn vo_decode(r) {
   match r.tag() {
     0 => Cmp::Eq
     1 => Cmp::Lt
@@ -1209,7 +1357,7 @@ pub impl @clib.VoCodec for Cmp with vo_decode(r) {
 }
 
 ///|
-pub impl[I : @clib.VoCodec] @clib.VoCodec for Test[I] with vo_encode(self, w) {
+pub impl[I : @clib.VoCodec] @clib.VoCodec for Test[I] with fn vo_encode(self, w) {
   match self {
     Test::Test(a0, a1, a2) => {
       w.tag(0)
@@ -1221,7 +1369,7 @@ pub impl[I : @clib.VoCodec] @clib.VoCodec for Test[I] with vo_encode(self, w) {
 }
 
 ///|
-pub impl[I : @clib.VoCodec] @clib.VoCodec for Test[I] with vo_decode(r) {
+pub impl[I : @clib.VoCodec] @clib.VoCodec for Test[I] with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -1234,7 +1382,7 @@ pub impl[I : @clib.VoCodec] @clib.VoCodec for Test[I] with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for MemUnit with vo_encode(self, w) {
+pub impl @clib.VoCodec for MemUnit with fn vo_encode(self, w) {
   match self {
     MemUnit::Mw => w.tag(0)
     MemUnit::Kw => w.tag(1)
@@ -1242,7 +1390,7 @@ pub impl @clib.VoCodec for MemUnit with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for MemUnit with vo_decode(r) {
+pub impl @clib.VoCodec for MemUnit with fn vo_decode(r) {
   match r.tag() {
     0 => MemUnit::Mw
     1 => MemUnit::Kw
@@ -1251,14 +1399,14 @@ pub impl @clib.VoCodec for MemUnit with vo_decode(r) {
 }
 
 ///|
-impl @clib.VoCodec for TentMlLtacVal with vo_encode(self, w) {
+impl @clib.VoCodec for TentMlLtacVal with fn vo_encode(self, w) {
   @clib.vo_encode(self.tacval_tac, w)
   @clib.vo_encode(self.tacval_var, w)
 }
 
 ///|
-impl @clib.VoCodec for TentMlLtacVal with vo_decode(r) {
+impl @clib.VoCodec for TentMlLtacVal with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  TentMlLtacVal::{ tacval_tac: a0, tacval_var: a1 }
+  TentMlLtacVal::{ tacval_tac: a0, tacval_var: a1, }
 }

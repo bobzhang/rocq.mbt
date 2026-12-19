@@ -24,8 +24,8 @@
 #derive(Eq, Debug)
 pub(all) enum FilterCompact {
   FEmpty
-  FTCons(Int, FilterCompact)
-  FFCons(Int, FilterCompact)
+  FTCons(Int32, FilterCompact)
+  FFCons(Int32, FilterCompact)
 }
 
 ///|
@@ -49,14 +49,14 @@ fn filter_compact(l : ArrayView[Bool]) -> FilterCompact {
 /// Evd.Filter.t: evar filters, seen as bitmasks. We guarantee through the
 /// interface that if a filter is [Some(_)] then it contains at least one
 /// [false] somewhere.
-pub struct Filter {
-  priv data : Array[Bool]?
-  priv compact : FilterCompact
+struct Filter {
+  data : Array[Bool]?
+  compact : FilterCompact
 }
 
 ///|
 /// Filter.identity
-pub let filter_identity : Filter = { data: None, compact: FEmpty }
+pub let filter_identity : Filter = { data: None, compact: FEmpty, }
 
 ///|
 /// Filter.equal
@@ -73,7 +73,7 @@ fn filter_normalize(f : Array[Bool]) -> Filter {
   if f.iter().all(b => b) {
     filter_identity
   } else {
-    { data: Some(f), compact: filter_compact(f[:]) }
+    { data: Some(f), compact: filter_compact(f[:]), }
   }
 }
 
@@ -158,7 +158,7 @@ pub fn[A] Filter::filter_slist(
 ///|
 /// Filter.extend: [extend_left(n, f)] extends [f] on the left with [n]-th
 /// times [true] ([extend] is a MoonBit keyword).
-pub fn Filter::extend_left(n : Int, f : Filter) -> Filter {
+pub fn Filter::extend_left(n : Int32, f : Filter) -> Filter {
   match f.data {
     None => filter_identity
     Some(f0) => {
@@ -168,7 +168,7 @@ pub fn Filter::extend_left(n : Int, f : Filter) -> Filter {
         c => FTCons(n, c)
       }
       let data : Array[Bool] = Array::make(n, true) + f0
-      { data: Some(data), compact }
+      { data: Some(data), compact, }
     }
   }
 }
@@ -204,7 +204,7 @@ fn apply_subfilter_array(filter : Filter, subfilter : Array[Bool]) -> Filter {
   // In both cases we statically know that the argument will contain at least
   // one [false]
   match filter.data {
-    None => { data: Some(subfilter), compact: filter_compact(subfilter[:]) }
+    None => { data: Some(subfilter), compact: filter_compact(subfilter[:]), }
     Some(f) => {
       let data : Array[Bool] = []
       let mut i = 0
@@ -216,7 +216,7 @@ fn apply_subfilter_array(filter : Filter, subfilter : Array[Bool]) -> Filter {
           data.push(false)
         }
       }
-      { data: Some(data), compact: filter_compact(data[:]) }
+      { data: Some(data), compact: filter_compact(data[:]), }
     }
   }
 }
@@ -236,8 +236,8 @@ pub fn Filter::apply_subfilter(
 /// Filter.restrict_upon: ad-hoc primitive.
 pub fn Filter::restrict_upon(
   f : Filter,
-  len : Int,
-  p : (Int) -> Bool raise?,
+  len : Int32,
+  p : (Int32) -> Bool raise?,
 ) -> Filter? raise? {
   let newfilter = Array::makei(len, p)
   if newfilter.iter().all(b => b) {
@@ -327,18 +327,18 @@ pub fn[A] store_field(name : String) -> @clib.DynTag[A] {
 
 ///|
 /// Evd.Store.t: datatype used to store additional information in evar maps.
-pub struct Store {
-  priv map : @sorted_map.SortedMap[Int, @clib.Dyn]
+struct Store {
+  map : @sorted_map.SortedMap[Int32, @clib.Dyn]
 }
 
 ///|
 /// Store.empty
-pub let store_empty : Store = { map: @sorted_map.SortedMap::empty() }
+pub let store_empty : Store = { map: @sorted_map.SortedMap::empty(), }
 
 ///|
 /// Store.set
 pub fn[A] Store::set(self : Store, field : @clib.DynTag[A], v : A) -> Store {
-  { map: self.map.insert(field.id(), @clib.Dyn::inj(v, field)) }
+  { map: self.map.insert(field.id(), @clib.Dyn::inj(v, field)), }
 }
 
 ///|
@@ -353,7 +353,7 @@ pub fn[A] Store::get(self : Store, field : @clib.DynTag[A]) -> A? {
 ///|
 /// Store.remove
 pub fn[A] Store::remove(self : Store, field : @clib.DynTag[A]) -> Store {
-  { map: self.map.remove(field.id()) }
+  { map: self.map.remove(field.id()), }
 }
 
 ///|
@@ -363,7 +363,7 @@ pub fn Store::merge(self : Store, other : Store) -> Store {
   for k, v in other.map {
     m = m.insert(k, v)
   }
-  { map: m }
+  { map: m, }
 }
 
 ///|
@@ -434,9 +434,7 @@ pub fn evar_context(evi : EvarInfo) -> @list.List[@kernel.NamedDecl] {
 
 ///|
 /// Evd.evar_filtered_context
-pub fn evar_filtered_context(
-  evi : EvarInfo,
-) -> @list.List[@kernel.NamedDecl] {
+pub fn evar_filtered_context(evi : EvarInfo) -> @list.List[@kernel.NamedDecl] {
   evi.evar_filter.filter_list(evar_context(evi))
 }
 
@@ -546,7 +544,11 @@ pub fn map_evar_info(
     ..evi,
     evar_body: map_evar_body(f, evi.evar_body),
     evar_hyps: evi.evar_hyps.map((status, d) => (status, d.map(f))),
-    evar_concl: if defined { evi.evar_concl } else { f(evi.evar_concl) },
+    evar_concl: if defined {
+      evi.evar_concl
+    } else {
+      f(evi.evar_concl)
+    },
     evar_candidates: if defined {
       evi.evar_candidates
     } else {
@@ -561,8 +563,8 @@ pub(all) suberror NotInstantiatedEvar
 
 ///|
 fn evar_instrec(
-  items : Array[(Int, @kernel.Constr)],
-  pos : Int,
+  items : Array[(Int32, @kernel.Constr)],
+  pos : Int32,
   filter : FilterCompact,
   args : @clib.SList[@kernel.Constr],
 ) -> Unit {
@@ -575,9 +577,9 @@ fn evar_instrec(
 
 ///|
 fn evar_instpush(
-  items : Array[(Int, @kernel.Constr)],
-  pos : Int,
-  n : Int,
+  items : Array[(Int32, @kernel.Constr)],
+  pos : Int32,
+  n : Int32,
   filter : FilterCompact,
   args : @clib.SList[@kernel.Constr],
 ) -> Unit {
@@ -594,7 +596,12 @@ fn evar_instpush(
         if m <= n {
           evar_instpush(items, pos + m, n - m, filter, args)
         } else {
-          evar_instrec(items, pos + n, filter, @clib.SList::defaultn(m - n, args))
+          evar_instrec(
+            items,
+            pos + n,
+            filter,
+            @clib.SList::defaultn(m - n, args),
+          )
         }
     }
   }
@@ -610,14 +617,14 @@ fn[B] evar_instance_array(
   args : @clib.SList[@kernel.Constr],
 ) -> B {
   let hyps = info.evar_hyps.env_named_ctx.to_array()
-  let lookup = (pos : Int) => {
+  let lookup = (pos : Int32) => {
     if pos >= hyps.length() {
       abort("lookup_named_ctxt_pos")
     }
     hyps[pos].id()
   }
   // Collect the (pos, constr) pairs of the explicit arguments, in order.
-  let items : Array[(Int, @kernel.Constr)] = []
+  let items : Array[(Int32, @kernel.Constr)] = []
   match info.evar_filter.unfold() {
     None => {
       let mut pos = 0
@@ -683,11 +690,11 @@ pub type EvarConstraint = (
 ///|
 /// Evd.evar_flags
 pub(all) struct EvarFlags {
-  obligation_evars : @sorted_set.SortedSet[Int]
-  aliased_evars : @sorted_map.SortedMap[Int, Int]
-  typeclass_evars : @sorted_set.SortedSet[Int]
-  impossible_case_evars : @sorted_set.SortedSet[Int]
-  rewrite_rule_evars : @sorted_set.SortedSet[Int]
+  obligation_evars : @sorted_set.SortedSet[Int32]
+  aliased_evars : @sorted_map.SortedMap[Int32, Int32]
+  typeclass_evars : @sorted_set.SortedSet[Int32]
+  impossible_case_evars : @sorted_set.SortedSet[Int32]
+  rewrite_rule_evars : @sorted_set.SortedSet[Int32]
 }
 
 ///|
@@ -701,23 +708,23 @@ let empty_evar_flags : EvarFlags = {
 
 ///|
 /// Evd.side_effects
-pub struct SideEffects {
+struct SideEffects {
   /// If [seff_safeenv = Some(senv)], then [senv = Global.safe_env +
   /// seff_private]
-  priv seff_safeenv : @kernel.SafeEnvironment?
-  priv seff_labels : @sorted_set.SortedSet[String]
-  priv seff_private : @kernel.PrivateConstants
-  priv seff_univs : @sorted_map.SortedMap[@kernel.Constant, NamedUniversesEntry]
+  seff_safeenv : @kernel.SafeEnvironment?
+  seff_labels : @sorted_set.SortedSet[String]
+  seff_private : @kernel.PrivateConstants
+  seff_univs : @sorted_map.SortedMap[@kernel.Constant, NamedUniversesEntry]
 }
 
 // Future goals --------------------------------------------------------------
 
 ///|
 /// Evd.FutureGoals.t
-pub struct FutureGoals {
-  priv uid : Int
-  priv comb : @sorted_map.SortedMap[Int, Int]
-  priv revmap : @sorted_map.SortedMap[Int, Int]
+struct FutureGoals {
+  uid : Int32
+  comb : @sorted_map.SortedMap[Int32, Int32]
+  revmap : @sorted_map.SortedMap[Int32, Int32]
 }
 
 ///|
@@ -729,7 +736,7 @@ let future_goals_empty : FutureGoals = {
 
 ///|
 /// FutureGoals.comb: keys are reversed, highest number is last introduced.
-pub fn FutureGoals::comb(self : FutureGoals) -> Array[Int] {
+pub fn FutureGoals::comb(self : FutureGoals) -> Array[Int32] {
   // Int.Map.fold conses in increasing order: most recent first
   self.comb.values().collect().rev()
 }
@@ -738,7 +745,7 @@ pub fn FutureGoals::comb(self : FutureGoals) -> Array[Int] {
 /// FutureGoals.filter: applies a filter on the future goals.
 pub fn FutureGoals::filter(
   self : FutureGoals,
-  f : (Int) -> Bool raise?,
+  f : (Int32) -> Bool raise?,
 ) -> FutureGoals raise? {
   let mut comb = self.comb
   let mut revmap = self.revmap
@@ -748,14 +755,14 @@ pub fn FutureGoals::filter(
       revmap = revmap.remove(evk)
     }
   }
-  { comb, revmap, uid: self.uid }
+  { comb, revmap, uid: self.uid, }
 }
 
 ///|
 /// FutureGoals.map_filter: applies a function on the future goals.
 pub fn FutureGoals::map_filter(
   self : FutureGoals,
-  f : (Int) -> Int? raise?,
+  f : (Int32) -> Int32? raise?,
 ) -> FutureGoals raise? {
   let mut comb = @sorted_map.SortedMap::empty()
   let mut revmap = @sorted_map.SortedMap::empty()
@@ -768,12 +775,12 @@ pub fn FutureGoals::map_filter(
       }
     }
   }
-  { comb, revmap, uid: self.uid }
+  { comb, revmap, uid: self.uid, }
 }
 
 ///|
 fn future_goals_add(
-  evk : Int,
+  evk : Int32,
   stack : @list.List[FutureGoals],
 ) -> @list.List[FutureGoals] {
   match stack {
@@ -782,35 +789,41 @@ fn future_goals_add(
       let comb = fgl.comb.insert(fgl.uid, evk)
       let revmap = fgl.revmap.insert(evk, fgl.uid)
       let uid = fgl.uid + 1
-      tl.prepend({ comb, revmap, uid })
+      tl.prepend({ comb, revmap, uid, })
     }
   }
 }
 
 ///|
 fn future_goals_remove(
-  e : Int,
+  e : Int32,
   stack : @list.List[FutureGoals],
 ) -> @list.List[FutureGoals] {
-  stack.map(fgl => match fgl.revmap.get(e) {
-    Some(index) =>
-      { comb: fgl.comb.remove(index), revmap: fgl.revmap.remove(e), uid: fgl.uid }
-    None => fgl
+  stack.map(fgl => {
+    match fgl.revmap.get(e) {
+      Some(index) =>
+        {
+          comb: fgl.comb.remove(index),
+          revmap: fgl.revmap.remove(e),
+          uid: fgl.uid,
+        }
+      None => fgl
+    }
   })
 }
 
 ///|
-fn future_goals_mem(e : Int, stack : @list.List[FutureGoals]) -> Bool {
+fn future_goals_mem(e : Int32, stack : @list.List[FutureGoals]) -> Bool {
   stack.iter().any(fgl => fgl.revmap.contains(e))
 }
 
 ///|
-fn pr_evar(e : Int) -> @lib.Pp {
+fn pr_evar(e : Int32) -> @lib.Pp {
   @lib.str("?X" + e.to_string())
 }
 
 ///|
-fn pr_evar_list(l : Array[Int]) -> @lib.Pp {
+fn pr_evar_list(l : Array[Int32]) -> @lib.Pp {
   let mut pp = @lib.mt()
   for i, e in l {
     if i > 0 {
@@ -842,34 +855,34 @@ fn future_goals_pr_stack(stack : @list.List[FutureGoals]) -> @lib.Pp {
 ///|
 /// Evd.evar_map: the unification state. A persistent record; all operations
 /// return a new evar map.
-pub struct EvarMap {
+struct EvarMap {
   // Existential variables
-  priv defn_evars : @sorted_map.SortedMap[Int, EvarInfo]
-  priv undf_evars : @sorted_map.SortedMap[Int, EvarInfo]
-  priv evar_names : EvarNames
+  defn_evars : @sorted_map.SortedMap[Int32, EvarInfo]
+  undf_evars : @sorted_map.SortedMap[Int32, EvarInfo]
+  evar_names : EvarNames
   /// The subset of undefined evars with a non-empty candidate list.
-  priv candidate_evars : @sorted_set.SortedSet[Int]
+  candidate_evars : @sorted_set.SortedSet[Int32]
   // Universes
-  priv universes : UState
+  universes : UState
   // Conversion problems
-  priv conv_pbs : @list.List[EvarConstraint]
-  priv last_mods : @sorted_set.SortedSet[Int]
-  priv evar_flags : EvarFlags
+  conv_pbs : @list.List[EvarConstraint]
+  last_mods : @sorted_set.SortedSet[Int32]
+  evar_flags : EvarFlags
   // Interactive proofs
-  priv effects : SideEffects
+  effects : SideEffects
   /// list of newly created evars, to be eventually turned into goals if not
   /// solved.
-  priv future_goals : @list.List[FutureGoals]
-  priv given_up : @sorted_set.SortedSet[Int]
-  priv shelf : @list.List[@list.List[Int]]
-  priv extras : Store
+  future_goals : @list.List[FutureGoals]
+  given_up : @sorted_set.SortedSet[Int32]
+  shelf : @list.List[@list.List[Int32]]
+  extras : Store
 }
 
 ///|
 /// Evd.find: recover the data associated to an evar ([NotFound] if absent).
 pub fn EvarMap::find(
   self : EvarMap,
-  e : Int,
+  e : Int32,
 ) -> EvarInfo raise @library.NotFound {
   match self.find_opt(e) {
     Some(i) => i
@@ -879,7 +892,7 @@ pub fn EvarMap::find(
 
 ///|
 /// Evd.find, returning [None] where OCaml raises [Not_found].
-pub fn EvarMap::find_opt(self : EvarMap, e : Int) -> EvarInfo? {
+pub fn EvarMap::find_opt(self : EvarMap, e : Int32) -> EvarInfo? {
   match self.undf_evars.get(e) {
     Some(i) => Some(i)
     None => self.defn_evars.get(e)
@@ -926,7 +939,7 @@ pub fn replace_vars_evd(
   if var_alist.length() == 0 {
     return x
   }
-  fn substrec(n : Int, c : @kernel.Constr) -> @kernel.Constr {
+  fn substrec(n : Int32, c : @kernel.Constr) -> @kernel.Constr {
     match c {
       Var(id) =>
         match find_var(id, var_alist) {
@@ -937,30 +950,31 @@ pub fn replace_vars_evd(
         let evi = sigma.find(evk) catch {
           _ => abort("unknown evar in a term (ill-scoped term)")
         }
-  fn substrec_instance(
-            n : Int,
-            ctx : @list.List[@kernel.NamedDecl],
-            args : @clib.SList[@kernel.Constr],
-          ) -> @clib.SList[@kernel.Constr] {
-            match (ctx, args.view()) {
-              (Empty, None) => @clib.SList::empty()
-              (More(decl, tail=ctx), Some((c, args))) => {
-                let c2 = match c {
-                  None => find_var(decl.id(), var_alist).map(v => @kernel.lift(n, v))
-                  Some(c) => {
-                    let c2 = substrec(n, c)
-                    if is_var_id(decl.id(), c2) {
-                      None
-                    } else {
-                      Some(c2)
-                    }
+        fn substrec_instance(
+          n : Int32,
+          ctx : @list.List[@kernel.NamedDecl],
+          args : @clib.SList[@kernel.Constr],
+        ) -> @clib.SList[@kernel.Constr] {
+          match (ctx, args.view()) {
+            (Empty, None) => @clib.SList::empty()
+            (More(decl, tail=ctx), Some((c, args))) => {
+              let c2 = match c {
+                None =>
+                  find_var(decl.id(), var_alist).map(v => @kernel.lift(n, v))
+                Some(c) => {
+                  let c2 = substrec(n, c)
+                  if is_var_id(decl.id(), c2) {
+                    None
+                  } else {
+                    Some(c2)
                   }
                 }
-                @clib.SList::cons_opt(c2, substrec_instance(n, ctx, args))
               }
-              _ => instance_mismatch()
+              @clib.SList::cons_opt(c2, substrec_instance(n, ctx, args))
             }
+            _ => instance_mismatch()
           }
+        }
 
         let args2 = substrec_instance(n, evar_filtered_context(evi), args)
         if physical_equal(args2, args) {
@@ -998,7 +1012,7 @@ pub fn instantiate_evar_array(
 /// default variables turned into explicit [Var] nodes.
 pub fn expand_existential(
   sigma : EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
 ) -> Array[@kernel.Constr] {
   let (evk, args) = ev
   let evi = sigma.find(evk) catch {
@@ -1030,7 +1044,7 @@ pub fn expand_existential(
 /// Evd.expand_existential0
 pub fn expand_existential0(
   sigma : EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
 ) -> Array[@kernel.Constr] {
   expand_existential(sigma, ev)
 }
@@ -1039,27 +1053,31 @@ pub fn expand_existential0(
 /// Evd.add_name
 pub fn EvarMap::add_name(
   self : EvarMap,
-  evk : Int,
+  evk : Int32,
   basename : String,
-  parent? : Int,
+  parent? : Int32,
 ) -> EvarMap {
-  { ..self, evar_names: self.evar_names.add(basename, evk, parent?) }
+  { ..self, evar_names: self.evar_names.add(basename, evk, parent?), }
 }
 
 ///|
 /// Evd.transfer_name
-pub fn EvarMap::transfer_name(self : EvarMap, evk : Int, evk2 : Int) -> EvarMap {
-  { ..self, evar_names: self.evar_names.transfer_name(evk, evk2) }
+pub fn EvarMap::transfer_name(
+  self : EvarMap,
+  evk : Int32,
+  evk2 : Int32,
+) -> EvarMap {
+  { ..self, evar_names: self.evar_names.transfer_name(evk, evk2), }
 }
 
 ///|
 fn EvarMap::add_with_name(
   self : EvarMap,
   name? : (String, Bool),
-  parent? : Int,
+  parent? : Int32,
   typeclass_candidate~ : Bool,
   rrpat~ : Bool,
-  e : Int,
+  e : Int32,
   i : EvarInfo,
 ) -> EvarMap {
   let d = self
@@ -1077,7 +1095,10 @@ fn EvarMap::add_with_name(
         None => d.evar_names
       }
       let evar_flags = if typeclass_candidate {
-        { ..d.evar_flags, typeclass_evars: d.evar_flags.typeclass_evars.insert(e) }
+        {
+          ..d.evar_flags,
+          typeclass_evars: d.evar_flags.typeclass_evars.insert(e),
+        }
       } else {
         d.evar_flags
       }
@@ -1111,7 +1132,7 @@ fn EvarMap::add_with_name(
     }
     EvarDefined(_) => {
       let evar_names = d.evar_names.remove(e)
-      { ..d, defn_evars: d.defn_evars.insert(e, i), evar_names }
+      { ..d, defn_evars: d.defn_evars.insert(e, i), evar_names, }
     }
   }
 }
@@ -1121,13 +1142,15 @@ fn EvarMap::add_with_name(
 /// sigma. Precondition: ev must not preexist in [sigma]. Low-level function
 /// mainly used to update the evar_info associated to an evar, so we prevent
 /// registering its typeclass status.
-pub fn EvarMap::add(self : EvarMap, e : Int, i : EvarInfo) -> EvarMap {
+pub fn EvarMap::add(self : EvarMap, e : Int32, i : EvarInfo) -> EvarMap {
   self.add_with_name(typeclass_candidate=false, rrpat=false, e, i)
 }
 
 ///|
 /// Evd.get_typeclass_evars: the set of undefined typeclass evars.
-pub fn EvarMap::get_typeclass_evars(self : EvarMap) -> @sorted_set.SortedSet[Int] {
+pub fn EvarMap::get_typeclass_evars(
+  self : EvarMap,
+) -> @sorted_set.SortedSet[Int32] {
   self.evar_flags.typeclass_evars
 }
 
@@ -1136,15 +1159,15 @@ pub fn EvarMap::get_typeclass_evars(self : EvarMap) -> @sorted_set.SortedSet[Int
 /// resolution (the previous marked set is replaced, not added to).
 pub fn EvarMap::set_typeclass_evars(
   self : EvarMap,
-  tcs : @sorted_set.SortedSet[Int],
+  tcs : @sorted_set.SortedSet[Int32],
 ) -> EvarMap {
   let tcs = tcs.filter(evk => self.undf_evars.contains(evk))
-  { ..self, evar_flags: { ..self.evar_flags, typeclass_evars: tcs } }
+  { ..self, evar_flags: { ..self.evar_flags, typeclass_evars: tcs, }, }
 }
 
 ///|
 /// Evd.is_typeclass_evar
-pub fn EvarMap::is_typeclass_evar(self : EvarMap, evk : Int) -> Bool {
+pub fn EvarMap::is_typeclass_evar(self : EvarMap, evk : Int32) -> Bool {
   self.evar_flags.typeclass_evars.contains(evk)
 }
 
@@ -1152,13 +1175,13 @@ pub fn EvarMap::is_typeclass_evar(self : EvarMap, evk : Int) -> Bool {
 /// Evd.get_obligation_evars
 pub fn EvarMap::get_obligation_evars(
   self : EvarMap,
-) -> @sorted_set.SortedSet[Int] {
+) -> @sorted_set.SortedSet[Int32] {
   self.evar_flags.obligation_evars
 }
 
 ///|
 /// Evd.set_obligation_evar: declare an evar as an obligation.
-pub fn EvarMap::set_obligation_evar(self : EvarMap, evk : Int) -> EvarMap {
+pub fn EvarMap::set_obligation_evar(self : EvarMap, evk : Int32) -> EvarMap {
   {
     ..self,
     evar_flags: {
@@ -1170,7 +1193,7 @@ pub fn EvarMap::set_obligation_evar(self : EvarMap, evk : Int) -> EvarMap {
 
 ///|
 /// Evd.is_obligation_evar
-pub fn EvarMap::is_obligation_evar(self : EvarMap, evk : Int) -> Bool {
+pub fn EvarMap::is_obligation_evar(self : EvarMap, evk : Int32) -> Bool {
   self.evar_flags.obligation_evars.contains(evk)
 }
 
@@ -1178,13 +1201,13 @@ pub fn EvarMap::is_obligation_evar(self : EvarMap, evk : Int) -> Bool {
 /// Evd.get_impossible_case_evars
 pub fn EvarMap::get_impossible_case_evars(
   self : EvarMap,
-) -> @sorted_set.SortedSet[Int] {
+) -> @sorted_set.SortedSet[Int32] {
   self.evar_flags.impossible_case_evars
 }
 
 ///|
 /// Evd.is_rewrite_rule_evar
-pub fn EvarMap::is_rewrite_rule_evar(self : EvarMap, evk : Int) -> Bool {
+pub fn EvarMap::is_rewrite_rule_evar(self : EvarMap, evk : Int32) -> Bool {
   self.evar_flags.rewrite_rule_evars.contains(evk)
 }
 
@@ -1192,16 +1215,18 @@ pub fn EvarMap::is_rewrite_rule_evar(self : EvarMap, evk : Int) -> Bool {
 /// Inheritance of flags: for evar-evar and restriction cases
 fn inherit_evar_flags(
   evar_flags : EvarFlags,
-  evk : Int,
-  evk2 : Int,
+  evk : Int32,
+  evk2 : Int32,
 ) -> EvarFlags {
   if evar_flags.rewrite_rule_evars.contains(evk) {
     abort("Anomaly: Tried to define or restrict a rewrite rule evar.")
   }
-  let move_flag = (s : @sorted_set.SortedSet[Int]) => if s.contains(evk) {
-    s.remove(evk).insert(evk2)
-  } else {
-    s
+  let move_flag = (s : @sorted_set.SortedSet[Int32]) => {
+    if s.contains(evk) {
+      s.remove(evk).insert(evk2)
+    } else {
+      s
+    }
   }
   {
     obligation_evars: move_flag(evar_flags.obligation_evars),
@@ -1214,7 +1239,7 @@ fn inherit_evar_flags(
 
 ///|
 /// Removal: in all other cases of definition
-fn remove_evar_flags(evk : Int, evar_flags : EvarFlags) -> EvarFlags {
+fn remove_evar_flags(evk : Int32, evar_flags : EvarFlags) -> EvarFlags {
   if evar_flags.rewrite_rule_evars.contains(evk) {
     abort("Anomaly: Tried to define or restrict a rewrite rule evar.")
   }
@@ -1231,17 +1256,17 @@ fn remove_evar_flags(evk : Int, evar_flags : EvarFlags) -> EvarFlags {
 
 ///|
 /// Generator of existential names (summary "evar counter").
-let evar_ctr_and_tag : (Ref[Int], @clib.DynTag[Int]) = @library.Summary::ref_tag(
+let evar_ctr_and_tag : (Ref[Int32], @clib.DynTag[Int32]) = @library.Summary::ref_tag(
   name="evar counter",
   0,
 )
 
 ///|
 /// Evd.evar_counter_summary_tag
-pub let evar_counter_summary_tag : @clib.DynTag[Int] = evar_ctr_and_tag.1
+pub let evar_counter_summary_tag : @clib.DynTag[Int32] = evar_ctr_and_tag.1
 
 ///|
-fn new_untyped_evar() -> Int {
+fn new_untyped_evar() -> Int32 {
   let r = evar_ctr_and_tag.0
   r.val = r.val + 1
   r.val
@@ -1252,7 +1277,7 @@ let default_source : (@lib.Loc?, EvarKind) = (None, InternalHole)
 
 ///|
 /// Evd.remove: remove an evar from an evar map. Use with caution.
-pub fn EvarMap::remove(self : EvarMap, e : Int) -> EvarMap {
+pub fn EvarMap::remove(self : EvarMap, e : Int32) -> EvarMap {
   {
     ..self,
     undf_evars: self.undf_evars.remove(e),
@@ -1265,7 +1290,7 @@ pub fn EvarMap::remove(self : EvarMap, e : Int) -> EvarMap {
 
 ///|
 /// Evd.find_defined
-pub fn EvarMap::find_defined(self : EvarMap, e : Int) -> EvarInfo? {
+pub fn EvarMap::find_defined(self : EvarMap, e : Int32) -> EvarInfo? {
   self.defn_evars.get(e)
 }
 
@@ -1274,7 +1299,7 @@ pub fn EvarMap::find_defined(self : EvarMap, e : Int) -> EvarInfo? {
 /// ([NotFound] if absent).
 pub fn EvarMap::find_undefined(
   self : EvarMap,
-  e : Int,
+  e : Int32,
 ) -> EvarInfo raise @library.NotFound {
   match self.undf_evars.get(e) {
     Some(i) => i
@@ -1284,13 +1309,13 @@ pub fn EvarMap::find_undefined(
 
 ///|
 /// Evd.find_undefined, returning [None] where OCaml raises [Not_found].
-pub fn EvarMap::find_undefined_opt(self : EvarMap, e : Int) -> EvarInfo? {
+pub fn EvarMap::find_undefined_opt(self : EvarMap, e : Int32) -> EvarInfo? {
   self.undf_evars.get(e)
 }
 
 ///|
 /// Evd.mem: whether an evar is present in an evarmap.
-pub fn EvarMap::mem(self : EvarMap, e : Int) -> Bool {
+pub fn EvarMap::mem(self : EvarMap, e : Int32) -> Bool {
   self.undf_evars.contains(e) || self.defn_evars.contains(e)
 }
 
@@ -1298,7 +1323,7 @@ pub fn EvarMap::mem(self : EvarMap, e : Int) -> Bool {
 /// Evd.undefined_map: access the undefined evar mapping directly.
 pub fn EvarMap::undefined_map(
   self : EvarMap,
-) -> @sorted_map.SortedMap[Int, EvarInfo] {
+) -> @sorted_map.SortedMap[Int32, EvarInfo] {
   self.undf_evars
 }
 
@@ -1306,14 +1331,14 @@ pub fn EvarMap::undefined_map(
 /// Evd.defined_map: access the defined evar mapping directly.
 pub fn EvarMap::defined_map(
   self : EvarMap,
-) -> @sorted_map.SortedMap[Int, EvarInfo] {
+) -> @sorted_map.SortedMap[Int32, EvarInfo] {
   self.defn_evars
 }
 
 ///|
 /// Evd.drop_all_defined
 pub fn EvarMap::drop_all_defined(self : EvarMap) -> EvarMap {
-  { ..self, defn_evars: @sorted_map.SortedMap::empty() }
+  { ..self, defn_evars: @sorted_map.SortedMap::empty(), }
 }
 
 ///|
@@ -1321,7 +1346,7 @@ pub fn EvarMap::drop_all_defined(self : EvarMap) -> EvarMap {
 /// evarmap (undefined first, then defined).
 pub fn[A] EvarMap::fold(
   self : EvarMap,
-  f : (Int, EvarInfo, A) -> A raise?,
+  f : (Int32, EvarInfo, A) -> A raise?,
   a : A,
 ) -> A raise? {
   let mut acc = a
@@ -1338,7 +1363,7 @@ pub fn[A] EvarMap::fold(
 /// Evd.fold_undefined
 pub fn[A] EvarMap::fold_undefined(
   self : EvarMap,
-  f : (Int, EvarInfo, A) -> A raise?,
+  f : (Int32, EvarInfo, A) -> A raise?,
   a : A,
 ) -> A raise? {
   let mut acc = a
@@ -1353,7 +1378,7 @@ pub fn[A] EvarMap::fold_undefined(
 /// function must preserve the kind of [evar_body].
 pub fn EvarMap::raw_map(
   self : EvarMap,
-  f : (Int, EvarInfo) -> EvarInfo raise?,
+  f : (Int32, EvarInfo) -> EvarInfo raise?,
 ) -> EvarMap raise? {
   {
     ..self,
@@ -1366,26 +1391,26 @@ pub fn EvarMap::raw_map(
 /// Evd.raw_map_undefined
 pub fn EvarMap::raw_map_undefined(
   self : EvarMap,
-  f : (Int, EvarInfo) -> EvarInfo raise?,
+  f : (Int32, EvarInfo) -> EvarInfo raise?,
 ) -> EvarMap raise? {
-  { ..self, undf_evars: self.undf_evars.map(f) }
+  { ..self, undf_evars: self.undf_evars.map(f), }
 }
 
 ///|
 /// Evd.is_evar: alias for [mem].
-pub fn EvarMap::is_evar(self : EvarMap, e : Int) -> Bool {
+pub fn EvarMap::is_evar(self : EvarMap, e : Int32) -> Bool {
   self.mem(e)
 }
 
 ///|
 /// Evd.is_defined: whether an evar is defined in an evarmap.
-pub fn EvarMap::is_defined(self : EvarMap, e : Int) -> Bool {
+pub fn EvarMap::is_defined(self : EvarMap, e : Int32) -> Bool {
   self.defn_evars.contains(e)
 }
 
 ///|
 /// Evd.is_undefined: whether an evar is not defined in an evarmap.
-pub fn EvarMap::is_undefined(self : EvarMap, e : Int) -> Bool {
+pub fn EvarMap::is_undefined(self : EvarMap, e : Int32) -> Bool {
   self.undf_evars.contains(e)
 }
 
@@ -1394,7 +1419,7 @@ pub fn EvarMap::is_undefined(self : EvarMap, e : Int) -> Bool {
 /// option instead of raising an exception.
 pub fn EvarMap::existential_opt_value(
   self : EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
 ) -> @kernel.Constr? {
   let (n, args) = ev
   match self.defn_evars.get(n) {
@@ -1411,7 +1436,7 @@ pub fn EvarMap::existential_opt_value(
 /// Evd.existential_value: raises [NotInstantiatedEvar] if [ev] has no body.
 pub fn EvarMap::existential_value(
   self : EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
 ) -> @kernel.Constr raise NotInstantiatedEvar {
   match self.existential_opt_value(ev) {
     None => raise NotInstantiatedEvar
@@ -1423,7 +1448,7 @@ pub fn EvarMap::existential_value(
 /// Evd.existential_opt_value0
 pub fn EvarMap::existential_opt_value0(
   self : EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
 ) -> @kernel.Constr? {
   self.existential_opt_value(ev)
 }
@@ -1432,7 +1457,7 @@ pub fn EvarMap::existential_opt_value0(
 /// Evd.existential_expand_value0
 pub fn EvarMap::existential_expand_value0(
   self : EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
 ) -> @kernel.EvarExpansion {
   match self.existential_opt_value(ev) {
     None => EvarUndefined(ev.0, expand_existential(self, ev))
@@ -1444,7 +1469,7 @@ pub fn EvarMap::existential_expand_value0(
 /// Evd.mkLEvar (MiniEConstr.mkLEvar)
 pub fn mk_levar(
   sigma : EvarMap,
-  evk : Int,
+  evk : Int32,
   args : Array[@kernel.Constr],
 ) -> @kernel.Constr {
   let evi = sigma.find(evk) catch {
@@ -1501,9 +1526,11 @@ pub fn EvarMap::evar_handler(self : EvarMap) -> @kernel.EvarHandler {
   let sigma = self
   {
     evar_expand: (evk, args) => sigma.existential_expand_value0((evk, args)),
-    evar_irrelevant: (evk, _) => match sigma.find_opt(evk) {
-      Some(evi) => sigma.is_relevance_irrelevant(evi.evar_relevance)
-      None => false // Should be an anomaly
+    evar_irrelevant: (evk, _) => {
+      match sigma.find_opt(evk) {
+        Some(evi) => sigma.is_relevance_irrelevant(evi.evar_relevance)
+        None => false // Should be an anomaly
+      }
     },
     evar_repack: (evk, args) => mk_levar(sigma, evk, args),
     qvar_irrelevant: q => sigma.is_relevance_irrelevant(RelevanceVar(q)),
@@ -1523,7 +1550,7 @@ pub fn EvarMap::evar_handler(self : EvarMap) -> @kernel.EvarHandler {
 /// Evd.existential_type_opt
 pub fn EvarMap::existential_type_opt(
   self : EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
 ) -> @kernel.Constr? {
   let (n, args) = ev
   match self.undf_evars.get(n) {
@@ -1537,7 +1564,7 @@ pub fn EvarMap::existential_type_opt(
 /// Evd.existential_type
 pub fn EvarMap::existential_type(
   self : EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
 ) -> @kernel.Constr {
   match self.existential_type_opt(ev) {
     Some(t) => t
@@ -1551,7 +1578,7 @@ pub fn EvarMap::add_univ_constraints(
   self : EvarMap,
   c : @kernel.UnivConstraints,
 ) -> EvarMap raise {
-  { ..self, universes: self.universes.add_univ_constraints(c) }
+  { ..self, universes: self.universes.add_univ_constraints(c), }
 }
 
 ///|
@@ -1561,7 +1588,7 @@ pub fn EvarMap::add_poly_constraints(
   src? : ConstraintSource,
   c : @kernel.PConstraints,
 ) -> EvarMap raise {
-  { ..self, universes: self.universes.add_poly_constraints(src?, c) }
+  { ..self, universes: self.universes.add_poly_constraints(src?, c), }
 }
 
 ///|
@@ -1572,7 +1599,7 @@ pub fn EvarMap::add_constraints(
   self : EvarMap,
   c : UnivProblemSet,
 ) -> EvarMap raise {
-  { ..self, universes: self.universes.add_constraints(c) }
+  { ..self, universes: self.universes.add_constraints(c), }
 }
 
 ///|
@@ -1599,7 +1626,11 @@ pub fn EvarMap::cmap(
 ///|
 /// Evd.create_evar_defs (deprecated upstream).
 pub fn EvarMap::create_evar_defs(self : EvarMap) -> EvarMap {
-  { ..self, conv_pbs: @list.List([]), last_mods: @sorted_set.SortedSet::empty() }
+  {
+    ..self,
+    conv_pbs: @list.List([]),
+    last_mods: @sorted_set.SortedSet::empty(),
+  }
 }
 
 ///|
@@ -1639,14 +1670,14 @@ pub fn EvarMap::empty() -> EvarMap {
 /// Evd.from_env: the empty evar map with given universe context, taking its
 /// initial universes from env.
 pub fn EvarMap::from_env(e : @kernel.Env) -> EvarMap {
-  { ..evd_empty, universes: UState::from_env(e) }
+  { ..evd_empty, universes: UState::from_env(e), }
 }
 
 ///|
 /// Evd.from_ustate: the empty evar map with given universe unification
 /// state.
 pub fn EvarMap::from_ustate(uctx : UState) -> EvarMap {
-  { ..evd_empty, universes: uctx }
+  { ..evd_empty, universes: uctx, }
 }
 
 ///|
@@ -1658,11 +1689,11 @@ pub fn EvarMap::from_ctx(uctx : UState) -> EvarMap {
 ///|
 /// Evd.from_auctx
 pub fn EvarMap::from_auctx(
-  of_template? : Bool = false,
+  of_template~ : Bool = false,
   e : @kernel.Env,
   names : @kernel.AbstractContext,
 ) -> EvarMap raise {
-  { ..evd_empty, universes: UState::from_auctx(of_template~, e, names) }
+  { ..evd_empty, universes: UState::from_auctx(of_template~, e, names), }
 }
 
 ///|
@@ -1686,7 +1717,7 @@ pub fn EvarMap::has_shelved(self : EvarMap) -> Bool {
 ///|
 /// Evd.merge_ustate: dangerous API, see [UState::merge].
 pub fn EvarMap::merge_ustate(self : EvarMap, uctx2 : UState) -> EvarMap raise {
-  { ..self, universes: self.universes.merge(uctx2) }
+  { ..self, universes: self.universes.merge(uctx2), }
 }
 
 ///|
@@ -1694,7 +1725,7 @@ pub fn EvarMap::merge_ustate(self : EvarMap, uctx2 : UState) -> EvarMap raise {
 /// universes of the new state is ignored.
 pub fn EvarMap::set_ustate(
   self : EvarMap,
-  ignore_namespace? : Bool = false,
+  ignore_namespace~ : Bool = false,
   uctx2 : UState,
 ) -> EvarMap {
   let uctx2 = if ignore_namespace {
@@ -1702,26 +1733,26 @@ pub fn EvarMap::set_ustate(
   } else {
     uctx2
   }
-  { ..self, universes: uctx2 }
+  { ..self, universes: uctx2, }
 }
 
 ///|
 /// Evd.set_supply_namespace
 pub fn EvarMap::set_supply_namespace(self : EvarMap, ns : String) -> EvarMap {
-  { ..self, universes: self.universes.set_supply_namespace(ns) }
+  { ..self, universes: self.universes.set_supply_namespace(ns), }
 }
 
 ///|
 /// Evd.add_conv_pb
 pub fn EvarMap::add_conv_pb(
   self : EvarMap,
-  tail? : Bool = false,
+  tail~ : Bool = false,
   pb : EvarConstraint,
 ) -> EvarMap {
   if tail {
-    { ..self, conv_pbs: self.conv_pbs.concat(@list.List([pb])) }
+    { ..self, conv_pbs: self.conv_pbs.concat(@list.List([pb])), }
   } else {
-    { ..self, conv_pbs: self.conv_pbs.prepend(pb) }
+    { ..self, conv_pbs: self.conv_pbs.prepend(pb), }
   }
 }
 
@@ -1733,19 +1764,19 @@ pub fn EvarMap::conv_pbs(self : EvarMap) -> @list.List[EvarConstraint] {
 
 ///|
 /// Evd.evar_ident
-pub fn EvarMap::evar_ident(self : EvarMap, evk : Int) -> @library.FullPath? {
+pub fn EvarMap::evar_ident(self : EvarMap, evk : Int32) -> @library.FullPath? {
   self.evar_names.name_of(evk)
 }
 
 ///|
 /// Evd.evar_has_name
-pub fn EvarMap::evar_has_name(self : EvarMap, evk : Int) -> Bool {
+pub fn EvarMap::evar_has_name(self : EvarMap, evk : Int32) -> Bool {
   self.evar_names.has_name(evk)
 }
 
 ///|
 /// Evd.evar_has_unambiguous_name
-pub fn EvarMap::evar_has_unambiguous_name(self : EvarMap, evk : Int) -> Bool {
+pub fn EvarMap::evar_has_unambiguous_name(self : EvarMap, evk : Int32) -> Bool {
   self.evar_names.has_unambiguous_name(evk)
 }
 
@@ -1754,25 +1785,27 @@ pub fn EvarMap::evar_has_unambiguous_name(self : EvarMap, evk : Int) -> Bool {
 pub fn EvarMap::evar_key(
   self : EvarMap,
   name : @library.Qualid,
-) -> Int? raise @lib.UserError {
+) -> Int32? raise @lib.UserError {
   self.evar_names.resolve(name)
 }
 
 ///|
 /// Evd.get_aliased_evars
-pub fn EvarMap::get_aliased_evars(self : EvarMap) -> @sorted_map.SortedMap[Int, Int] {
+pub fn EvarMap::get_aliased_evars(
+  self : EvarMap,
+) -> @sorted_map.SortedMap[Int32, Int32] {
   self.evar_flags.aliased_evars
 }
 
 ///|
 /// Evd.max_undefined_with_candidates
-pub fn EvarMap::max_undefined_with_candidates(self : EvarMap) -> Int? {
+pub fn EvarMap::max_undefined_with_candidates(self : EvarMap) -> Int32? {
   self.candidate_evars.max_option()
 }
 
 ///|
 /// Evd.is_aliased_evar
-pub fn EvarMap::is_aliased_evar(self : EvarMap, evk : Int) -> Int? {
+pub fn EvarMap::is_aliased_evar(self : EvarMap, evk : Int32) -> Int32? {
   self.evar_flags.aliased_evars.get(evk)
 }
 
@@ -1781,18 +1814,24 @@ pub fn EvarMap::is_aliased_evar(self : EvarMap, evk : Int) -> Int? {
 /// to be a subtype of its current type.
 pub fn EvarMap::downcast(
   self : EvarMap,
-  evk : Int,
+  evk : Int32,
   ccl : @kernel.Constr,
 ) -> EvarMap raise @library.NotFound {
   if self.is_rewrite_rule_evar(evk) {
     abort("Anomaly: Tried to define or restrict a rewrite rule evar.")
   }
   let evar_info = self.find_undefined(evk)
-  { ..self, undf_evars: self.undf_evars.insert(evk, { ..evar_info, evar_concl: ccl }) }
+  {
+    ..self,
+    undf_evars: self.undf_evars.insert(evk, { ..evar_info, evar_concl: ccl, }),
+  }
 }
 
 ///|
-fn mem_head_evar(c : @kernel.Constr, evars : @sorted_set.SortedSet[Int]) -> Bool {
+fn mem_head_evar(
+  c : @kernel.Constr,
+  evars : @sorted_set.SortedSet[Int32],
+) -> Bool {
   // Note: evar-sensitive code
   match c {
     Evar(evk, _) => evars.contains(evk)
@@ -1805,7 +1844,7 @@ fn mem_head_evar(c : @kernel.Constr, evars : @sorted_set.SortedSet[Int]) -> Bool
 }
 
 ///|
-fn has_evar(evars : @sorted_set.SortedSet[Int]?, pb : EvarConstraint) -> Bool {
+fn has_evar(evars : @sorted_set.SortedSet[Int32]?, pb : EvarConstraint) -> Bool {
   match evars {
     None => true
     Some(evars) => mem_head_evar(pb.2, evars) || mem_head_evar(pb.3, evars)
@@ -1828,7 +1867,7 @@ pub fn EvarMap::extract_conv_pbs(
       pbs1 = pbs1.prepend(pb)
     }
   }
-  ({ ..self, conv_pbs: pbs1, last_mods: @sorted_set.SortedSet::empty() }, pbs)
+  ({ ..self, conv_pbs: pbs1, last_mods: @sorted_set.SortedSet::empty(), }, pbs)
 }
 
 ///|
@@ -1844,7 +1883,7 @@ pub fn EvarMap::extract_changed_conv_pbs(
 /// Evd.extract_changed_conv_pbs_from
 pub fn EvarMap::extract_changed_conv_pbs_from(
   self : EvarMap,
-  evars : @sorted_set.SortedSet[Int]?,
+  evars : @sorted_set.SortedSet[Int32]?,
 ) -> (EvarMap, @list.List[EvarConstraint]) {
   self.extract_conv_pbs(pb => has_evar(evars, pb))
 }
@@ -1859,7 +1898,10 @@ pub fn EvarMap::extract_all_conv_pbs(
 
 ///|
 /// Evd.loc_of_conv_pb
-pub fn EvarMap::loc_of_conv_pb(self : EvarMap, pb : EvarConstraint) -> @lib.Loc? raise @library.NotFound {
+pub fn EvarMap::loc_of_conv_pb(
+  self : EvarMap,
+  pb : EvarConstraint,
+) -> @lib.Loc? raise @library.NotFound {
   match @kernel.decompose_app(pb.2).0 {
     Evar(evk1, _) => self.find(evk1).evar_source.0
     _ =>
@@ -1917,7 +1959,10 @@ pub fn EvarMap::sort_printer(self : EvarMap) -> SortPrinter {
 
 ///|
 /// Evd.univ_entry
-pub fn EvarMap::univ_entry(self : EvarMap, poly~ : PolyFlags) -> NamedUniversesEntry {
+pub fn EvarMap::univ_entry(
+  self : EvarMap,
+  poly~ : PolyFlags,
+) -> NamedUniversesEntry {
   self.universes.univ_entry(poly~)
 }
 
@@ -1944,8 +1989,10 @@ pub fn EvarMap::check_univ_decl_early(
 ) -> Unit raise {
   if with_obls &&
     !poly.univ_poly() &&
-    (!udecl.univdecl_extensible_instance ||
-    !udecl.univdecl_extensible_constraints) {
+    (
+      !udecl.univdecl_extensible_instance ||
+      !udecl.univdecl_extensible_constraints
+    ) {
     @lib.user_err(
       @lib.str(
         "Non extensible universe declaration not supported with monomorphic Program definitions.",
@@ -1970,7 +2017,7 @@ pub fn EvarMap::restrict_ustate(
   self : EvarMap,
   vars : @sorted_set.SortedSet[@kernel.Level],
 ) -> EvarMap raise {
-  { ..self, universes: self.universes.restrict(vars) }
+  { ..self, universes: self.universes.restrict(vars), }
 }
 
 ///|
@@ -1984,7 +2031,7 @@ pub fn EvarMap::universe_subst(self : EvarMap) -> UnivFlex {
 pub fn EvarMap::merge_universe_context_set(
   self : EvarMap,
   loc? : @lib.Loc,
-  sideff? : Bool = false,
+  sideff~ : Bool = false,
   rigid : Rigid,
   uctx2 : @kernel.ContextSet,
 ) -> EvarMap raise {
@@ -2004,8 +2051,8 @@ pub fn EvarMap::merge_universe_context_set(
 pub fn EvarMap::merge_sort_context_set(
   self : EvarMap,
   loc? : @lib.Loc,
-  sort_rigid? : Bool = false,
-  sideff? : Bool = false,
+  sort_rigid~ : Bool = false,
+  sideff~ : Bool = false,
   src? : ConstraintSource,
   rigid : Rigid,
   ctx2 : SortContextSet,
@@ -2028,7 +2075,7 @@ pub fn EvarMap::merge_sort_context_set(
 pub fn[A] EvarMap::with_sort_context_set(
   self : EvarMap,
   loc? : @lib.Loc,
-  sort_rigid? : Bool = false,
+  sort_rigid~ : Bool = false,
   src? : ConstraintSource,
   rigid : Rigid,
   actx : (A, SortContextSet),
@@ -2045,7 +2092,7 @@ pub fn EvarMap::new_univ_level_variable(
   rigid : Rigid,
 ) -> (EvarMap, @kernel.Level) raise {
   let (uctx2, u) = self.universes.new_univ_level_variable(loc?, rigid, name)
-  ({ ..self, universes: uctx2 }, u)
+  ({ ..self, universes: uctx2, }, u)
 }
 
 ///|
@@ -2068,7 +2115,7 @@ pub fn EvarMap::new_quality_variable(
   name? : String,
 ) -> (EvarMap, @kernel.QVar) raise {
   let (uctx, q) = self.universes.new_quality_variable(loc?, name?)
-  ({ ..self, universes: uctx }, q)
+  ({ ..self, universes: uctx, }, q)
 }
 
 ///|
@@ -2076,13 +2123,13 @@ pub fn EvarMap::new_quality_variable(
 pub fn EvarMap::new_sort_info(
   self : EvarMap,
   loc? : @lib.Loc,
-  sort_rigid? : Bool = false,
+  sort_rigid~ : Bool = false,
   name? : String,
   rigid : Rigid,
 ) -> (EvarMap, @kernel.QVar, @kernel.Universe) raise {
   let (sigma, u) = self.new_univ_variable(loc?, rigid)
   let (uctx, q) = sigma.universes.new_quality_variable(sort_rigid~, name?)
-  ({ ..sigma, universes: uctx }, q, u)
+  ({ ..sigma, universes: uctx, }, q, u)
 }
 
 ///|
@@ -2090,7 +2137,7 @@ pub fn EvarMap::new_sort_info(
 pub fn EvarMap::new_sort_variable(
   self : EvarMap,
   loc? : @lib.Loc,
-  sort_rigid? : Bool = false,
+  sort_rigid~ : Bool = false,
   name? : String,
   rigid : Rigid,
 ) -> (EvarMap, @kernel.Sort) raise {
@@ -2104,7 +2151,7 @@ pub fn EvarMap::add_forgotten_univ(
   self : EvarMap,
   u : @kernel.Level,
 ) -> EvarMap raise {
-  { ..self, universes: self.universes.add_forgotten_univ(u) }
+  { ..self, universes: self.universes.add_forgotten_univ(u), }
 }
 
 ///|
@@ -2123,7 +2170,7 @@ pub fn EvarMap::make_nonalgebraic_variable(
   self : EvarMap,
   u : @kernel.Level,
 ) -> EvarMap {
-  { ..self, universes: self.universes.make_nonalgebraic_variable(u) }
+  { ..self, universes: self.universes.make_nonalgebraic_variable(u), }
 }
 
 ///|
@@ -2139,7 +2186,8 @@ pub fn lookup_constant(
     None =>
       if @kernel.is_empty_private_constants(sigma.effects.seff_private) {
         abort(
-          "Anomaly: Constant " + c.to_string() +
+          "Anomaly: Constant " +
+          c.to_string() +
           " does not appear in the environment.",
         )
       } else {
@@ -2164,7 +2212,7 @@ pub fn[A] EvarMap::with_supply(
 pub fn EvarMap::fresh_sort_in_quality(
   self : EvarMap,
   loc? : @lib.Loc,
-  rigid? : Rigid = univ_flexible,
+  rigid~ : Rigid = univ_flexible,
   s : QualityOrSet,
 ) -> (EvarMap, @kernel.Sort) raise {
   let (evd, s) = self.with_supply(supply => fresh_sort_in_quality(supply, s))
@@ -2177,12 +2225,12 @@ pub fn EvarMap::fresh_sort_in_quality(
 pub fn EvarMap::fresh_sort_context_instance(
   self : EvarMap,
   loc? : @lib.Loc,
-  rigid? : Rigid = univ_flexible,
+  rigid~ : Rigid = univ_flexible,
   ctx : SortContextSet,
 ) -> (EvarMap, @kernel.SortLevelSubst) raise {
-  let (evd, s) = self.with_supply(supply => fresh_sort_context_instance(
-    supply, ctx,
-  ))
+  let (evd, s) = self.with_supply(supply => {
+    fresh_sort_context_instance(supply, ctx)
+  })
   evd.with_sort_context_set(loc?, rigid, src=Internal, s)
 }
 
@@ -2192,7 +2240,7 @@ pub fn EvarMap::fresh_sort_context_instance(
 pub fn EvarMap::fresh_abstract_instance(
   self : EvarMap,
   loc? : @lib.Loc,
-  rigid? : Rigid = univ_flexible,
+  rigid~ : Rigid = univ_flexible,
   auctx : @kernel.AbstractContext,
 ) -> (EvarMap, @kernel.Instance) raise {
   let (evd, u) = self.with_supply(supply => fresh_instance(supply, auctx))
@@ -2237,7 +2285,7 @@ fn EvarMap::fresh_instance_gr(
 pub fn EvarMap::fresh_constant_instance(
   self : EvarMap,
   loc? : @lib.Loc,
-  rigid? : Rigid = univ_flexible,
+  rigid~ : Rigid = univ_flexible,
   env : @kernel.Env,
   c : @kernel.Constant,
 ) -> (EvarMap, (@kernel.Constant, @kernel.Instance)) raise {
@@ -2250,14 +2298,14 @@ pub fn EvarMap::fresh_constant_instance(
 pub fn EvarMap::fresh_inductive_instance(
   self : EvarMap,
   loc? : @lib.Loc,
-  sort_rigid? : Bool = false,
-  rigid? : Rigid = univ_flexible,
+  sort_rigid~ : Bool = false,
+  rigid~ : Rigid = univ_flexible,
   env : @kernel.Env,
   i : @kernel.Inductive,
 ) -> (EvarMap, (@kernel.Inductive, @kernel.Instance)) raise {
-  let (evd, i) = self.with_supply(supply => fresh_inductive_instance(
-    supply, env, i,
-  ))
+  let (evd, i) = self.with_supply(supply => {
+    fresh_inductive_instance(supply, env, i)
+  })
   evd.with_sort_context_set(loc?, sort_rigid~, rigid, src=Internal, i)
 }
 
@@ -2266,13 +2314,13 @@ pub fn EvarMap::fresh_inductive_instance(
 pub fn EvarMap::fresh_constructor_instance(
   self : EvarMap,
   loc? : @lib.Loc,
-  rigid? : Rigid = univ_flexible,
+  rigid~ : Rigid = univ_flexible,
   env : @kernel.Env,
   c : @kernel.Constructor,
 ) -> (EvarMap, (@kernel.Constructor, @kernel.Instance)) raise {
-  let (evd, c) = self.with_supply(supply => fresh_constructor_instance(
-    supply, env, c,
-  ))
+  let (evd, c) = self.with_supply(supply => {
+    fresh_constructor_instance(supply, env, c)
+  })
   evd.with_sort_context_set(loc?, rigid, src=Internal, c)
 }
 
@@ -2281,7 +2329,7 @@ pub fn EvarMap::fresh_constructor_instance(
 pub fn EvarMap::fresh_array_instance(
   self : EvarMap,
   loc? : @lib.Loc,
-  rigid? : Rigid = univ_flexible,
+  rigid~ : Rigid = univ_flexible,
   env : @kernel.Env,
 ) -> (EvarMap, @kernel.Instance) raise {
   let (evd, u) = self.with_supply(supply => fresh_array_instance(supply, env))
@@ -2293,16 +2341,18 @@ pub fn EvarMap::fresh_array_instance(
 pub fn EvarMap::fresh_global(
   self : EvarMap,
   loc? : @lib.Loc,
-  rigid? : Rigid = univ_flexible,
+  rigid~ : Rigid = univ_flexible,
   names? : @kernel.Instance,
   env : @kernel.Env,
   gr : @kernel.GlobRef,
 ) -> (EvarMap, @kernel.Constr) raise {
   let (evd, (u, ctx)) = self.fresh_instance_gr(loc?, names?, env, gr)
-  evd.with_sort_context_set(loc?, rigid, src=Internal, (
-    @kernel.mk_ref(gr, u),
-    ctx,
-  ))
+  evd.with_sort_context_set(
+    loc?,
+    rigid,
+    src=Internal,
+    (@kernel.mk_ref(gr, u), ctx),
+  )
 }
 
 ///|
@@ -2371,7 +2421,7 @@ pub fn EvarMap::set_leq_level(
 /// Evd.set_eq_instances
 pub fn EvarMap::set_eq_instances(
   self : EvarMap,
-  flex? : Bool = false,
+  flex~ : Bool = false,
   u1 : @kernel.Instance,
   u2 : @kernel.Instance,
 ) -> EvarMap raise {
@@ -2413,7 +2463,7 @@ pub fn EvarMap::set_above_prop(
   q : @kernel.QVar,
   above : AboveProp,
 ) -> EvarMap raise {
-  { ..self, universes: self.universes.set_above_prop(q, above) }
+  { ..self, universes: self.universes.set_above_prop(q, above), }
 }
 
 ///|
@@ -2496,13 +2546,13 @@ pub fn EvarMap::check_quality_constraints(
 ///|
 /// Evd.fix_undefined_variables
 pub fn EvarMap::fix_undefined_variables(self : EvarMap) -> EvarMap {
-  { ..self, universes: self.universes.fix_undefined_variables() }
+  { ..self, universes: self.universes.fix_undefined_variables(), }
 }
 
 ///|
 /// Evd.nf_univ_variables
 pub fn EvarMap::nf_univ_variables(self : EvarMap) -> EvarMap raise {
-  { ..self, universes: self.universes.normalize_variables() }
+  { ..self, universes: self.universes.normalize_variables(), }
 }
 
 ///|
@@ -2522,19 +2572,19 @@ pub fn EvarMap::collapse_sort_variables(
 /// Evd.minimize_universes_no_collapse
 pub fn EvarMap::minimize_universes_no_collapse(self : EvarMap) -> EvarMap raise {
   let uctx2 = self.universes.normalize_variables().minimize()
-  { ..self, universes: uctx2 }
+  { ..self, universes: uctx2, }
 }
 
 ///|
 /// Evd.minimize_universes: universe minimization.
 pub fn EvarMap::minimize_universes(
   self : EvarMap,
-  poly? : PolyFlags = poly_flags_default,
+  poly~ : PolyFlags = poly_flags_default,
 ) -> EvarMap raise {
   let uctx2 = self.universes.collapse_sort_variables(
     only_above_prop=!poly.collapse_sort_variables(),
   )
-  { ..self, universes: uctx2 }.minimize_universes_no_collapse()
+  { ..self, universes: uctx2, }.minimize_universes_no_collapse()
 }
 
 ///|
@@ -2573,7 +2623,7 @@ pub fn EvarMap::update_sigma_univs(
   self : EvarMap,
   ugraph : @kernel.UGraph,
 ) -> EvarMap raise {
-  { ..self, universes: self.universes.update_sigma_univs(ugraph) }
+  { ..self, universes: self.universes.update_sigma_univs(ugraph), }
 }
 
 // Side effects --------------------------------------------------------------
@@ -2601,7 +2651,7 @@ pub fn EvarMap::emit_side_effects(
   let senv = get_senv_side_effects(eff)
   let (_, senv) = @kernel.export_private_constants(eff.seff_private, senv)
   let effects = concat_side_effects(eff, self.effects)
-  let effects = { ..effects, seff_safeenv: Some(senv) }
+  let effects = { ..effects, seff_safeenv: Some(senv), }
   {
     ..self,
     effects,
@@ -2612,7 +2662,7 @@ pub fn EvarMap::emit_side_effects(
 ///|
 /// Evd.set_side_effects: replaces the side-effects of the evarmap.
 pub fn EvarMap::set_side_effects(self : EvarMap, eff : SideEffects) -> EvarMap {
-  { ..self, effects: eff }
+  { ..self, effects: eff, }
 }
 
 ///|
@@ -2639,10 +2689,10 @@ pub fn push_side_effects(
   let seff_univs = if ctx.levels.is_empty() {
     effs.seff_univs
   } else {
-    effs.seff_univs.insert(kn, (
-      MonomorphicEntry(ctx, @sorted_map.SortedMap::empty()),
-      empty_binders,
-    ))
+    effs.seff_univs.insert(
+      kn,
+      (MonomorphicEntry(ctx, @sorted_map.SortedMap::empty()), empty_binders),
+    )
   }
   let effs : SideEffects = {
     seff_private: @kernel.concat_private(prv, effs.seff_private),
@@ -2657,7 +2707,7 @@ pub fn push_side_effects(
 /// Evd.avoid_side_effect_label
 pub fn EvarMap::avoid_side_effect_label(self : EvarMap, id : String) -> EvarMap {
   let eff = self.effects
-  { ..self, effects: { ..eff, seff_labels: eff.seff_labels.insert(id) } }
+  { ..self, effects: { ..eff, seff_labels: eff.seff_labels.insert(id), }, }
 }
 
 ///|
@@ -2685,14 +2735,14 @@ pub fn seff_univs(
 ///|
 /// Evd.declare_future_goal: adds an existential variable to the list of
 /// future goals. For internal uses only.
-pub fn EvarMap::declare_future_goal(self : EvarMap, evk : Int) -> EvarMap {
-  { ..self, future_goals: future_goals_add(evk, self.future_goals) }
+pub fn EvarMap::declare_future_goal(self : EvarMap, evk : Int32) -> EvarMap {
+  { ..self, future_goals: future_goals_add(evk, self.future_goals), }
 }
 
 ///|
 /// Evd.push_future_goals
 pub fn EvarMap::push_future_goals(self : EvarMap) -> EvarMap {
-  { ..self, future_goals: self.future_goals.prepend(future_goals_empty) }
+  { ..self, future_goals: self.future_goals.prepend(future_goals_empty), }
 }
 
 ///|
@@ -2700,7 +2750,7 @@ pub fn EvarMap::push_future_goals(self : EvarMap) -> EvarMap {
 pub fn EvarMap::pop_future_goals(self : EvarMap) -> (FutureGoals, EvarMap) {
   match self.future_goals {
     Empty => abort("Anomaly: future_goals stack should not be empty")
-    More(hd, tail=tl) => (hd, { ..self, future_goals: tl })
+    More(hd, tail=tl) => (hd, { ..self, future_goals: tl, })
   }
 }
 
@@ -2708,7 +2758,7 @@ pub fn EvarMap::pop_future_goals(self : EvarMap) -> (FutureGoals, EvarMap) {
 /// Evd.fold_future_goals
 pub fn EvarMap::fold_future_goals(
   self : EvarMap,
-  f : (EvarMap, Int) -> EvarMap raise?,
+  f : (EvarMap, Int32) -> EvarMap raise?,
 ) -> EvarMap raise? {
   let fg = match self.future_goals {
     More(hd, ..) => hd
@@ -2723,8 +2773,8 @@ pub fn EvarMap::fold_future_goals(
 
 ///|
 /// Evd.remove_future_goal
-pub fn EvarMap::remove_future_goal(self : EvarMap, evk : Int) -> EvarMap {
-  { ..self, future_goals: future_goals_remove(evk, self.future_goals) }
+pub fn EvarMap::remove_future_goal(self : EvarMap, evk : Int32) -> EvarMap {
+  { ..self, future_goals: future_goals_remove(evk, self.future_goals), }
 }
 
 ///|
@@ -2735,57 +2785,60 @@ pub fn EvarMap::pr_future_goals_stack(self : EvarMap) -> @lib.Pp {
 
 ///|
 /// Evd.give_up
-pub fn EvarMap::give_up(self : EvarMap, ev : Int) -> EvarMap {
-  { ..self, given_up: self.given_up.insert(ev) }
+pub fn EvarMap::give_up(self : EvarMap, ev : Int32) -> EvarMap {
+  { ..self, given_up: self.given_up.insert(ev), }
 }
 
 ///|
 /// Evd.push_shelf
 pub fn EvarMap::push_shelf(self : EvarMap) -> EvarMap {
-  { ..self, shelf: self.shelf.prepend(@list.List([])) }
+  { ..self, shelf: self.shelf.prepend(@list.List([])), }
 }
 
 ///|
 /// Evd.pop_shelf
-pub fn EvarMap::pop_shelf(self : EvarMap) -> (@list.List[Int], EvarMap) {
+pub fn EvarMap::pop_shelf(self : EvarMap) -> (@list.List[Int32], EvarMap) {
   match self.shelf {
     Empty => abort("Anomaly: shelf stack should not be empty")
-    More(hd, tail=tl) => (hd, { ..self, shelf: tl })
+    More(hd, tail=tl) => (hd, { ..self, shelf: tl, })
   }
 }
 
 ///|
 /// Evd.filter_shelf
-pub fn EvarMap::filter_shelf(self : EvarMap, f : (Int) -> Bool raise?) -> EvarMap raise? {
-  { ..self, shelf: self.shelf.map(l => l.filter(f)) }
+pub fn EvarMap::filter_shelf(
+  self : EvarMap,
+  f : (Int32) -> Bool raise?,
+) -> EvarMap raise? {
+  { ..self, shelf: self.shelf.map(l => l.filter(f)), }
 }
 
 ///|
 /// Evd.shelve
-pub fn EvarMap::shelve(self : EvarMap, l : Array[Int]) -> EvarMap {
+pub fn EvarMap::shelve(self : EvarMap, l : Array[Int32]) -> EvarMap {
   match self.shelf {
     Empty => abort("Anomaly: shelf stack should not be empty")
     More(hd, tail=tl) =>
-      { ..self, shelf: tl.prepend(hd.concat(list_of_array(l))) }
+      { ..self, shelf: tl.prepend(hd.concat(list_of_array(l))), }
   }
 }
 
 ///|
 /// Evd.unshelve
-pub fn EvarMap::unshelve(self : EvarMap, l : Array[Int]) -> EvarMap {
-  { ..self, shelf: self.shelf.map(s => s.filter(ev => !l.contains(ev))) }
+pub fn EvarMap::unshelve(self : EvarMap, l : Array[Int32]) -> EvarMap {
+  { ..self, shelf: self.shelf.map(s => s.filter(ev => !l.contains(ev))), }
 }
 
 ///|
 /// Evd.given_up
-pub fn EvarMap::given_up(self : EvarMap) -> @sorted_set.SortedSet[Int] {
+pub fn EvarMap::given_up(self : EvarMap) -> @sorted_set.SortedSet[Int32] {
   self.given_up
 }
 
 ///|
 /// Evd.shelf: all evars in the shelf (not just the shallowest shelf).
-pub fn EvarMap::shelf(self : EvarMap) -> Array[Int] {
-  let out : Array[Int] = []
+pub fn EvarMap::shelf(self : EvarMap) -> Array[Int32] {
+  let out : Array[Int32] = []
   for l in self.shelf {
     for e in l {
       out.push(e)
@@ -2797,7 +2850,7 @@ pub fn EvarMap::shelf(self : EvarMap) -> Array[Int] {
 ///|
 /// Evd.mem_shelf: [true] if the evar is in the shelf (not necessarily in the
 /// shallowest shelf).
-pub fn EvarMap::mem_shelf(self : EvarMap, e : Int) -> Bool {
+pub fn EvarMap::mem_shelf(self : EvarMap, e : Int32) -> Bool {
   self.shelf.iter().any(l => l.iter().any(e2 => e2 == e))
 }
 
@@ -2829,18 +2882,18 @@ pub fn EvarMap::pr_shelf(self : EvarMap) -> @lib.Pp {
 /// - [typ]: the type of conclusion of the evar
 pub fn EvarMap::new_pure_evar(
   self : EvarMap,
-  src? : (@lib.Loc?, EvarKind) = default_source,
-  filter? : Filter = filter_identity,
+  src~ : (@lib.Loc?, EvarKind) = default_source,
+  filter~ : Filter = filter_identity,
   relevance~ : @kernel.Relevance,
-  abstract_arguments? : @list.List[Abstraction] = abstraction_identity,
+  abstract_arguments~ : @list.List[Abstraction] = abstraction_identity,
   candidates? : Array[@kernel.Constr],
   name? : (String, Bool),
-  parent? : Int,
-  typeclass_candidate? : Bool = false,
-  rrpat? : Bool = false,
+  parent? : Int32,
+  typeclass_candidate~ : Bool = false,
+  rrpat~ : Bool = false,
   sign : @kernel.NamedContextVal,
   typ : @kernel.Constr,
-) -> (EvarMap, Int) {
+) -> (EvarMap, Int32) {
   let evi : EvarInfo = {
     evar_hyps: sign,
     evar_concl: typ,
@@ -2866,11 +2919,14 @@ pub fn EvarMap::new_pure_evar(
 
 ///|
 fn define_aux(
-  def : @sorted_map.SortedMap[Int, EvarInfo],
-  undef : @sorted_map.SortedMap[Int, EvarInfo],
-  evk : Int,
+  def : @sorted_map.SortedMap[Int32, EvarInfo],
+  undef : @sorted_map.SortedMap[Int32, EvarInfo],
+  evk : Int32,
   body : @kernel.Constr,
-) -> (@sorted_map.SortedMap[Int, EvarInfo], @sorted_map.SortedMap[Int, EvarInfo]) {
+) -> (
+  @sorted_map.SortedMap[Int32, EvarInfo],
+  @sorted_map.SortedMap[Int32, EvarInfo],
+) {
   let oldinfo = match undef.get(evk) {
     Some(i) => i
     None =>
@@ -2883,7 +2939,7 @@ fn define_aux(
   if !(oldinfo.evar_body is EvarEmpty) {
     abort("define_aux")
   }
-  let newinfo = { ..oldinfo, evar_body: EvarDefined(body) }
+  let newinfo = { ..oldinfo, evar_body: EvarDefined(body), }
   (def.insert(evk, newinfo), undef.remove(evk))
 }
 
@@ -2891,11 +2947,14 @@ fn define_aux(
 /// define the existential of section path sp as the constr body
 fn EvarMap::define_gen(
   self : EvarMap,
-  evk : Int,
+  evk : Int32,
   body : @kernel.Constr,
   evar_flags : EvarFlags,
 ) -> EvarMap {
-  let evd = { ..self, future_goals: future_goals_remove(evk, self.future_goals) }
+  let evd = {
+    ..self,
+    future_goals: future_goals_remove(evk, self.future_goals),
+  }
   let (defn_evars, undf_evars) = define_aux(
     evd.defn_evars,
     evd.undf_evars,
@@ -2924,7 +2983,11 @@ fn EvarMap::define_gen(
 /// that the evar is already present in the evarmap, that it is not defined
 /// yet, and that all the evars of the constr are present in the evar map.
 /// By default, the obligation and evar tag of the evar is removed.
-pub fn EvarMap::define(self : EvarMap, evk : Int, body : @kernel.Constr) -> EvarMap {
+pub fn EvarMap::define(
+  self : EvarMap,
+  evk : Int32,
+  body : @kernel.Constr,
+) -> EvarMap {
   let evar_flags = remove_evar_flags(evk, self.evar_flags)
   self.define_gen(evk, body, evar_flags)
 }
@@ -2935,7 +2998,7 @@ pub fn EvarMap::define(self : EvarMap, evk : Int, body : @kernel.Constr) -> Evar
 /// [obligation] and [typeclass] flags of [ev].
 pub fn EvarMap::define_with_evar(
   self : EvarMap,
-  evk : Int,
+  evk : Int32,
   body : @kernel.Constr,
 ) -> EvarMap raise @kernel.DestKO {
   let evk2 = match body {
@@ -2954,11 +3017,11 @@ pub fn EvarMap::define_with_evar(
 /// obligation and typeclass flags.
 pub fn EvarMap::restrict(
   self : EvarMap,
-  evk : Int,
+  evk : Int32,
   filter : Filter,
   candidates? : Array[@kernel.Constr],
   src? : (@lib.Loc?, EvarKind),
-) -> (EvarMap, Int) raise @library.NotFound {
+) -> (EvarMap, Int32) raise @library.NotFound {
   let evd = self
   let evk2 = new_untyped_evar()
   let evar_info = evd.find_undefined(evk)
@@ -3012,12 +3075,16 @@ pub fn EvarMap::restrict(
   }
   // If evk was in the shelf or future goals, replace it with evk2
   let mut changed = false
-  let shelf = evd.shelf.map(l => l.map(ev => if ev == evk {
-    changed = true
-    evk2
-  } else {
-    ev
-  }))
+  let shelf = evd.shelf.map(l => {
+    l.map(ev => {
+      if ev == evk {
+        changed = true
+        evk2
+      } else {
+        ev
+      }
+    })
+  })
   let evd = if changed {
     { ..evd, shelf, }
   } else if future_goals_mem(evk, evd.future_goals) {
@@ -3038,19 +3105,25 @@ pub fn EvarMap::restrict(
 /// Evd.update_source: to update the source a posteriori.
 pub fn EvarMap::update_source(
   self : EvarMap,
-  evk : Int,
+  evk : Int32,
   src : (@lib.Loc?, EvarKind),
 ) -> EvarMap raise @library.NotFound {
   match self.undf_evars.get(evk) {
     Some(info) =>
-      { ..self, undf_evars: self.undf_evars.insert(evk, { ..info, evar_source: src }) }
+      {
+        ..self,
+        undf_evars: self.undf_evars.insert(evk, { ..info, evar_source: src, }),
+      }
     None => raise @library.NotFound
   }
 }
 
 ///|
 /// Evd.dependent_evar_ident
-pub fn EvarMap::dependent_evar_ident(self : EvarMap, ev : Int) -> String raise @library.NotFound {
+pub fn EvarMap::dependent_evar_ident(
+  self : EvarMap,
+  ev : Int32,
+) -> String raise @library.NotFound {
   match self.find(ev).evar_source {
     (_, VarInstance(id)) => id
     _ => abort("Anomaly: Not an evar resulting of a dependent binding.")
@@ -3072,7 +3145,7 @@ pub fn EvarMap::set_extra_data(self : EvarMap, extras : Store) -> EvarMap {
 ///|
 /// Evd.unsolvability_explanation: failure explanation.
 pub(all) enum UnsolvabilityExplanation {
-  SeveralInstancesFound(Int)
+  SeveralInstancesFound(Int32)
 }
 
 // Expand --------------------------------------------------------------------
@@ -3080,15 +3153,15 @@ pub(all) enum UnsolvabilityExplanation {
 ///|
 priv struct ExpandClos {
   /// Map each bound ident to its value and the depth it was introduced at
-  evc_map : @sorted_map.SortedMap[String, (Int, ExpandClos, @kernel.Constr)]
+  evc_map : @sorted_map.SortedMap[String, (Int32, ExpandClos, @kernel.Constr)]
   /// number of binders crossed since last evar
-  evc_lift : Int
+  evc_lift : Int32
   /// stack of binders crossed at each evar
-  evc_stack : @list.List[Int]
+  evc_stack : @list.List[Int32]
   /// length of evc_stack
-  evc_depth : Int
+  evc_depth : Int32
   /// Cache get_lift on evc_stack
-  evc_cache : Ref[@sorted_map.SortedMap[Int, Int]]?
+  evc_cache : Ref[@sorted_map.SortedMap[Int32, Int32]]?
 }
 
 ///|
@@ -3122,7 +3195,7 @@ fn push_clos(
 }
 
 ///|
-fn get_lift(n : Int, lft : @list.List[Int]) -> Int {
+fn get_lift(n : Int32, lft : @list.List[Int32]) -> Int32 {
   let mut accu = 0
   let mut n = n
   let mut lft = lft
@@ -3143,7 +3216,7 @@ fn get_lift(n : Int, lft : @list.List[Int]) -> Int {
 fn find_clos(
   clos : ExpandClos,
   id : String,
-) -> (Int, ExpandClos, @kernel.Constr)? {
+) -> (Int32, ExpandClos, @kernel.Constr)? {
   match clos.evc_map.get(id) {
     None => None
     Some((depth, nclos, v)) => {
@@ -3168,9 +3241,9 @@ fn find_clos(
 
 ///|
 /// Evd.Expand.handle
-pub struct ExpandHandle {
-  priv h_clos : ExpandClos
-  priv h_lift : @kernel.Lift
+struct ExpandHandle {
+  h_clos : ExpandClos
+  h_lift : @kernel.Lift
 }
 
 ///|
@@ -3182,9 +3255,9 @@ pub let expand_empty_handle : ExpandHandle = {
 
 ///|
 /// Expand.liftn_handle
-pub fn ExpandHandle::liftn(self : ExpandHandle, n : Int) -> ExpandHandle {
+pub fn ExpandHandle::liftn(self : ExpandHandle, n : Int32) -> ExpandHandle {
   {
-    h_clos: { ..self.h_clos, evc_lift: self.h_clos.evc_lift + n },
+    h_clos: { ..self.h_clos, evc_lift: self.h_clos.evc_lift + n, },
     h_lift: @kernel.el_liftn(n, self.h_lift),
   }
 }
@@ -3205,7 +3278,7 @@ pub fn expand_kind(
       match find_clos(h.h_clos, id) {
         None => (h, c)
         Some((k, clos, v)) => {
-          let h = { h_clos: clos, h_lift: @kernel.el_shft(k, h.h_lift) }
+          let h = { h_clos: clos, h_lift: @kernel.el_shft(k, h.h_lift), }
           expand_kind(sigma, h, v)
         }
       }
@@ -3216,7 +3289,7 @@ pub fn expand_kind(
           match info.evar_body {
             EvarDefined(body) => {
               let nclos = push_clos(info, h.h_clos, args)
-              expand_kind(sigma, { h_lift: h.h_lift, h_clos: nclos }, body)
+              expand_kind(sigma, { h_lift: h.h_lift, h_clos: nclos, }, body)
             }
             EvarEmpty => abort("expand_kind")
           }
@@ -3245,7 +3318,7 @@ fn expand0(
         match find_clos(h.h_clos, id) {
           None => c
           Some((k, clos, v)) => {
-            let h = { h_clos: clos, h_lift: @kernel.el_shft(k, h.h_lift) }
+            let h = { h_clos: clos, h_lift: @kernel.el_shft(k, h.h_lift), }
             aux(h, v)
           }
         }
@@ -3427,15 +3500,15 @@ fn LazySubst::force(self : LazySubst) -> @kernel.Constr {
 ///|
 priv struct EvClos {
   /// Map each bound ident to its value and the depth it was introduced at
-  evc_map : @sorted_map.SortedMap[String, (Int, LazySubst)]
+  evc_map : @sorted_map.SortedMap[String, (Int32, LazySubst)]
   /// number of binders crossed since last evar
-  evc_lift : Int
+  evc_lift : Int32
   /// stack of binders crossed at each evar
-  evc_stack : @list.List[Int]
+  evc_stack : @list.List[Int32]
   /// length of evc_stack
-  evc_depth : Int
+  evc_depth : Int32
   /// Cache get_lift on evc_stack
-  evc_cache : Ref[@sorted_map.SortedMap[Int, Int]]
+  evc_cache : Ref[@sorted_map.SortedMap[Int32, Int32]]
 }
 
 ///|
@@ -3450,26 +3523,28 @@ fn to_constr_gen(
   let saw_evar = Ref(false)
   let lsubst = sigma.universe_subst()
   let univ_value = lsubst.normalize_univ_variable()
-  let relevance_value = (r : @kernel.Relevance) => sigma.universes.nf_relevance(
-    r,
-  )
+  let relevance_value = (r : @kernel.Relevance) => {
+    sigma.universes.nf_relevance(r)
+  }
   let qvar_value = (q : @kernel.QVar) => sigma.universes.nf_qvar(q)
-  let next = (s : EvClos) => { ..s, evc_lift: s.evc_lift + 1 }
-  let find = (clos : EvClos, id : String) => match clos.evc_map.get(id) {
-    None => None
-    Some((depth, v)) => {
-      let v = v.force()
-      let pos = clos.evc_depth - depth - 1
-      let ans = match clos.evc_cache.val.get(pos) {
-        None => {
-          let ans = get_lift(pos, clos.evc_stack)
-          clos.evc_cache.val = clos.evc_cache.val.insert(pos, ans)
-          ans
+  let next = (s : EvClos) => { ..s, evc_lift: s.evc_lift + 1, }
+  let find = (clos : EvClos, id : String) => {
+    match clos.evc_map.get(id) {
+      None => None
+      Some((depth, v)) => {
+        let v = v.force()
+        let pos = clos.evc_depth - depth - 1
+        let ans = match clos.evc_cache.val.get(pos) {
+          None => {
+            let ans = get_lift(pos, clos.evc_stack)
+            clos.evc_cache.val = clos.evc_cache.val.insert(pos, ans)
+            ans
+          }
+          Some(ans) => ans
         }
-        Some(ans) => ans
+        let k = clos.evc_lift + ans
+        Some(@kernel.lift(k, v))
       }
-      let k = clos.evc_lift + ans
-      Some(@kernel.lift(k, v))
     }
   }
   fn self_(clos : EvClos, c : @kernel.Constr) -> @kernel.Constr {
@@ -3542,10 +3617,15 @@ fn to_constr_gen(
               EvarDefined(body) => {
                 let nmap = evar_instance_array(
                   clos.evc_map,
-                  (id, c, map) => map.insert(id, (
-                    clos.evc_depth,
-                    { value: None, thunk: () => self_(clos, c) },
-                  )),
+                  (id, c, map) => {
+                    map.insert(
+                      id,
+                      (
+                        clos.evc_depth,
+                        { value: None, thunk: () => self_(clos, c), },
+                      ),
+                    )
+                  },
                   info,
                   args,
                 )
@@ -3566,13 +3646,7 @@ fn to_constr_gen(
         @kernel.map_app_spine(c, c => self_(clos, c))
       _ =>
         map_universes_opt_subst_with_binders(
-          next,
-          self_,
-          relevance_value,
-          qvar_value,
-          univ_value,
-          clos,
-          c,
+          next, self_, relevance_value, qvar_value, univ_value, clos, c,
         )
     }
   }
@@ -3630,16 +3704,11 @@ fn check_evar(c : @kernel.Constr) -> Bool {
 /// variables are substituted). Aborts on undefined evars unless
 /// [abort_on_undefined_evars] is false.
 pub fn to_constr(
-  abort_on_undefined_evars? : Bool = true,
+  abort_on_undefined_evars~ : Bool = true,
   sigma : EvarMap,
   c : @kernel.Constr,
 ) -> @kernel.Constr {
-  let (saw_evar, c) = to_constr_gen(
-    expand=true,
-    ignore_missing=false,
-    sigma,
-    c,
-  )
+  let (saw_evar, c) = to_constr_gen(expand=true, ignore_missing=false, sigma, c)
   if abort_on_undefined_evars && saw_evar && check_evar(c) {
     abort("Anomaly: econstr: grounding a non evar-free term")
   } else {
@@ -3677,11 +3746,11 @@ pub fn nf_evar(sigma : EvarMap, c : @kernel.Constr) -> @kernel.Constr {
 pub fn evars_of_term(
   evd : EvarMap,
   c : @kernel.Constr,
-) -> @sorted_set.SortedSet[Int] {
+) -> @sorted_set.SortedSet[Int32] {
   fn evrec(
-    acc : @sorted_set.SortedSet[Int],
+    acc : @sorted_set.SortedSet[Int32],
     c : @kernel.Constr,
-  ) -> @sorted_set.SortedSet[Int] {
+  ) -> @sorted_set.SortedSet[Int32] {
     let c = whd_evar(evd, c)
     match c {
       Evar(n, l) => {
@@ -3703,7 +3772,7 @@ pub fn evars_of_term(
 pub fn evars_of_named_context(
   evd : EvarMap,
   nc : @list.List[@kernel.NamedDecl],
-) -> @sorted_set.SortedSet[Int] {
+) -> @sorted_set.SortedSet[Int32] {
   let mut s = @sorted_set.SortedSet::empty()
   for d in nc.to_array().rev() {
     match d {
@@ -3720,7 +3789,7 @@ pub fn evars_of_named_context(
 pub fn evars_of_filtered_evar_info(
   evd : EvarMap,
   evi : EvarInfo,
-) -> @sorted_set.SortedSet[Int] {
+) -> @sorted_set.SortedSet[Int32] {
   let concl = match evi.evar_body {
     EvarEmpty => evars_of_term(evd, evi.evar_concl)
     EvarDefined(_) => @sorted_set.SortedSet::empty()
@@ -3729,38 +3798,40 @@ pub fn evars_of_filtered_evar_info(
     EvarEmpty => @sorted_set.SortedSet::empty()
     EvarDefined(b) => evars_of_term(evd, b)
   }
-  concl.union(body.union(evars_of_named_context(evd, evar_filtered_context(evi))))
+  concl.union(
+    body.union(evars_of_named_context(evd, evar_filtered_context(evi))),
+  )
 }
 
 ///|
 /// Evd.drop_new_defined: drop the defined evars in the second evar map which
 /// did not exist in the first.
-pub fn EvarMap::drop_new_defined(self : EvarMap, original~ : EvarMap) -> EvarMap {
+pub fn EvarMap::drop_new_defined(
+  self : EvarMap,
+  original~ : EvarMap,
+) -> EvarMap {
   let sigma = self
-  let to_keep = sigma.defn_evars.filter((ev, _) => original.defn_evars.contains(
-      ev,
-    ) ||
-    original.undf_evars.contains(ev))
+  let to_keep = sigma.defn_evars.filter((ev, _) => {
+    original.defn_evars.contains(ev) || original.undf_evars.contains(ev)
+  })
   // FIXME upstream: do we really need to expand?
-  let nfc = (c : @kernel.Constr) => to_constr_gen(
-    expand=true,
-    ignore_missing=false,
-    sigma,
-    c,
-  ).1
+  let nfc = (c : @kernel.Constr) => {
+    to_constr_gen(expand=true, ignore_missing=false, sigma, c).1
+  }
   if !sigma.conv_pbs.is_empty() {
     abort("drop_new_defined: pending conversion problems")
   }
   let normalize_against = (
-    orig : @sorted_map.SortedMap[Int, EvarInfo],
-    current : @sorted_map.SortedMap[Int, EvarInfo],
+    orig : @sorted_map.SortedMap[Int32, EvarInfo],
+    current : @sorted_map.SortedMap[Int32, EvarInfo],
   ) => {
     let mut res = current
     for ev, evi in current {
       match orig.get(ev) {
-        Some(o) => if !physical_equal(o, evi) {
-          res = res.insert(ev, map_evar_info(nfc, evi))
-        }
+        Some(o) =>
+          if !physical_equal(o, evi) {
+            res = res.insert(ev, map_evar_info(nfc, evi))
+          }
         None => res = res.insert(ev, map_evar_info(nfc, evi))
       }
     }
@@ -3768,5 +3839,5 @@ pub fn EvarMap::drop_new_defined(self : EvarMap, original~ : EvarMap) -> EvarMap
   }
   let to_keep = normalize_against(original.defn_evars, to_keep)
   let undf_evars = normalize_against(original.undf_evars, sigma.undf_evars)
-  { ..sigma, defn_evars: to_keep, undf_evars }
+  { ..sigma, defn_evars: to_keep, undf_evars, }
 }

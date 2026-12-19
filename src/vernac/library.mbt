@@ -87,23 +87,23 @@ pub struct LibraryDisk {
 ///|
 /// [library_t]: libraries loaded in memory. They are kept in the global
 /// table [libraries_table].
-pub struct LibraryT {
-  priv library_name : @kernel.DirPath
-  priv library_data : LibraryDisk
-  priv library_deps : Array[(@kernel.DirPath, @kernel.VoDigest)]
-  priv library_digests : @kernel.VoDigest
-  priv library_info : @library.LibraryInfo
+struct LibraryT {
+  library_name : @kernel.DirPath
+  library_data : LibraryDisk
+  library_deps : Array[(@kernel.DirPath, @kernel.VoDigest)]
+  library_digests : @kernel.VoDigest
+  library_info : @library.LibraryInfo
 }
 
 ///|
 /// The REQUIRE and REQUIRE-SYNTAX objects are [Anticipate]d, so they are
 /// never part of a compiled library ([Declaremods.end_library] drops them).
-pub impl @clib.VoCodec for LibraryT with vo_encode(_, _) {
+pub impl @clib.VoCodec for LibraryT with fn vo_encode(_, _) {
   abort("Library: a REQUIRE object cannot be written to a compiled library")
 }
 
 ///|
-pub impl @clib.VoCodec for LibraryT with vo_decode(_) {
+pub impl @clib.VoCodec for LibraryT with fn vo_decode(_) {
   raise @clib.VoDecodeError("REQUIRE object in a compiled library")
 }
 
@@ -152,8 +152,8 @@ pub fn Library::get_library_store() -> LibraryStore {
 
 ///|
 /// An in-memory library store, keyed by physical file name.
-pub struct LibraryMemStore {
-  priv files : Map[String, Bytes]
+struct LibraryMemStore {
+  files : Map[String, Bytes]
 }
 
 ///|
@@ -196,7 +196,11 @@ pub fn LibraryMemStore::find(self : LibraryMemStore, f : String) -> Bytes? {
 
 ///|
 /// Replace the bytes of a file of the store (e.g. to corrupt it in tests).
-pub fn LibraryMemStore::set(self : LibraryMemStore, f : String, b : Bytes) -> Unit {
+pub fn LibraryMemStore::set(
+  self : LibraryMemStore,
+  f : String,
+  b : Bytes,
+) -> Unit {
   self.files.set(f, b)
 }
 

@@ -43,7 +43,7 @@ pub type ConstrWithBindings = (@kernel.Constr, Bindings)
 pub(all) enum CoreDestructionArg {
   ElimOnConstr(@engine.Tactic[ConstrWithBindings])
   ElimOnIdent(String)
-  ElimOnAnonHyp(Int)
+  ElimOnAnonHyp(Int32)
 }
 
 ///|
@@ -87,9 +87,9 @@ pub(all) enum OrAndIntroPattern {
 /// [occurrences]
 pub(all) enum Occurrences {
   AllOccurrences
-  AllOccurrencesBut(@list.List[Int])
+  AllOccurrencesBut(@list.List[Int32])
   NoOccurrences
-  OnlyOccurrences(@list.List[Int])
+  OnlyOccurrences(@list.List[Int32])
 }
 
 ///|

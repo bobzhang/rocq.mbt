@@ -52,7 +52,7 @@ let print_var_status : @library.Getter[Bool] = @library.declare_bool_option_and_
 
 ///|
 /// The number of printed hypothesis in a goal. If [None], no limit.
-let print_hyps_limit : @library.Getter[Int?] = @library.declare_intopt_option_and_ref(
+let print_hyps_limit : @library.Getter[Int32?] = @library.declare_intopt_option_and_ref(
   key=["Hyps", "Limit"],
   value=None,
 ) catch {
@@ -101,15 +101,16 @@ pub fn pr_ecompacted_decl(
       (ids, Some(pb), typ)
     }
   }
-  let pp_status = (status : @kernel.VarStatus?) => if (print_var_status.get)() {
-    match status {
-      None => @lib.mt()
-      Some(SecVar) =>
-        @lib.spc() + pr_in_comment(@lib.str("section variable"))
-      Some(ProofVar) => @lib.spc() + pr_in_comment(@lib.str("hypothesis"))
+  let pp_status = (status : @kernel.VarStatus?) => {
+    if (print_var_status.get)() {
+      match status {
+        None => @lib.mt()
+        Some(SecVar) => @lib.spc() + pr_in_comment(@lib.str("section variable"))
+        Some(ProofVar) => @lib.spc() + pr_in_comment(@lib.str("hypothesis"))
+      }
+    } else {
+      @lib.mt()
     }
-  } else {
-    @lib.mt()
   }
   let pids = @lib.hov(
     0,
@@ -189,12 +190,7 @@ pub fn pr_rel_decl(
     Anonymous =>
       @lib.hov(
         2,
-        @lib.str("<>") +
-        @lib.spc() +
-        pbody +
-        @lib.str(":") +
-        @lib.spc() +
-        ptyp,
+        @lib.str("<>") + @lib.spc() + pbody + @lib.str(":") + @lib.spc() + ptyp,
       )
     Name(id) =>
       @lib.hov(
@@ -244,9 +240,9 @@ pub fn pr_named_context_of(
 ) -> @lib.Pp raise {
   let psl = env
     .fold_named_context(
-      (env, status, d, pps : @list.List[@lib.Pp]) => pps.prepend(
-        pr_named_decl(flags?, env, sigma, Some(status), d),
-      ),
+      (env, status, d, pps : @list.List[@lib.Pp]) => {
+        pps.prepend(pr_named_decl(flags?, env, sigma, Some(status), d))
+      },
       init=@list.List([]),
     )
     .rev()
@@ -338,10 +334,10 @@ fn should_compact(
   typ : @kernel.Constr,
 ) -> Bool raise {
   (get_compact_context.get)() &&
-  {
+  ({
     let type_of_typ = @pretyping.get_type_of(env, sigma, typ)
     !@engine.is_Prop(sigma, type_of_typ)
-  }
+  })
 }
 
 ///|
@@ -416,7 +412,7 @@ fn bld_sign_env_id(
 /// [CList.chop]: [Failure "List.chop"] when [n] is negative or greater
 /// than the length of [l].
 fn[A] list_chop(
-  n : Int,
+  n : Int32,
   l : @list.List[A],
 ) -> (@list.List[A], @list.List[A]) raise {
   let acc = []
@@ -439,7 +435,7 @@ fn[A] list_chop(
 /// Compact printing an env (variables and de Bruijn). Separator: three
 /// spaces between simple hyps, and newline otherwise.
 pub fn pr_context_limit_compact(
-  n? : Int,
+  n? : Int32,
   flags? : @pretyping.PrintingFlags,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
@@ -489,11 +485,7 @@ pub fn[A] pr_predicate(
   let pr_elts = prlist_with_sep_r(() => @lib.spc(), pr_elt, elts)
   if b {
     @lib.str("all") +
-    (if elts.is_empty() {
-      @lib.mt()
-    } else {
-      @lib.str(" except: ") + pr_elts
-    })
+    (if elts.is_empty() { @lib.mt() } else { @lib.str(" except: ") + pr_elts })
   } else if elts.is_empty() {
     @lib.str("none")
   } else {
@@ -504,7 +496,7 @@ pub fn[A] pr_predicate(
 ///|
 /// [Predicate.elements], the elements sorted by [cmp].
 fn[A] pred_elements(
-  cmp : (A, A) -> Int,
+  cmp : (A, A) -> Int32,
   p : @kernel.Pred[A],
 ) -> (Bool, @list.List[A]) {
   let (b, s) = match p {
@@ -530,16 +522,15 @@ fn pr_proj_repr(p : @kernel.ProjRepr) -> @lib.Pp {
 /// [p] holds canonical names (a [Cpred]).
 pub fn pr_cpred(p : @kernel.Pred[@kernel.KerName]) -> @lib.Pp raise {
   let env = @library.Global::env()
-  let safe_pr_constant = (kn : @kernel.KerName) => pr_constant(
-    env,
-    @kernel.KerPair::make1(kn),
-  ) catch {
-    @library.NotFound =>
-      if @lib.in_debugger.val || @lib.in_ml_toplevel.val {
-        @lib.str(kn.to_string())
-      } else {
-        raise @library.NotFound
-      }
+  let safe_pr_constant = (kn : @kernel.KerName) => {
+    pr_constant(env, @kernel.KerPair::make1(kn)) catch {
+      @library.NotFound =>
+        if @lib.in_debugger.val || @lib.in_ml_toplevel.val {
+          @lib.str(kn.to_string())
+        } else {
+          raise @library.NotFound
+        }
+    }
   }
   pr_predicate(safe_pr_constant, pred_elements(@kernel.KerName::raw_compare, p))
 }
@@ -647,7 +638,7 @@ pub fn pr_evgl_sign(
 pub fn pr_evar(
   flags? : @pretyping.PrintingFlags,
   sigma : @engine.EvarMap,
-  ev : (Int, @engine.EvarInfo),
+  ev : (Int32, @engine.EvarInfo),
 ) -> @lib.Pp raise {
   let flags = combined_or_current(flags)
   let (evk, evi) = ev
@@ -664,10 +655,10 @@ pub fn pr_evar(
 /// is printed before its head, as OCaml evaluates the operands of [++]
 /// right to left.
 fn pr_evars_int_hd(
-  pr : (Int, Int, @engine.EvarInfo) -> @lib.Pp raise,
+  pr : (Int32, Int32, @engine.EvarInfo) -> @lib.Pp raise,
   sigma : @engine.EvarMap,
-  i : Int,
-  l : @list.List[(Int, @engine.EvarInfo)],
+  i : Int32,
+  l : @list.List[(Int32, @engine.EvarInfo)],
 ) -> @lib.Pp raise {
   match l {
     Empty => @lib.mt()
@@ -685,13 +676,13 @@ fn pr_evars_int_hd(
 pub fn pr_evars_int(
   flags? : @pretyping.PrintingFlags,
   sigma : @engine.EvarMap,
-  shelf~ : @list.List[Int],
-  given_up~ : @list.List[Int],
-  i : Int,
-  evs : @sorted_map.SortedMap[Int, @engine.EvarInfo],
+  shelf~ : @list.List[Int32],
+  given_up~ : @list.List[Int32],
+  i : Int32,
+  evs : @sorted_map.SortedMap[Int32, @engine.EvarInfo],
 ) -> @lib.Pp raise {
   let flags = combined_or_current(flags)
-  let pr_status = (i : Int) => {
+  let pr_status = (i : Int32) => {
     let status = if shelf.contains(i) {
       @list.List([@lib.str("shelved")])
     } else if given_up.contains(i) {
@@ -733,7 +724,7 @@ pub fn pr_evars_int(
 pub fn pr_evars(
   flags? : @pretyping.PrintingFlags,
   sigma : @engine.EvarMap,
-  evs : @sorted_map.SortedMap[Int, @engine.EvarInfo],
+  evs : @sorted_map.SortedMap[Int32, @engine.EvarInfo],
 ) -> @lib.Pp raise {
   let flags = combined_or_current(flags)
   pr_evars_int_hd(
@@ -751,11 +742,11 @@ pub fn pr_ne_evar_set(
   hd : @lib.Pp,
   tl : @lib.Pp,
   sigma : @engine.EvarMap,
-  l : @sorted_set.SortedSet[Int],
+  l : @sorted_set.SortedSet[Int32],
 ) -> @lib.Pp raise {
   let flags = combined_or_current(flags)
   if !l.is_empty() {
-    let mut m : @sorted_map.SortedMap[Int, @engine.EvarInfo] = @sorted_map.SortedMap::empty()
+    let mut m : @sorted_map.SortedMap[Int32, @engine.EvarInfo] = @sorted_map.SortedMap::empty()
     for ev in l {
       let evi = sigma.find_undefined(ev)
       m = m.insert(ev, @engine.nf_evar_info(sigma, evi))
@@ -790,7 +781,10 @@ pub(all) enum Axiom {
 pub(all) enum ContextObject {
   /// A section variable or a Let definition
   Variable(String)
-  Axiom(Axiom, @list.List[(@kernel.GlobRef, @kernel.RelContext, @kernel.Constr)])
+  Axiom(
+    Axiom,
+    @list.List[(@kernel.GlobRef, @kernel.RelContext, @kernel.Constr)],
+  )
   /// An opaque constant.
   Opaque(@kernel.Constant)
   /// An opaque constant whose body could not be accessed.
@@ -800,7 +794,7 @@ pub(all) enum ContextObject {
 
 ///|
 /// [OrderedContextObject.compare_axiom]
-fn compare_axiom(x : Axiom, y : Axiom) -> Int {
+fn compare_axiom(x : Axiom, y : Axiom) -> Int32 {
   match (x, y) {
     (Constant(k1), Constant(k2)) | (UncheckedOpaque(k1), UncheckedOpaque(k2)) =>
       @kernel.KerPair::raw_compare(k1, k2)
@@ -811,7 +805,8 @@ fn compare_axiom(x : Axiom, y : Axiom) -> Int {
     (Guarded(k1), Guarded(k2))
     | (TypeInType(k1), TypeInType(k2))
     | (UncheckedEliminations(k1), UncheckedEliminations(k2))
-    | (ImpredicativeSet(k1), ImpredicativeSet(k2)) => @kernel.GlobRef::raw_compare(k1, k2)
+    | (ImpredicativeSet(k1), ImpredicativeSet(k2)) =>
+      @kernel.GlobRef::raw_compare(k1, k2)
     (UncheckedOpaque(_), _) => -1
     (_, UncheckedOpaque(_)) => 1
     (Constant(_), _) => -1
@@ -833,7 +828,7 @@ fn compare_axiom(x : Axiom, y : Axiom) -> Int {
 
 ///|
 /// [OrderedContextObject.compare]
-fn compare_context_object(x : ContextObject, y : ContextObject) -> Int {
+fn compare_context_object(x : ContextObject, y : ContextObject) -> Int32 {
   match (x, y) {
     (Variable(i1), Variable(i2)) => @clib.CString::compare(i1, i2)
     (Variable(_), _) => -1
@@ -844,7 +839,8 @@ fn compare_context_object(x : ContextObject, y : ContextObject) -> Int {
     (Opaque(k1), Opaque(k2)) => @kernel.KerPair::raw_compare(k1, k2)
     (Opaque(_), _) => -1
     (_, Opaque(_)) => 1
-    (UnreachableOpaque(k1), UnreachableOpaque(k2)) => @kernel.KerPair::raw_compare(k1, k2)
+    (UnreachableOpaque(k1), UnreachableOpaque(k2)) =>
+      @kernel.KerPair::raw_compare(k1, k2)
     (UnreachableOpaque(_), _) => -1
     (_, UnreachableOpaque(_)) => 1
     (Transparent(k1), Transparent(k2)) => @kernel.KerPair::raw_compare(k1, k2)
@@ -852,12 +848,12 @@ fn compare_context_object(x : ContextObject, y : ContextObject) -> Int {
 }
 
 ///|
-pub impl Eq for ContextObject with equal(self, other) {
+pub impl Eq for ContextObject with fn equal(self, other) {
   compare_context_object(self, other) == 0
 }
 
 ///|
-pub impl Compare for ContextObject with compare(self, other) {
+pub impl Compare for ContextObject with fn compare(self, other) {
   compare_context_object(self, other)
 }
 
@@ -880,131 +876,139 @@ pub fn pr_assumptionset(
 ) -> @lib.Pp raise {
   let flags = combined_or_current(flags)
   let print_all = (print_all_assumptions.get)()
-  let dominated_by_env = (ax : Axiom) => !print_all &&
+  let dominated_by_env = (ax : Axiom) => {
+    !print_all &&
     (match ax {
       IndicesNotMattering(_) => !env.indices_matter()
       ImpredicativeSet(_) => !env.is_impredicative_set()
       _ => false
     })
-  let s = s.filter((k, _v) => match k {
-    Axiom(ax, _) => !dominated_by_env(ax)
-    _ => true
+  }
+  let s = s.filter((k, _v) => {
+    match k {
+      Axiom(ax, _) => !dominated_by_env(ax)
+      _ => true
+    }
   })
-  let show_theory_impredicative_set = (print_all &&
-    theory_info.has_impredicative_set) ||
+  let show_theory_impredicative_set = (
+      print_all && theory_info.has_impredicative_set
+    ) ||
     env.is_impredicative_set()
   let show_theory_rewrite_rules = (print_all && theory_info.has_rewrite_rules) ||
     env.rewrite_rules_allowed
   let show_theory_type_in_type = (print_all && theory_info.has_type_in_type) ||
     env.type_in_type()
-  let show_theory_unchecked_eliminations = (print_all &&
-    theory_info.has_unchecked_eliminations) ||
+  let show_theory_unchecked_eliminations = (
+      print_all && theory_info.has_unchecked_eliminations
+    ) ||
     env.ignore_elim_constraints()
   if s.is_empty() &&
     !show_theory_rewrite_rules &&
     !show_theory_impredicative_set {
     return @lib.str("Closed under the global context")
   }
-  let safe_pr_constant = (env : @kernel.Env, kn : @kernel.Constant) => pr_constant(
-    env, kn,
-  ) catch {
-    @library.NotFound => @lib.str(kn.to_string())
+  let safe_pr_constant = (env : @kernel.Env, kn : @kernel.Constant) => {
+    pr_constant(env, kn) catch {
+      @library.NotFound => @lib.str(kn.to_string())
+    }
   }
-  let safe_pr_global = (env : @kernel.Env, gr : @kernel.GlobRef) => @engine.pr_global_env(
-    env, gr,
-  ) catch {
-    @library.NotFound =>
-      match gr {
-        VarRef(id) => @lib.str(id)
-        ConstRef(con) => @lib.str(con.to_string())
-        IndRef({ mind, .. }) => @lib.str(mind.to_string())
-        ConstructRef(_) =>
-          abort("Assert_failure: Printer.pr_assumptionset.safe_pr_global")
-      }
+  let safe_pr_global = (env : @kernel.Env, gr : @kernel.GlobRef) => {
+    @engine.pr_global_env(env, gr) catch {
+      @library.NotFound =>
+        match gr {
+          VarRef(id) => @lib.str(id)
+          ConstRef(con) => @lib.str(con.to_string())
+          IndRef({ mind, .. }) => @lib.str(mind.to_string())
+          ConstructRef(_) =>
+            abort("Assert_failure: Printer.pr_assumptionset.safe_pr_global")
+        }
+    }
   }
-  let safe_pr_inductive = (env : @kernel.Env, kn : @kernel.MutInd) => pr_inductive(
-    env,
-    { mind: kn, idx: 0 },
-  ) catch {
-    @library.NotFound => @lib.str(kn.to_string())
+  let safe_pr_inductive = (env : @kernel.Env, kn : @kernel.MutInd) => {
+    pr_inductive(env, { mind: kn, idx: 0, }) catch {
+      @library.NotFound => @lib.str(kn.to_string())
+    }
   }
   let safe_pr_ltype = (env : @kernel.Env, sigma, typ) => {
-    let pt = pr_ltype_env(flags~, env, sigma, typ)
-    @lib.str(" :") + @lib.spc() + pt
-  } catch {
-    e => if @lib.CErrors::noncritical(e) { @lib.mt() } else { raise e }
+    try {
+      let pt = pr_ltype_env(flags~, env, sigma, typ)
+      @lib.str(" :") + @lib.spc() + pt
+    } catch {
+      e => if @lib.CErrors::noncritical(e) { @lib.mt() } else { raise e }
+    }
   }
   let safe_pr_ltype_relctx = (rctx : @kernel.RelContext, typ) => {
     let env = env.push_rel_context(rctx)
-    {
+    try {
       let pt = pr_ltype_env(flags~, env, sigma, typ)
       @lib.str(" ") + pt
     } catch {
       e => if @lib.CErrors::noncritical(e) { @lib.mt() } else { raise e }
     }
   }
-  let pr_axiom = (env : @kernel.Env, ax : Axiom, typ : @kernel.Constr) => match
-    ax {
-    Constant(kn) => {
-      let pt = safe_pr_ltype(env, sigma, typ)
-      @lib.hov(2, safe_pr_constant(env, kn) + pt)
+  let pr_axiom = (env : @kernel.Env, ax : Axiom, typ : @kernel.Constr) => {
+    match ax {
+      Constant(kn) => {
+        let pt = safe_pr_ltype(env, sigma, typ)
+        @lib.hov(2, safe_pr_constant(env, kn) + pt)
+      }
+      Positive(m) =>
+        @lib.hov(
+          2,
+          safe_pr_inductive(env, m) +
+          @lib.spc() +
+          @lib.strbrk("is assumed to be positive."),
+        )
+      Guarded(gr) =>
+        @lib.hov(
+          2,
+          safe_pr_global(env, gr) +
+          @lib.spc() +
+          @lib.strbrk("is assumed to be guarded."),
+        )
+      TypeInType(gr) =>
+        @lib.hov(
+          2,
+          safe_pr_global(env, gr) +
+          @lib.spc() +
+          @lib.strbrk("relies on an unsafe hierarchy."),
+        )
+      UncheckedEliminations(gr) =>
+        @lib.hov(
+          2,
+          safe_pr_global(env, gr) +
+          @lib.spc() +
+          @lib.strbrk("relies on unchecked sort eliminations."),
+        )
+      UIP(mind) =>
+        @lib.hov(
+          2,
+          safe_pr_inductive(env, mind) +
+          @lib.spc() +
+          @lib.strbrk("relies on definitional UIP."),
+        )
+      IndicesNotMattering(mind) =>
+        @lib.hov(
+          2,
+          safe_pr_inductive(env, mind) +
+          @lib.spc() +
+          @lib.strbrk("relies on indices not mattering."),
+        )
+      ImpredicativeSet(gr) =>
+        @lib.hov(
+          2,
+          safe_pr_global(env, gr) +
+          @lib.spc() +
+          @lib.strbrk("was typed with Set being impredicative."),
+        )
+      UncheckedOpaque(kn) =>
+        @lib.hov(
+          2,
+          safe_pr_constant(env, kn) +
+          @lib.spc() +
+          @lib.strbrk("has an opaque proof not checked by the kernel."),
+        )
     }
-    Positive(m) =>
-      @lib.hov(
-        2,
-        safe_pr_inductive(env, m) +
-        @lib.spc() +
-        @lib.strbrk("is assumed to be positive."),
-      )
-    Guarded(gr) =>
-      @lib.hov(
-        2,
-        safe_pr_global(env, gr) +
-        @lib.spc() +
-        @lib.strbrk("is assumed to be guarded."),
-      )
-    TypeInType(gr) =>
-      @lib.hov(
-        2,
-        safe_pr_global(env, gr) +
-        @lib.spc() +
-        @lib.strbrk("relies on an unsafe hierarchy."),
-      )
-    UncheckedEliminations(gr) =>
-      @lib.hov(
-        2,
-        safe_pr_global(env, gr) +
-        @lib.spc() +
-        @lib.strbrk("relies on unchecked sort eliminations."),
-      )
-    UIP(mind) =>
-      @lib.hov(
-        2,
-        safe_pr_inductive(env, mind) +
-        @lib.spc() +
-        @lib.strbrk("relies on definitional UIP."),
-      )
-    IndicesNotMattering(mind) =>
-      @lib.hov(
-        2,
-        safe_pr_inductive(env, mind) +
-        @lib.spc() +
-        @lib.strbrk("relies on indices not mattering."),
-      )
-    ImpredicativeSet(gr) =>
-      @lib.hov(
-        2,
-        safe_pr_global(env, gr) +
-        @lib.spc() +
-        @lib.strbrk("was typed with Set being impredicative."),
-      )
-    UncheckedOpaque(kn) =>
-      @lib.hov(
-        2,
-        safe_pr_constant(env, kn) +
-        @lib.spc() +
-        @lib.strbrk("has an opaque proof not checked by the kernel."),
-      )
   }
   // [ContextObjectMap.fold]: increasing keys, each section list ends up in
   // decreasing order.
@@ -1086,20 +1090,25 @@ pub fn pr_assumptionset(
       ),
     )
   }
-  let opt_list = (title : @lib.Pp, l : @list.List[@lib.Pp]) => match l {
-    Empty => None
-    l =>
-      Some(
-        title +
-        @lib.fnl() +
-        @lib.v(0, @lib.prlist_with_sep(@lib.fnl, x => x, l)),
-      )
+  let opt_list = (title : @lib.Pp, l : @list.List[@lib.Pp]) => {
+    match l {
+      Empty => None
+      l =>
+        Some(
+          title +
+          @lib.fnl() +
+          @lib.v(0, @lib.prlist_with_sep(@lib.fnl, x => x, l)),
+        )
+    }
   }
   let assums = [
     opt_list(@lib.str("Transparent constants:"), trans),
     opt_list(@lib.str("Section Variables:"), vars),
     opt_list(@lib.str("Axioms:"), axioms),
-    opt_list(@lib.str("Opaque proofs that could not be accessed:"), unreachables),
+    opt_list(
+      @lib.str("Opaque proofs that could not be accessed:"),
+      unreachables,
+    ),
     opt_list(@lib.str("Opaque constants:"), opaques),
     opt_list(@lib.str("Theory:"), theory),
   ]
@@ -1142,7 +1151,7 @@ pub fn pr_typing_flags(flags : @kernel.TypingFlags) -> @lib.Pp {
 /// [Debug.goal_repr]
 pub fn debug_goal_repr(
   sigma : @engine.EvarMap,
-  g : Int,
+  g : Int32,
 ) -> (@kernel.Env, @kernel.Constr) raise {
   let evi = sigma.find(g)
   let env = @engine.evar_filtered_env(@library.Global::env(), evi)

@@ -15,12 +15,10 @@ test "constrexpr_ops: free_vars_of_constr_expr" {
       copst_assum(["x", "y"], explicit, copst_id("A")),
       CLocalDef(copst_na("z"), None, copst_id("x"), None),
     ]),
-    @interp.mk_app_c(copst_id("f"), @list.List([
-      copst_id("x"),
-      copst_id("y"),
-      copst_id("z"),
-      copst_id("w"),
-    ])),
+    @interp.mk_app_c(
+      copst_id("f"),
+      @list.List([copst_id("x"), copst_id("y"), copst_id("z"), copst_id("w")]),
+    ),
   )
   assert_eq(copspt_set(@interp.free_vars_of_constr_expr(t)), ["A", "f", "w"])
   assert_true(@interp.occur_var_constr_expr("w", t))
@@ -28,10 +26,15 @@ test "constrexpr_ops: free_vars_of_constr_expr" {
   // Pattern variables are bound, constructors (O, S) are not variables.
   let m = copst_match(copst_id("n"), [
     (copst_patc("O", []), copst_id("q")),
-    (copst_patc("S", [copst_patv("p")]), @interp.mk_app_c(copst_id("p"), @list.List([copst_id("r")]))),
+    (
+      copst_patc("S", [copst_patv("p")]),
+      @interp.mk_app_c(copst_id("p"), @list.List([copst_id("r")])),
+    ),
     (copst_patv("O"), copst_id("O")),
   ])
-  assert_eq(copspt_set(@interp.free_vars_of_constr_expr(m)), ["O", "n", "q", "r"])
+  assert_eq(copspt_set(@interp.free_vars_of_constr_expr(m)), [
+    "O", "n", "q", "r",
+  ])
   // free_vars_of_cases_pattern_expr / free_vars_of_local_binders
   let cast : @interp.CasesPatternExpr = @lib.CAst::make(
     CPatCast(copst_patv("p"), copst_id("T")),
@@ -48,8 +51,8 @@ test "constrexpr_ops: free_vars_of_constr_expr" {
   ])
   // fold_constr_expr_with_binders counts subterm visits.
   let n = @interp.fold_constr_expr_with_binders(
-    (_, e : Int) => e + 1,
-    (e, acc : Int, _) => acc + e,
+    (_, e : Int32) => e + 1,
+    (e, acc : Int32, _) => acc + e,
     0,
     0,
     t,
@@ -81,13 +84,14 @@ test "constrexpr_ops: replace_vars_constr_expr" {
   assert_true(@interp.constr_expr_eq(m2, expected_m))
   // map_constr_expr_with_binders with a binder-counting environment.
   let depth = @interp.map_constr_expr_with_binders(
-    (_, e : Int) => e + 1,
+    (_, e : Int32) => e + 1,
     (e, c) => if e > 0 { copst_id("bound" + e.to_string()) } else { c },
     0,
     t,
   )
   match depth.v {
-    CLambdaN(_, body) => assert_true(@interp.constr_expr_eq(body, copst_id("bound1")))
+    CLambdaN(_, body) =>
+      assert_true(@interp.constr_expr_eq(body, copst_id("bound1")))
     _ => fail("expected CLambdaN")
   }
 }

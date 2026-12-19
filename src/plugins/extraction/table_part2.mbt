@@ -79,16 +79,14 @@ fn my_bool_option(name : String, value : Bool) -> @library.Getter[Bool] {
 let warn_using_current_directory : @lib.WarnMsg[String] = @lib.CWarnings::create(
   name="extraction-default-directory",
   category=@lib.CoreCategories::extraction(),
-  s => @lib.strbrk(
-      "Setting extraction output directory by default to \"",
-    ) +
+  s => {
+    @lib.strbrk("Setting extraction output directory by default to \"") +
     @lib.str(s) +
     @lib.strbrk("\". Use \"") +
     @lib.str("Set Extraction Output Directory") +
     @lib.strbrk("\" or command line option \"-output-directory\" to ") +
-    @lib.strbrk(
-      "set a different directory for extracted files to appear in.",
-    ),
+    @lib.strbrk("set a different directory for extracted files to appear in.")
+  },
 )
 
 ///|
@@ -158,9 +156,7 @@ pub fn auto_inline() -> Bool {
 // Extraction TypeExpand
 
 ///|
-let tbl_type_expand : @library.Getter[Bool] = my_bool_option(
-  "TypeExpand", true,
-)
+let tbl_type_expand : @library.Getter[Bool] = my_bool_option("TypeExpand", true)
 
 ///|
 /// [type_expand ()] (the option [Extraction TypeExpand]; [Mlutil]'s
@@ -187,10 +183,8 @@ pub fn keep_singleton() -> Bool {
 ///|
 let tbl_prefix : @library.Getter[String] = @library.declare_interpreted_string_option_and_ref(
   s => {
-    if !(
-        @clib.Unicode::is_basic_ascii(s) &&
-        @clib.Unicode::ident_refutation(s) is None
-      ) {
+    if !(@clib.Unicode::is_basic_ascii(s) &&
+      @clib.Unicode::ident_refutation(s) is None) {
       @lib.user_err(
         @lib.str("Extraction prefix must be a valid ASCII identifier."),
       )
@@ -235,13 +229,13 @@ pub(all) struct OptFlag {
 
 ///|
 /// [kth_digit n k]
-fn kth_digit(n : Int, k : Int) -> Bool {
+fn kth_digit(n : Int32, k : Int32) -> Bool {
   (n & (1 << k)) != 0
 }
 
 ///|
 /// [flag_of_int n]
-pub fn flag_of_int(n : Int) -> OptFlag {
+pub fn flag_of_int(n : Int32) -> OptFlag {
   {
     opt_kill_dum: kth_digit(n, 0),
     opt_fix_fun: kth_digit(n, 1),
@@ -265,11 +259,11 @@ pub fn flag_of_int(n : Int) -> OptFlag {
 /// - the linear let and beta reduction [opt_lin_let] and [opt_lin_beta]
 ///   (may lead to complexity blow-up, subsumed by finer reductions when
 ///   inlining recursors).
-let int_flag_init : Int = 1 + 2 + 4 + 8 + 32 + 64 + 128 + 256
+let int_flag_init : Int32 = 1 + 2 + 4 + 8 + 32 + 64 + 128 + 256
 
 ///|
 /// [int_flag_ref]
-let int_flag_ref : Ref[Int] = Ref(int_flag_init)
+let int_flag_ref : Ref[Int32] = Ref(int_flag_init)
 
 ///|
 /// [opt_flag_ref]
@@ -277,7 +271,7 @@ let opt_flag_ref : Ref[OptFlag] = Ref(flag_of_int(int_flag_init))
 
 ///|
 /// [chg_flag n]
-fn chg_flag(n : Int) -> Unit {
+fn chg_flag(n : Int32) -> Unit {
   int_flag_ref.val = n
   opt_flag_ref.val = flag_of_int(n)
 }
@@ -318,9 +312,11 @@ fn init_table_2() -> Unit {
     optdepr: None,
     optkey: ["Extraction", "Flag"],
     optread: () => Some(int_flag_ref.val),
-    optwrite: x => match x {
-      None => chg_flag(0)
-      Some(i) => chg_flag(if i > 0 { i } else { 0 })
+    optwrite: x => {
+      match x {
+        None => chg_flag(0)
+        Some(i) => chg_flag(if i > 0 { i } else { 0 })
+      }
     },
   }) catch {
     e =>
@@ -471,10 +467,12 @@ pub fn to_keep(r : Global) -> Bool {
 ///|
 /// [add_inline_entries b l]
 fn add_inline_entries(b : Bool, l : @list.List[Global]) -> Unit {
-  let f = (b : Bool) => if b {
-    (r : Global, s : @sorted_set.SortedSet[Global]) => s.insert(r)
-  } else {
-    (r : Global, s : @sorted_set.SortedSet[Global]) => s.remove(r)
+  let f = (b : Bool) => {
+    if b {
+      (r : Global, s : @sorted_set.SortedSet[Global]) => s.insert(r)
+    } else {
+      (r : Global, s : @sorted_set.SortedSet[Global]) => s.remove(r)
+    }
   }
   let (i, k) = inline_table.val
   let fb = f(b)
@@ -502,7 +500,7 @@ fn add_callback_entry(alias_ : String, qualid_ref : Global) -> Unit {
 ///|
 /// [subst_global s g]
 fn subst_global(s : @kernel.Substitution, g : Global) -> Global {
-  { glob: @library.subst_global(s, g.glob).0, inst: g.inst }
+  { glob: @library.subst_global(s, g.glob).0, inst: g.inst, }
 }
 
 ///|
@@ -545,16 +543,21 @@ let callback_extraction : ((String, Global)) -> @library.Obj = @library.declare_
 fn mono_global_with_alias(qid : @library.Qualid) -> @list.List[Global] raise {
   let gr = @interp.global_with_alias(qid)
   let inst = @library.Global::env().universes_of_global(gr)
-  InfvInst::generate(inst).map(inst => { glob: gr, inst })
+  InfvInst::generate(inst).map(inst => { glob: gr, inst, })
 }
 
 ///|
 /// [extraction_inline b l]
-pub fn extraction_inline(b : Bool, l : @list.List[@library.Qualid]) -> Unit raise {
+pub fn extraction_inline(
+  b : Bool,
+  l : @list.List[@library.Qualid],
+) -> Unit raise {
   let refs = l.flat_map(mono_global_with_alias)
-  refs.each(r => match r.glob {
-    ConstRef(_) => ()
-    _ => error_constant(r)
+  refs.each(r => {
+    match r.glob {
+      ConstRef(_) => ()
+      _ => error_constant(r)
+    }
   })
   @library.Lib::add_leaf(inline_extraction((b, refs)))
 }
@@ -568,16 +571,14 @@ pub fn print_extraction_inline() -> @lib.Pp {
   let i_ = i.filter(r => r.glob is ConstRef(_))
   @lib.str("Extraction Inline:") +
   @lib.fnl() +
-  i_.fold(init=@lib.mt(), (p, r) => p +
-    @lib.str("  ") +
-    safe_pr_long_global(r) +
-    @lib.fnl()) +
+  i_.fold(init=@lib.mt(), (p, r) => {
+    p + @lib.str("  ") + safe_pr_long_global(r) + @lib.fnl()
+  }) +
   @lib.str("Extraction NoInline:") +
   @lib.fnl() +
-  n.fold(init=@lib.mt(), (p, r) => p +
-    @lib.str("  ") +
-    safe_pr_long_global(r) +
-    @lib.fnl())
+  n.fold(init=@lib.mt(), (p, r) => {
+    p + @lib.str("  ") + safe_pr_long_global(r) + @lib.fnl()
+  })
 }
 
 // Reset part
@@ -657,20 +658,19 @@ pub fn err_or_warn_remaining_implicit(k : KillReason) -> Unit raise {
 /// [int_or_id]
 #derive(Eq, Debug)
 pub(all) enum IntOrId {
-  ArgInt(Int)
+  ArgInt(Int32)
   ArgId(String)
 }
 
 ///|
 /// [implicits_table]
-let implicits_table : Ref[@sorted_map.SortedMap[Global, @sorted_set.SortedSet[Int]]] = @library.Summary::ref_(
-  name="ExtrImplicit",
-  @sorted_map.SortedMap::empty(),
-)
+let implicits_table : Ref[
+  @sorted_map.SortedMap[Global, @sorted_set.SortedSet[Int32]],
+] = @library.Summary::ref_(name="ExtrImplicit", @sorted_map.SortedMap::empty())
 
 ///|
 /// [implicits_of_global r]
-pub fn implicits_of_global(r : Global) -> @sorted_set.SortedSet[Int] {
+pub fn implicits_of_global(r : Global) -> @sorted_set.SortedSet[Int32] {
   match implicits_table.val.get(r) {
     Some(s) => s
     None => @sorted_set.SortedSet::empty()
@@ -682,29 +682,31 @@ pub fn implicits_of_global(r : Global) -> @sorted_set.SortedSet[Int] {
 fn add_implicits(r : Global, l : @list.List[IntOrId]) -> Unit raise {
   let names = argnames_of_global(r)
   let n = names.length()
-  let add_arg = (s : @sorted_set.SortedSet[Int], a : IntOrId) => match a {
-    ArgInt(i) =>
-      if 1 <= i && i <= n {
-        s.insert(i)
-      } else {
-        err(
-          @lib.int(i) +
-          @lib.str(" is not a valid argument number for ") +
-          safe_pr_global(r),
-        )
-      }
-    ArgId(id) =>
-      // [List.index Name.equal (Name id) names] (1-based)
-      match names.find_index(na => na == Name(id)) {
-        Some(i) => s.insert(i + 1)
-        None =>
+  let add_arg = (s : @sorted_set.SortedSet[Int32], a : IntOrId) => {
+    match a {
+      ArgInt(i) =>
+        if 1 <= i && i <= n {
+          s.insert(i)
+        } else {
           err(
-            @lib.str("No argument ") +
-            @lib.str(id) +
-            @lib.str(" for ") +
+            @lib.int(i) +
+            @lib.str(" is not a valid argument number for ") +
             safe_pr_global(r),
           )
-      }
+        }
+      ArgId(id) =>
+        // [List.index Name.equal (Name id) names] (1-based)
+        match names.find_index(na => na == Name(id)) {
+          Some(i) => s.insert(i + 1)
+          None =>
+            err(
+              @lib.str("No argument ") +
+              @lib.str(id) +
+              @lib.str(" for ") +
+              safe_pr_global(r),
+            )
+        }
+    }
   }
   let ints = l.fold(init=@sorted_set.SortedSet::empty(), add_arg)
   implicits_table.val = implicits_table.val.insert(r, ints)
@@ -846,14 +848,14 @@ pub fn reset_extraction_blacklist() -> Unit raise {
 ///|
 /// [use_type_scheme_nb_args] / [type_scheme_nb_args_hook]: UGLY HACK, to
 /// be defined in [extraction.ml].
-let use_type_scheme_nb_args : Ref[((@kernel.Env, @kernel.Constr) -> Int raise)?] = Ref(
-  None,
-)
+let use_type_scheme_nb_args : Ref[
+  ((@kernel.Env, @kernel.Constr) -> Int32 raise)?,
+] = Ref(None)
 
 ///|
 /// [Hook.set type_scheme_nb_args_hook f]
 pub fn set_type_scheme_nb_args_hook(
-  f : (@kernel.Env, @kernel.Constr) -> Int raise,
+  f : (@kernel.Env, @kernel.Constr) -> Int32 raise,
 ) -> Unit {
   match use_type_scheme_nb_args.val {
     None => use_type_scheme_nb_args.val = Some(f)
@@ -863,7 +865,7 @@ pub fn set_type_scheme_nb_args_hook(
 
 ///|
 /// [Hook.get use_type_scheme_nb_args]
-fn tbl_get_type_scheme_nb_args() -> (@kernel.Env, @kernel.Constr) -> Int raise {
+fn tbl_get_type_scheme_nb_args() -> (@kernel.Env, @kernel.Constr) -> Int32 raise {
   match use_type_scheme_nb_args.val {
     Some(f) => f
     None => abort("Hook.get: assert false (type_scheme_nb_args_hook unset)")
@@ -951,9 +953,10 @@ fn indref_of_match(pv : Array[MlBranch]) -> Global? {
   }
   let (_, pat, _) = pv[0]
   match pat {
-    Pusual({ glob: ConstructRef(c), inst }) => Some({ glob: IndRef(c.ind), inst })
-    Pcons({ glob: ConstructRef(c), inst }, _) =>
-      Some({ glob: IndRef(c.ind), inst })
+    Pusual({ glob: ConstructRef(c), inst, }) =>
+      Some({ glob: IndRef(c.ind), inst, })
+    Pcons({ glob: ConstructRef(c), inst, }, _) =>
+      Some({ glob: IndRef(c.ind), inst, })
     _ => None
   }
 }
@@ -992,13 +995,15 @@ fn print_constref_extractions(
   let i_ = ref_set.filter(r => r.glob is ConstRef(_))
   @lib.str(section_str) +
   @lib.fnl() +
-  i_.fold(init=@lib.mt(), (p, r) => p +
+  i_.fold(init=@lib.mt(), (p, r) => {
+    p +
     @lib.str("  ") +
     safe_pr_long_global(r) +
     @lib.str(" => \"") +
     @lib.str(val_lookup_f(r)) +
     @lib.str("\"") +
-    @lib.fnl())
+    @lib.fnl()
+  })
 }
 
 ///|
@@ -1016,9 +1021,7 @@ pub fn print_extraction_foreign() -> @lib.Pp raise @clib.NotFound {
 pub fn print_extraction_callback() -> @lib.Pp raise @clib.NotFound {
   let keys = @sorted_set.SortedSet::from_iter(callback_map.val.keys())
   print_constref_extractions(
-    keys,
-    find_callback,
-    "Extraction Callbacks for Constants:",
+    keys, find_callback, "Extraction Callbacks for Constants:",
   )
 }
 
@@ -1051,13 +1054,15 @@ let in_custom_matchs : ((Global, String)) -> @library.Obj = @library.declare_obj
 let deprecated_callback_noalias : @lib.WarnMsg[String] = @lib.CWarnings::create(
   name="deprecated-extract-callback-implicit-name",
   category=@lib.Deprecation::get_generic_cat("9.4"),
-  na => @lib.seq([
-    @lib.str("Extract Callback without an explicit alias is deprecated."),
-    @lib.brk(1, 0),
-    @lib.str("Make the implicit alias \""),
-    @lib.str(na),
-    @lib.str("\" explicit to resolve this warning."),
-  ]),
+  na => {
+    @lib.seq([
+      @lib.str("Extract Callback without an explicit alias is deprecated."),
+      @lib.brk(1, 0),
+      @lib.str("Make the implicit alias \""),
+      @lib.str(na),
+      @lib.str("\" explicit to resolve this warning."),
+    ])
+  },
 )
 
 ///|
@@ -1110,28 +1115,30 @@ fn extract_constant_generic(
   let (is_redef, redef_msg) = redef
   check_inside_section()
   let g = mono_global_with_alias(r)
-  g.each(g => match g.glob {
-    ConstRef(kn) => {
-      let env = @library.Global::env()
-      // FIXME: substitute ground instance
-      let (typ, _) = @kernel.type_of_global_in_context(env, ConstRef(kn))
-      let typ = env.whd_all(typ)
-      if env.is_arity(typ) {
-        arity_handler(env, typ, g)
+  g.each(g => {
+    match g.glob {
+      ConstRef(kn) => {
+        let env = @library.Global::env()
+        // FIXME: substitute ground instance
+        let (typ, _) = @kernel.type_of_global_in_context(env, ConstRef(kn))
+        let typ = env.whd_all(typ)
+        if env.is_arity(typ) {
+          arity_handler(env, typ, g)
+        }
+        if is_redef(g) {
+          @lib.user_err(
+            @lib.str("The term ") +
+            safe_pr_long_global(g) +
+            @lib.str(" is already defined as ") +
+            @lib.str(redef_msg) +
+            @lib.str(" custom constant."),
+          )
+        }
+        @library.Lib::add_leaf(extr_type(g))
+        @library.Lib::add_leaf(in_customs((g, ids, s)))
       }
-      if is_redef(g) {
-        @lib.user_err(
-          @lib.str("The term ") +
-          safe_pr_long_global(g) +
-          @lib.str(" is already defined as ") +
-          @lib.str(redef_msg) +
-          @lib.str(" custom constant."),
-        )
-      }
-      @library.Lib::add_leaf(extr_type(g))
-      @library.Lib::add_leaf(in_customs((g, ids, s)))
+      _ => error_constant(loc?=r.loc, g)
     }
-    _ => error_constant(loc?=r.loc, g)
   })
 }
 
@@ -1144,7 +1151,7 @@ pub fn extract_constant_inline(
   s : String,
 ) -> Unit raise {
   let arity_handler = (env : @kernel.Env, typ : @kernel.Constr, g : Global) => {
-    let nargs = (tbl_get_type_scheme_nb_args())(env, typ)
+    let nargs = tbl_get_type_scheme_nb_args()(env, typ)
     if ids.length() != nargs {
       error_axiom_scheme(loc?=r.loc, g, nargs)
     }
@@ -1209,14 +1216,19 @@ pub fn extract_inductive(
         if n != l.length() {
           error_nb_cons()
         }
-        @library.Lib::add_leaf(inline_extraction((true, @list.List::singleton(g))))
+        @library.Lib::add_leaf(
+          inline_extraction((true, @list.List::singleton(g))),
+        )
         @library.Lib::add_leaf(in_customs((g, @list.List([]), s)))
         match optstr {
           Some(s) => @library.Lib::add_leaf(in_custom_matchs((g, s)))
           None => ()
         }
         l.eachi((j, s) => {
-          let g = { glob: ConstructRef({ ind: ip, idx: j + 1 }), inst: g.inst }
+          let g = {
+            glob: ConstructRef({ ind: ip, idx: j + 1, }),
+            inst: g.inst,
+          }
           @library.Lib::add_leaf(
             inline_extraction((true, @list.List::singleton(g))),
           )

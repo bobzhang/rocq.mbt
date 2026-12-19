@@ -105,7 +105,7 @@ pub fn fresh_name(avoid : @list.List[String], s : String) -> @kernel.Name {
 /// [get_name avoid ?(default = "H") na]
 pub fn get_name(
   avoid : @list.List[String],
-  default? : String = "H",
+  default~ : String = "H",
   na : @kernel.Name,
 ) -> @kernel.Name {
   match na {
@@ -185,24 +185,20 @@ pub fn[A, B] filter_map(
 ///|
 /// [chop_rlambda_n n rt]
 pub fn chop_rlambda_n(
-  n : Int,
+  n : Int32,
   rt : @pretyping.GlobConstr,
 ) -> (
-  @list.List[
-    (@kernel.Name, @pretyping.GlobConstr, @pretyping.GlobConstr?),
-  ],
+  @list.List[(@kernel.Name, @pretyping.GlobConstr, @pretyping.GlobConstr?)],
   @pretyping.GlobConstr,
 ) raise {
   fn chop_lambda_n(
     acc : @list.List[
       (@kernel.Name, @pretyping.GlobConstr, @pretyping.GlobConstr?),
     ],
-    n : Int,
+    n : Int32,
     rt : @pretyping.GlobConstr,
   ) -> (
-    @list.List[
-      (@kernel.Name, @pretyping.GlobConstr, @pretyping.GlobConstr?),
-    ],
+    @list.List[(@kernel.Name, @pretyping.GlobConstr, @pretyping.GlobConstr?)],
     @pretyping.GlobConstr,
   ) raise {
     if n == 0 {
@@ -224,12 +220,12 @@ pub fn chop_rlambda_n(
 ///|
 /// [chop_rprod_n n rt]
 pub fn chop_rprod_n(
-  n : Int,
+  n : Int32,
   rt : @pretyping.GlobConstr,
 ) -> (@list.List[(@kernel.Name, @pretyping.GlobConstr)], @pretyping.GlobConstr) raise {
   fn chop_prod_n(
     acc : @list.List[(@kernel.Name, @pretyping.GlobConstr)],
-    n : Int,
+    n : Int32,
     rt : @pretyping.GlobConstr,
   ) -> (
     @list.List[(@kernel.Name, @pretyping.GlobConstr)],
@@ -353,7 +349,7 @@ pub fn without_implicit_declarations(f : () -> Unit raise) -> Unit raise {
 /// [full_detype_flags ()]
 fn full_detype_flags() -> @pretyping.DetypeFlags {
   let flags = @pretyping.DetypeFlags::current()
-  @pretyping.DetypeFlags::make_raw({ ..flags, universes: true })
+  @pretyping.DetypeFlags::make_raw({ ..flags, universes: true, })
 }
 
 ///|
@@ -361,7 +357,7 @@ fn full_detype_flags() -> @pretyping.DetypeFlags {
 fn full_extern_flags() -> @pretyping.ExternFlags {
   let flags = @pretyping.ExternFlags::current()
   let flags = @pretyping.ExternFlags::make_raw(flags)
-  { ..flags, depth: None }
+  { ..flags, depth: None, }
 }
 
 ///|
@@ -373,7 +369,7 @@ pub fn extern_env_full_printing() -> @interp.ExternEnv {
 ///|
 /// [full_printing_flags ()]
 pub fn full_printing_flags() -> @pretyping.PrintingFlags {
-  { detype: full_detype_flags(), extern_: full_extern_flags() }
+  { detype: full_detype_flags(), extern_: full_extern_flags(), }
 }
 
 ///|
@@ -699,7 +695,7 @@ pub fn do_observe() -> Bool {
 priv suberror IfcStackEmpty
 
 ///|
-impl Show for IfcStackEmpty with output(_, logger) {
+impl Show for IfcStackEmpty with fn output(_, logger) {
   logger.write_string("Stdlib.Stack.Empty")
 }
 
@@ -750,23 +746,25 @@ fn do_observe_tac(
       @engine.tcl_lift(
         @engine.NonLogical::make(() => @lib.Feedback::msg_debug(s + @lib.fnl())),
       ),
-      _ => @engine.tcl_or(
-        {
-          debug_queue.push((lmsg, goal))
-          @engine.tcl_bind(tac, v => {
-            if debug_queue.pop() is None {
-              raise IfcStackEmpty
+      _ => {
+        @engine.tcl_or(
+          {
+            debug_queue.push((lmsg, goal))
+            @engine.tcl_bind(tac, v => {
+              if debug_queue.pop() is None {
+                raise IfcStackEmpty
+              }
+              @engine.tcl_unit(v)
+            })
+          },
+          exn => {
+            if debug_queue.length() > 0 {
+              print_debug_queue(true, exn)
             }
-            @engine.tcl_unit(v)
-          })
-        },
-        exn => {
-          if debug_queue.length() > 0 {
-            print_debug_queue(true, exn)
-          }
-          @engine.tcl_zero(exn)
-        },
-      ),
+            @engine.tcl_zero(exn)
+          },
+        )
+      },
     )
   })
 }
@@ -913,7 +911,9 @@ pub fn list_rewrite(
 ) -> @engine.Tactic[Unit] {
   let eqs = if rev { eqs.rev() } else { eqs }
   @tactics.tcl_repeat(
-    eqs.rev_fold(init=@tactics.tcl_fail(@lib.mt()), (i, eb) => {
+    eqs
+    .rev()
+    .fold(init=@tactics.tcl_fail(@lib.mt()), (i, eb) => {
       let (eq, b) = eb
       @tactics.tcl_orelse(
         if b {
@@ -931,7 +931,7 @@ pub fn list_rewrite(
 /// [decompose_lambda_n sigma n c]
 pub fn decompose_lambda_n(
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise {
   if n < 0 {
@@ -939,7 +939,7 @@ pub fn decompose_lambda_n(
       @lib.str("decompose_lambda_n: integer parameter must be positive"),
     )
   }
-  fn lamdec_rec(l, n : Int, c : @kernel.Constr) raise {
+  fn lamdec_rec(l, n : Int32, c : @kernel.Constr) raise {
     if n == 0 {
       (l, c)
     } else {
@@ -947,9 +947,7 @@ pub fn decompose_lambda_n(
         Lambda(x, t, c) => lamdec_rec(@list.cons((x, t), l), n - 1, c)
         Cast(c, _, _) => lamdec_rec(l, n, c)
         _ =>
-          @lib.user_err(
-            @lib.str("decompose_lambda_n: not enough abstractions"),
-          )
+          @lib.user_err(@lib.str("decompose_lambda_n: not enough abstractions"))
       }
     }
   }
@@ -960,7 +958,7 @@ pub fn decompose_lambda_n(
 ///|
 /// [lamn n env b]
 fn lamn(
-  n : Int,
+  n : Int32,
   env : @list.List[(@kernel.BinderAnnot, @kernel.Constr)],
   b : @kernel.Constr,
 ) -> @kernel.Constr {
@@ -983,7 +981,7 @@ pub fn compose_lam(
 ///|
 /// [prodn n env b]
 fn prodn(
-  n : Int,
+  n : Int32,
   env : @list.List[(@kernel.BinderAnnot, @kernel.Constr)],
   b : @kernel.Constr,
 ) -> @kernel.Constr {

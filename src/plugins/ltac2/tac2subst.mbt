@@ -18,10 +18,7 @@
 
 ///|
 /// [List.Smart.map]
-fn[A] t2subst_list_smart_map(
-  f : (A) -> A,
-  l : @list.List[A],
-) -> @list.List[A] {
+fn[A] t2subst_list_smart_map(f : (A) -> A, l : @list.List[A]) -> @list.List[A] {
   match l {
     Empty => l
     More(h, tail=tl) => {
@@ -115,7 +112,7 @@ fn t2subst_subst_glb_pat(subst : @kernel.Substitution, pat0 : GlbPat) -> GlbPat 
         if physical_equal(ctyp_, ctor.ctyp) {
           ctor
         } else {
-          { ..ctor, ctyp: ctyp_ }
+          { ..ctor, ctyp: ctyp_, }
         }
       }
       let pats_ = t2subst_list_smart_map(
@@ -181,9 +178,7 @@ pub fn subst_expr(subst : @kernel.Substitution, e : GlbTacexpr) -> GlbTacexpr {
       let ci_ = t2subst_subst_or_tuple(@kernel.subst_kn, subst, ci)
       GTacCse(subst_expr(subst, e), ci_, cse0_, cse1_)
     }
-    GTacWth(
-      { opn_match: e0, opn_branch: br, opn_default: (na, def) }
-    ) => {
+    GTacWth({ opn_match: e0, opn_branch: br, opn_default: (na, def), }) => {
       let e_ = subst_expr(subst, e0)
       let def_ = subst_expr(subst, def)
       let fold = (
@@ -209,7 +204,7 @@ pub fn subst_expr(subst : @kernel.Substitution, e : GlbTacexpr) -> GlbTacexpr {
         physical_equal(def_, def) {
         e
       } else {
-        GTacWth({ opn_match: e_, opn_default: (na, def_), opn_branch: br_ })
+        GTacWth({ opn_match: e_, opn_default: (na, def_), opn_branch: br_, })
       }
     }
     GTacFullMatch(e0, brs) => {
@@ -299,7 +294,7 @@ fn t2subst_subst_typedef(
       }
     }
     GTydAlg(galg) => {
-      let map = (p : (@lib.UserWarn?, String, @list.List[GlbTypexpr[Int]])) => {
+      let map = (p : (@lib.UserWarn?, String, @list.List[GlbTypexpr[Int32]])) => {
         let (warn, c, tl) = p
         let tl_ = t2subst_list_smart_map(t => subst_type(subst, t), tl)
         if physical_equal(tl_, tl) {
@@ -312,11 +307,11 @@ fn t2subst_subst_typedef(
       if physical_equal(constrs_, galg.galg_constructors) {
         e
       } else {
-        GTydAlg({ ..galg, galg_constructors: constrs_ })
+        GTydAlg({ ..galg, galg_constructors: constrs_, })
       }
     }
     GTydRec(fields) => {
-      let map = (p : (String, Bool, GlbTypexpr[Int])) => {
+      let map = (p : (String, Bool, GlbTypexpr[Int32])) => {
         let (c, mut_, t) = p
         let t_ = subst_type(subst, t)
         if physical_equal(t_, t) {
@@ -533,7 +528,10 @@ fn t2subst_subst_rawpattern(
 
 ///|
 /// [subst_rawexpr subst t] (used for notations)
-pub fn subst_rawexpr(subst : @kernel.Substitution, t : RawTacexpr) -> RawTacexpr {
+pub fn subst_rawexpr(
+  subst : @kernel.Substitution,
+  t : RawTacexpr,
+) -> RawTacexpr {
   let loc = t.loc
   match t.v {
     CTacAtm(_) => t

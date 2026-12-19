@@ -905,12 +905,20 @@ fn subst_constr_node(e : CUSubs, c : Constr) -> Constr {
       subst_instance_constr(u, c)
     Case(ci, u0, pms, p, iv, discr, br) => {
       let u1 = uinstance(u, u0)
-      let c = if physical_equal(u1, u0) || u1 == u0 { c } else { Case(ci, u1, pms, p, iv, discr, br) }
+      let c = if physical_equal(u1, u0) || u1 == u0 {
+        c
+      } else {
+        Case(ci, u1, pms, p, iv, discr, br)
+      }
       map_with_binders(cusubs_lift, subst_constr, e, c)
     }
     Array(u0, elems, def, ty) => {
       let u1 = uinstance(u, u0)
-      let c = if physical_equal(u1, u0) || u1 == u0 { c } else { Array(u1, elems, def, ty) }
+      let c = if physical_equal(u1, u0) || u1 == u0 {
+        c
+      } else {
+        Array(u1, elems, def, ty)
+      }
       map_with_binders(cusubs_lift, subst_constr, e, c)
     }
     _ => map_with_binders(cusubs_lift, subst_constr, e, c)
@@ -1065,7 +1073,7 @@ fn to_constr_case(
         if physical_equal(body, p.body) && physical_equal(r, p.relevance) {
           p
         } else {
-          { names: p.names, body, relevance: r }
+          { names: p.names, body, relevance: r, }
         }
       },
       iv,
@@ -1075,7 +1083,7 @@ fn to_constr_case(
         if physical_equal(body, br.body) {
           br
         } else {
-          { names: br.names, body }
+          { names: br.names, body, }
         }
       }),
     )

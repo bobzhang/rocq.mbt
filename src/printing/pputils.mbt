@@ -14,7 +14,7 @@
 ///|
 /// [beautify_comments]: the comments of the current command, with their
 /// positions (set by the beautifier).
-pub let beautify_comments : Ref[@list.List[((Int, Int), String)]] = Ref(
+pub let beautify_comments : Ref[@list.List[((Int32, Int32), String)]] = Ref(
   @list.List([]),
 )
 
@@ -22,8 +22,8 @@ pub let beautify_comments : Ref[@list.List[((Int, Int), String)]] = Ref(
 /// [extract_comments pos]: take all comments that terminate before [pos],
 /// or begin exactly at [pos] (used to print comments attached after an
 /// expression).
-pub fn extract_comments(pos : Int) -> @list.List[String] {
-  let is_before = (c : ((Int, Int), String)) => {
+pub fn extract_comments(pos : Int32) -> @list.List[String] {
+  let is_before = (c : ((Int32, Int32), String)) => {
     let ((b, e), _) = c
     e <= pos || pos == b
   }
@@ -128,7 +128,7 @@ pub fn[A] pr_or_by_notation(
 }
 
 ///|
-fn hov_if_not_empty(n : Int, p : @lib.Pp) -> @lib.Pp {
+fn hov_if_not_empty(n : Int32, p : @lib.Pp) -> @lib.Pp {
   if @lib.ismt(p) {
     p
   } else {
@@ -146,12 +146,9 @@ pub fn pr_raw_generic(
 ) -> @lib.Pp raise {
   match arg.view() {
     GAList(_, x) => {
-      let map = (x : @pretyping.GenericArgument[@pretyping.RLevel]) => pr_raw_generic(
-        env,
-        sigma,
-        level?,
-        x,
-      )
+      let map = (x : @pretyping.GenericArgument[@pretyping.RLevel]) => {
+        pr_raw_generic(env, sigma, level?, x)
+      }
       let ans = pr_sequence_r(map, x)
       hov_if_not_empty(0, ans)
     }
@@ -166,12 +163,9 @@ pub fn pr_raw_generic(
       hov_if_not_empty(
         0,
         pr_sequence_r(
-          (x : @pretyping.GenericArgument[@pretyping.RLevel]) => pr_raw_generic(
-            env,
-            sigma,
-            level?,
-            x,
-          ),
+          (x : @pretyping.GenericArgument[@pretyping.RLevel]) => {
+            pr_raw_generic(env, sigma, level?, x)
+          },
           @list.List([p, q]),
         ),
       )
@@ -199,12 +193,9 @@ pub fn pr_glb_generic(
 ) -> @lib.Pp raise {
   match arg.view() {
     GAList(_, x) => {
-      let map = (x : @pretyping.GenericArgument[@pretyping.GLevel]) => pr_glb_generic(
-        env,
-        sigma,
-        level?,
-        x,
-      )
+      let map = (x : @pretyping.GenericArgument[@pretyping.GLevel]) => {
+        pr_glb_generic(env, sigma, level?, x)
+      }
       let ans = pr_sequence_r(map, x)
       hov_if_not_empty(0, ans)
     }
@@ -217,12 +208,9 @@ pub fn pr_glb_generic(
     }
     GAPair(p, q) => {
       let ans = pr_sequence_r(
-        (x : @pretyping.GenericArgument[@pretyping.GLevel]) => pr_glb_generic(
-          env,
-          sigma,
-          level?,
-          x,
-        ),
+        (x : @pretyping.GenericArgument[@pretyping.GLevel]) => {
+          pr_glb_generic(env, sigma, level?, x)
+        },
         @list.List([p, q]),
       )
       hov_if_not_empty(0, ans)

@@ -26,7 +26,8 @@ pub(all) suberror GeneralizeAlreadyUsed {
 ///|
 fn gen_tactic_interp_error_handler(e : Error) -> @lib.Pp? {
   match e {
-    GeneralizeAlreadyUsed(id) => Some(@lib.str(id) + @lib.str(" is already used."))
+    GeneralizeAlreadyUsed(id) =>
+      Some(@lib.str(id) + @lib.str(" is already used."))
     _ => None
   }
 }
@@ -50,7 +51,9 @@ fn gen_fresh_id_in_env(
 ///|
 /// [Context.Named.instance mkVar l]: the variables of the local assumptions
 /// of [l], oldest first.
-fn gen_named_instance(l : @list.List[@kernel.NamedDecl]) -> Array[@kernel.Constr] {
+fn gen_named_instance(
+  l : @list.List[@kernel.NamedDecl],
+) -> Array[@kernel.Constr] {
   let res = []
   for d in l {
     match d {
@@ -147,9 +150,9 @@ fn gen_generalize_goal_gen(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   ids : @sorted_set.SortedSet[String],
-  i : Int,
+  i : Int32,
   o : (
-    (@pretyping.OccurrencesGen[Int], @kernel.Constr, @kernel.Constr?),
+    (@pretyping.OccurrencesGen[Int32], @kernel.Constr, @kernel.Constr?),
     @kernel.Name,
   ),
   t : @kernel.Constr,
@@ -160,8 +163,8 @@ fn gen_generalize_goal_gen(
   let dummy_prod = @engine.it_mk_prod_or_letin_e(@engine.mk_prop, decls)
   let (newdecls, _) = {
     let arity = @engine.decompose_app_e(sigma, c).1.length()
-    let cache : Map[Int, @kernel.Constr] = Map([])
-    let eq = (sigma : @engine.EvarMap, k : Int, t : @kernel.Constr) => {
+    let cache : Map[Int32, @kernel.Constr] = Map([])
+    let eq = (sigma : @engine.EvarMap, k : Int32, t : @kernel.Constr) => {
       let c = match cache.get(k) {
         Some(c) => c
         None => {
@@ -190,8 +193,8 @@ fn gen_generalize_goal_gen(
   let na = gen_generalized_name(env, sigma, c, t, ids, cl2, na)
   let r = @pretyping.relevance_of_type(env, sigma, t)
   let decl : @kernel.RelDecl = match b {
-    None => LocalAssum({ name: na, relevance: r }, t)
-    Some(b) => LocalDef({ name: na, relevance: r }, b, t)
+    None => LocalAssum({ name: na, relevance: r, }, t)
+    Some(b) => LocalDef({ name: na, relevance: r, }, b, t)
   }
   (sigma2, @engine.mk_prod_or_letin(decl, cl2))
 }
@@ -200,9 +203,9 @@ fn gen_generalize_goal_gen(
 fn gen_generalize_goal(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  i : Int,
+  i : Int32,
   o : (
-    (@pretyping.OccurrencesGen[Int], @kernel.Constr, @kernel.Constr?),
+    (@pretyping.OccurrencesGen[Int32], @kernel.Constr, @kernel.Constr?),
     @kernel.Name,
   ),
   cl : @kernel.Constr,
@@ -217,7 +220,7 @@ fn gen_generalize_goal(
 /// [generalize_dep ?with_let c]: generalizes [c] and every hypothesis
 /// depending on it (keeping the let-in bodies if [with_let]).
 pub fn generalize_dep(
-  with_let? : Bool = false,
+  with_let~ : Bool = false,
   c : @kernel.Constr,
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
@@ -228,14 +231,13 @@ pub fn generalize_dep(
     // XXX avoid section variables still in env instead of all section
     // variables?
     let init_ids = @library.Global::named_context_val().ids()
-    let seek = (
-      d : @kernel.NamedDecl,
-      toquant : @list.List[@kernel.NamedDecl],
-    ) => if toquant.any(d2 => @engine.occur_var_in_decl(env, sigma, d2.id(), d)) ||
-      @engine.dependent_in_decl(sigma, c, d) {
-      toquant.prepend(d)
-    } else {
-      toquant
+    let seek = (d : @kernel.NamedDecl, toquant : @list.List[@kernel.NamedDecl]) => {
+      if toquant.any(d2 => @engine.occur_var_in_decl(env, sigma, d2.id(), d)) ||
+        @engine.dependent_in_decl(sigma, c, d) {
+        toquant.prepend(d)
+      } else {
+        toquant
+      }
     }
     // [Context.Named.fold_outside]: outermost declarations first
     let to_quantify = sign.env_named_ctx
@@ -297,7 +299,10 @@ pub fn generalize_dep(
 ///|
 fn gen_generalize_gen_let(
   lconstr : @list.List[
-    ((@pretyping.OccurrencesGen[Int], @kernel.Constr, @kernel.Constr?), @kernel.Name),
+    (
+      (@pretyping.OccurrencesGen[Int32], @kernel.Constr, @kernel.Constr?),
+      @kernel.Name,
+    ),
   ],
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
@@ -314,7 +319,12 @@ fn gen_generalize_gen_let(
     }
     let (evd, newcl) = acc
     let (evd, _) = @pretyping.type_of(env, evd, newcl)
-    let map = (x : ((@pretyping.OccurrencesGen[Int], @kernel.Constr, @kernel.Constr?), @kernel.Name)) => {
+    let map = (
+      x : (
+        (@pretyping.OccurrencesGen[Int32], @kernel.Constr, @kernel.Constr?),
+        @kernel.Name,
+      ),
+    ) => {
       let ((_, c, b), _) = x
       if b is None {
         Some(c)
@@ -332,7 +342,10 @@ fn gen_generalize_gen_let(
 ///|
 fn gen_new_generalize_gen_let(
   lconstr : @list.List[
-    ((@pretyping.OccurrencesGen[Int], @kernel.Constr, @kernel.Constr?), @kernel.Name),
+    (
+      (@pretyping.OccurrencesGen[Int32], @kernel.Constr, @kernel.Constr?),
+      @kernel.Name,
+    ),
   ],
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
@@ -385,7 +398,9 @@ fn gen_new_generalize_gen_let(
 /// [generalize_gen [((occs, c), na); ...]]: generalizes each [c] at the
 /// occurrences [occs], naming it [na].
 pub fn generalize_gen(
-  lconstr : @list.List[(@pretyping.WithOccurrences[@kernel.Constr], @kernel.Name)],
+  lconstr : @list.List[
+    (@pretyping.WithOccurrences[@kernel.Constr], @kernel.Name),
+  ],
 ) -> @engine.Tactic[Unit] {
   gen_generalize_gen_let(
     lconstr.map(x => {
@@ -399,7 +414,9 @@ pub fn generalize_gen(
 /// [new_generalize_gen [((occs, c), na); ...]]: as [generalize_gen], by a
 /// single refinement.
 pub fn new_generalize_gen(
-  lconstr : @list.List[((@pretyping.OccurrencesGen[Int], @kernel.Constr), @kernel.Name)],
+  lconstr : @list.List[
+    ((@pretyping.OccurrencesGen[Int32], @kernel.Constr), @kernel.Name),
+  ],
 ) -> @engine.Tactic[Unit] {
   gen_new_generalize_gen_let(
     lconstr.map(x => {
@@ -413,7 +430,12 @@ pub fn new_generalize_gen(
 /// [generalize l]: generalizes the terms of [l].
 pub fn generalize(l : @list.List[@kernel.Constr]) -> @engine.Tactic[Unit] {
   gen_new_generalize_gen_let(
-    l.map(c => ((@pretyping.OccurrencesGen::AllOccurrences, c, None), @kernel.Name::Anonymous)),
+    l.map(c => {
+      (
+        (@pretyping.OccurrencesGen::AllOccurrences, c, None),
+        @kernel.Name::Anonymous,
+      )
+    }),
   )
 }
 
@@ -505,7 +527,7 @@ fn gen_mk_hrefl(
 /// [lift_togethern n l]: the last element of [l] lifted by [n], the one
 /// before by [n + 1], ...
 fn gen_lift_togethern(
-  n : Int,
+  n : Int32,
   l : @list.List[@kernel.Constr],
 ) -> @list.List[@kernel.Constr] {
   let arr = l.to_array()
@@ -527,7 +549,7 @@ fn gen_lift_list(l : @list.List[@kernel.Constr]) -> @list.List[@kernel.Constr] {
 fn gen_ids_of_constr(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  all? : Bool = false,
+  all~ : Bool = false,
   vars : @sorted_set.SortedSet[String],
   c : @kernel.Constr,
 ) -> @sorted_set.SortedSet[String] {
@@ -632,7 +654,7 @@ fn gen_make_abstract_generalize(
       (
         sigma,
         @engine.mk_prod(
-          { name: Anonymous, relevance: @engine.ERelevance::relevant() },
+          { name: Anonymous, relevance: @engine.ERelevance::relevant(), },
           eq,
           @engine.Vars::lift(1, concl),
         ),
@@ -646,16 +668,18 @@ fn gen_make_abstract_generalize(
     let abseqs = @engine.it_mk_prod_or_letin_e(
       @engine.Vars::lift(eqslen, abshypeq),
       {
-        decls: eqs.map(x => @kernel.RelDecl::LocalAssum(
-          { name: Anonymous, relevance: @engine.ERelevance::relevant() },
-          x,
-        )),
+        decls: eqs.map(x => {
+          @kernel.RelDecl::LocalAssum(
+            { name: Anonymous, relevance: @engine.ERelevance::relevant(), },
+            x,
+          )
+        }),
       },
     )
     let r = @engine.ERelevance::relevant() // TODO relevance
     let decl : @kernel.RelDecl = match body {
-      None => LocalAssum({ name: Name(id), relevance: r }, c)
-      Some(body) => LocalDef({ name: Name(id), relevance: r }, body, c)
+      None => LocalAssum({ name: Name(id), relevance: r, }, c)
+      Some(body) => LocalDef({ name: Name(id), relevance: r, }, body, c)
     }
     // Abstract by the "generalized" hypothesis.
     let genarg = @engine.mk_prod_or_letin(decl, abseqs)
@@ -727,7 +751,13 @@ fn gen_linear(
 ) -> Bool {
   let mut seen = vars
   for i in args {
-    let rels = gen_ids_of_constr(env, sigma, all=true, @sorted_set.SortedSet::empty(), i)
+    let rels = gen_ids_of_constr(
+      env,
+      sigma,
+      all=true,
+      @sorted_set.SortedSet::empty(),
+      i,
+    )
     let mut acc = seen
     for id in rels {
       if acc.contains(id) {
@@ -771,7 +801,7 @@ fn gen_abstract_args(
   defined : Bool,
   f : @kernel.Constr,
   args : Array[@kernel.Constr],
-) -> (@engine.Tactic[Unit], Bool, Int, @list.List[String])? raise {
+) -> (@engine.Tactic[Unit], Bool, Int32, @list.List[String])? raise {
   let sigma = gl.sigma()
   let env = gl.env()
   let concl = gl.concl()
@@ -800,7 +830,7 @@ fn gen_abstract_args(
   // eqs are not lifted w.r.t. each other yet. (* will be needed when going
   // to dependent indexes *)
   let aux = (acc : GenAbstractAcc, arg : @kernel.Constr) => {
-    let { sigma, prod, ctx, ctxenv, c, args, eqs, refls, nongenvars, vars } = acc
+    let { sigma, prod, ctx, ctxenv, c, args, eqs, refls, nongenvars, vars, } = acc
     let (name, ty_relevance, ty, arity) = {
       let (rel, c) = @pretyping.whd_decompose_prod_n(env, sigma, 1, prod)
       let (annot, t) = match rel {
@@ -833,7 +863,7 @@ fn gen_abstract_args(
       _ => {
         let name = get_id(name)
         let decl : @kernel.RelDecl = LocalAssum(
-          { name: Name(name), relevance: ty_relevance },
+          { name: Name(name), relevance: ty_relevance, },
           ty,
         )
         let ctx = ctx.push(decl)
@@ -899,13 +929,15 @@ fn gen_abstract_args(
     } else {
       match
         @clib.CArray::findi(
-          (_, x) => !@engine.is_var(sigma, x) ||
+          (_, x) => {
+            !@engine.is_var(sigma, x) ||
             gen_is_defined_variable(
               env,
               @engine.dest_var(sigma, x) catch {
                 _ => abort("abstract_args: destVar")
               },
-            ),
+            )
+          },
           args2,
         ) {
         None => (false, f2, args2)
@@ -921,7 +953,7 @@ fn gen_abstract_args(
     let mut acc : GenAbstractAcc = {
       sigma,
       prod: tyf2,
-      ctx: { decls: @list.List([]) },
+      ctx: { decls: @list.List([]), },
       ctxenv: env,
       c: f2,
       args: @list.List([]),
@@ -933,7 +965,18 @@ fn gen_abstract_args(
     for arg in args2 {
       acc = aux(acc, arg)
     }
-    let { sigma, ctx, ctxenv, c: c2, args, eqs, refls, nongenvars: nogen, vars, .. } = acc
+    let {
+      sigma,
+      ctx,
+      ctxenv,
+      c: c2,
+      args,
+      eqs,
+      refls,
+      nongenvars: nogen,
+      vars,
+      ..
+    } = acc
     let (args, refls) = (args.rev(), refls.rev())
     let vars = if generalize_vars {
       let nogen = nogen.insert(id)
@@ -962,8 +1005,8 @@ fn gen_abstract_args(
 /// non-variable (or non-linear) arguments of the type of [id] by
 /// equalities, as used by [dependent induction].
 pub fn abstract_generalize(
-  generalize_vars? : Bool = true,
-  force_dep? : Bool = false,
+  generalize_vars~ : Bool = true,
+  force_dep~ : Bool = false,
   id : String,
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
@@ -1017,7 +1060,9 @@ pub fn abstract_generalize(
                 @list.List([
                   revert(vars),
                   tcl_map(
-                    id => tcl_try(generalize_dep(with_let=true, @engine.mk_var(id))),
+                    id => {
+                      tcl_try(generalize_dep(with_let=true, @engine.mk_var(id)))
+                    },
                     vars,
                   ),
                 ]),

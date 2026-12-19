@@ -81,17 +81,19 @@ fn constraint_add_leq(
   let j = m - n
   if j == -1 {
     // n = m+1, v+1 <= u <-> v < u
-    c.insert({ left: x, kind: Lt, right: y })
+    c.insert({ left: x, kind: Lt, right: y, })
   } else if j <= -1 {
     // n = m+k, v+k <= u and k>0
     if x == y {
       // u+k <= u with k>0
-      c.insert({ left: x, kind: Lt, right: x })
+      c.insert({ left: x, kind: Lt, right: x, })
     } else {
-      @lib.user_err(@lib.str("Unable to handle arbitrary u+k <= v constraints."))
+      @lib.user_err(
+        @lib.str("Unable to handle arbitrary u+k <= v constraints."),
+      )
     }
   } else if j == 0 {
-    c.insert({ left: x, kind: Le, right: y })
+    c.insert({ left: x, kind: Le, right: y, })
   } else if x == y {
     // m = n + k, u <= u+k, trivial
     c
@@ -100,15 +102,12 @@ fn constraint_add_leq(
     c
   } else {
     // u <= v implies u <= v+k
-    c.insert({ left: x, kind: Le, right: y })
+    c.insert({ left: x, kind: Le, right: y, })
   }
 }
 
 ///|
-fn check_univ_leq_one(
-  u : (@kernel.Level, Int32),
-  v : @kernel.Universe,
-) -> Bool {
+fn check_univ_leq_one(u : (@kernel.Level, Int32), v : @kernel.Universe) -> Bool {
   v.exists(e => e.0 == u.0 && u.1 <= e.1)
 }
 
@@ -162,12 +161,7 @@ fn subst_univs_constraint(
   match (u2, v2) {
     (None, None) => cstrs.insert(c)
     (Some(u), None) =>
-      enforce_univ_constraint(
-        u,
-        c.kind,
-        @kernel.Universe::make(c.right),
-        cstrs,
-      )
+      enforce_univ_constraint(u, c.kind, @kernel.Universe::make(c.right), cstrs)
     (None, Some(v)) =>
       enforce_univ_constraint(@kernel.Universe::make(c.left), c.kind, v, cstrs)
     (Some(u), Some(v)) => enforce_univ_constraint(u, c.kind, v, cstrs)
@@ -212,7 +206,7 @@ fn map_annot_relevance(
   if r == na.relevance {
     na
   } else {
-    { name: na.name, relevance: r }
+    { name: na.name, relevance: r, }
   }
 }
 
@@ -283,7 +277,7 @@ fn[A] map_universes_rec_decl(
     physical_equal(bds, rc.bodies) {
     rc
   } else {
-    { names: nas, types: tys, bodies: bds }
+    { names: nas, types: tys, bodies: bds, }
   }
 }
 
@@ -344,7 +338,7 @@ pub fn[A] map_universes_opt_subst_with_binders(
         rel2 == p.relevance {
         p
       } else {
-        { names: pnas, body: pbody, relevance: rel2 }
+        { names: pnas, body: pbody, relevance: rel2, }
       }
       let iv2 = match iv {
         NoInvert => iv
@@ -366,7 +360,7 @@ pub fn[A] map_universes_opt_subst_with_binders(
           b
         } else {
           brchanged = true
-          { names: nas, body }
+          { names: nas, body, }
         }
       })
       let br2 = if brchanged { br2 } else { br }
@@ -399,7 +393,9 @@ pub fn[A] map_universes_opt_subst_with_binders(
       let na2 = map_annot_relevance(frel, na)
       let t2 = aux(k, t)
       let u2 = aux(next(k), u)
-      if physical_equal(na, na2) && physical_equal(t, t2) && physical_equal(u, u2) {
+      if physical_equal(na, na2) &&
+        physical_equal(t, t2) &&
+        physical_equal(u, u2) {
         c
       } else {
         Prod(na2, t2, u2)
@@ -409,7 +405,9 @@ pub fn[A] map_universes_opt_subst_with_binders(
       let na2 = map_annot_relevance(frel, na)
       let t2 = aux(k, t)
       let u2 = aux(next(k), u)
-      if physical_equal(na, na2) && physical_equal(t, t2) && physical_equal(u, u2) {
+      if physical_equal(na, na2) &&
+        physical_equal(t, t2) &&
+        physical_equal(u, u2) {
         c
       } else {
         Lambda(na2, t2, u2)
@@ -434,7 +432,7 @@ pub fn[A] map_universes_opt_subst_with_binders(
       if physical_equal(rc2, fx.decl) {
         c
       } else {
-        Fix({ ..fx, decl: rc2 })
+        Fix({ ..fx, decl: rc2, })
       }
     }
     CoFix(fx) => {
@@ -442,7 +440,7 @@ pub fn[A] map_universes_opt_subst_with_binders(
       if physical_equal(rc2, fx.decl) {
         c
       } else {
-        CoFix({ ..fx, decl: rc2 })
+        CoFix({ ..fx, decl: rc2, })
       }
     }
     Proj(p, r, v) => {
@@ -503,7 +501,9 @@ pub fn pr_universe_subst(
   // engine/univSubst.ml:213: [Level.Map.pr], in [bindings] order
   @kernel.level_map_pr(
     prl,
-    (u : @kernel.Universe) => @lib.str(" := ") + pr_universe(prl, u) + @lib.spc(),
+    (u : @kernel.Universe) => {
+      @lib.str(" := ") + pr_universe(prl, u) + @lib.spc()
+    },
     subst,
   )
 }

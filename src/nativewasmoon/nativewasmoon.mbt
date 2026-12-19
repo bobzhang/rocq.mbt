@@ -15,7 +15,7 @@
 priv struct Instance {
   instance : @runtime.ModuleInstance
   ctx : @core_jit.JITModuleContext
-  exports : Map[String, (Int, Array[@types.ValueType])]
+  exports : Map[String, (Int32, Array[@types.ValueType])]
 }
 
 ///|
@@ -37,7 +37,7 @@ fn get_session() -> Session raise @nativecomp.NativeError {
         e => raise @nativecomp.NativeError("Wasmoon: \{e}")
       }
       let linker = @runtime.Linker::with_store(store)
-      let s = { store, linker, instances: [] }
+      let s = { store, linker, instances: [], }
       session.val = Some(s)
       s
     }
@@ -50,10 +50,10 @@ pub let fiber_stack_size : Ref[Int64] = Ref(1024L * 1024L * 1024L)
 
 ///|
 /// The optimisation level of the JIT.
-pub let opt_level : Ref[Int] = Ref(1)
+pub let opt_level : Ref[Int32] = Ref(1)
 
 ///|
-fn func_params(m : @types.Module, idx : Int) -> Array[@types.ValueType] {
+fn func_params(m : @types.Module, idx : Int32) -> Array[@types.ValueType] {
   // imported functions come first in the function index space
   let mut k = 0
   let mut tidx = -1
@@ -78,7 +78,10 @@ fn func_params(m : @types.Module, idx : Int) -> Array[@types.ValueType] {
 ///|
 /// Instantiates (and compiles) the module [bytes] under [name]; returns the
 /// instance.
-pub fn instantiate(name : String, bytes : Bytes) -> Int raise @nativecomp.NativeError {
+pub fn instantiate(
+  name : String,
+  bytes : Bytes,
+) -> Int32 raise @nativecomp.NativeError {
   let s = get_session()
   try {
     let m = @parser.parse_module(bytes)
@@ -117,7 +120,7 @@ pub fn instantiate(name : String, bytes : Bytes) -> Int raise @nativecomp.Native
         exports[e.name] = (i, func_params(m, i))
       }
     }
-    s.instances.push({ instance, ctx, exports })
+    s.instances.push({ instance, ctx, exports, })
     s.instances.length() - 1
   } catch {
     @nativecomp.NativeError(_) as e => raise e
@@ -127,7 +130,11 @@ pub fn instantiate(name : String, bytes : Bytes) -> Int raise @nativecomp.Native
 
 ///|
 /// Calls the export [name] of instance [inst].
-pub fn call(inst : Int, name : String, args : Array[Int64]) -> Int64 raise @nativecomp.NativeError {
+pub fn call(
+  inst : Int32,
+  name : String,
+  args : Array[Int64],
+) -> Int64 raise @nativecomp.NativeError {
   let s = get_session()
   guard inst >= 0 && inst < s.instances.length() else {
     raise @nativecomp.NativeError("Wasmoon: no instance \{inst}")
@@ -137,9 +144,11 @@ pub fn call(inst : Int, name : String, args : Array[Int64]) -> Int64 raise @nati
     Some(p) => p
     None => raise @nativecomp.NativeError("Wasmoon: no export " + name)
   }
-  let vals = args.mapi((k, a) => match params.get(k) {
-    Some(I64) => @types.Value::I64(a)
-    _ => @types.Value::I32(a.to_int())
+  let vals = args.mapi((k, a) => {
+    match params.get(k) {
+      Some(I64) => @types.Value::I64(a)
+      _ => @types.Value::I32(a.to_int())
+    }
   })
   let r = i.ctx.call_core_func(s.store, i.instance, idx, vals) catch {
     e => raise @nativecomp.NativeError(error_message(e))

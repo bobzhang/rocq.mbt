@@ -52,7 +52,7 @@ pub type LibBindingT[A] = (LibBindingState, @engine.EvarMap) -> (
 ///|
 /// [State.access_key]
 #derive(Eq, Debug)
-pub struct AccessKey(Int)
+pub struct AccessKey(Int32)
 
 // Monad -----------------------------------------------------------------------
 
@@ -155,7 +155,9 @@ pub fn LibBindingState::get_context() -> LibBindingT[@kernel.RelContext] {
 ///|
 /// [State.weaken c]: weakens a term of the former context by applying
 /// [state.subst].
-pub fn LibBindingState::weaken(c : @kernel.Constr) -> LibBindingT[@kernel.Constr] {
+pub fn LibBindingState::weaken(
+  c : @kernel.Constr,
+) -> LibBindingT[@kernel.Constr] {
   (s, sigma) => (sigma, @engine.Vars::exliftn(s.subst, c))
 }
 
@@ -182,7 +184,7 @@ pub fn LibBindingState::weaken_context(
         LocalDef(na, bd, ty) => LocalDef(na, weak(bd), weak(ty))
       }
     })
-    (sigma, { decls: wcxt })
+    (sigma, { decls: wcxt, })
   }
 }
 
@@ -195,7 +197,7 @@ fn lib_binding_fresh_key(s : LibBindingState) -> AccessKey {
 
 ///|
 /// [State.make_key i]
-pub fn LibBindingState::make_key(i : Int) -> LibBindingT[AccessKey] {
+pub fn LibBindingState::make_key(i : Int32) -> LibBindingT[AccessKey] {
   (s, sigma) => (sigma, AccessKey(lib_binding_context(s).decls.length() - i))
 }
 
@@ -247,7 +249,7 @@ pub fn LibBindingState::push_fresh_rel(
 // Access functions ------------------------------------------------------------
 
 ///|
-fn[A] lib_binding_nth(l : @list.List[A], n : Int) -> A {
+fn[A] lib_binding_nth(l : @list.List[A], n : Int32) -> A {
   match l.nth(n) {
     Some(x) => x
     None => abort("LibBinding: List.nth")
@@ -257,7 +259,7 @@ fn[A] lib_binding_nth(l : @list.List[A], n : Int) -> A {
 ///|
 /// [get_X key] for a projection [f] of the declaration.
 fn[X] lib_binding_get_x(
-  f : (Int, @kernel.RelDecl) -> X,
+  f : (Int32, @kernel.RelDecl) -> X,
   key : AccessKey,
   s : LibBindingState,
 ) -> X {
@@ -269,7 +271,7 @@ fn[X] lib_binding_get_x(
 }
 
 ///|
-fn lib_binding_get_sdecl_term(n : Int, d : @kernel.RelDecl) -> @kernel.Constr {
+fn lib_binding_get_sdecl_term(n : Int32, d : @kernel.RelDecl) -> @kernel.Constr {
   match d.get_value() {
     Some(tm) => @kernel.lift(1, tm)
     None => @engine.mk_rel(1 + n)
@@ -277,13 +279,16 @@ fn lib_binding_get_sdecl_term(n : Int, d : @kernel.RelDecl) -> @kernel.Constr {
 }
 
 ///|
-fn lib_binding_get_sdecl_type(_n : Int, d : @kernel.RelDecl) -> @kernel.Constr {
+fn lib_binding_get_sdecl_type(
+  _n : Int32,
+  d : @kernel.RelDecl,
+) -> @kernel.Constr {
   @kernel.lift(1, d.get_type())
 }
 
 ///|
 fn lib_binding_get_sdecl_aname(
-  _n : Int,
+  _n : Int32,
   d : @kernel.RelDecl,
 ) -> @kernel.BinderAnnot {
   d.annot()
@@ -291,7 +296,9 @@ fn lib_binding_get_sdecl_aname(
 
 ///|
 /// [State.get_term key]: the de Bruijn variable of [key].
-pub fn LibBindingState::get_term(key : AccessKey) -> LibBindingT[@kernel.Constr] {
+pub fn LibBindingState::get_term(
+  key : AccessKey,
+) -> LibBindingT[@kernel.Constr] {
   (s, sigma) => (sigma, lib_binding_get_x(lib_binding_get_sdecl_term, key, s))
 }
 
@@ -299,7 +306,7 @@ pub fn LibBindingState::get_term(key : AccessKey) -> LibBindingT[@kernel.Constr]
 /// [State.geti_term keys i]
 pub fn LibBindingState::geti_term(
   keys : @list.List[AccessKey],
-  pos_key : Int,
+  pos_key : Int32,
 ) -> LibBindingT[@kernel.Constr] {
   LibBindingState::get_term(lib_binding_nth(keys, pos_key))
 }
@@ -308,8 +315,8 @@ pub fn LibBindingState::geti_term(
 /// [State.getij_term keyss i j]
 pub fn LibBindingState::getij_term(
   keyss : @list.List[@list.List[AccessKey]],
-  pos_k1 : Int,
-  pos_k2 : Int,
+  pos_k1 : Int32,
+  pos_k2 : Int32,
 ) -> LibBindingT[@kernel.Constr] {
   LibBindingState::get_term(
     lib_binding_nth(lib_binding_nth(keyss, pos_k1), pos_k2),
@@ -321,15 +328,21 @@ pub fn LibBindingState::getij_term(
 pub fn LibBindingState::get_terms(
   keys : @list.List[AccessKey],
 ) -> LibBindingT[Array[@kernel.Constr]] {
-  (s, sigma) => (
-    sigma,
-    keys.map(key => lib_binding_get_x(lib_binding_get_sdecl_term, key, s)).to_array(),
-  )
+  (s, sigma) => {
+    (
+      sigma,
+      keys
+      .map(key => lib_binding_get_x(lib_binding_get_sdecl_term, key, s))
+      .to_array(),
+    )
+  }
 }
 
 ///|
 /// [State.get_type key]: the type of the variable of [key].
-pub fn LibBindingState::get_type(key : AccessKey) -> LibBindingT[@kernel.Constr] {
+pub fn LibBindingState::get_type(
+  key : AccessKey,
+) -> LibBindingT[@kernel.Constr] {
   (s, sigma) => (sigma, lib_binding_get_x(lib_binding_get_sdecl_type, key, s))
 }
 
@@ -337,7 +350,7 @@ pub fn LibBindingState::get_type(key : AccessKey) -> LibBindingT[@kernel.Constr]
 /// [State.geti_type keys i]
 pub fn LibBindingState::geti_type(
   keys : @list.List[AccessKey],
-  pos_key : Int,
+  pos_key : Int32,
 ) -> LibBindingT[@kernel.Constr] {
   LibBindingState::get_type(lib_binding_nth(keys, pos_key))
 }
@@ -346,8 +359,8 @@ pub fn LibBindingState::geti_type(
 /// [State.getij_type keyss i j]
 pub fn LibBindingState::getij_type(
   keyss : @list.List[@list.List[AccessKey]],
-  pos_k1 : Int,
-  pos_k2 : Int,
+  pos_k1 : Int32,
+  pos_k2 : Int32,
 ) -> LibBindingT[@kernel.Constr] {
   LibBindingState::get_type(
     lib_binding_nth(lib_binding_nth(keyss, pos_k1), pos_k2),
@@ -359,10 +372,14 @@ pub fn LibBindingState::getij_type(
 pub fn LibBindingState::get_types(
   keys : @list.List[AccessKey],
 ) -> LibBindingT[Array[@kernel.Constr]] {
-  (s, sigma) => (
-    sigma,
-    keys.map(key => lib_binding_get_x(lib_binding_get_sdecl_type, key, s)).to_array(),
-  )
+  (s, sigma) => {
+    (
+      sigma,
+      keys
+      .map(key => lib_binding_get_x(lib_binding_get_sdecl_type, key, s))
+      .to_array(),
+    )
+  }
 }
 
 ///|
@@ -377,7 +394,7 @@ pub fn LibBindingState::get_aname(
 /// [State.geti_aname keys i]
 pub fn LibBindingState::geti_aname(
   keys : @list.List[AccessKey],
-  pos_key : Int,
+  pos_key : Int32,
 ) -> LibBindingT[@kernel.BinderAnnot] {
   LibBindingState::get_aname(lib_binding_nth(keys, pos_key))
 }
@@ -386,8 +403,8 @@ pub fn LibBindingState::geti_aname(
 /// [State.getij_aname keyss i j]
 pub fn LibBindingState::getij_aname(
   keyss : @list.List[@list.List[AccessKey]],
-  pos_k1 : Int,
-  pos_k2 : Int,
+  pos_k1 : Int32,
+  pos_k2 : Int32,
 ) -> LibBindingT[@kernel.BinderAnnot] {
   LibBindingState::get_aname(
     lib_binding_nth(lib_binding_nth(keyss, pos_k1), pos_k2),
@@ -399,21 +416,23 @@ pub fn LibBindingState::getij_aname(
 pub fn LibBindingState::get_anames(
   keys : @list.List[AccessKey],
 ) -> LibBindingT[Array[@kernel.BinderAnnot]] {
-  (s, sigma) => (
-    sigma,
-    keys
-    .map(key => lib_binding_get_x(lib_binding_get_sdecl_aname, key, s))
-    .to_array(),
-  )
+  (s, sigma) => {
+    (
+      sigma,
+      keys
+      .map(key => lib_binding_get_x(lib_binding_get_sdecl_aname, key, s))
+      .to_array(),
+    )
+  }
 }
 
 ///|
 /// [State.check_key_in k keys]: the position of the key [make_key k] in
 /// [keys], if any.
 pub fn LibBindingState::check_key_in(
-  k : Int,
+  k : Int32,
   keys : @list.List[AccessKey],
-) -> LibBindingT[Int?] {
+) -> LibBindingT[Int32?] {
   (s, sigma) => {
     let (sigma, k) = LibBindingState::make_key(k)(s, sigma)
     (sigma, keys.find_index(key => k == key))
@@ -425,7 +444,7 @@ pub fn LibBindingState::check_key_in(
 ///|
 /// [State.list_mapi f l]
 pub fn[A, B] LibBindingState::list_mapi(
-  f : (Int, A) -> LibBindingT[B],
+  f : (Int32, A) -> LibBindingT[B],
   l : @list.List[A],
 ) -> LibBindingT[@list.List[B]] {
   (s, sigma) => {
@@ -443,7 +462,7 @@ pub fn[A, B] LibBindingState::list_mapi(
 ///|
 /// [State.list_map2i f la lb]
 pub fn[A, B, C] LibBindingState::list_map2i(
-  f : (Int, A, B) -> LibBindingT[C],
+  f : (Int32, A, B) -> LibBindingT[C],
   la : @list.List[A],
   lb : @list.List[B],
 ) -> LibBindingT[@list.List[C]] {
@@ -465,7 +484,7 @@ pub fn[A, B, C] LibBindingState::list_map2i(
 ///|
 /// [State.array_mapi f ar]
 pub fn[A, B] LibBindingState::array_mapi(
-  f : (Int, A) -> LibBindingT[B],
+  f : (Int32, A) -> LibBindingT[B],
   ar : Array[A],
 ) -> LibBindingT[Array[B]] {
   (s, sigma) => {
@@ -483,7 +502,7 @@ pub fn[A, B] LibBindingState::array_mapi(
 ///|
 /// [State.array_map2i f ar1 ar2]
 pub fn[A, B, C] LibBindingState::array_map2i(
-  f : (Int, A, B) -> LibBindingT[C],
+  f : (Int32, A, B) -> LibBindingT[C],
   ar1 : Array[A],
   ar2 : Array[B],
 ) -> LibBindingT[Array[C]] {
@@ -515,8 +534,8 @@ fn lib_binding_set_name(
   decl : @kernel.RelDecl,
 ) -> @kernel.RelDecl {
   match decl {
-    LocalAssum(x, t) => LocalAssum({ ..x, name: na }, t)
-    LocalDef(x, b, t) => LocalDef({ ..x, name: na }, b, t)
+    LocalAssum(x, t) => LocalAssum({ ..x, name: na, }, t)
+    LocalDef(x, b, t) => LocalDef({ ..x, name: na, }, b, t)
   }
 }
 
@@ -535,7 +554,12 @@ pub fn LibBinding::naming_hd(
   decl : @kernel.RelDecl,
 ) -> LibBindingT[@kernel.RelDecl] {
   (s, sigma) => {
-    let name_or_hd = @engine.named_hd(s.env, sigma, decl.get_type(), decl.name())
+    let name_or_hd = @engine.named_hd(
+      s.env,
+      sigma,
+      decl.get_type(),
+      decl.name(),
+    )
     (sigma, lib_binding_set_name(name_or_hd, decl))
   }
 }
@@ -587,10 +611,10 @@ pub fn LibBinding::naming_hd_fresh_dep(dep : Bool) -> NamingScheme {
 pub fn[A, B, C, D] LibBinding::fold_right_state(
   f : (C, @list.List[B]) -> @list.List[B],
   l : @list.List[A],
-  tp : (Int, A, (C) -> LibBindingT[D]) -> LibBindingT[D],
+  tp : (Int32, A, (C) -> LibBindingT[D]) -> LibBindingT[D],
   t : (@list.List[B]) -> LibBindingT[D],
 ) -> LibBindingT[D] {
-  fn aux(ids1 : @list.List[B], i : Int, l : @list.List[A]) -> LibBindingT[D] {
+  fn aux(ids1 : @list.List[B], i : Int32, l : @list.List[A]) -> LibBindingT[D] {
     match l {
       Empty => t(ids1.rev())
       More(a, tail=l) => tp(i, a, id1 => aux(f(id1, ids1), i + 1, l))
@@ -605,7 +629,7 @@ pub fn[A, B, C, D] LibBinding::fold_right_state(
 pub fn[A, B, C, D] LibBinding::fold_left_state(
   f : (C, @list.List[B]) -> @list.List[B],
   l : @list.List[A],
-  tp : (Int, A, (C) -> LibBindingT[D]) -> LibBindingT[D],
+  tp : (Int32, A, (C) -> LibBindingT[D]) -> LibBindingT[D],
   t : (@list.List[B]) -> LibBindingT[D],
 ) -> LibBindingT[D] {
   LibBinding::fold_right_state(f, l.rev(), tp, t)
@@ -616,14 +640,14 @@ pub fn[A, B, C, D] LibBinding::fold_left_state(
 pub fn[A, B, C, D] LibBinding::fold_right_state_3(
   f : (C, @list.List[B]) -> @list.List[B],
   l : @list.List[A],
-  tp : (Int, A, ((C, C, C)) -> LibBindingT[D]) -> LibBindingT[D],
+  tp : (Int32, A, ((C, C, C)) -> LibBindingT[D]) -> LibBindingT[D],
   t : ((@list.List[B], @list.List[B], @list.List[B])) -> LibBindingT[D],
 ) -> LibBindingT[D] {
   fn aux(
     ids1 : @list.List[B],
     ids2 : @list.List[B],
     ids3 : @list.List[B],
-    i : Int,
+    i : Int32,
     l : @list.List[A],
   ) -> LibBindingT[D] {
     match l {
@@ -644,7 +668,7 @@ pub fn[A, B, C, D] LibBinding::fold_right_state_3(
 pub fn[A, B, C, D] LibBinding::fold_left_state_3(
   f : (C, @list.List[B]) -> @list.List[B],
   l : @list.List[A],
-  tp : (Int, A, ((C, C, C)) -> LibBindingT[D]) -> LibBindingT[D],
+  tp : (Int32, A, ((C, C, C)) -> LibBindingT[D]) -> LibBindingT[D],
   cc : ((@list.List[B], @list.List[B], @list.List[B])) -> LibBindingT[D],
 ) -> LibBindingT[D] {
   LibBinding::fold_right_state_3(f, l.rev(), tp, cc)
@@ -658,10 +682,12 @@ pub fn LibBinding::ind_relevance(
   ind : @kernel.OneInductiveBody,
   u : @kernel.Instance,
 ) -> LibBindingT[@kernel.Relevance] {
-  (_, sigma) => (
-    sigma,
-    @kernel.relevance_of_ind_body(ind, @engine.EInstance::kind(sigma, u)),
-  )
+  (_, sigma) => {
+    (
+      sigma,
+      @kernel.relevance_of_ind_body(ind, @engine.EInstance::kind(sigma, u)),
+    )
+  }
 }
 
 ///|
@@ -783,8 +809,9 @@ pub fn LibBinding::print_term(
     let env = s.env
     (
       sigma,
-      dbg(() => @lib.str(str) +
-        @engine.Internal::print_constr_env(env, sigma, t)),
+      dbg(() => {
+        @lib.str(str) + @engine.Internal::print_constr_env(env, sigma, t)
+      }),
     )
   }
 }
@@ -841,19 +868,21 @@ fn[F, A, B] lib_binding_wrap_decl(
   decl : @kernel.RelDecl,
   cc : (AccessKey) -> LibBindingT[A],
 ) -> LibBindingT[B] {
-  (s, sigma) => match fresh {
-    Fresh => {
-      let (sigma, decl) = naming_scheme(decl)(s, sigma)
-      let (sigma, (s1, k)) = LibBindingState::push_fresh_rel(decl)(s, sigma)
-      let (sigma, v) = cc(k)(s1, sigma)
-      (sigma, map(f(decl), v))
-    }
-    Old => {
-      let (sigma, decl) = LibBindingState::weaken_rel(decl)(s, sigma)
-      let (sigma, decl) = naming_scheme(decl)(s, sigma)
-      let (sigma, (s1, k)) = LibBindingState::push_old_rel(decl)(s, sigma)
-      let (sigma, v) = cc(k)(s1, sigma)
-      (sigma, map(f(decl), v))
+  (s, sigma) => {
+    match fresh {
+      Fresh => {
+        let (sigma, decl) = naming_scheme(decl)(s, sigma)
+        let (sigma, (s1, k)) = LibBindingState::push_fresh_rel(decl)(s, sigma)
+        let (sigma, v) = cc(k)(s1, sigma)
+        (sigma, map(f(decl), v))
+      }
+      Old => {
+        let (sigma, decl) = LibBindingState::weaken_rel(decl)(s, sigma)
+        let (sigma, decl) = naming_scheme(decl)(s, sigma)
+        let (sigma, (s1, k)) = LibBindingState::push_old_rel(decl)(s, sigma)
+        let (sigma, v) = cc(k)(s1, sigma)
+        (sigma, map(f(decl), v))
+      }
     }
   }
 }
@@ -958,7 +987,14 @@ pub fn[A, B] LibBinding::keep_binder(
   ty : @kernel.Constr,
   cc : (AccessKey) -> LibBindingT[A],
 ) -> LibBindingT[B] {
-  LibBinding::build_binder(m, binder, Old, naming_scheme, LocalAssum(na, ty), cc)
+  LibBinding::build_binder(
+    m,
+    binder,
+    Old,
+    naming_scheme,
+    LocalAssum(na, ty),
+    cc,
+  )
 }
 
 // Iterate binders ---------------------------------------------------------------
@@ -969,18 +1005,23 @@ pub fn[A, B] LibBinding::keep_binder(
 fn[D] lib_binding_read_context_sep(
   binder : (@kernel.RelDecl, (AccessKey) -> LibBindingT[D]) -> LibBindingT[D],
   cxt : @kernel.RelContext,
-  cc : (
-    (@list.List[AccessKey], @list.List[AccessKey], @list.List[AccessKey]),
-  ) -> LibBindingT[D],
+  cc : ((@list.List[AccessKey], @list.List[AccessKey], @list.List[AccessKey])) -> LibBindingT[
+    D,
+  ],
 ) -> LibBindingT[D] {
   LibBinding::fold_left_state_3(
     (x : @list.List[AccessKey], y : @list.List[AccessKey]) => x.concat(y),
     cxt.decls,
-    (_, decl, cc) => binder(decl, key => match decl {
-      LocalAssum(_) =>
-        cc((@list.List([key]), @list.List([]), @list.List([key])))
-      LocalDef(_) => cc((@list.List([]), @list.List([key]), @list.List([key])))
-    }),
+    (_, decl, cc) => {
+      binder(decl, key => {
+        match decl {
+          LocalAssum(_) =>
+            cc((@list.List([key]), @list.List([]), @list.List([key])))
+          LocalDef(_) =>
+            cc((@list.List([]), @list.List([key]), @list.List([key])))
+        }
+      })
+    },
     cc,
   )
 }
@@ -1015,9 +1056,9 @@ pub fn[A] LibBinding::add_context_sep(
   fresh : Freshness,
   naming_scheme : NamingScheme,
   cxt : @kernel.RelContext,
-  cc : (
-    (@list.List[AccessKey], @list.List[AccessKey], @list.List[AccessKey]),
-  ) -> LibBindingT[A],
+  cc : ((@list.List[AccessKey], @list.List[AccessKey], @list.List[AccessKey])) -> LibBindingT[
+    A,
+  ],
 ) -> LibBindingT[A] {
   lib_binding_read_context_sep(
     (decl, k) => LibBinding::add_decl(fresh, naming_scheme, decl, k),
@@ -1037,9 +1078,9 @@ pub fn[A] LibBinding::closure_context(
   cc : (@list.List[AccessKey]) -> LibBindingT[A],
 ) -> LibBindingT[A] {
   lib_binding_read_context_sep_forget(
-    (decl, k) => LibBinding::build_binder(
-      m, binder, fresh, naming_scheme, decl, k,
-    ),
+    (decl, k) => {
+      LibBinding::build_binder(m, binder, fresh, naming_scheme, decl, k)
+    },
     cxt,
     cc,
   )
@@ -1053,14 +1094,14 @@ pub fn[A] LibBinding::closure_context_sep(
   fresh : Freshness,
   naming_scheme : NamingScheme,
   cxt : @kernel.RelContext,
-  cc : (
-    (@list.List[AccessKey], @list.List[AccessKey], @list.List[AccessKey]),
-  ) -> LibBindingT[A],
+  cc : ((@list.List[AccessKey], @list.List[AccessKey], @list.List[AccessKey])) -> LibBindingT[
+    A,
+  ],
 ) -> LibBindingT[A] {
   lib_binding_read_context_sep(
-    (decl, k) => LibBinding::build_binder(
-      m, binder, fresh, naming_scheme, decl, k,
-    ),
+    (decl, k) => {
+      LibBinding::build_binder(m, binder, fresh, naming_scheme, decl, k)
+    },
     cxt,
     cc,
   )
@@ -1084,13 +1125,8 @@ pub fn[A] LibBinding::rebind(
       BinderProd => LibBinding::whd_decompose_prod_decls(ty)(s, sigma)
       BinderLambda => LibBinding::decompose_lambda_decls(ty)(s, sigma)
     }
-    LibBinding::closure_context(
-      m,
-      binder,
-      freshness,
-      naming_scheme,
-      locs,
-      key_locs => (s, sigma) => {
+    LibBinding::closure_context(m, binder, freshness, naming_scheme, locs, key_locs => {
+      (s, sigma) => {
         // rebind the head
         let (sigma, sort) = LibBinding::retyping_sort_of(hd)(s, sigma)
         let rev_hd = @engine.ESorts::relevance_of_sort(sort)
@@ -1103,8 +1139,8 @@ pub fn[A] LibBinding::rebind(
           LocalAssum(name_hd, hd),
           key_hd => cc((key_locs, key_hd)),
         )(s, sigma)
-      },
-    )(s, sigma)
+      }
+    })(s, sigma)
   }
 }
 
@@ -1118,12 +1154,12 @@ pub fn LibBinding::read_by_decl(
     @kernel.Constr,
   ],
   cc_letin : (
-    Int,
+    Int32,
     AccessKey,
     (@list.List[AccessKey]) -> LibBindingT[@kernel.Constr],
   ) -> LibBindingT[@kernel.Constr],
   cc_var : (
-    Int,
+    Int32,
     AccessKey,
     (@list.List[AccessKey]) -> LibBindingT[@kernel.Constr],
   ) -> LibBindingT[@kernel.Constr],
@@ -1132,10 +1168,14 @@ pub fn LibBinding::read_by_decl(
   LibBinding::fold_left_state(
     (x : @list.List[AccessKey], y : @list.List[AccessKey]) => x.concat(y),
     cxt.decls,
-    (pos_decl, decl, cc) => binder(decl, key => match decl {
-      LocalDef(_) => cc_letin(pos_decl, key, cc)
-      LocalAssum(_) => cc_var(pos_decl, key, cc)
-    }),
+    (pos_decl, decl, cc) => {
+      binder(decl, key => {
+        match decl {
+          LocalDef(_) => cc_letin(pos_decl, key, cc)
+          LocalAssum(_) => cc_var(pos_decl, key, cc)
+        }
+      })
+    },
     cc,
   )
 }
@@ -1160,7 +1200,7 @@ pub fn LibBinding::get_args(
     let args = rev_cxt.drop(nb_params_letin)
     let args = @engine.Vars::subst_instance_context(
       u,
-      @engine.of_rel_context({ decls: args.rev() }),
+      @engine.of_rel_context({ decls: args.rev(), }),
     )
     let (sigma, (_, xs)) = LibBinding::decompose_app(
       @engine.Vars::subst_instance_constr(u, ty),
@@ -1178,7 +1218,7 @@ pub fn[A, B] LibBinding::iterate_ctors(
   ind : @kernel.OneInductiveBody,
   u : @kernel.Instance,
   tp : (
-    Int,
+    Int32,
     (@kernel.RelContext, Array[@kernel.Constr]),
     (A) -> LibBindingT[B],
   ) -> LibBindingT[B],
@@ -1189,9 +1229,12 @@ pub fn[A, B] LibBinding::iterate_ctors(
       (_, c) => LibBinding::get_args(mib, u, c),
       ind.mind_nf_lc,
     )(s, sigma)
-    LibBinding::fold_right_state((a, l) => l.prepend(a), @list.List(ctors), tp, cc)(
-      s, sigma,
-    )
+    LibBinding::fold_right_state(
+      (a, l) => l.prepend(a),
+      @list.List(ctors),
+      tp,
+      cc,
+    )(s, sigma)
   }
 }
 
@@ -1216,13 +1259,16 @@ pub fn LibBinding::make_ind(
 /// [make_cst ((kn, pos_ind), u) pos_ctor key_uparams key_nuparams args]
 pub fn LibBinding::make_cst(
   indu : (@kernel.Inductive, @kernel.Instance),
-  pos_ctor : Int,
+  pos_ctor : Int32,
   key_uparams : @list.List[AccessKey],
   key_nuparams : @list.List[AccessKey],
   args : Array[@kernel.Constr],
 ) -> LibBindingT[@kernel.Constr] {
   (s, sigma) => {
-    let t_cst = @engine.mk_construct_u({ ind: indu.0, idx: 1 + pos_ctor }, indu.1)
+    let t_cst = @engine.mk_construct_u(
+      { ind: indu.0, idx: 1 + pos_ctor, },
+      indu.1,
+    )
     let (sigma, params) = LibBindingState::get_terms(
       key_uparams.concat(key_nuparams),
     )(s, sigma)
@@ -1234,11 +1280,11 @@ pub fn LibBinding::make_cst(
 /// [make_fix ind_bodies focus fix_rarg fix_name fix_type tmc]
 pub fn[A] LibBinding::make_fix(
   ind_bodies : @list.List[A],
-  focus : Int,
-  fix_rarg : (Int, A) -> Int,
-  fix_name : (Int, A) -> @kernel.BinderAnnot,
-  fix_type : (Int, A) -> LibBindingT[@kernel.Constr],
-  tmc : ((@list.List[AccessKey], Int, A)) -> LibBindingT[@kernel.Constr],
+  focus : Int32,
+  fix_rarg : (Int32, A) -> Int32,
+  fix_name : (Int32, A) -> @kernel.BinderAnnot,
+  fix_type : (Int32, A) -> LibBindingT[@kernel.Constr],
+  tmc : ((@list.List[AccessKey], Int32, A)) -> LibBindingT[@kernel.Constr],
 ) -> LibBindingT[@kernel.Constr] {
   (s, sigma) => {
     // data fix
@@ -1252,28 +1298,32 @@ pub fn[A] LibBinding::make_fix(
       .zip(fix_types)
       .mapi((i, nt) => @kernel.RelDecl::LocalAssum(nt.0, @kernel.lift(i, nt.1)))
       .rev()
-    LibBinding::add_context(Fresh, LibBinding::naming_id, { decls: fix_context }, key_fix => (
-      s,
-      sigma,
-    ) => {
-      let (sigma, fix_bodies) = LibBindingState::list_mapi(
-        (pos_list, ind) => tmc((key_fix, pos_list, ind)),
-        ind_bodies,
-      )(s, sigma)
-      // result
-      (
-        sigma,
-        @engine.mk_fix({
-          recindxs: rargs.to_array(),
-          index: focus,
-          decl: {
-            names: fix_names.to_array(),
-            types: fix_types.to_array(),
-            bodies: fix_bodies.to_array(),
-          },
-        }),
-      )
-    })(s, sigma)
+    LibBinding::add_context(
+      Fresh,
+      LibBinding::naming_id,
+      { decls: fix_context, },
+      key_fix => {
+        (s, sigma) => {
+          let (sigma, fix_bodies) = LibBindingState::list_mapi(
+            (pos_list, ind) => tmc((key_fix, pos_list, ind)),
+            ind_bodies,
+          )(s, sigma)
+          // result
+          (
+            sigma,
+            @engine.mk_fix({
+              recindxs: rargs.to_array(),
+              index: focus,
+              decl: {
+                names: fix_names.to_array(),
+                types: fix_types.to_array(),
+                bodies: fix_bodies.to_array(),
+              },
+            }),
+          )
+        }
+      },
+    )(s, sigma)
   }
 }
 
@@ -1314,7 +1364,7 @@ pub fn LibBinding::make_case_or_projections(
   case_relevance : @kernel.Relevance,
   tm_match : @kernel.Constr,
   tc : (
-    (@list.List[AccessKey], @list.List[AccessKey], @list.List[AccessKey], Int),
+    (@list.List[AccessKey], @list.List[AccessKey], @list.List[AccessKey], Int32),
   ) -> LibBindingT[@kernel.Constr],
 ) -> LibBindingT[@kernel.Constr] {
   (s, sigma) => {
@@ -1333,76 +1383,74 @@ pub fn LibBinding::make_case_or_projections(
     let case_pred : LibBindingT[@kernel.CaseReturn] = (s, sigma) => {
       // indices
       let (sigma, indices) = LibBinding::get_indices(indb, u)(s, sigma)
-      LibBinding::add_context_sep(Fresh, naming_vars, indices, keys => (
-        s,
-        sigma,
-      ) => {
-        let (key_fresh_indices, _, key_both) = keys
-        // new var
-        let (sigma, inst_ind) = LibBindingState::get_terms(
-          key_uparams.concat(key_nuparams).concat(key_fresh_indices),
-        )(s, sigma)
-        let ty_var = @engine.mk_app_e(@engine.mk_ind_u(ind, u), inst_ind)
-        let name_var_match = @kernel.BinderAnnot::make(
-          Anonymous,
-          relevance_of_inductive(s.env, (ind, u)),
-        )
-        LibBinding::add_decl(
-          Fresh,
-          naming_vars,
-          LocalAssum(name_var_match, ty_var),
-          key_var_match => (s, sigma) => {
-            // return type
-            let (sigma, fresh_annot) = LibBindingState::get_anames(
-              key_both.concat(@list.List([key_var_match])),
+      LibBinding::add_context_sep(Fresh, naming_vars, indices, keys => {
+        (s, sigma) => {
+          let (key_fresh_indices, _, key_both) = keys
+          // new var
+          let (sigma, inst_ind) = LibBindingState::get_terms(
+            key_uparams.concat(key_nuparams).concat(key_fresh_indices),
+          )(s, sigma)
+          let ty_var = @engine.mk_app_e(@engine.mk_ind_u(ind, u), inst_ind)
+          let name_var_match = @kernel.BinderAnnot::make(
+            Anonymous,
+            relevance_of_inductive(s.env, (ind, u)),
+          )
+          LibBinding::add_decl(
+            Fresh,
+            naming_vars,
+            LocalAssum(name_var_match, ty_var),
+            key_var_match => {
+              (s, sigma) => {
+                // return type
+                let (sigma, fresh_annot) = LibBindingState::get_anames(
+                  key_both.concat(@list.List([key_var_match])),
+                )(s, sigma)
+                let (sigma, return_type) = mk_case_pred(
+                  key_fresh_indices, key_var_match,
+                )(s, sigma)
+                (
+                  sigma,
+                  (
+                    {
+                      names: fresh_annot,
+                      body: return_type,
+                      relevance: case_relevance,
+                    } : @kernel.CaseReturn),
+                )
+              }
+            },
+          )(s, sigma)
+        }
+      })(s, sigma)
+    }
+    let branch = (pos_ctor : Int32, ctor : (@kernel.RelContext, @kernel.Constr)) => {
+      (s : LibBindingState, sigma : @engine.EvarMap) => {
+        let (sigma, args) = LibBinding::get_args(mib, u, ctor)(s, sigma)
+        let args = args.0
+        LibBinding::add_context_sep(Old, naming_vars, args, keys => {
+          (s, sigma) => {
+            let (key_args, key_letin, key_both) = keys
+            let (sigma, branches_body) = tc(
+              (key_args, key_letin, key_both, pos_ctor),
             )(s, sigma)
-            let (sigma, return_type) = mk_case_pred(
-              key_fresh_indices, key_var_match,
-            )(s, sigma)
+            let (sigma, names_args) = LibBindingState::get_anames(key_both)(
+              s, sigma,
+            )
             (
               sigma,
-              ({
-                names: fresh_annot,
-                body: return_type,
-                relevance: case_relevance,
-              } : @kernel.CaseReturn),
+              ({ names: names_args, body: branches_body, } : @kernel.CaseBranch),
             )
-          },
-        )(s, sigma)
-      })(s, sigma)
-    }
-    let branch = (
-      pos_ctor : Int,
-      ctor : (@kernel.RelContext, @kernel.Constr),
-    ) => (s : LibBindingState, sigma : @engine.EvarMap) => {
-      let (sigma, args) = LibBinding::get_args(mib, u, ctor)(s, sigma)
-      let args = args.0
-      LibBinding::add_context_sep(Old, naming_vars, args, keys => (s, sigma) => {
-        let (key_args, key_letin, key_both) = keys
-        let (sigma, branches_body) = tc(
-          (key_args, key_letin, key_both, pos_ctor),
-        )(s, sigma)
-        let (sigma, names_args) = LibBindingState::get_anames(key_both)(
-          s, sigma,
-        )
-        (sigma, ({ names: names_args, body: branches_body } : @kernel.CaseBranch))
-      })(s, sigma)
+          }
+        })(s, sigma)
+      }
     }
     let (sigma, case_pred) = case_pred(s, sigma)
-    let (sigma, branches) = LibBindingState::array_mapi(
-      branch,
-      indb.mind_nf_lc,
-    )(s, sigma)
+    let (sigma, branches) = LibBindingState::array_mapi(branch, indb.mind_nf_lc)(
+      s, sigma,
+    )
     let env = s.env
     let e = @kernel.expand_case(
-      env,
-      case_info,
-      u,
-      params,
-      case_pred,
-      case_invert,
-      tm_match,
-      branches,
+      env, case_info, u, params, case_pred, case_invert, tm_match, branches,
     )
     let c = simple_make_case_or_project(
       env,

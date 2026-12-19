@@ -22,7 +22,7 @@ fn dt_test_flags() -> @pretyping.DetypeFlags {
 
 ///|
 fn dt_test_detype(
-  flags? : @pretyping.DetypeFlags = dt_test_flags(),
+  flags~ : @pretyping.DetypeFlags = dt_test_flags(),
   env : @kernel.Env,
   c : @kernel.Constr,
 ) -> @pretyping.GlobConstr raise {
@@ -65,10 +65,10 @@ fn dt_test_nat_case(
     ci,
     @engine.EInstance::empty(),
     [],
-    { names: [pt_na("n")], body: pt_nat(), relevance: Relevant },
+    { names: [pt_na("n")], body: pt_nat(), relevance: Relevant, },
     NoInvert,
     scrut,
-    [{ names: [], body: pt_o() }, { names: [pt_na("m")], body: s_branch }],
+    [{ names: [], body: pt_o(), }, { names: [pt_na("m")], body: s_branch, }],
   )
 }
 
@@ -131,8 +131,10 @@ test "detyping: binders and renaming" {
     _ => fail("expected a let-in")
   }
   // The type is displayed with nonpropositional_letin_types
-  let flags = { ..dt_test_flags(), nonpropositional_letin_types: true }
-  assert_true(dt_test_detype(flags~, env, t).get() is GLetIn(_, _, _, Some(_), _))
+  let flags = { ..dt_test_flags(), nonpropositional_letin_types: true, }
+  assert_true(
+    dt_test_detype(flags~, env, t).get() is GLetIn(_, _, _, Some(_), _),
+  )
   // Unbound de Bruijn indices and the context hole
   assert_true(dt_test_is_var(dt_test_detype(env, Rel(3)), "_UNBOUND_REL_3"))
   assert_true(
@@ -150,7 +152,7 @@ test "detyping: binders and renaming" {
     @pretyping.detype(Now, flags=dt_test_flags(), avoid~, env, sigma0, id_x).get()
     is GLambda(Name("x0"), _, _, _, _),
   )
-  let flags = { ..dt_test_flags(), fast_names: true }
+  let flags = { ..dt_test_flags(), fast_names: true, }
   let xx = @kernel.Constr::Lambda(
     pt_na("x"),
     pt_nat(),
@@ -194,7 +196,8 @@ test "detyping: sorts" {
     ),
   )
   match dt_test_detype(pt_env(), @kernel.mk_set).get() {
-    GSort(s) => assert_true(@pretyping.glob_sort_eq(s, @pretyping.glob_set_sort))
+    GSort(s) =>
+      assert_true(@pretyping.glob_sort_eq(s, @pretyping.glob_set_sort))
     _ => fail("expected a sort")
   }
 }
@@ -256,9 +259,9 @@ test "detyping: match on nat" {
   // Through the reconstruction of the pattern-matching tree ...
   check(dt_test_flags())
   // ... and through the fallback (Printing Matching off)
-  check({ ..dt_test_flags(), matching: false })
+  check({ ..dt_test_flags(), matching: false, })
   // With a non-synthesizable return clause, the predicate is printed
-  let flags = { ..dt_test_flags(), synth_match_return: false }
+  let flags = { ..dt_test_flags(), synth_match_return: false, }
   match dt_test_detype(flags~, env, t).get() {
     GLambda(_, _, _, _, body) =>
       match body.get() {
@@ -321,10 +324,12 @@ test "detyping: fixpoint" {
       assert_true(obd is None)
       assert_true(dt_test_is_ref(ty, dt_test_nat_ref()))
       assert_true(dt_test_is_ref(tyl[0], dt_test_nat_ref()))
-      dt_test_check_nat_match(bodies[0], "n", (rhs, m) => match rhs.get() {
-        GApp(f, args) =>
-          dt_test_is_var(f, "f") && dt_test_is_var(args.to_array()[0], m)
-        _ => false
+      dt_test_check_nat_match(bodies[0], "n", (rhs, m) => {
+        match rhs.get() {
+          GApp(f, args) =>
+            dt_test_is_var(f, "f") && dt_test_is_var(args.to_array()[0], m)
+          _ => false
+        }
       })
     }
     _ => fail("expected a fixpoint")
@@ -345,17 +350,22 @@ test "detyping: renaming lookups, substitution and factorization" {
   assert_eq(@pretyping.lookup_name_as_displayed(env, sigma, t, "y"), None)
   assert_eq(@pretyping.lookup_index_as_renamed(env, sigma, t, 1), Some(2))
   // Substitution by the empty substitution shares the term
-  let g = dt_test_detype(env, @kernel.Constr::Lambda(pt_na("y"), pt_nat(), pt_s(Rel(1))))
+  let g = dt_test_detype(
+    env,
+    @kernel.Constr::Lambda(pt_na("y"), pt_nat(), pt_s(Rel(1))),
+  )
   let g2 = @pretyping.subst_glob_constr(env, @kernel.empty_subst, g)
   assert_true(@pretyping.glob_constr_eq(g, g2))
   // Two clauses with the same right-hand side are factorized
-  let pat = (i : Int) => @lib.DAst::make(
-    @pretyping.CasesPatternR::PatCstr(
-      { ind: pt_nat_ind(), idx: i },
-      @list.List([]),
-      Anonymous,
-    ),
-  )
+  let pat = (i : Int32) => {
+    @lib.DAst::make(
+      @pretyping.CasesPatternR::PatCstr(
+        { ind: pt_nat_ind(), idx: i, },
+        @list.List([]),
+        Anonymous,
+      ),
+    )
+  }
   let rhs = @lib.DAst::make(@pretyping.GlobConstrR::GVar("z"))
   let eqns = @list.List([
     @lib.CAst::make((@list.List([]), @list.List([pat(1)]), rhs)),
@@ -368,6 +378,6 @@ test "detyping: renaming lookups, substitution and factorization" {
   let res = @pretyping.factorize_eqns(flags~, eqns).to_array()
   assert_eq(res.length(), 1)
   assert_eq(res[0].v.1.length(), 2)
-  let flags = { ..flags, factorize_match_patterns: false }
+  let flags = { ..flags, factorize_match_patterns: false, }
   assert_eq(@pretyping.factorize_eqns(flags~, eqns).length(), 2)
 }

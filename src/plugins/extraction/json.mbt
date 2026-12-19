@@ -27,7 +27,7 @@ fn json_str(s : String) -> @lib.Pp {
 
 ///|
 /// [json_int i]
-fn json_int(i : Int) -> @lib.Pp {
+fn json_int(i : Int32) -> @lib.Pp {
   @lib.int(i)
 }
 
@@ -123,9 +123,9 @@ fn json_preamble(
       (
         "used_modules",
         json_list(
-          @list.List(used_modules.to_array()).map(mf => json_str(
-            file_of_modfile(table.get_table(), mf),
-          )),
+          @list.List(used_modules.to_array()).map(mf => {
+            json_str(file_of_modfile(table.get_table(), mf))
+          }),
         ),
       ),
     ]),
@@ -136,7 +136,7 @@ fn json_preamble(
 
 ///|
 /// [List.nth l (pred i)] ([None] for [Failure _]).
-fn[A] json_list_nth_opt(l : @list.List[A], i : Int) -> A? {
+fn[A] json_list_nth_opt(l : @list.List[A], i : Int32) -> A? {
   if i < 0 {
     abort("List.nth: invalid argument")
   }
@@ -145,7 +145,11 @@ fn[A] json_list_nth_opt(l : @list.List[A], i : Int) -> A? {
 
 ///|
 /// [json_type table vl t]
-fn json_type(table : State, vl : @list.List[String], t : MlType) -> @lib.Pp raise {
+fn json_type(
+  table : State,
+  vl : @list.List[String],
+  t : MlType,
+) -> @lib.Pp raise {
   match t {
     Tmeta(_) | TvarPrime(_) => abort("Json.json_type: assert false")
     Tvar(i) =>
@@ -347,10 +351,7 @@ fn json_expr(table : State, env : Env, t : MlAst) -> @lib.Pp raise {
       json_dict(
         @list.List([
           ("what", json_str("expr:string")),
-          (
-            "string",
-            json_str(@utf8.decode_lossy(@kernel.pstring_to_string(s))),
-          ),
+          ("string", json_str(@utf8.decode_lossy(@kernel.pstring_to_string(s)))),
         ]),
       )
     MLparray(t, def) => {
@@ -481,10 +482,12 @@ fn json_pp_decl(table : State, d : MlDecl) -> @lib.Pp raise {
     Dind(defs) =>
       bk_prvecti_with_sep(
         @lib.pr_comma,
-        (_, p : MlIndPacket) => if p.ip_logical {
-          @lib.str("")
-        } else {
-          json_ind(table, p, p.ip_vars, p.ip_types)
+        (_, p : MlIndPacket) => {
+          if p.ip_logical {
+            @lib.str("")
+          } else {
+            json_ind(table, p, p.ip_vars, p.ip_types)
+          }
         },
         defs.ind_packets,
       )
@@ -518,10 +521,7 @@ fn json_pp_decl(table : State, d : MlDecl) -> @lib.Pp raise {
         }),
       )
       json_dict(
-        @list.List([
-          ("what", json_str("decl:fixgroup")),
-          ("fixlist", fixlist),
-        ]),
+        @list.List([("what", json_str("decl:fixgroup")), ("fixlist", fixlist)]),
       )
     }
     Dterm(r, a, t) => {
@@ -560,8 +560,7 @@ fn json_pp_module_expr(
   me : MlModuleExpr,
 ) -> @list.List[@lib.Pp] raise {
   match me {
-    MEstruct(_, sel) =>
-      sel.map(e => json_pp_structure_elem(table, e)).flatten()
+    MEstruct(_, sel) => sel.map(e => json_pp_structure_elem(table, e)).flatten()
     MEfunctor(_) => @list.List([]) // for the moment we simply discard unapplied functors
     MEident(_) | MEapply(_) => abort("Json.pp_module_expr: assert false") // should be expansed in extract_env
   }

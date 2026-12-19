@@ -3,9 +3,11 @@
 ///|
 test "CDebug: create, flags and printing" {
   let msgs : Array[String] = []
-  let id = @lib.Feedback::add_feeder(fb => match fb.contents {
-    Message(_, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
-    _ => ()
+  let id = @lib.Feedback::add_feeder(fb => {
+    match fb.contents {
+      Message(_, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
+      _ => ()
+    }
   })
   defer @lib.Feedback::del_feeder(id)
   let (flag, pp) = @lib.CDebug::create_full(name="cdebugt-b")
@@ -16,9 +18,12 @@ test "CDebug: create, flags and printing" {
   assert_true(@lib.CDebug::get_flag(flag))
   pp(() => @lib.str("shown"))
   pp2(() => @lib.str("hidden too"))
-  inspect(msgs, content=(
-    #|[[cdebugt-b] shown]
-  ))
+  inspect(
+    msgs,
+    content=(
+      #|[[cdebugt-b] shown]
+    ),
+  )
   let flags = @lib.CDebug::get_flags()
   assert_true(flags.has_prefix("-all,-backtrace,"))
   // decreasing order of the names
@@ -31,10 +36,12 @@ test "CDebug: create, flags and printing" {
 
 ///|
 test "CDebug: errors" {
-  let err = (f : () -> Unit raise) => try f() catch {
-    e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
-  } noraise {
-    _ => "no error"
+  let err = (f : () -> Unit raise) => {
+    try f() catch {
+      e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
+    } noraise {
+      _ => "no error"
+    }
   }
   inspect(
     err(() => @lib.CDebug::set_flags("a,,b")),

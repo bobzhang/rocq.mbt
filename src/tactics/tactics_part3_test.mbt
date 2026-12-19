@@ -20,9 +20,11 @@ fn tac2_t_refiner(e : @proofs.RefinerErrorKind) -> String {
     UnresolvedBindings(l) =>
       "UnresolvedBindings " +
       l
-      .map(na => match na {
-        Name(id) => id
-        Anonymous => "_"
+      .map(na => {
+        match na {
+          Name(id) => id
+          Anonymous => "_"
+        }
       })
       .to_array()
       .join(" ")
@@ -89,9 +91,7 @@ fn tac2_t_arrow(a : @kernel.Constr, b : @kernel.Constr) -> @kernel.Constr {
 
 ///|
 fn tac2_t_intros(names : Array[String]) -> @engine.Tactic[Unit] {
-  @tactics.tcl_thenlist(
-    @list.List(names.map(n => @tactics.Simple::intro(n))),
-  )
+  @tactics.tcl_thenlist(@list.List(names.map(n => @tactics.Simple::intro(n))))
 }
 
 ///|
@@ -105,7 +105,9 @@ fn tac2_t_ipat_id(
 fn tac2_t_ipat_and(
   l : Array[@lib.CAst[@proofs.IntroPatternExpr[@proofs.DelayedOpenConstr]]],
 ) -> @lib.CAst[@proofs.IntroPatternExpr[@proofs.DelayedOpenConstr]] {
-  @lib.CAst::make(IntroAction(IntroOrAndPattern(IntroAndPattern(@list.List(l)))))
+  @lib.CAst::make(
+    IntroAction(IntroOrAndPattern(IntroAndPattern(@list.List(l)))),
+  )
 }
 
 ///|
@@ -115,7 +117,9 @@ fn tac2_t_ipat_or(
   ],
 ) -> @lib.CAst[@proofs.IntroPatternExpr[@proofs.DelayedOpenConstr]] {
   @lib.CAst::make(
-    IntroAction(IntroOrAndPattern(IntroOrPattern(@list.List(ll.map(l => @list.List(l)))))),
+    IntroAction(
+      IntroOrAndPattern(IntroOrPattern(@list.List(ll.map(l => @list.List(l))))),
+    ),
   )
 }
 
@@ -141,18 +145,27 @@ fn tac2_t_modus_ponens() -> @kernel.Constr {
 test "apply: hypothesis, then assumption" {
   let pr = tt_start(tac2_t_modus_ponens())
   let pr = tt_run(pr, tac2_t_intros(["P", "Q", "H", "p"]))
-  inspect(tt_goals(pr), content=(
-    #|P : Prop, Q : Prop, H : (forall _ : P, Q), p : P |- Q
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|P : Prop, Q : Prop, H : (forall _ : P, Q), p : P |- Q
+    ),
+  )
   let pr = tt_run(pr, @tactics.apply(@engine.mk_var("H")))
-  inspect(tt_goals(pr), content=(
-    #|P : Prop, Q : Prop, H : (forall _ : P, Q), p : P |- P
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|P : Prop, Q : Prop, H : (forall _ : P, Q), p : P |- P
+    ),
+  )
   let pr = tt_run(pr, @tactics.assumption())
   inspect(pr.is_done(), content="true")
-  inspect(tt_term(pr), content=(
-    #|(fun (P Q : Prop) (H : forall _ : P, Q) (p : P) => H p)
-  ))
+  inspect(
+    tt_term(pr),
+    content=(
+      #|(fun (P Q : Prop) (H : forall _ : P, Q) (p : P) => H p)
+    ),
+  )
 }
 
 ///|
@@ -161,15 +174,17 @@ test "apply: errors" {
   let pr = tt_run(pr, tac2_t_intros(["P", "Q", "H", "p"]))
   // [apply p] with p : P on goal Q
   inspect(
-    tac2_t_unif_err(() => ignore(tt_run(pr, @tactics.apply(@engine.mk_var("p"))))),
+    tac2_t_unif_err(() => {
+      ignore(tt_run(pr, @tactics.apply(@engine.mk_var("p"))))
+    }),
     content=(
       #|ClenvCannotUnify P with Q
     ),
   )
   // eq_refl does not prove Q (the meta numbers depend on the test order)
-  let msg = tac2_t_unif_err(() => ignore(
-    tt_run(pr, @tactics.apply(tt_c("eq_refl"))),
-  ))
+  let msg = tac2_t_unif_err(() => {
+    ignore(tt_run(pr, @tactics.apply(tt_c("eq_refl"))))
+  })
   inspect(
     msg.has_prefix("ClenvCannotUnify (eq ?M") && msg.has_suffix(" with Q"),
     content="true",
@@ -200,17 +215,20 @@ test "apply with bindings and eapply" {
     @list.List([@lib.CAst::make((NamedHyp(@lib.CAst::make("m")), tt_num(1)))]),
   )
   let pr = tt_run(pr, @tactics.apply_with_bindings((tt_c("le_S"), lb)))
-  inspect(tt_goals(pr), content=(
-    #| |- (le O (S O))
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #| |- (le O (S O))
+    ),
+  )
   // a binding for a variable which does not exist
   let lb2 : @proofs.Bindings[@kernel.Constr] = ExplicitBindings(
     @list.List([@lib.CAst::make((NamedHyp(@lib.CAst::make("k")), tt_num(1)))]),
   )
   inspect(
-    tt_err(() => ignore(
-      tt_run(pr, @tactics.apply_with_bindings((tt_c("le_S"), lb2))),
-    )),
+    tt_err(() => {
+      ignore(tt_run(pr, @tactics.apply_with_bindings((tt_c("le_S"), lb2))))
+    }),
     content=(
       #|No such bound variable k (possible names are: n and m).
     ),
@@ -221,9 +239,12 @@ test "apply with bindings and eapply" {
   // eapply le_S: m is found by unification too
   let pr = tt_start(goal)
   let pr = tt_run(pr, @tactics.eapply(tt_c("le_S")))
-  inspect(tt_goals(pr), content=(
-    #| |- (le O (S O))
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #| |- (le O (S O))
+    ),
+  )
   // apply eq_trans cannot find the middle term
   let pr_t = tt_start(tt_eq_nat(tt_num(1), tt_num(1)))
   inspect(
@@ -234,16 +255,19 @@ test "apply with bindings and eapply" {
   )
   // eapply eq_trans leaves it as an existential variable
   let pr_t = tt_run(pr_t, @tactics.eapply(tt_c("eq_trans")))
-  inspect(tt_goals(pr_t), content=(
-    #| |- (eq nat (S O) ?y)
-    #| |- (eq nat ?y (S O))
-  ))
+  inspect(
+    tt_goals(pr_t),
+    content=(
+      #| |- (eq nat (S O) ?y)
+      #| |- (eq nat ?y (S O))
+    ),
+  )
   // apply (le_S 0): m is found by unification
   let pr = tt_start(goal)
   inspect(
-    tt_err(() => ignore(
-      tt_run(pr, @tactics.apply(tt_app(tt_c("le_S"), [tt_num(0)]))),
-    )),
+    tt_err(() => {
+      ignore(tt_run(pr, @tactics.apply(tt_app(tt_c("le_S"), [tt_num(0)]))))
+    }),
     content=(
       #|no error
     ),
@@ -264,9 +288,12 @@ test "exact and exact_check" {
   )
   let pr = tt_run(pr, @tactics.exact_check(@engine.mk_var("p")))
   inspect(pr.is_done(), content="true")
-  inspect(tt_term(pr), content=(
-    #|(fun (P : Prop) (p : P) => p)
-  ))
+  inspect(
+    tt_term(pr),
+    content=(
+      #|(fun (P : Prop) (p : P) => p)
+    ),
+  )
 }
 
 ///|
@@ -281,9 +308,12 @@ test "constructor, split, left, right, exists" {
   inspect(tt_goals(pr), content=" |- True\n |- True")
   let pr = tt_run(pr, @tactics.one_constructor(1, NoBindings))
   inspect(pr.is_done(), content="true")
-  inspect(tt_term(pr), content=(
-    #|(conj True True I I)
-  ))
+  inspect(
+    tt_term(pr),
+    content=(
+      #|(conj True True I I)
+    ),
+  )
   // False \/ True
   let pr = tt_start(tt_app(or_, [false_, true_]))
   let pr = tt_run(pr, @tactics.simplest_left())
@@ -295,12 +325,18 @@ test "constructor, split, left, right, exists" {
   let pr = tt_start(tt_app(or_, [false_, true_]))
   let pr = tt_run(
     pr,
-    @tactics.any_constructor(false, Some(@tactics.one_constructor(1, NoBindings))),
+    @tactics.any_constructor(
+      false,
+      Some(@tactics.one_constructor(1, NoBindings)),
+    ),
   )
   inspect(pr.is_done(), content="true")
-  inspect(tt_term(pr), content=(
-    #|(or_intror False True I)
-  ))
+  inspect(
+    tt_term(pr),
+    content=(
+      #|(or_intror False True I)
+    ),
+  )
   // left on a type with one constructor
   let pr = tt_start(tt_app(and_, [true_, true_]))
   inspect(
@@ -333,14 +369,20 @@ test "constructor, split, left, right, exists" {
       @list.List([ImplicitBindings(@list.List([tt_num(0)]))]),
     ),
   )
-  inspect(tt_goals(pr), content=(
-    #| |- (eq nat O O)
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #| |- (eq nat O O)
+    ),
+  )
   let pr = tt_run(pr, @tactics.reflexivity())
   inspect(pr.is_done(), content="true")
-  inspect(tt_term(pr), content=(
-    #|(ex_intro nat (fun n : nat => eq nat n O) O (eq_refl nat O))
-  ))
+  inspect(
+    tt_term(pr),
+    content=(
+      #|(ex_intro nat (fun n : nat => eq nat n O) O (eq_refl nat O))
+    ),
+  )
 }
 
 ///|
@@ -353,7 +395,10 @@ test "intro patterns: conjunction and disjunction" {
     tac2_t_prod(
       "B",
       tac2_t_prop(),
-      tac2_t_arrow(tt_app(and_, [Rel(2), Rel(1)]), tt_app(and_, [Rel(2), Rel(3)])),
+      tac2_t_arrow(
+        tt_app(and_, [Rel(2), Rel(1)]),
+        tt_app(and_, [Rel(2), Rel(3)]),
+      ),
     ),
   )
   let pr = tt_start(goal)
@@ -363,9 +408,12 @@ test "intro patterns: conjunction and disjunction" {
     tac2_t_ipat_and([tac2_t_ipat_id("a"), tac2_t_ipat_id("b")]),
   ])
   let pr = tt_run(pr, @tactics.intro_patterns(false, pats))
-  inspect(tt_goals(pr), content=(
-    #|A : Prop, B : Prop, a : A, b : B |- (and B A)
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|A : Prop, B : Prop, a : A, b : B |- (and B A)
+    ),
+  )
   let pr = tt_run(pr, @tactics.simplest_split())
   let pr = tt_run(pr, @tactics.assumption())
   let pr = tt_run(pr, @tactics.assumption())
@@ -383,61 +431,70 @@ test "intro patterns: conjunction and disjunction" {
     tac2_t_ipat_or([[tac2_t_ipat_id("H")], [tac2_t_ipat_id("H")]]),
   ])
   let pr = tt_run(pr, @tactics.intro_patterns(false, pats))
-  inspect(tt_goals(pr), content=(
-    #|A : Prop, H : A |- A
-    #|A : Prop, H : A |- A
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|A : Prop, H : A |- A
+      #|A : Prop, H : A |- A
+    ),
+  )
   let pr = tt_run(pr, @tactics.assumption())
   inspect(pr.is_done(), content="true")
   // errors: a name used twice, a wrong number of branches, an extra pattern
   let pr = tt_start(goal)
   inspect(
-    tt_err(() => ignore(
-      tt_run(
-        pr,
-        @tactics.intro_patterns(
-          false,
-          @list.List([tac2_t_ipat_id("A"), tac2_t_ipat_id("A")]),
+    tt_err(() => {
+      ignore(
+        tt_run(
+          pr,
+          @tactics.intro_patterns(
+            false,
+            @list.List([tac2_t_ipat_id("A"), tac2_t_ipat_id("A")]),
+          ),
         ),
-      ),
-    )),
+      )
+    }),
     content=(
       #|A is used twice.
     ),
   )
   inspect(
-    tt_err(() => ignore(
-      tt_run(
-        pr,
-        @tactics.intro_patterns(
-          false,
-          @list.List([
-            tac2_t_ipat_id("A"),
-            tac2_t_ipat_or([
-              [tac2_t_ipat_id("H")],
-              [tac2_t_ipat_id("H")],
-              [tac2_t_ipat_id("H")],
+    tt_err(() => {
+      ignore(
+        tt_run(
+          pr,
+          @tactics.intro_patterns(
+            false,
+            @list.List([
+              tac2_t_ipat_id("A"),
+              tac2_t_ipat_or([
+                [tac2_t_ipat_id("H")],
+                [tac2_t_ipat_id("H")],
+                [tac2_t_ipat_id("H")],
+              ]),
             ]),
-          ]),
+          ),
         ),
-      ),
-    )),
+      )
+    }),
     content=(
       #|Expects a disjunctive pattern with 2 branches.
     ),
   )
   inspect(
-    tt_err(() => ignore(
-      tt_run(
-        pr,
-        @tactics.intro_patterns_bound_to(
-          false,
-          1,
-          MoveLast,
-          @list.List([tac2_t_ipat_id("A"), tac2_t_ipat_id("B")]),
+    tt_err(() => {
+      ignore(
+        tt_run(
+          pr,
+          @tactics.intro_patterns_bound_to(
+            false,
+            1,
+            MoveLast,
+            @list.List([tac2_t_ipat_id("A"), tac2_t_ipat_id("B")]),
+          ),
         ),
-      ),
-    )),
+      )
+    }),
     content=(
       #|Unexpected name (at most 1 introduction pattern was expected in the branch).
     ),
@@ -459,21 +516,27 @@ test "assert, pose, set" {
       @tactics.one_constructor(1, NoBindings),
     ),
   )
-  inspect(tt_goals(pr), content=(
-    #|n : nat, H : True |- (eq nat n n)
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|n : nat, H : True |- (eq nat n n)
+    ),
+  )
   // pose (m := S n)
   let pr = tt_run(
     pr,
     @tactics.pose_tac(Name("m"), tt_app(tt_c("S"), [@engine.mk_var("n")])),
   )
-  inspect(tt_goals(pr), content=(
-    #|n : nat, H : True, m := (S n) : nat |- (eq nat n n)
-  ))
   inspect(
-    tt_err(() => ignore(
-      tt_run(pr, @tactics.pose_tac(Name("m"), @engine.mk_var("n"))),
-    )),
+    tt_goals(pr),
+    content=(
+      #|n : nat, H : True, m := (S n) : nat |- (eq nat n n)
+    ),
+  )
+  inspect(
+    tt_err(() => {
+      ignore(tt_run(pr, @tactics.pose_tac(Name("m"), @engine.mk_var("n"))))
+    }),
     content=(
       #|m is already declared.
     ),
@@ -489,9 +552,12 @@ test "assert, pose, set" {
       @pretyping.all_hyps_and_concl(),
     ),
   )
-  inspect(tt_goals(pr), content=(
-    #|n : nat, H : True, k := n : nat, m := (S k) : nat |- (eq nat k k)
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|n : nat, H : True, k := n : nat, m := (S k) : nat |- (eq nat k k)
+    ),
+  )
   // remember n as j (with an equation)
   let pr2 = tt_start(goal)
   let pr2 = tt_run(pr2, tac2_t_intros(["n"]))
@@ -505,9 +571,12 @@ test "assert, pose, set" {
       @pretyping.on_concl(),
     ),
   )
-  inspect(tt_goals(pr2), content=(
-    #|n : nat, j : nat, Heqj : (eq nat j n) |- (eq nat j j)
-  ))
+  inspect(
+    tt_goals(pr2),
+    content=(
+      #|n : nat, j : nat, Heqj : (eq nat j n) |- (eq nat j j)
+    ),
+  )
   // enough (H : n = n) by assumption
   let pr3 = tt_start(goal)
   let pr3 = tt_run(pr3, tac2_t_intros(["n"]))
@@ -519,9 +588,12 @@ test "assert, pose, set" {
       @tactics.assumption(),
     ),
   )
-  inspect(tt_goals(pr3), content=(
-    #|n : nat |- (eq nat n n)
-  ))
+  inspect(
+    tt_goals(pr3),
+    content=(
+      #|n : nat |- (eq nat n n)
+    ),
+  )
   // pose proof (eq_refl nat n) as E
   let pr4 = tt_start(goal)
   let pr4 = tt_run(pr4, tac2_t_intros(["n"]))
@@ -532,9 +604,12 @@ test "assert, pose, set" {
       tt_app(tt_c("eq_refl"), [tt_nat(), @engine.mk_var("n")]),
     ),
   )
-  inspect(tt_goals(pr4), content=(
-    #|n : nat, E : (eq nat n n) |- (eq nat n n)
-  ))
+  inspect(
+    tt_goals(pr4),
+    content=(
+      #|n : nat, E : (eq nat n n) |- (eq nat n n)
+    ),
+  )
   let pr4 = tt_run(pr4, @tactics.assumption())
   inspect(pr4.is_done(), content="true")
 }
@@ -553,9 +628,12 @@ test "specialize" {
       None,
     ),
   )
-  inspect(tt_goals(pr1), content=(
-    #|H : (eq nat O O) |- (eq nat O O)
-  ))
+  inspect(
+    tt_goals(pr1),
+    content=(
+      #|H : (eq nat O O) |- (eq nat O O)
+    ),
+  )
   let pr1 = tt_run(pr1, @tactics.assumption())
   inspect(pr1.is_done(), content="true")
   // with bindings
@@ -563,16 +641,21 @@ test "specialize" {
     @list.List([@lib.CAst::make((NamedHyp(@lib.CAst::make("m")), tt_num(0)))]),
   )
   let pr2 = tt_run(pr, @tactics.specialize((@engine.mk_var("H"), lb), None))
-  inspect(tt_goals(pr2), content=(
-    #|H : (eq nat O O) |- (eq nat O O)
-  ))
+  inspect(
+    tt_goals(pr2),
+    content=(
+      #|H : (eq nat O O) |- (eq nat O O)
+    ),
+  )
   let lb_bad : @proofs.Bindings[@kernel.Constr] = ExplicitBindings(
     @list.List([@lib.CAst::make((NamedHyp(@lib.CAst::make("z")), tt_num(0)))]),
   )
   inspect(
-    tt_err(() => ignore(
-      tt_run(pr, @tactics.specialize((@engine.mk_var("H"), lb_bad), None)),
-    )),
+    tt_err(() => {
+      ignore(
+        tt_run(pr, @tactics.specialize((@engine.mk_var("H"), lb_bad), None)),
+      )
+    }),
     content=(
       #|No such bound variable z (possible name is: m).
     ),
@@ -585,9 +668,12 @@ test "specialize" {
       Some(tac2_t_ipat_id("H0")),
     ),
   )
-  inspect(tt_goals(pr3), content=(
-    #|H : (forall m : nat, eq nat m m), H0 : (eq nat O O) |- (eq nat O O)
-  ))
+  inspect(
+    tt_goals(pr3),
+    content=(
+      #|H : (forall m : nat, eq nat m m), H0 : (eq nat O O) |- (eq nat O O)
+    ),
+  )
 }
 
 ///|
@@ -619,9 +705,12 @@ test "specialize: List.nth failure is a catchable error" {
   inspect(r, content="Failure nth")
   // caught by [tclTRY]
   let pr2 = tt_run(pr, @tactics.tcl_try(spec))
-  inspect(tt_goals(pr2), content=(
-    #|H : (let T := forall m : nat, eq nat m m in T) |- True
-  ))
+  inspect(
+    tt_goals(pr2),
+    content=(
+      #|H : (let T := forall m : nat, eq nat m m in T) |- True
+    ),
+  )
 }
 
 ///|
@@ -639,14 +728,20 @@ test "reflexivity, symmetry, transitivity" {
   let pr = tt_start(goal)
   let pr = tt_run(pr, tac2_t_intros(["x", "y", "H"]))
   let pr = tt_run(pr, @tactics.symmetry())
-  inspect(tt_goals(pr), content=(
-    #|x : nat, y : nat, H : (eq nat x y) |- (eq nat x y)
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|x : nat, y : nat, H : (eq nat x y) |- (eq nat x y)
+    ),
+  )
   let pr = tt_run(pr, @tactics.assumption())
   inspect(pr.is_done(), content="true")
-  inspect(tt_term(pr), content=(
-    #|(fun (x y : nat) (H : eq nat x y) => eq_sym nat x y H)
-  ))
+  inspect(
+    tt_term(pr),
+    content=(
+      #|(fun (x y : nat) (H : eq nat x y) => eq_sym nat x y H)
+    ),
+  )
   // symmetry in H
   let pr = tt_start(goal)
   let pr = tt_run(pr, tac2_t_intros(["x", "y", "H"]))
@@ -657,25 +752,34 @@ test "reflexivity, symmetry, transitivity" {
       concl_occs: NoOccurrences,
     }),
   )
-  inspect(tt_goals(pr), content=(
-    #|x : nat, y : nat, H : (eq nat y x) |- (eq nat y x)
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|x : nat, y : nat, H : (eq nat y x) |- (eq nat y x)
+    ),
+  )
   // transitivity
   let pr = tt_start(tt_eq_nat(tt_num(1), tt_num(1)))
   let pr = tt_run(pr, @tactics.transitivity(tt_num(1)))
-  inspect(tt_goals(pr), content=(
-    #| |- (eq nat (S O) (S O))
-    #| |- (eq nat (S O) (S O))
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #| |- (eq nat (S O) (S O))
+      #| |- (eq nat (S O) (S O))
+    ),
+  )
   let pr = tt_run(pr, @tactics.reflexivity())
   let pr = tt_run(pr, @tactics.reflexivity())
   inspect(pr.is_done(), content="true")
   let pr = tt_start(tt_eq_nat(tt_num(1), tt_num(1)))
   let pr = tt_run(pr, @tactics.etransitivity())
-  inspect(tt_goals(pr), content=(
-    #| |- (eq nat (S O) ?y)
-    #| |- (eq nat ?y (S O))
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #| |- (eq nat (S O) ?y)
+      #| |- (eq nat ?y (S O))
+    ),
+  )
   // reflexivity on a non-provable equation
   let pr = tt_start(tt_eq_nat(tt_num(0), tt_num(1)))
   inspect(
@@ -693,18 +797,24 @@ test "exfalso, clear_body, unify, constr_eq" {
   let pr = tt_start(goal)
   let pr = tt_run(pr, tac2_t_intros(["F"]))
   let pr = tt_run(pr, @tactics.exfalso())
-  inspect(tt_goals(pr), content=(
-    #|F : False |- False
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|F : False |- False
+    ),
+  )
   let pr = tt_run(pr, @tactics.assumption())
   inspect(pr.is_done(), content="true")
   // clear_body on a let-in hypothesis
   let pr = tt_start(tt_eq_nat(tt_num(0), tt_num(0)))
   let pr = tt_run(pr, @tactics.pose_tac(Name("z"), tt_num(0)))
   let pr = tt_run(pr, @tactics.clear_body(@list.List(["z"])))
-  inspect(tt_goals(pr), content=(
-    #|z : nat |- (eq nat O O)
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|z : nat |- (eq nat O O)
+    ),
+  )
   inspect(
     tt_err(() => ignore(tt_run(pr, @tactics.clear_body(@list.List(["z"]))))),
     content=(
@@ -715,16 +825,18 @@ test "exfalso, clear_body, unify, constr_eq" {
   let pr = tt_start(tt_eq_nat(tt_num(0), tt_num(0)))
   let pr = tt_run(pr, @tactics.unify(tt_num(1), tt_app(tt_c("S"), [tt_num(0)])))
   inspect(
-    tac2_t_unif_err(() => ignore(tt_run(pr, @tactics.unify(tt_num(1), tt_num(0))))),
+    tac2_t_unif_err(() => {
+      ignore(tt_run(pr, @tactics.unify(tt_num(1), tt_num(0))))
+    }),
     content=(
       #|CannotUnify (S O) with O
     ),
   )
   let pr = tt_run(pr, @tactics.constr_eq(strict=true, tt_num(1), tt_num(1)))
   inspect(
-    tt_err(() => ignore(
-      tt_run(pr, @tactics.constr_eq(strict=true, tt_num(1), tt_num(0))),
-    )),
+    tt_err(() => {
+      ignore(tt_run(pr, @tactics.constr_eq(strict=true, tt_num(1), tt_num(0))))
+    }),
     content=(
       #|Tactic failure: Not equal.
     ),

@@ -33,11 +33,11 @@
 
 ///|
 /// [Polynomial.max_nb_cstr]
-pub let polynomial_max_nb_cstr : Ref[Int] = { val: 2147483647 }
+pub let polynomial_max_nb_cstr : Ref[Int32] = { val: 2147483647, }
 
 ///|
 /// [Polynomial.var]
-pub type PolVar = Int
+pub type PolVar = Int32
 
 ///|
 /// [Polynomial.debug]
@@ -51,7 +51,7 @@ let polynomial_debug : Bool = false
 /// d = sum_i v_i is the multi-degree, e_i gives the variable number as a
 /// diff (the variable at position i is sum_i e_i, and e_i <> 0 for all
 /// i > 0), v_i is the degree of e_i (<> 0).
-pub struct Monomial(Array[Int])
+pub struct Monomial(Array[Int32])
 
 ///|
 /// [Monomial.const]
@@ -65,20 +65,20 @@ pub fn Monomial::subset(m1 : Monomial, m2 : Monomial) -> Bool {
   let m1 = m1.0
   let m2 = m2.0
   m1[0] <= m2[0] &&
-  {
+  ({
     let len1 = m1.length()
     let len2 = m2.length()
-    fn get_var(m : Array[Int], c : Int, v : Int) -> (Int, Int) {
+    fn get_var(m : Array[Int32], c : Int32, v : Int32) -> (Int32, Int32) {
       (v + m[c], m[c + 1])
     }
 
     fn xsubset(
-      cur1 : Int,
-      v1 : Int,
-      e1 : Int,
-      cur2 : Int,
-      v2 : Int,
-      e2 : Int,
+      cur1 : Int32,
+      v1 : Int32,
+      e1 : Int32,
+      cur2 : Int32,
+      v2 : Int32,
+      e2 : Int32,
     ) -> Bool {
       let c = v1.compare(v2)
       if c == 0 {
@@ -109,7 +109,7 @@ pub fn Monomial::subset(m1 : Monomial, m2 : Monomial) -> Bool {
     } else {
       xsubset(1, m1[1], m1[2], 1, m2[1], m2[2])
     }
-  }
+  })
 }
 
 ///|
@@ -120,7 +120,7 @@ pub fn Monomial::is_const(m : Monomial) -> Bool {
 
 ///|
 /// [Monomial.var]
-pub fn Monomial::var_(x : Int) -> Monomial {
+pub fn Monomial::var_(x : Int32) -> Monomial {
   Monomial([1, x, 1])
 }
 
@@ -132,7 +132,7 @@ pub fn Monomial::is_var(m : Monomial) -> Bool {
 
 ///|
 /// [Monomial.get_var]
-pub fn Monomial::get_var(m : Monomial) -> Int? {
+pub fn Monomial::get_var(m : Monomial) -> Int32? {
   match m.0 {
     [1, x, _] => Some(x)
     _ => None
@@ -147,7 +147,13 @@ pub fn Monomial::prod(m1 : Monomial, m2 : Monomial) -> Monomial {
   let len1 = m1.length()
   let len2 = m2.length()
   // Compute the number of variables in the monomial
-  fn nvars(accu : Int, cur1 : Int, cur2 : Int, i1 : Int, i2 : Int) -> Int {
+  fn nvars(
+    accu : Int32,
+    cur1 : Int32,
+    cur2 : Int32,
+    i1 : Int32,
+    i2 : Int32,
+  ) -> Int32 {
     if i1 == len1 && i2 == len2 {
       accu
     } else if i1 == len1 {
@@ -171,7 +177,14 @@ pub fn Monomial::prod(m1 : Monomial, m2 : Monomial) -> Monomial {
   let m = Array::make(n, 0)
   m[0] = m1[0] + m2[0]
   // Set the variable exponents
-  fn set(cur : Int, cur1 : Int, cur2 : Int, i : Int, i1 : Int, i2 : Int) -> Unit {
+  fn set(
+    cur : Int32,
+    cur1 : Int32,
+    cur2 : Int32,
+    i : Int32,
+    i1 : Int32,
+    i2 : Int32,
+  ) -> Unit {
     if i1 == len1 && i2 == len2 {
       ()
     } else if i1 == len1 {
@@ -210,10 +223,10 @@ pub fn Monomial::prod(m1 : Monomial, m2 : Monomial) -> Monomial {
 ///|
 /// [Monomial.factor m x] returns [None] if [x] does not appear in [m], and
 /// decreases its exponent by one otherwise
-pub fn Monomial::factor(m : Monomial, x : Int) -> Monomial? {
+pub fn Monomial::factor(m : Monomial, x : Int32) -> Monomial? {
   let m = m.0
   let len = m.length()
-  fn factor(cur : Int, i : Int) -> Monomial? {
+  fn factor(cur : Int32, i : Int32) -> Monomial? {
     if i == len {
       None
     } else {
@@ -253,7 +266,7 @@ pub fn Monomial::factor(m : Monomial, x : Int) -> Monomial? {
 ///|
 /// [Monomial.compare] ([CArray.compare Int.compare]: lengths first, then
 /// the elements from the last one)
-pub fn Monomial::compare(m1 : Monomial, m2 : Monomial) -> Int {
+pub fn Monomial::compare(m1 : Monomial, m2 : Monomial) -> Int32 {
   let v1 = m1.0
   let v2 = m2.0
   if physical_equal(v1, v2) {
@@ -274,17 +287,17 @@ pub fn Monomial::compare(m1 : Monomial, m2 : Monomial) -> Int {
 }
 
 ///|
-pub impl Eq for Monomial with equal(self, other) {
+pub impl Eq for Monomial with fn equal(self, other) {
   Monomial::compare(self, other) == 0
 }
 
 ///|
-pub impl Compare for Monomial with compare(self, other) {
+pub impl Compare for Monomial with fn compare(self, other) {
   Monomial::compare(self, other)
 }
 
 ///|
-pub impl Show for Monomial with output(self, logger) {
+pub impl Show for Monomial with fn output(self, logger) {
   let o = StringBuilder()
   Monomial::pp(o, self)
   logger.write_string(o.to_string())
@@ -314,14 +327,14 @@ pub fn Monomial::sqrt(m : Monomial) -> Monomial? {
 
 ///|
 /// [Monomial.degree m] is the sum of the degrees of each variable
-pub fn Monomial::degree(m : Monomial) -> Int {
+pub fn Monomial::degree(m : Monomial) -> Int32 {
   m.0[0]
 }
 
 ///|
 /// [Monomial.fold f m acc] folds f over the multiset m
 pub fn[A] Monomial::fold(
-  f : (Int, Int, A) -> A raise?,
+  f : (Int32, Int32, A) -> A raise?,
   m : Monomial,
   accu : A,
 ) -> A raise? {
@@ -346,14 +359,18 @@ pub fn Monomial::output(o : StringBuilder, m : Monomial) -> Unit {
 
 ///|
 /// [Monomial.variables]
-pub fn Monomial::variables(m : Monomial) -> @sorted_set.SortedSet[Int] {
-  Monomial::fold((x, _, accu) => accu.insert(x), m, @sorted_set.SortedSet::empty())
+pub fn Monomial::variables(m : Monomial) -> @sorted_set.SortedSet[Int32] {
+  Monomial::fold(
+    (x, _, accu) => accu.insert(x),
+    m,
+    @sorted_set.SortedSet::empty(),
+  )
 }
 
 ///|
 /// [Monomial.pp]
 pub fn Monomial::pp(o : StringBuilder, m : Monomial) -> Unit {
-  let pp_elt = (o : StringBuilder, e : (Int, Int)) => {
+  let pp_elt = (o : StringBuilder, e : (Int32, Int32)) => {
     let (k, v) = e
     if v == 1 {
       o.write_string("x\{k}")
@@ -362,7 +379,7 @@ pub fn Monomial::pp(o : StringBuilder, m : Monomial) -> Unit {
     }
   }
   let l = Monomial::fold(
-    (x, v, accu : @list.List[(Int, Int)]) => accu.prepend((x, v)),
+    (x, v, accu : @list.List[(Int32, Int32)]) => accu.prepend((x, v)),
     m,
     @list.List([]),
   ).rev()
@@ -384,10 +401,12 @@ pub fn[V] monmap_union(
   m2 : @sorted_map.SortedMap[Monomial, V],
 ) -> @sorted_map.SortedMap[Monomial, V] raise? {
   polynomial_map_merge(
-    (x, v1, v2) => match (v1, v2) {
-      (None, None) => None
-      (Some(v), None) | (None, Some(v)) => Some(v)
-      (Some(v1), Some(v2)) => f(x, v1, v2)
+    (x, v1, v2) => {
+      match (v1, v2) {
+        (None, None) => None
+        (Some(v), None) | (None, Some(v)) => Some(v)
+        (Some(v1), Some(v2)) => f(x, v1, v2)
+      }
     },
     m1,
     m2,
@@ -494,7 +513,7 @@ pub fn Poly::get(mn : Monomial, p : Poly) -> @zarith.Q {
 
 ///|
 /// [Poly.variable x]: the polynomial 1.x^1 (with [P.add])
-pub fn Poly::variable(x : Int) -> Poly {
+pub fn Poly::variable(x : Int32) -> Poly {
   Poly(@sorted_map.SortedMap::singleton(Monomial::var_(x), @zarith.Q::one()))
 }
 
@@ -565,7 +584,7 @@ pub fn[A] Poly::fold(
 
 ///|
 /// [Poly.factorise x p]
-pub fn Poly::factorise(x : Int, p : Poly) -> (Poly, Poly) {
+pub fn Poly::factorise(x : Int32, p : Poly) -> (Poly, Poly) {
   p.0.fold(
     init=(Poly::constant(@zarith.Q::zero()), Poly::constant(@zarith.Q::zero())),
     (acc, m, v) => {
@@ -630,7 +649,7 @@ fn polynomial_string_of_op(op : PolOp) -> String {
 
 ///|
 /// [Polynomial.compare_op]
-pub fn polynomial_compare_op(o1 : PolOp, o2 : PolOp) -> Int {
+pub fn polynomial_compare_op(o1 : PolOp, o2 : PolOp) -> Int32 {
   match (o1, o2) {
     (Eq, Eq) => 0
     (Eq, _) => -1
@@ -645,7 +664,7 @@ pub fn polynomial_compare_op(o1 : PolOp, o2 : PolOp) -> Int {
 ///|
 /// [Polynomial.output_cstr]
 pub fn polynomial_output_cstr(o : StringBuilder, c : Cstr) -> Unit {
-  let { coeffs, op, cst } = c
+  let { coeffs, op, cst, } = c
   Vect::pp(o, coeffs)
   o.write_string(" " + polynomial_string_of_op(op) + " " + cst.to_string())
 }
@@ -679,23 +698,23 @@ pub enum MonT {}
 
 ///|
 /// [index_of_monomial] (initialised by [register Monomial.const])
-let mont_index_of_monomial : Ref[@sorted_map.SortedMap[Monomial, Int]] = {
+let mont_index_of_monomial : Ref[@sorted_map.SortedMap[Monomial, Int32]] = {
   val: @sorted_map.SortedMap::singleton(Monomial::const_(), 0),
 }
 
 ///|
 /// [monomial_of_index] (initialised by [register Monomial.const])
-let mont_monomial_of_index : Ref[@sorted_map.SortedMap[Int, Monomial]] = {
+let mont_monomial_of_index : Ref[@sorted_map.SortedMap[Int32, Monomial]] = {
   val: @sorted_map.SortedMap::singleton(0, Monomial::const_()),
 }
 
 ///|
 /// [fresh] (initialised by [register Monomial.const])
-let mont_fresh : Ref[Int] = { val: 1 }
+let mont_fresh : Ref[Int32] = { val: 1, }
 
 ///|
 /// [MonT.reserve i] reserves the integer i
-pub fn MonT::reserve(vr : Int) -> Unit raise Failure {
+pub fn MonT::reserve(vr : Int32) -> Unit raise Failure {
   if mont_fresh.val > vr {
     raise Failure("Cannot reserve \{vr}")
   } else {
@@ -705,7 +724,7 @@ pub fn MonT::reserve(vr : Int) -> Unit raise Failure {
 
 ///|
 /// [MonT.safe_reserve i] reserves the integer i
-pub fn MonT::safe_reserve(vr : Int) -> Unit {
+pub fn MonT::safe_reserve(vr : Int32) -> Unit {
   if mont_fresh.val > vr {
     ()
   } else {
@@ -715,7 +734,7 @@ pub fn MonT::safe_reserve(vr : Int) -> Unit {
 
 ///|
 /// [MonT.get_fresh ()] return the first fresh variable
-pub fn MonT::get_fresh() -> Int {
+pub fn MonT::get_fresh() -> Int32 {
   let vr = mont_fresh.val
   mont_fresh.val = mont_fresh.val + 1
   vr
@@ -723,7 +742,7 @@ pub fn MonT::get_fresh() -> Int {
 
 ///|
 /// [MonT.register m]: the variable index for the monomial m
-pub fn MonT::register(m : Monomial) -> Int {
+pub fn MonT::register(m : Monomial) -> Int32 {
   match mont_index_of_monomial.val.get(m) {
     Some(i) => i
     None => {
@@ -738,7 +757,7 @@ pub fn MonT::register(m : Monomial) -> Int {
 
 ///|
 /// [MonT.retrieve x]: the monomial corresponding to the variable [x]
-pub fn MonT::retrieve(i : Int) -> Monomial raise @clib.NotFound {
+pub fn MonT::retrieve(i : Int32) -> Monomial raise @clib.NotFound {
   match mont_monomial_of_index.val.get(i) {
     Some(m) => m
     None => raise @clib.NotFound
@@ -765,7 +784,7 @@ pub enum LinPoly {}
 
 ///|
 /// [LinPoly.var x]: 1.y where y is the variable index of the monomial x^1.
-pub fn LinPoly::var_(v : Int) -> Vect {
+pub fn LinPoly::var_(v : Int32) -> Vect {
   Vect::set(MonT::register(Monomial::var_(v)), @zarith.Q::one(), Vect::null())
 }
 
@@ -806,17 +825,21 @@ pub fn[C] LinPoly::rocq_poly_of_linpol(
   cst : (@zarith.Q) -> C,
   p : Vect,
 ) -> @micromega_core.PExpr[C] raise @clib.NotFound {
-  let pol_of_mon = (m : Monomial) => Monomial::fold(
-    (x, v, p) => @micromega_core.PEmul(
-      @micromega_core.PEpow(
-        @micromega_core.PEX(@micromega_core.CamlToCoq::positive(x)),
-        @micromega_core.CamlToCoq::n(v),
-      ),
-      p,
-    ),
-    m,
-    @micromega_core.PEc(cst(@zarith.Q::one())),
-  )
+  let pol_of_mon = (m : Monomial) => {
+    Monomial::fold(
+      (x, v, p) => {
+        @micromega_core.PEmul(
+          @micromega_core.PEpow(
+            @micromega_core.PEX(@micromega_core.CamlToCoq::positive(x)),
+            @micromega_core.CamlToCoq::n(v),
+          ),
+          p,
+        )
+      },
+      m,
+      @micromega_core.PEc(cst(@zarith.Q::one())),
+    )
+  }
   Vect::fold(
     (acc, x, v) => {
       let mn = MonT::retrieve(x)
@@ -832,7 +855,7 @@ pub fn[C] LinPoly::rocq_poly_of_linpol(
 
 ///|
 /// [LinPoly.pp_var o v] pretty-prints a monomial indexed by v.
-pub fn LinPoly::pp_var(o : StringBuilder, vr : Int) -> Unit {
+pub fn LinPoly::pp_var(o : StringBuilder, vr : Int32) -> Unit {
   match mont_monomial_of_index.val.get(vr) {
     Some(m) => Monomial::pp(o, m) // this is a non-linear variable
     None => o.write_string("v\{vr}")
@@ -869,7 +892,7 @@ pub fn LinPoly::is_linear(p : Vect) -> Bool raise @clib.NotFound {
 
 ///|
 /// [LinPoly.is_variable p]: Some x if p = a.x for a >= 0
-pub fn LinPoly::is_variable(p : Vect) -> Int? raise @clib.NotFound {
+pub fn LinPoly::is_variable(p : Vect) -> Int32? raise @clib.NotFound {
   let ((x, v), r) = Vect::decomp_fst(p)
   if Vect::is_null(r) && v.gt(@zarith.Q::zero()) {
     Monomial::get_var(MonT::retrieve(x))
@@ -881,7 +904,10 @@ pub fn LinPoly::is_variable(p : Vect) -> Int? raise @clib.NotFound {
 ///|
 /// [LinPoly.factorise] (the second component is linearised first, as
 /// upstream evaluates the pair)
-pub fn LinPoly::factorise(x : Int, p : Vect) -> (Vect, Vect) raise @clib.NotFound {
+pub fn LinPoly::factorise(
+  x : Int32,
+  p : Vect,
+) -> (Vect, Vect) raise @clib.NotFound {
   let (px, cx) = Poly::factorise(x, LinPoly::pol_of_linpol(p))
   let cx = LinPoly::linpol_of_pol(cx)
   let px = LinPoly::linpol_of_pol(px)
@@ -890,7 +916,7 @@ pub fn LinPoly::factorise(x : Int, p : Vect) -> (Vect, Vect) raise @clib.NotFoun
 
 ///|
 /// [LinPoly.is_linear_for x p]: whether the polynomial is linear in x
-pub fn LinPoly::is_linear_for(x : Int, p : Vect) -> Bool raise @clib.NotFound {
+pub fn LinPoly::is_linear_for(x : Int32, p : Vect) -> Bool raise @clib.NotFound {
   let (a, _) = LinPoly::factorise(x, p)
   Vect::is_constant(a)
 }
@@ -900,16 +926,23 @@ pub fn LinPoly::is_linear_for(x : Int, p : Vect) -> Bool raise @clib.NotFound {
 pub fn LinPoly::search_all_linear(
   p : (@zarith.Q) -> Bool raise?,
   l : Vect,
-) -> @list.List[Int] raise {
+) -> @list.List[Int32] raise {
   Vect::fold(
-    (acc, x, v) => if p(v) {
-      let xp = MonT::retrieve(x)
-      match Monomial::get_var(xp) {
-        None => acc
-        Some(x) => if LinPoly::is_linear_for(x, l) { acc.prepend(x) } else { acc }
+    (acc, x, v) => {
+      if p(v) {
+        let xp = MonT::retrieve(x)
+        match Monomial::get_var(xp) {
+          None => acc
+          Some(x) =>
+            if LinPoly::is_linear_for(x, l) {
+              acc.prepend(x)
+            } else {
+              acc
+            }
+        }
+      } else {
+        acc
       }
-    } else {
-      acc
     },
     @list.List([]),
     l,
@@ -918,10 +951,11 @@ pub fn LinPoly::search_all_linear(
 
 ///|
 /// [min_list]
-fn polynomial_min_list(l : @list.List[Int]) -> Int? {
+fn polynomial_min_list(l : @list.List[Int32]) -> Int32? {
   match l {
     Empty => None
-    More(e, tail=l) => Some(l.fold(init=e, (a, b) => if a <= b { a } else { b }))
+    More(e, tail=l) =>
+      Some(l.fold(init=e, (a, b) => if a <= b { a } else { b }))
   }
 }
 
@@ -930,7 +964,7 @@ fn polynomial_min_list(l : @list.List[Int]) -> Int? {
 pub fn LinPoly::search_linear(
   p : (@zarith.Q) -> Bool raise?,
   l : Vect,
-) -> Int? raise {
+) -> Int32? raise {
   polynomial_min_list(LinPoly::search_all_linear(p, l))
 }
 
@@ -971,7 +1005,9 @@ pub fn LinPoly::of_vect(v : Vect) -> Vect raise @clib.NotFound {
 ///|
 /// [LinPoly.variables p]: the set of variables of the polynomial p
 /// interpreted as a multi-variate polynomial
-pub fn LinPoly::variables(p : Vect) -> @sorted_set.SortedSet[Int] raise @clib.NotFound {
+pub fn LinPoly::variables(
+  p : Vect,
+) -> @sorted_set.SortedSet[Int32] raise @clib.NotFound {
   Vect::fold(
     (acc, v, _) => Monomial::variables(MonT::retrieve(v)).union(acc),
     @sorted_set.SortedSet::empty(),
@@ -981,7 +1017,7 @@ pub fn LinPoly::variables(p : Vect) -> @sorted_set.SortedSet[Int] raise @clib.No
 
 ///|
 /// [LinPoly.monomials p]: the set of monomials.
-pub fn LinPoly::monomials(p : Vect) -> @sorted_set.SortedSet[Int] {
+pub fn LinPoly::monomials(p : Vect) -> @sorted_set.SortedSet[Int32] {
   Vect::fold((acc, v, _) => acc.insert(v), @sorted_set.SortedSet::empty(), p)
 }
 

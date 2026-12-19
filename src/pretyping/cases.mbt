@@ -35,16 +35,16 @@ pub(all) enum PatternMatchingErrorKind {
   WrongNumargConstructor(
     cstr~ : @kernel.Constructor,
     expanded~ : Bool,
-    nargs~ : Int,
-    expected_nassums~ : Int,
-    expected_ndecls~ : Int
+    nargs~ : Int32,
+    expected_nassums~ : Int32,
+    expected_ndecls~ : Int32,
   )
   WrongNumargInductive(
     ind~ : @kernel.Inductive,
     expanded~ : Bool,
-    nargs~ : Int,
-    expected_nassums~ : Int,
-    expected_ndecls~ : Int
+    nargs~ : Int32,
+    expected_nassums~ : Int32,
+    expected_ndecls~ : Int32,
   )
   UnusedClause(@list.List[CasesPattern])
   NonExhaustive(@list.List[CasesPattern])
@@ -104,9 +104,9 @@ pub fn[A] error_wrong_numarg_constructor(
   env : @kernel.Env,
   cstr~ : @kernel.Constructor,
   expanded~ : Bool,
-  nargs~ : Int,
-  expected_nassums~ : Int,
-  expected_ndecls~ : Int,
+  nargs~ : Int32,
+  expected_nassums~ : Int32,
+  expected_ndecls~ : Int32,
 ) -> A raise {
   raise_pattern_matching_error(
     loc?,
@@ -130,9 +130,9 @@ pub fn[A] error_wrong_numarg_inductive(
   env : @kernel.Env,
   ind~ : @kernel.Inductive,
   expanded~ : Bool,
-  nargs~ : Int,
-  expected_nassums~ : Int,
-  expected_ndecls~ : Int,
+  nargs~ : Int32,
+  expected_nassums~ : Int32,
+  expected_ndecls~ : Int32,
 ) -> A raise {
   raise_pattern_matching_error(
     loc?,
@@ -155,8 +155,10 @@ pub fn[A] error_wrong_numarg_inductive(
 fn cases_try_compile_catchable(e : Error) -> Bool {
   match e {
     @lib.LocatedError(_, e) => cases_try_compile_catchable(e)
-    @lib.UserError(_) | @kernel.TypeError(_) | PretypeError(_) | PatternMatchingError(_) =>
-      true
+    @lib.UserError(_)
+    | @kernel.TypeError(_)
+    | PretypeError(_)
+    | PatternMatchingError(_) => true
     _ => false
   }
 }
@@ -203,15 +205,15 @@ fn msg_may_need_inversion() -> @lib.Pp {
 
 ///|
 fn cases_rc(l : @list.List[@kernel.RelDecl]) -> @kernel.RelContext {
-  { decls: l }
+  { decls: l, }
 }
 
 ///|
 /// [Context.Rel.Declaration.set_name]
 fn cases_set_name(na : @kernel.Name, d : @kernel.RelDecl) -> @kernel.RelDecl {
   match d {
-    LocalAssum(a, t) => LocalAssum({ ..a, name: na }, t)
-    LocalDef(a, b, t) => LocalDef({ ..a, name: na }, b, t)
+    LocalAssum(a, t) => LocalAssum({ ..a, name: na, }, t)
+    LocalDef(a, b, t) => LocalDef({ ..a, name: na, }, b, t)
   }
 }
 
@@ -242,7 +244,7 @@ fn cases_map_constr(
 ///|
 /// [make_annot na r]
 fn cases_annot(na : @kernel.Name, r : @kernel.Relevance) -> @kernel.BinderAnnot {
-  { name: na, relevance: r }
+  { name: na, relevance: r, }
 }
 
 ///|
@@ -277,7 +279,11 @@ fn[A] cases_matrix_transpose(
       let rows = mat.to_array()
       let mut acc = init
       for i = rows.length() - 1; i >= 0; i = i - 1 {
-        acc = cases_map2((p : A, c : @list.List[A]) => c.prepend(p), rows[i], acc)
+        acc = cases_map2(
+          (p : A, c : @list.List[A]) => c.prepend(p),
+          rows[i],
+          acc,
+        )
       }
       acc
     }
@@ -286,13 +292,13 @@ fn[A] cases_matrix_transpose(
 
 ///|
 /// [Int.List.mem]
-fn cases_int_mem(x : Int, l : @list.List[Int]) -> Bool {
+fn cases_int_mem(x : Int32, l : @list.List[Int32]) -> Bool {
   l.any(y => y == x)
 }
 
 ///|
 /// [List.add_set Int.equal x l]
-fn cases_add_set(x : Int, l : @list.List[Int]) -> @list.List[Int] {
+fn cases_add_set(x : Int32, l : @list.List[Int32]) -> @list.List[Int32] {
   if cases_int_mem(x, l) {
     l
   } else {
@@ -302,7 +308,10 @@ fn cases_add_set(x : Int, l : @list.List[Int]) -> @list.List[Int] {
 
 ///|
 /// [List.union Int.equal l1 l2]
-fn cases_union(l1 : @list.List[Int], l2 : @list.List[Int]) -> @list.List[Int] {
+fn cases_union(
+  l1 : @list.List[Int32],
+  l2 : @list.List[Int32],
+) -> @list.List[Int32] {
   match l1 {
     Empty => l2
     More(a, tail=l) =>
@@ -316,13 +325,13 @@ fn cases_union(l1 : @list.List[Int], l2 : @list.List[Int]) -> @list.List[Int] {
 
 ///|
 /// [Utils] [make_anonymous_patvars n]
-fn make_anonymous_patvars(n : Int) -> @list.List[CasesPattern] {
+fn make_anonymous_patvars(n : Int32) -> @list.List[CasesPattern] {
   @list.List::repeat(n, @lib.DAst::make(PatVar(Anonymous)))
 }
 
 ///|
 /// [relocate_rel n1 n2 k j]
-fn relocate_rel(n1 : Int, n2 : Int, k : Int, j : Int) -> Int {
+fn relocate_rel(n1 : Int32, n2 : Int32, k : Int32, j : Int32) -> Int32 {
   if j == n1 + k {
     n2 + k
   } else {
@@ -334,9 +343,9 @@ fn relocate_rel(n1 : Int, n2 : Int, k : Int, j : Int) -> Int {
 /// [relocate_index sigma n1 n2 k t]
 fn relocate_index(
   sigma : @engine.EvarMap,
-  n1 : Int,
-  n2 : Int,
-  k : Int,
+  n1 : Int32,
+  n2 : Int32,
+  k : Int32,
   t : @kernel.Constr,
 ) -> @kernel.Constr {
   match @engine.kind(sigma, t) {
@@ -372,7 +381,7 @@ pub(all) struct Equation[A] {
   rhs : Rhs[A]
   alias_stack : @list.List[@kernel.Name]
   eqn_loc : @lib.Loc?
-  orig : Int?
+  orig : Int32?
   catch_all_vars : @list.List[@lib.CAst[String]]
 }
 
@@ -393,10 +402,10 @@ pub(all) enum TomatchType {
 /// Pushed and [false] otherwise; the first argument of [Alias] is [true] if
 /// the alias was introduced by an initial pushed.
 pub(all) enum TomatchStatus {
-  Pushed(Bool, ((@kernel.Constr, TomatchType), @list.List[Int], @kernel.Name))
+  Pushed(Bool, ((@kernel.Constr, TomatchType), @list.List[Int32], @kernel.Name))
   Alias(Bool, (@kernel.Name, @kernel.Constr, (@kernel.Constr, @kernel.Constr)))
   NonDepAlias
-  Abstract(Int, @kernel.RelDecl)
+  Abstract(Int32, @kernel.RelDecl)
 }
 
 ///|
@@ -413,13 +422,13 @@ pub(all) enum PatternHistory {
 ///|
 /// [pattern_continuation]
 pub(all) enum PatternContinuation {
-  Continuation(Int, @list.List[CasesPattern], PatternHistory)
+  Continuation(Int32, @list.List[CasesPattern], PatternHistory)
   Result(@list.List[CasesPattern])
 }
 
 ///|
 /// [start_history n]
-fn start_history(n : Int) -> PatternContinuation {
+fn start_history(n : Int32) -> PatternContinuation {
   Continuation(n, @list.List([]), Top)
 }
 
@@ -496,7 +505,7 @@ fn pop_history(h : PatternContinuation) -> PatternContinuation {
 /// [push_history_pattern n pci cont]: a continuation expecting [n]
 /// arguments and building [pci] applied to them.
 fn push_history_pattern(
-  n : Int,
+  n : Int32,
   pci : @kernel.Constructor,
   cont : PatternContinuation,
 ) -> PatternContinuation {
@@ -551,10 +560,9 @@ fn inductive_template(
     Some(t) => @list.List(t.template_param_arguments)
   }
   let arsign = inductive_alldecls(env, indu)
-  let hole_source = (i : Int) => (
-    tmloc,
-    @engine.EvarKind::TomatchTypeParameter(ind, i),
-  )
+  let hole_source = (i : Int32) => {
+    (tmloc, @engine.EvarKind::TomatchTypeParameter(ind, i))
+  }
   let mut sigma = sigma
   let mut subst : @list.List[@kernel.Constr] = @list.List([])
   let mut evarl : @list.List[@kernel.Constr] = @list.List([])
@@ -857,7 +865,7 @@ fn[A] coerce_to_indtype(
 ///|
 /// [mkExistential ?src env sigma]
 fn cases_mk_existential(
-  src? : (@lib.Loc?, @engine.EvarKind) = (None, InternalHole),
+  src~ : (@lib.Loc?, @engine.EvarKind) = (None, InternalHole),
   env : @kernel.Env,
   sigma : @engine.EvarMap,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
@@ -877,7 +885,7 @@ fn[A] adjust_tomatch_to_pattern(
   program_mode~ : Bool,
   sigma : @engine.EvarMap,
   pb : PatternMatchingProblem[A],
-  tomatch : ((@kernel.Constr, TomatchType), @list.List[Int], @kernel.Name),
+  tomatch : ((@kernel.Constr, TomatchType), @list.List[Int32], @kernel.Name),
 ) -> (@engine.EvarMap, (@kernel.Constr, TomatchType)) raise {
   // Ideally, we could find a common inductive type to which both the term
   // to match and the patterns coerce. In practice, we coerce the term to
@@ -896,9 +904,11 @@ fn[A] adjust_tomatch_to_pattern(
   }
   match tmtyp {
     NotInd(None, typ) => {
-      let tm1 = pb.mat.map(eqn => match eqn.patterns {
-        More(p, tail=_) => p
-        Empty => raise Failure("hd")
+      let tm1 = pb.mat.map(eqn => {
+        match eqn.patterns {
+          More(p, tail=_) => p
+          Empty => raise Failure("hd")
+        }
       })
       match find_row_ind(tm1) {
         None => (sigma, (current, tmtyp))
@@ -917,7 +927,7 @@ fn[A] adjust_tomatch_to_pattern(
             (sigma, current)
           } else {
             let (sigma, j, _trace) = inh_conv_coerce_to(
-              loc?=loc,
+              loc?,
               program_mode~,
               resolve_tc=true,
               env,
@@ -961,13 +971,13 @@ fn map_tomatch_type(
 
 ///|
 /// [liftn_tomatch_type n depth]
-fn liftn_tomatch_type(n : Int, depth : Int, t : TomatchType) -> TomatchType {
+fn liftn_tomatch_type(n : Int32, depth : Int32, t : TomatchType) -> TomatchType {
   map_tomatch_type(c => @kernel.liftn(n, depth, c), t)
 }
 
 ///|
 /// [lift_tomatch_type n]
-fn lift_tomatch_type(n : Int, t : TomatchType) -> TomatchType {
+fn lift_tomatch_type(n : Int32, t : TomatchType) -> TomatchType {
   liftn_tomatch_type(n, 1, t)
 }
 
@@ -1011,7 +1021,7 @@ fn[A] push_current_pattern(
         sigma,
         LocalDef(cases_annot(alias_of_pat(pat), r), cur, ty),
       )
-      { ..eqn, rhs: { ..eqn.rhs, rhs_env, }, patterns: pats }
+      { ..eqn, rhs: { ..eqn.rhs, rhs_env, }, patterns: pats, }
     }
     Empty => abort("Anomaly: Empty list of patterns.")
   }
@@ -1022,7 +1032,7 @@ fn[A] push_current_pattern(
 /// does not introduce an alias in rhs_env.
 fn[A] push_noalias_current_pattern(eqn : Equation[A]) -> Equation[A] {
   match eqn.patterns {
-    More(_, tail=pats) => { ..eqn, patterns: pats }
+    More(_, tail=pats) => { ..eqn, patterns: pats, }
     Empty =>
       abort("Anomaly: push_noalias_current_pattern: Empty list of patterns.")
   }
@@ -1034,7 +1044,7 @@ fn[A] prepend_pattern(
   tms : @list.List[CasesPattern],
   eqn : Equation[A],
 ) -> Equation[A] {
-  { ..eqn, patterns: tms.concat(eqn.patterns) }
+  { ..eqn, patterns: tms.concat(eqn.patterns), }
 }
 
 // Well-formedness tests ------------------------------------------------------------
@@ -1051,9 +1061,9 @@ fn adjust_local_defs(
     (More(pat, tail=pats), More(LocalAssum(_), tail=decls)) =>
       adjust_local_defs(loc, pats, decls).map(l => l.prepend(pat))
     (pats, More(LocalDef(_), tail=decls)) =>
-      adjust_local_defs(loc, pats, decls).map(l => l.prepend(
-        @lib.DAst::make(loc?, PatVar(Anonymous)),
-      ))
+      adjust_local_defs(loc, pats, decls).map(l => {
+        l.prepend(@lib.DAst::make(loc?, PatVar(Anonymous)))
+      })
     (Empty, Empty) => Some(@list.List([]))
     _ => None
   }
@@ -1084,11 +1094,12 @@ fn check_and_adjust_constructor(
           match adjust_local_defs(loc, args, ci.cs_args.decls.rev()) {
             Some(args2) => @lib.DAst::make(loc?, PatCstr(cstr, args2, alias))
             None => {
-              let nlet = ci.cs_args.decls.fold(init=0, (n, d) => if d
-                is LocalDef(_) {
-                n + 1
-              } else {
-                n
+              let nlet = ci.cs_args.decls.fold(init=0, (n, d) => {
+                if d is LocalDef(_) {
+                  n + 1
+                } else {
+                  n
+                }
               })
               // In practice, this is already checked at interning
               error_wrong_numarg_constructor(
@@ -1154,11 +1165,13 @@ fn[A] set_pattern_catch_all_var(
 /// [warn_named_multi_catch_all]
 let warn_named_multi_catch_all : @lib.WarnMsg[String] = @lib.CWarnings::create(
   name="unused-pattern-matching-variable",
-  id => @lib.strbrk("Unused variable ") +
+  id => {
+    @lib.strbrk("Unused variable ") +
     @lib.str(id) +
     @lib.strbrk(" might be a misspelled constructor. Use _ or _") +
     @lib.str(id) +
-    @lib.strbrk(" to silence this warning."),
+    @lib.strbrk(" to silence this warning.")
+  },
 )
 
 ///|
@@ -1215,7 +1228,7 @@ fn[A] check_unused_pattern_eqn(
 /// [check_unused_pattern env used matx]
 fn[A] check_unused_pattern(
   env : @kernel.Env,
-  used : @list.List[(Int?, @list.List[@lib.CAst[String]])],
+  used : @list.List[(Int32?, @list.List[@lib.CAst[String]])],
   matx : @list.List[Equation[A]],
 ) -> Unit raise {
   let result : Array[@list.List[@list.List[@lib.CAst[String]]]] = Array::make(
@@ -1238,7 +1251,7 @@ fn[A] check_unused_pattern(
 /// [extract_rhs pb]
 fn[A] extract_rhs(
   pb : PatternMatchingProblem[A],
-) -> (@list.List[(Int?, @list.List[@lib.CAst[String]])], Rhs[A]) raise {
+) -> (@list.List[(Int32?, @list.List[@lib.CAst[String]])], Rhs[A]) raise {
   match pb.mat {
     Empty => @lib.user_err(msg_may_need_inversion())
     More(eqn, tail=_) =>
@@ -1284,7 +1297,7 @@ fn[A] mk_dep_patt_row(
 /// [dependencies_in_pure_rhs ~program_mode nargs eqns]
 fn[A] dependencies_in_pure_rhs(
   program_mode~ : Bool,
-  nargs : Int,
+  nargs : Int32,
   eqns : @list.List[(@list.List[CasesPattern], @kernel.Name, Equation[A])],
 ) -> @list.List[Bool] raise {
   if eqns.is_empty() {
@@ -1314,7 +1327,7 @@ fn dependent_decl(
 /// [dep_in_tomatch sigma n tms]
 fn dep_in_tomatch(
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   tms : @list.List[TomatchStatus],
 ) -> Bool {
   match tms {
@@ -1338,7 +1351,7 @@ fn dep_in_tomatch(
 fn[A] dependencies_in_rhs(
   program_mode~ : Bool,
   sigma : @engine.EvarMap,
-  nargs : Int,
+  nargs : Int32,
   current : @kernel.Constr,
   tms : @list.List[TomatchStatus],
   eqns : @list.List[(@list.List[CasesPattern], @kernel.Name, Equation[A])],
@@ -1363,8 +1376,8 @@ type CasesTypedTm = (
 fn find_dependency_list(
   sigma : @engine.EvarMap,
   tmblock : @list.List[@kernel.Constr],
-  l : @list.List[(Bool, @list.List[Int], @kernel.Constr, @kernel.RelDecl)],
-) -> @list.List[Int] {
+  l : @list.List[(Bool, @list.List[Int32], @kernel.Constr, @kernel.RelDecl)],
+) -> @list.List[Int32] {
   match l {
     Empty => @list.List([])
     More((used, tdeps, tm, d), tail=rest) => {
@@ -1388,8 +1401,10 @@ fn find_dependencies(
   sigma : @engine.EvarMap,
   is_dep_or_cstr_in_rhs : Bool,
   x : CasesTypedTm,
-  nextlist : @list.List[(Bool, @list.List[Int], @kernel.Constr, @kernel.RelDecl)],
-) -> @list.List[(Bool, @list.List[Int], @kernel.Constr, @kernel.RelDecl)] {
+  nextlist : @list.List[
+    (Bool, @list.List[Int32], @kernel.Constr, @kernel.RelDecl),
+  ],
+) -> @list.List[(Bool, @list.List[Int32], @kernel.Constr, @kernel.RelDecl)] {
   let (tm, (_, tmtypleaves), d) = x
   let deps = find_dependency_list(sigma, tmtypleaves.prepend(tm), nextlist)
   if is_dep_or_cstr_in_rhs || !deps.is_empty() {
@@ -1405,7 +1420,7 @@ fn find_dependencies_signature(
   sigma : @engine.EvarMap,
   deps_in_rhs : @list.List[Bool],
   typs : @list.List[CasesTypedTm],
-) -> @list.List[@list.List[Int]] raise {
+) -> @list.List[@list.List[Int32]] raise {
   let a1 = deps_in_rhs.to_array()
   let a2 = typs.to_array()
   if a1.length() != a2.length() {
@@ -1423,13 +1438,14 @@ fn find_dependencies_signature(
 /// so that former references to [n1] become references to [n2].
 fn relocate_index_tomatch(
   sigma : @engine.EvarMap,
-  n1 : Int,
-  n2 : Int,
+  n1 : Int32,
+  n2 : Int32,
   tms : @list.List[TomatchStatus],
 ) -> @list.List[TomatchStatus] {
-  fn genrec(depth : Int, l : @list.List[TomatchStatus]) -> @list.List[
-    TomatchStatus,
-  ] {
+  fn genrec(
+    depth : Int32,
+    l : @list.List[TomatchStatus],
+  ) -> @list.List[TomatchStatus] {
     match l {
       Empty => @list.List([])
       More(Pushed(b, ((c, tm), l, na)), tail=rest) => {
@@ -1444,14 +1460,17 @@ fn relocate_index_tomatch(
       More(Alias(initial, (na, c, (d1, d2))), tail=rest) =>
         // [c] is out of relocation scope
         genrec(depth, rest).prepend(
-          Alias(initial, (
-            na,
-            c,
+          Alias(
+            initial,
             (
-              relocate_index(sigma, n1, n2, depth, d1),
-              relocate_index(sigma, n1, n2, depth, d2),
+              na,
+              c,
+              (
+                relocate_index(sigma, n1, n2, depth, d1),
+                relocate_index(sigma, n1, n2, depth, d2),
+              ),
             ),
-          )),
+          ),
         )
       More(NonDepAlias, tail=rest) => genrec(depth, rest).prepend(NonDepAlias)
       More(Abstract(i, d), tail=rest) => {
@@ -1472,9 +1491,9 @@ fn relocate_index_tomatch(
 /// [replace_term sigma n c k t]
 fn replace_term(
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
-  k : Int,
+  k : Int32,
   t : @kernel.Constr,
 ) -> @kernel.Constr {
   if @engine.is_rel(sigma, t) && @engine.kind(sigma, t) is Rel(m) && m == n + k {
@@ -1492,7 +1511,7 @@ fn replace_term(
 
 ///|
 /// [length_of_tomatch_type_sign na t]
-fn length_of_tomatch_type_sign(na : @kernel.Name, t : TomatchType) -> Int {
+fn length_of_tomatch_type_sign(na : @kernel.Name, t : TomatchType) -> Int32 {
   let l = match na {
     Anonymous => 0
     Name(_) => 1
@@ -1507,13 +1526,14 @@ fn length_of_tomatch_type_sign(na : @kernel.Name, t : TomatchType) -> Int {
 /// [replace_tomatch sigma n c tms]: replace [Rel n] by [c] in [tms].
 fn replace_tomatch(
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
   tms : @list.List[TomatchStatus],
 ) -> @list.List[TomatchStatus] {
-  fn replrec(depth : Int, l : @list.List[TomatchStatus]) -> @list.List[
-    TomatchStatus,
-  ] {
+  fn replrec(
+    depth : Int32,
+    l : @list.List[TomatchStatus],
+  ) -> @list.List[TomatchStatus] {
     match l {
       Empty => @list.List([])
       More(Pushed(initial, ((b, tm), l, na)), tail=rest) => {
@@ -1529,14 +1549,17 @@ fn replace_tomatch(
       More(Alias(initial, (na, b, (d1, d2))), tail=rest) =>
         // [b] is out of replacement scope
         replrec(depth, rest).prepend(
-          Alias(initial, (
-            na,
-            b,
+          Alias(
+            initial,
             (
-              replace_term(sigma, n, c, depth, d1),
-              replace_term(sigma, n, c, depth, d2),
+              na,
+              b,
+              (
+                replace_term(sigma, n, c, depth, d1),
+                replace_term(sigma, n, c, depth, d2),
+              ),
             ),
-          )),
+          ),
         )
       More(NonDepAlias, tail=rest) => replrec(depth, rest).prepend(NonDepAlias)
       More(Abstract(i, d), tail=rest) =>
@@ -1555,8 +1578,8 @@ fn replace_tomatch(
 ///|
 /// [liftn_tomatch_stack n depth tms]
 fn liftn_tomatch_stack(
-  n : Int,
-  depth : Int,
+  n : Int32,
+  depth : Int32,
   tms : @list.List[TomatchStatus],
 ) -> @list.List[TomatchStatus] {
   match tms {
@@ -1571,11 +1594,14 @@ fn liftn_tomatch_stack(
     }
     More(Alias(initial, (na, c, (d1, d2))), tail=rest) =>
       liftn_tomatch_stack(n, depth, rest).prepend(
-        Alias(initial, (
-          na,
-          @kernel.liftn(n, depth, c),
-          (@kernel.liftn(n, depth, d1), @kernel.liftn(n, depth, d2)),
-        )),
+        Alias(
+          initial,
+          (
+            na,
+            @kernel.liftn(n, depth, c),
+            (@kernel.liftn(n, depth, d1), @kernel.liftn(n, depth, d2)),
+          ),
+        ),
       )
     More(NonDepAlias, tail=rest) =>
       liftn_tomatch_stack(n, depth, rest).prepend(NonDepAlias)
@@ -1591,7 +1617,7 @@ fn liftn_tomatch_stack(
 ///|
 /// [lift_tomatch_stack n]
 fn lift_tomatch_stack(
-  n : Int,
+  n : Int32,
   tms : @list.List[TomatchStatus],
 ) -> @list.List[TomatchStatus] {
   liftn_tomatch_stack(n, 1, tms)
@@ -1631,7 +1657,11 @@ fn[A] get_names(
   let mut aliasname : @kernel.Name = Anonymous
   for i = eqa.length() - 1; i >= 0; i = i - 1 {
     let (pats, pat_alias, _) = eqa[i]
-    names2 = cases_map2((p, na) => merge_name(alias_of_pat, p, na), pats, names2)
+    names2 = cases_map2(
+      (p, na) => merge_name(alias_of_pat, p, na),
+      pats,
+      names2,
+    )
     aliasname = merge_name(x => x, pat_alias, aliasname)
   }
   // Otherwise, we take names from the parameters of the constructor but
@@ -1696,7 +1726,7 @@ fn recover_and_adjust_alias_names(
       (Empty, Empty) => @list.List([])
       (More(x, tail=names), More(LocalAssum(x2, t), tail=sign)) =>
         aux(names, sign).prepend(
-          (x, LocalAssum({ ..x2, name: alias_of_pat(x) }, t)),
+          (x, LocalAssum({ ..x2, name: alias_of_pat(x), }, t)),
         )
       (names, More(LocalDef(na, _, _) as decl, tail=sign)) =>
         aux(names, sign).prepend((@lib.DAst::make(PatVar(na.name)), decl))
@@ -1740,7 +1770,7 @@ fn[A] push_rels_eqn_with_names(
 /// [push_generalized_decl_eqn env sigma n decl eqn]
 fn[A] push_generalized_decl_eqn(
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   decl : @kernel.RelDecl,
   eqn : Equation[A],
 ) -> Equation[A] raise {
@@ -1768,7 +1798,7 @@ fn[A] push_generalized_decl_eqn(
 /// [drop_alias_eqn eqn]
 fn[A] drop_alias_eqn(eqn : Equation[A]) -> Equation[A] raise {
   match eqn.alias_stack {
-    More(_, tail=rest) => { ..eqn, alias_stack: rest }
+    More(_, tail=rest) => { ..eqn, alias_stack: rest, }
     Empty => raise Failure("tl")
   }
 }

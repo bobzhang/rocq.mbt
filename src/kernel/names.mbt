@@ -122,20 +122,20 @@ pub fn ModPath::to_string(self : ModPath) -> String {
 pub struct KerName {
   modpath : ModPath
   label : String
-  priv refhash : Int
+  priv refhash : Int32
 }
 
 ///|
 /// Names.KerName.make: the hash is computed once, here.
 pub fn KerName::make(modpath : ModPath, label : String) -> KerName {
   let refhash = combine(modpath.hash(), id_hash(label)) & 0x3FFFFFFF
-  { modpath, label, refhash }
+  { modpath, label, refhash, }
 }
 
 ///|
 /// Names.KerName.equal (kernel/names.ml:425): different hashes mean
 /// different names; otherwise the label and the module path are compared.
-pub impl Eq for KerName with equal(kn1, kn2) {
+pub impl Eq for KerName with fn equal(kn1, kn2) {
   if kn1.refhash != kn2.refhash {
     false
   } else {
@@ -147,7 +147,7 @@ pub impl Eq for KerName with equal(kn1, kn2) {
 /// The MoonBit [Hash] (used by [@hashmap] tables) is the cached
 /// [KerName.hash], as in OCaml's [Hashtbl]s on kernel names
 /// ([CClosure.Table], [Cooking.RefTable]).
-pub impl Hash for KerName with hash_combine(self, hasher) {
+pub impl Hash for KerName with fn hash_combine(self, hasher) {
   hasher.combine_int(self.refhash)
 }
 
@@ -189,16 +189,16 @@ pub struct KerPair {
 /// Names.KerPair.make: [make knu knc] is [Same knc] when both are equal.
 pub fn KerPair::make(knu : KerName, knc : KerName) -> KerPair {
   if physical_equal(knu, knc) || knu == knc {
-    { user: knc, canonical: knc, modpath: knc.modpath, label: knc.label }
+    { user: knc, canonical: knc, modpath: knc.modpath, label: knc.label, }
   } else {
-    { user: knu, canonical: knc, modpath: knu.modpath, label: knu.label }
+    { user: knu, canonical: knc, modpath: knu.modpath, label: knu.label, }
   }
 }
 
 ///|
 /// Names.KerPair.make1 ([same]): user = canonical.
 pub fn KerPair::make1(kn : KerName) -> KerPair {
-  { user: kn, canonical: kn, modpath: kn.modpath, label: kn.label }
+  { user: kn, canonical: kn, modpath: kn.modpath, label: kn.label, }
 }
 
 ///|
@@ -260,13 +260,13 @@ pub fn KerPair::debug_to_string(self : KerPair) -> String {
 
 ///|
 /// Names.KerPair.CanOrd.equal
-pub impl Eq for KerPair with equal(x, y) {
+pub impl Eq for KerPair with fn equal(x, y) {
   physical_equal(x, y) || x.canonical == y.canonical
 }
 
 ///|
 /// Names.KerPair.CanOrd.hash
-pub impl Hash for KerPair with hash_combine(self, hasher) {
+pub impl Hash for KerPair with fn hash_combine(self, hasher) {
   hasher.combine_int(self.canonical.refhash)
 }
 
@@ -278,19 +278,19 @@ pub fn KerPair::user_equal(x : KerPair, y : KerPair) -> Bool {
 
 ///|
 /// Names.KerPair.UserOrd.hash
-pub fn KerPair::user_hash(self : KerPair) -> Int {
+pub fn KerPair::user_hash(self : KerPair) -> Int32 {
   self.user.refhash
 }
 
 ///|
 /// Names.KerPair.CanOrd.hash
-pub fn KerPair::can_hash(self : KerPair) -> Int {
+pub fn KerPair::can_hash(self : KerPair) -> Int32 {
   self.canonical.refhash
 }
 
 ///|
 /// Names.KerPair.UserOrd.compare ([KerName.compare] on the user parts).
-pub fn KerPair::raw_compare(x : KerPair, y : KerPair) -> Int {
+pub fn KerPair::raw_compare(x : KerPair, y : KerPair) -> Int32 {
   if physical_equal(x, y) {
     0
   } else {
@@ -300,7 +300,7 @@ pub fn KerPair::raw_compare(x : KerPair, y : KerPair) -> Int {
 
 ///|
 /// Names.KerPair.CanOrd.compare
-pub fn KerPair::can_compare(x : KerPair, y : KerPair) -> Int {
+pub fn KerPair::can_compare(x : KerPair, y : KerPair) -> Int32 {
   if physical_equal(x, y) {
     0
   } else {
@@ -317,7 +317,7 @@ pub fn KerPair::ocaml_hash(self : KerPair) -> Int64 {
 
 ///|
 /// [HMap] key order of [UserOrd] (see [KerPair]).
-pub impl Compare for KerPair with compare(x, y) {
+pub impl Compare for KerPair with fn compare(x, y) {
   if physical_equal(x, y) {
     0
   } else {
@@ -348,7 +348,7 @@ pub fn Inductive::canonize(self : Inductive) -> Inductive {
   if physical_equal(mind, self.mind) {
     self
   } else {
-    { mind, idx: self.idx }
+    { mind, idx: self.idx, }
   }
 }
 
@@ -388,7 +388,7 @@ pub fn Constructor::canonize(self : Constructor) -> Constructor {
   if physical_equal(ind, self.ind) {
     self
   } else {
-    { ind, idx: self.idx }
+    { ind, idx: self.idx, }
   }
 }
 
@@ -519,7 +519,9 @@ pub fn GlobRef::user_equal(x : GlobRef, y : GlobRef) -> Bool {
     (ConstRef(a), ConstRef(b)) => a.user_equal(b)
     (IndRef(a), IndRef(b)) => a.idx == b.idx && a.mind.user_equal(b.mind)
     (ConstructRef(a), ConstructRef(b)) =>
-      a.idx == b.idx && a.ind.idx == b.ind.idx && a.ind.mind.user_equal(b.ind.mind)
+      a.idx == b.idx &&
+      a.ind.idx == b.ind.idx &&
+      a.ind.mind.user_equal(b.ind.mind)
     _ => false
   }
 }
@@ -529,33 +531,33 @@ pub fn GlobRef::user_equal(x : GlobRef, y : GlobRef) -> Bool {
 // ------------------------------------------------------------------------
 
 ///|
-fn combine(x : Int, y : Int) -> Int {
+fn combine(x : Int32, y : Int32) -> Int32 {
   @clib.Combine::combine(x, y)
 }
 
 ///|
-fn combine3(x : Int, y : Int, z : Int) -> Int {
+fn combine3(x : Int32, y : Int32, z : Int32) -> Int32 {
   @clib.Combine::combine3(x, y, z)
 }
 
 ///|
-fn combine4(x : Int, y : Int, z : Int, t : Int) -> Int {
+fn combine4(x : Int32, y : Int32, z : Int32, t : Int32) -> Int32 {
   @clib.Combine::combine4(x, y, z, t)
 }
 
 ///|
-fn combine5(x : Int, y : Int, z : Int, t : Int, u : Int) -> Int {
+fn combine5(x : Int32, y : Int32, z : Int32, t : Int32, u : Int32) -> Int32 {
   @clib.Combine::combine5(x, y, z, t, u)
 }
 
 ///|
-fn combinesmall(x : Int, y : Int) -> Int {
+fn combinesmall(x : Int32, y : Int32) -> Int32 {
   @clib.Combine::combinesmall(x, y)
 }
 
 ///|
 /// Int.hash
-fn int_hash(i : Int) -> Int {
+fn int_hash(i : Int32) -> Int32 {
   i & 0x3FFFFFFF
 }
 
@@ -578,19 +580,19 @@ fn[A] array_eqeq(a1 : Array[A], a2 : Array[A]) -> Bool {
 
 ///|
 /// Names.Id.hash
-pub fn id_hash(id : String) -> Int {
+pub fn id_hash(id : String) -> Int32 {
   @clib.CString::hash(id)
 }
 
 ///|
 /// Names.Id.hcons
-pub fn id_hcons(id : String) -> (Int, String) {
+pub fn id_hcons(id : String) -> (Int32, String) {
   @clib.CString::hcons(id)
 }
 
 ///|
 /// Names.Name.hash
-pub fn Name::hash(self : Name) -> Int {
+pub fn Name::hash(self : Name) -> Int32 {
   match self {
     Anonymous => 0
     Name(id) => id_hash(id)
@@ -598,33 +600,37 @@ pub fn Name::hash(self : Name) -> Int {
 }
 
 ///|
-let name_hcons_fn : (Name) -> (Int, Name) = @clib.simple_hcons(
+let name_hcons_fn : (Name) -> (Int32, Name) = @clib.simple_hcons(
   @clib.Hashcons::make(
-    n => match n {
-      Name(id) => {
-        let (h, id2) = id_hcons(id)
-        (h, if physical_equal(id, id2) { n } else { Name(id2) })
+    n => {
+      match n {
+        Name(id) => {
+          let (h, id2) = id_hcons(id)
+          (h, if physical_equal(id, id2) { n } else { Name(id2) })
+        }
+        Anonymous => (0, Anonymous)
       }
-      Anonymous => (0, Anonymous)
     },
-    (n1, n2) => physical_equal(n1, n2) ||
+    (n1, n2) => {
+      physical_equal(n1, n2) ||
       (match (n1, n2) {
         (Name(id1), Name(id2)) => physical_equal(id1, id2)
         (Anonymous, Anonymous) => true
         _ => false
-      }),
+      })
+    },
   ),
 )
 
 ///|
 /// Names.Name.hcons
-pub fn Name::hcons(self : Name) -> (Int, Name) {
+pub fn Name::hcons(self : Name) -> (Int32, Name) {
   name_hcons_fn(self)
 }
 
 ///|
 /// Names.DirPath.hash (on the innermost-first list of identifiers).
-pub fn DirPath::hash(self : DirPath) -> Int {
+pub fn DirPath::hash(self : DirPath) -> Int32 {
   let mut accu = 0
   for i = self.ids.length() - 1; i >= 0; i = i - 1 {
     accu = combine(id_hash(self.ids[i]), accu)
@@ -636,7 +642,7 @@ pub fn DirPath::hash(self : DirPath) -> Int {
 /// Names.DirPath.hcons: OCaml hash-conses the list of identifiers with
 /// [Hashcons.Hlist]; the hash below is the one [Hlist] computes on the
 /// innermost-first list, and the identifiers are shared.
-let dirpath_hcons_fn : (DirPath) -> (Int, DirPath) = @clib.simple_hcons(
+let dirpath_hcons_fn : (DirPath) -> (Int32, DirPath) = @clib.simple_hcons(
   @clib.Hashcons::make(
     dp => {
       let mut h = 0
@@ -656,18 +662,18 @@ let dirpath_hcons_fn : (DirPath) -> (Int, DirPath) = @clib.simple_hcons(
 
 ///|
 /// Names.DirPath.hcons
-pub fn DirPath::hcons(self : DirPath) -> (Int, DirPath) {
+pub fn DirPath::hcons(self : DirPath) -> (Int32, DirPath) {
   dirpath_hcons_fn(self)
 }
 
 ///|
 /// Names.MBId.hash
-pub fn MBId::hash(self : MBId) -> Int {
+pub fn MBId::hash(self : MBId) -> Int32 {
   combine3(int_hash(self.uid), id_hash(self.id), self.dp.hash())
 }
 
 ///|
-let mbid_hcons_fn : (MBId) -> (Int, MBId) = @clib.simple_hcons(
+let mbid_hcons_fn : (MBId) -> (Int32, MBId) = @clib.simple_hcons(
   @clib.Hashcons::make(
     m => {
       let (hs, s) = id_hcons(m.id)
@@ -675,24 +681,30 @@ let mbid_hcons_fn : (MBId) -> (Int, MBId) = @clib.simple_hcons(
       let m2 = if physical_equal(s, m.id) && physical_equal(dir, m.dp) {
         m
       } else {
-        { uid: m.uid, id: s, dp: dir }
+        { uid: m.uid, id: s, dp: dir, }
       }
       (combine3(int_hash(m.uid), hs, hdir), m2)
     },
-    (x, y) => physical_equal(x, y) ||
-      (x.uid == y.uid && physical_equal(x.id, y.id) && physical_equal(x.dp, y.dp)),
+    (x, y) => {
+      physical_equal(x, y) ||
+      (
+        x.uid == y.uid &&
+        physical_equal(x.id, y.id) &&
+        physical_equal(x.dp, y.dp)
+      )
+    },
   ),
 )
 
 ///|
 /// Names.MBId.hcons
-pub fn MBId::hcons(self : MBId) -> (Int, MBId) {
+pub fn MBId::hcons(self : MBId) -> (Int32, MBId) {
   mbid_hcons_fn(self)
 }
 
 ///|
 /// Names.ModPath.hash
-pub fn ModPath::hash(self : ModPath) -> Int {
+pub fn ModPath::hash(self : ModPath) -> Int32 {
   match self {
     MPfile(dp) => combinesmall(1, dp.hash())
     MPbound(id) => combinesmall(2, id.hash())
@@ -701,61 +713,73 @@ pub fn ModPath::hash(self : ModPath) -> Int {
 }
 
 ///|
-let modpath_hcons_fn : (ModPath) -> (Int, ModPath) = @clib.simple_hcons(
+let modpath_hcons_fn : (ModPath) -> (Int32, ModPath) = @clib.simple_hcons(
   @clib.Hashcons::make_rec(
-    (hcons, mp) => match mp {
-      MPfile(dir) => {
-        let (hdir, dir2) = dir.hcons()
-        (
-          combinesmall(1, hdir),
-          if physical_equal(dir, dir2) { mp } else { MPfile(dir2) },
-        )
-      }
-      MPbound(m) => {
-        let (hm, m2) = m.hcons()
-        (
-          combinesmall(2, hm),
-          if physical_equal(m, m2) { mp } else { MPbound(m2) },
-        )
-      }
-      MPdot(md, l) => {
-        let (hmd, md2) = hcons(md)
-        let (hl, l2) = id_hcons(l)
-        (
-          combinesmall(3, combine(hmd, hl)),
-          if physical_equal(md, md2) && physical_equal(l, l2) {
-            mp
-          } else {
-            MPdot(md2, l2)
-          },
-        )
+    (hcons, mp) => {
+      match mp {
+        MPfile(dir) => {
+          let (hdir, dir2) = dir.hcons()
+          (
+            combinesmall(1, hdir),
+            if physical_equal(dir, dir2) {
+              mp
+            } else {
+              MPfile(dir2)
+            },
+          )
+        }
+        MPbound(m) => {
+          let (hm, m2) = m.hcons()
+          (
+            combinesmall(2, hm),
+            if physical_equal(m, m2) {
+              mp
+            } else {
+              MPbound(m2)
+            },
+          )
+        }
+        MPdot(md, l) => {
+          let (hmd, md2) = hcons(md)
+          let (hl, l2) = id_hcons(l)
+          (
+            combinesmall(3, combine(hmd, hl)),
+            if physical_equal(md, md2) && physical_equal(l, l2) {
+              mp
+            } else {
+              MPdot(md2, l2)
+            },
+          )
+        }
       }
     },
-    (d1, d2) => physical_equal(d1, d2) ||
+    (d1, d2) => {
+      physical_equal(d1, d2) ||
       (match (d1, d2) {
         (MPfile(dir1), MPfile(dir2)) => physical_equal(dir1, dir2)
         (MPbound(m1), MPbound(m2)) => physical_equal(m1, m2)
         (MPdot(mod1, l1), MPdot(mod2, l2)) =>
           physical_equal(l1, l2) && mod1 == mod2
         _ => false
-      }),
+      })
+    },
   ),
 )
 
 ///|
 /// Names.ModPath.hcons
-pub fn ModPath::hcons(self : ModPath) -> (Int, ModPath) {
+pub fn ModPath::hcons(self : ModPath) -> (Int32, ModPath) {
   modpath_hcons_fn(self)
 }
 
 ///|
 /// Names.KerName.hash: the [refhash] computed by [KerName::make].
-pub fn KerName::hash(self : KerName) -> Int {
+pub fn KerName::hash(self : KerName) -> Int32 {
   self.refhash
 }
 
 ///|
-let kername_hcons_fn : (KerName) -> (Int, KerName) = @clib.simple_hcons(
+let kername_hcons_fn : (KerName) -> (Int32, KerName) = @clib.simple_hcons(
   @clib.Hashcons::make(
     kn => {
       let (_, mp) = kn.modpath.hcons()
@@ -763,62 +787,70 @@ let kername_hcons_fn : (KerName) -> (Int, KerName) = @clib.simple_hcons(
       let kn2 = if physical_equal(mp, kn.modpath) && physical_equal(l, kn.label) {
         kn
       } else {
-        { modpath: mp, label: l, refhash: kn.refhash }
+        { modpath: mp, label: l, refhash: kn.refhash, }
       }
       (kn.refhash, kn2)
     },
-    (kn1, kn2) => physical_equal(kn1.modpath, kn2.modpath) &&
-      physical_equal(kn1.label, kn2.label),
+    (kn1, kn2) => {
+      physical_equal(kn1.modpath, kn2.modpath) &&
+      physical_equal(kn1.label, kn2.label)
+    },
   ),
 )
 
 ///|
 /// Names.KerName.hcons
-pub fn KerName::hcons(self : KerName) -> (Int, KerName) {
+pub fn KerName::hcons(self : KerName) -> (Int32, KerName) {
   kername_hcons_fn(self)
 }
 
 ///|
 /// Names.KerPair.Self_Hashcons: pairs are compared syntactically (the
 /// components physically), so that user names are kept.
-let kerpair_hcons_fn : (KerPair) -> (Int, KerPair) = @clib.simple_hcons(
+let kerpair_hcons_fn : (KerPair) -> (Int32, KerPair) = @clib.simple_hcons(
   @clib.Hashcons::make(
-    kp => if kp.is_same() {
-      let (hkn, kn) = kp.user.hcons()
-      (hkn, if physical_equal(kn, kp.user) { kp } else { KerPair::make1(kn) })
-    } else {
-      let (hknu, knu) = kp.user.hcons()
-      let (hknc, knc) = kp.canonical.hcons()
+    kp => {
+      if kp.is_same() {
+        let (hkn, kn) = kp.user.hcons()
+        (hkn, if physical_equal(kn, kp.user) { kp } else { KerPair::make1(kn) })
+      } else {
+        let (hknu, knu) = kp.user.hcons()
+        let (hknc, knc) = kp.canonical.hcons()
+        (
+          combine(hknu, hknc),
+          if physical_equal(knu, kp.user) && physical_equal(knc, kp.canonical) {
+            kp
+          } else {
+            KerPair::make(knu, knc)
+          },
+        )
+      }
+    },
+    (x, y) => {
+      physical_equal(x, y) ||
       (
-        combine(hknu, hknc),
-        if physical_equal(knu, kp.user) && physical_equal(knc, kp.canonical) {
-          kp
-        } else {
-          KerPair::make(knu, knc)
-        },
+        x.is_same() == y.is_same() &&
+        physical_equal(x.user, y.user) &&
+        physical_equal(x.canonical, y.canonical)
       )
     },
-    (x, y) => physical_equal(x, y) ||
-      (x.is_same() == y.is_same() &&
-      physical_equal(x.user, y.user) &&
-      physical_equal(x.canonical, y.canonical)),
   ),
 )
 
 ///|
 /// Names.KerPair.hcons ([Constant.hcons], [MutInd.hcons]).
-pub fn KerPair::hcons(self : KerPair) -> (Int, KerPair) {
+pub fn KerPair::hcons(self : KerPair) -> (Int32, KerPair) {
   kerpair_hcons_fn(self)
 }
 
 ///|
 /// Names.Ind.UserOrd.hash
-pub fn Inductive::hash(self : Inductive) -> Int {
+pub fn Inductive::hash(self : Inductive) -> Int32 {
   combine(self.mind.user_hash(), int_hash(self.idx))
 }
 
 ///|
-let ind_hcons_fn : (Inductive) -> (Int, Inductive) = @clib.simple_hcons(
+let ind_hcons_fn : (Inductive) -> (Int32, Inductive) = @clib.simple_hcons(
   @clib.Hashcons::make(
     ind => {
       let (hmind, mind) = ind.mind.hcons()
@@ -827,7 +859,7 @@ let ind_hcons_fn : (Inductive) -> (Int, Inductive) = @clib.simple_hcons(
         if physical_equal(mind, ind.mind) {
           ind
         } else {
-          { mind, idx: ind.idx }
+          { mind, idx: ind.idx, }
         },
       )
     },
@@ -837,18 +869,18 @@ let ind_hcons_fn : (Inductive) -> (Int, Inductive) = @clib.simple_hcons(
 
 ///|
 /// Names.hcons_ind
-pub fn hcons_ind(ind : Inductive) -> (Int, Inductive) {
+pub fn hcons_ind(ind : Inductive) -> (Int32, Inductive) {
   ind_hcons_fn(ind)
 }
 
 ///|
 /// Names.Construct.UserOrd.hash
-pub fn Constructor::hash(self : Constructor) -> Int {
+pub fn Constructor::hash(self : Constructor) -> Int32 {
   combine(self.ind.hash(), int_hash(self.idx))
 }
 
 ///|
-let construct_hcons_fn : (Constructor) -> (Int, Constructor) = @clib.simple_hcons(
+let construct_hcons_fn : (Constructor) -> (Int32, Constructor) = @clib.simple_hcons(
   @clib.Hashcons::make(
     c => {
       let (hind, ind) = hcons_ind(c.ind)
@@ -857,7 +889,7 @@ let construct_hcons_fn : (Constructor) -> (Int, Constructor) = @clib.simple_hcon
         if physical_equal(ind, c.ind) {
           c
         } else {
-          { ind, idx: c.idx }
+          { ind, idx: c.idx, }
         },
       )
     },
@@ -867,18 +899,18 @@ let construct_hcons_fn : (Constructor) -> (Int, Constructor) = @clib.simple_hcon
 
 ///|
 /// Names.hcons_construct
-pub fn hcons_construct(c : Constructor) -> (Int, Constructor) {
+pub fn hcons_construct(c : Constructor) -> (Int32, Constructor) {
   construct_hcons_fn(c)
 }
 
 ///|
 /// Names.Projection.Repr.UserOrd.hash
-pub fn ProjRepr::hash(self : ProjRepr) -> Int {
+pub fn ProjRepr::hash(self : ProjRepr) -> Int32 {
   combinesmall(self.arg, self.ind.hash())
 }
 
 ///|
-let projrepr_hcons_fn : (ProjRepr) -> (Int, ProjRepr) = @clib.simple_hcons(
+let projrepr_hcons_fn : (ProjRepr) -> (Int32, ProjRepr) = @clib.simple_hcons(
   @clib.Hashcons::make(
     p => {
       let (hind, ind) = hcons_ind(p.ind)
@@ -887,31 +919,35 @@ let projrepr_hcons_fn : (ProjRepr) -> (Int, ProjRepr) = @clib.simple_hcons(
         if physical_equal(ind, p.ind) {
           p
         } else {
-          { ind, npars: p.npars, arg: p.arg }
+          { ind, npars: p.npars, arg: p.arg, }
         },
       )
     },
-    (p1, p2) => physical_equal(p1, p2) ||
-      (physical_equal(p1.ind, p2.ind) &&
-      p1.npars == p2.npars &&
-      p1.arg == p2.arg),
+    (p1, p2) => {
+      physical_equal(p1, p2) ||
+      (
+        physical_equal(p1.ind, p2.ind) &&
+        p1.npars == p2.npars &&
+        p1.arg == p2.arg
+      )
+    },
   ),
 )
 
 ///|
 /// Names.Projection.Repr.hcons
-pub fn ProjRepr::hcons(self : ProjRepr) -> (Int, ProjRepr) {
+pub fn ProjRepr::hcons(self : ProjRepr) -> (Int32, ProjRepr) {
   projrepr_hcons_fn(self)
 }
 
 ///|
 /// Names.Projection.UserOrd.hash
-pub fn Projection::hash(self : Projection) -> Int {
+pub fn Projection::hash(self : Projection) -> Int32 {
   (if self.unfolded { 1 } else { 0 }) + self.repr.hash()
 }
 
 ///|
-let projection_hcons_fn : (Projection) -> (Int, Projection) = @clib.simple_hcons(
+let projection_hcons_fn : (Projection) -> (Int32, Projection) = @clib.simple_hcons(
   @clib.Hashcons::make(
     p => {
       let (hc, c) = p.repr.hcons()
@@ -920,18 +956,20 @@ let projection_hcons_fn : (Projection) -> (Int, Projection) = @clib.simple_hcons
         if physical_equal(c, p.repr) {
           p
         } else {
-          { repr: c, unfolded: p.unfolded }
+          { repr: c, unfolded: p.unfolded, }
         },
       )
     },
-    (x, y) => physical_equal(x, y) ||
-      (physical_equal(x.repr, y.repr) && x.unfolded == y.unfolded),
+    (x, y) => {
+      physical_equal(x, y) ||
+      (physical_equal(x.repr, y.repr) && x.unfolded == y.unfolded)
+    },
   ),
 )
 
 ///|
 /// Names.Projection.hcons
-pub fn Projection::hcons(self : Projection) -> (Int, Projection) {
+pub fn Projection::hcons(self : Projection) -> (Int32, Projection) {
   projection_hcons_fn(self)
 }
 
@@ -956,7 +994,7 @@ pub fn Projection::hcons(self : Projection) -> (Int, Projection) {
 ///|
 /// Names.Name.compare (kernel/names.ml:94): [Anonymous] first, then
 /// [Id.compare].
-pub impl Compare for Name with compare(n1, n2) {
+pub impl Compare for Name with fn compare(n1, n2) {
   match (n1, n2) {
     (Anonymous, Anonymous) => 0
     (Name(id1), Name(id2)) => @clib.CString::compare(id1, id2)
@@ -969,7 +1007,7 @@ pub impl Compare for Name with compare(n1, n2) {
 /// Names.DirPath.compare (kernel/names.ml:155): [List.compare Id.compare] on
 /// the innermost-first list of identifiers (our [ids] are outermost-first,
 /// so they are compared from the end); a prefix comes first.
-pub impl Compare for DirPath with compare(d1, d2) {
+pub impl Compare for DirPath with fn compare(d1, d2) {
   if physical_equal(d1, d2) {
     return 0
   }
@@ -997,7 +1035,7 @@ pub impl Compare for DirPath with compare(d1, d2) {
 ///|
 /// Names.MBId.compare (kernel/names.ml:217): the unique number, then the
 /// identifier, then the library.
-pub impl Compare for MBId with compare(x, y) {
+pub impl Compare for MBId with fn compare(x, y) {
   if physical_equal(x, y) {
     return 0
   }
@@ -1015,7 +1053,7 @@ pub impl Compare for MBId with compare(x, y) {
 ///|
 /// Names.ModPath.compare (kernel/names.ml:299): labels first when both are
 /// [MPdot]s; [MPfile] < [MPbound] < [MPdot].
-pub impl Compare for ModPath with compare(mp1, mp2) {
+pub impl Compare for ModPath with fn compare(mp1, mp2) {
   if physical_equal(mp1, mp2) {
     return 0
   }
@@ -1042,7 +1080,7 @@ pub impl Compare for ModPath with compare(mp1, mp2) {
 /// module path. This is also [Constant.UserOrd.compare]/[CanOrd.compare] and
 /// the [MutInd] ones (kernel/names.ml:556,563): constants and inductive
 /// blocks are plain kernel names here.
-pub fn KerName::raw_compare(kn1 : KerName, kn2 : KerName) -> Int {
+pub fn KerName::raw_compare(kn1 : KerName, kn2 : KerName) -> Int32 {
   if physical_equal(kn1, kn2) {
     return 0
   }
@@ -1064,7 +1102,7 @@ pub fn KerName::ocaml_hash(self : KerName) -> Int64 {
 
 ///|
 /// HMap key order of kernel names (see the section comment).
-pub impl Compare for KerName with compare(kn1, kn2) {
+pub impl Compare for KerName with fn compare(kn1, kn2) {
   if physical_equal(kn1, kn2) {
     return 0
   }
@@ -1079,7 +1117,7 @@ pub impl Compare for KerName with compare(kn1, kn2) {
 ///|
 /// Names.Ind.UserOrd.compare (kernel/names.ml:643): the index first, then
 /// [MutInd.UserOrd.compare]. [Indmap]/[Indset] are ordered maps.
-pub impl Compare for Inductive with compare(i1, i2) {
+pub impl Compare for Inductive with fn compare(i1, i2) {
   let c = i1.idx.compare(i2.idx)
   if c != 0 {
     c
@@ -1091,7 +1129,7 @@ pub impl Compare for Inductive with compare(i1, i2) {
 ///|
 /// Names.Construct.UserOrd.compare (kernel/names.ml:681): the index first,
 /// then [Ind.UserOrd.compare].
-pub impl Compare for Constructor with compare(c1, c2) {
+pub impl Compare for Constructor with fn compare(c1, c2) {
   let c = c1.idx.compare(c2.idx)
   if c != 0 {
     c
@@ -1103,7 +1141,7 @@ pub impl Compare for Constructor with compare(c1, c2) {
 ///|
 /// Names.Projection.Repr.UserOrd.compare (kernel/names.ml:824): the
 /// inductive, then [proj_arg], then [proj_npars] ([compare_gen]).
-pub fn ProjRepr::raw_compare(a : ProjRepr, b : ProjRepr) -> Int {
+pub fn ProjRepr::raw_compare(a : ProjRepr, b : ProjRepr) -> Int32 {
   let c = Compare::compare(a.ind, b.ind)
   if c != 0 {
     return c
@@ -1120,17 +1158,14 @@ pub fn ProjRepr::raw_compare(a : ProjRepr, b : ProjRepr) -> Int {
 /// 63-bit integers: [combinesmall arg (Ind.UserOrd.hash ind)].
 pub fn ProjRepr::ocaml_hash(self : ProjRepr) -> Int64 {
   @clib.ocaml_int(
-    @clib.Combine::combinesmall64(
-      self.arg.to_int64(),
-      self.ind.ocaml_hash(),
-    ),
+    @clib.Combine::combinesmall64(self.arg.to_int64(), self.ind.ocaml_hash()),
   )
 }
 
 ///|
 /// HMap key order of projection representations ([PRmap],
 /// kernel/names.ml:955; [Conv_oracle.PRmap], kernel/conv_oracle.ml:38).
-pub impl Compare for ProjRepr with compare(a, b) {
+pub impl Compare for ProjRepr with fn compare(a, b) {
   if physical_equal(a, b) {
     return 0
   }
@@ -1145,7 +1180,7 @@ pub impl Compare for ProjRepr with compare(a, b) {
 ///|
 /// Names.Projection.UserOrd.compare (kernel/names.ml:907): the unfolded flag
 /// first, then [Repr.UserOrd.compare].
-pub impl Compare for Projection with compare(p1, p2) {
+pub impl Compare for Projection with fn compare(p1, p2) {
   let c = p1.unfolded.compare(p2.unfolded)
   if c != 0 {
     c
@@ -1182,7 +1217,7 @@ pub fn Constructor::ocaml_hash(self : Constructor) -> Int64 {
 /// Names.GlobRef.UserOrd.compare (kernel/names.ml:978 [global_ord_gen]):
 /// [VarRef] < [ConstRef] < [IndRef] < [ConstructRef], each compared with its
 /// own [UserOrd.compare].
-pub fn GlobRef::raw_compare(x : GlobRef, y : GlobRef) -> Int {
+pub fn GlobRef::raw_compare(x : GlobRef, y : GlobRef) -> Int32 {
   if physical_equal(x, y) {
     return 0
   }
@@ -1208,7 +1243,8 @@ pub fn GlobRef::ocaml_hash(self : GlobRef) -> Int64 {
     ConstRef(c) => @clib.Combine::combinesmall64(1L, c.ocaml_hash())
     IndRef(i) => @clib.Combine::combinesmall64(2L, i.ocaml_hash())
     ConstructRef(c) => @clib.Combine::combinesmall64(3L, c.ocaml_hash())
-    VarRef(id) => @clib.Combine::combinesmall64(4L, @clib.CString::ocaml_hash(id))
+    VarRef(id) =>
+      @clib.Combine::combinesmall64(4L, @clib.CString::ocaml_hash(id))
   }
   @clib.ocaml_int(r)
 }
@@ -1216,7 +1252,7 @@ pub fn GlobRef::ocaml_hash(self : GlobRef) -> Int64 {
 ///|
 /// HMap key order of global references ([GlobRef.Map]/[Set],
 /// kernel/names.ml:1046).
-pub impl Compare for GlobRef with compare(x, y) {
+pub impl Compare for GlobRef with fn compare(x, y) {
   if physical_equal(x, y) {
     return 0
   }
@@ -1233,7 +1269,10 @@ pub impl Compare for GlobRef with compare(x, y) {
 pub fn DirPath::ocaml_hash(self : DirPath) -> Int64 {
   let mut accu = 0L
   for i = self.ids.length() - 1; i >= 0; i = i - 1 {
-    accu = @clib.Combine::combine64(@clib.CString::ocaml_hash(self.ids[i]), accu)
+    accu = @clib.Combine::combine64(
+      @clib.CString::ocaml_hash(self.ids[i]),
+      accu,
+    )
   }
   @clib.ocaml_int(accu)
 }

@@ -50,7 +50,7 @@ fn[A] allsch_return(x : A) -> AllschT[A] {
 }
 
 ///|
-fn[A] allsch_list_nth(l : @list.List[A], n : Int) -> A raise {
+fn[A] allsch_list_nth(l : @list.List[A], n : Int32) -> A raise {
   match l.nth(n) {
     Some(x) => x
     None => raise Failure("nth")
@@ -60,7 +60,7 @@ fn[A] allsch_list_nth(l : @list.List[A], n : Int) -> A raise {
 ///|
 /// [Context.Rel.chop_nhyps n ctx] on a list of declarations.
 fn allsch_rel_chop_nhyps(
-  n : Int,
+  n : Int32,
   ctx : @list.List[@kernel.RelDecl],
 ) -> (@list.List[@kernel.RelDecl], @list.List[@kernel.RelDecl]) {
   let acc = []
@@ -93,7 +93,7 @@ fn allsch_split_uparams_nuparams(
     mib.mind_nparams_rec,
     params.decls.rev(),
   )
-  ({ decls: uparams.rev() }, { decls: nuparams.rev() })
+  ({ decls: uparams.rev(), }, { decls: nuparams.rev(), })
 }
 
 ///|
@@ -167,13 +167,18 @@ fn allsch_compute_user_strpos_aux(
               @lib.str(".") +
               @lib.spc() +
               @lib.str("Allowed parameters are ") +
-              @lib.pr_enum((n : @kernel.Name) => @lib.str(n.to_string()), allowed_uparams) +
+              @lib.pr_enum(
+                (n : @kernel.Name) => @lib.str(n.to_string()),
+                allowed_uparams,
+              ) +
               @lib.str(".")
             }),
           )
         }
       }
-      @pretyping.allscheme_dbg_strpos(() => @lib.str("POSITION IS =") + @lib.int(i))
+      @pretyping.allscheme_dbg_strpos(() => {
+        @lib.str("POSITION IS =") + @lib.int(i)
+      })
       if i >= strpos.length() {
         abort("Invalid_argument: List.assign")
       }
@@ -306,7 +311,7 @@ fn[A] allsch_closure_indices(
 // Create Fresh Sorts -------------------------------------------------------------
 
 ///|
-fn allsch_nb_sorts(strpos : @list.List[Bool]) -> Int {
+fn allsch_nb_sorts(strpos : @list.List[Bool]) -> Int32 {
   strpos.fold(init=0, (n, b) => if b { n + 1 } else { n })
 }
 
@@ -331,12 +336,14 @@ fn allsch_create_fresh_sorts(
 ) -> AllschT[@list.List[@kernel.Sort]] {
   let init = @list.List(Array::make(allsch_nb_sorts(strpos), 0))
   @pretyping.LibBindingState::list_mapi(
-    (_, _) => (s, sigma) => {
-      let (sigma, (q, l)) = @pretyping.LibBinding::fresh_sort_ql(
-        sort_rigid=true,
-        UnivRigid,
-      )(s, sigma)
-      (sigma, @kernel.Sort::VSort(q, l))
+    (_, _) => {
+      (s, sigma) => {
+        let (sigma, (q, l)) = @pretyping.LibBinding::fresh_sort_ql(
+          sort_rigid=true,
+          UnivRigid,
+        )(s, sigma)
+        (sigma, @kernel.Sort::VSort(q, l))
+      }
     },
     init,
   )
@@ -365,35 +372,39 @@ fn allsch_is_nested_arg_gen(
       Old,
       @pretyping.LibBinding::naming_id,
       locs,
-      _ => (s, sigma) => match hd {
-        ArgIsNested(_, _, uparams_nested, inst_uparams, _) => {
-          let (sigma, inst_uparams) = @pretyping.LibBinding::eta_expand_instantiation(
-            inst_uparams, uparams_nested,
-          )(s, sigma)
-          let is_nested_arg_nested = (_ : Int, arg : @kernel.Constr) => (
-            s : @pretyping.LibBindingState,
-            sigma : @engine.EvarMap,
-          ) => {
-            let (sigma, (loc, hd)) = @pretyping.LibBinding::decompose_lambda_decls(
-              arg,
-            )(s, sigma)
-            @pretyping.LibBinding::add_context(
-              Old,
-              @pretyping.LibBinding::naming_hd,
-              loc,
-              _ => allsch_is_nested_arg_gen(
-                false, kn, mib, key_uparams, strpos, hd,
-              ),
-            )(s, sigma)
+      _ => {
+        (s, sigma) => {
+          match hd {
+            ArgIsNested(_, _, uparams_nested, inst_uparams, _) => {
+              let (sigma, inst_uparams) = @pretyping.LibBinding::eta_expand_instantiation(
+                inst_uparams, uparams_nested,
+              )(s, sigma)
+              let is_nested_arg_nested = (_ : Int32, arg : @kernel.Constr) => {
+                (s : @pretyping.LibBindingState, sigma : @engine.EvarMap) => {
+                  let (sigma, (loc, hd)) = @pretyping.LibBinding::decompose_lambda_decls(
+                    arg,
+                  )(s, sigma)
+                  @pretyping.LibBinding::add_context(
+                    Old,
+                    @pretyping.LibBinding::naming_hd,
+                    loc,
+                    _ => {
+                      allsch_is_nested_arg_gen(
+                        false, kn, mib, key_uparams, strpos, hd,
+                      )
+                    },
+                  )(s, sigma)
+                }
+              }
+              let (sigma, inst_uparams) = @pretyping.LibBindingState::array_mapi(
+                is_nested_arg_nested, inst_uparams,
+              )(s, sigma)
+              (sigma, inst_uparams.any(x => x))
+            }
+            ArgIsSPUparam(_) | ArgIsInd(_) if !nested_only => (sigma, true)
+            _ => (sigma, false)
           }
-          let (sigma, inst_uparams) = @pretyping.LibBindingState::array_mapi(
-            is_nested_arg_nested,
-            inst_uparams,
-          )(s, sigma)
-          (sigma, inst_uparams.any(x => x))
         }
-        ArgIsSPUparam(_) | ArgIsInd(_) if !nested_only => (sigma, true)
-        _ => (sigma, false)
       },
     )(s, sigma)
   }
@@ -426,54 +437,62 @@ fn allsch_is_nested_ind(
     Old,
     @pretyping.LibBinding::naming_id,
     uparams,
-    key_uparams => @pretyping.LibBinding::add_context(
-      Old,
-      @pretyping.LibBinding::naming_id,
-      nuparams,
-      _ => (s, sigma) => {
-        let mut res = false
-        for ctor in ind.mind_nf_lc {
-          let t : AllschT[Bool] = (s, sigma) => {
-            let (sigma, (args, _)) = @pretyping.LibBinding::get_args(
-              mib,
-              @kernel.empty_instance,
-              ctor,
-            )(s, sigma)
-            @pretyping.LibBinding::fold_left_state(
-              (a : @pretyping.AccessKey, l : AllschKeys) => l.prepend(a),
-              args.decls,
-              (_, arg : @kernel.RelDecl, cc : (@pretyping.AccessKey) -> AllschT[
-                Bool,
-              ]) => (s, sigma) => {
-                let (sigma, arg_is_nested) = allsch_is_nested_arg(
-                  kn,
-                  mib,
-                  key_uparams,
-                  strpos,
-                  arg.get_type(),
+    key_uparams => {
+      @pretyping.LibBinding::add_context(
+        Old,
+        @pretyping.LibBinding::naming_id,
+        nuparams,
+        _ => {
+          (s, sigma) => {
+            let mut res = false
+            for ctor in ind.mind_nf_lc {
+              let t : AllschT[Bool] = (s, sigma) => {
+                let (sigma, (args, _)) = @pretyping.LibBinding::get_args(
+                  mib, @kernel.empty_instance, ctor,
                 )(s, sigma)
-                @pretyping.LibBinding::add_decl(
-                  Old,
-                  @pretyping.LibBinding::naming_id,
-                  arg,
-                  key_arg => (s, sigma) => {
-                    let (sigma, b) = cc(key_arg)(s, sigma)
-                    (sigma, arg_is_nested || b)
+                @pretyping.LibBinding::fold_left_state(
+                  (a : @pretyping.AccessKey, l : AllschKeys) => l.prepend(a),
+                  args.decls,
+                  (
+                    _,
+                    arg : @kernel.RelDecl,
+                    cc : (@pretyping.AccessKey) -> AllschT[Bool],
+                  ) => {
+                    (s, sigma) => {
+                      let (sigma, arg_is_nested) = allsch_is_nested_arg(
+                        kn,
+                        mib,
+                        key_uparams,
+                        strpos,
+                        arg.get_type(),
+                      )(s, sigma)
+                      @pretyping.LibBinding::add_decl(
+                        Old,
+                        @pretyping.LibBinding::naming_id,
+                        arg,
+                        key_arg => {
+                          (s, sigma) => {
+                            let (sigma, b) = cc(key_arg)(s, sigma)
+                            (sigma, arg_is_nested || b)
+                          }
+                        },
+                      )(s, sigma)
+                    }
                   },
+                  _ => allsch_return(false),
                 )(s, sigma)
-              },
-              _ => allsch_return(false),
-            )(s, sigma)
+              }
+              let (_, b) = @pretyping.LibBindingState::run_state(s, sigma, t)
+              if b {
+                res = true
+                break
+              }
+            }
+            (sigma, res)
           }
-          let (_, b) = @pretyping.LibBindingState::run_state(s, sigma, t)
-          if b {
-            res = true
-            break
-          }
-        }
-        (sigma, res)
-      },
-    ),
+        },
+      )
+    },
   )
 }
 
@@ -509,9 +528,7 @@ fn allsch_compute_one_return_sort(
       make_sort : (@kernel.Universe) -> @kernel.Sort,
       u : @kernel.Universe,
     ) => {
-      let mk_sort = (u : @kernel.Universe) => @kernel.Constr::Sort(
-        make_sort(u),
-      )
+      let mk_sort = (u : @kernel.Universe) => @kernel.Constr::Sort(make_sort(u))
       let fresh_sorts_levels = fresh_sorts_ql.map(p => p.1)
       let new_u = fresh_sorts_levels.rev().fold(init=u, (acc, l) => l.sup(acc))
       if !is_nested {
@@ -552,13 +569,15 @@ fn allsch_compute_return_sort(
   fresh_sorts_ql : @list.List[(@kernel.QVar, @kernel.Universe)],
 ) -> AllschT[Array[(@kernel.Constr?, @kernel.Constr)]] {
   @pretyping.LibBindingState::array_mapi(
-    (_, ind) => (s, sigma) => {
-      let (sigma, ind_is_nested) = allsch_is_nested_ind(
-        kn, mib, ind, uparams, nuparams, strpos,
-      )(s, sigma)
-      allsch_compute_one_return_sort(
-        mib, ind, ind_is_nested, u, sub_temp, fresh_sorts_ql,
-      )(s, sigma)
+    (_, ind) => {
+      (s, sigma) => {
+        let (sigma, ind_is_nested) = allsch_is_nested_ind(
+          kn, mib, ind, uparams, nuparams, strpos,
+        )(s, sigma)
+        allsch_compute_one_return_sort(
+          mib, ind, ind_is_nested, u, sub_temp, fresh_sorts_ql,
+        )(s, sigma)
+      }
     },
     mib.mind_packets,
   )
@@ -587,27 +606,29 @@ fn allsch_rebind_applied_arity(
       Fresh,
       naming_scheme,
       locs,
-      key_locs => (s, sigma) => {
-        // make args
-        let (sigma, locs_tm) = @pretyping.LibBindingState::get_terms(key_locs)(
-          s, sigma,
-        )
-        let (sigma, arg_tm) = @pretyping.LibBindingState::get_term(key_arg)(
-          s, sigma,
-        )
-        let head = @engine.mk_app_e(arg_tm, locs_tm)
-        // rebind the arity apply to the local variables
-        let hd_sort = @engine.dest_sort(sigma, hd)
-        let head_rev = @engine.ESorts::relevance_of_sort(hd_sort)
-        let head_name = @kernel.BinderAnnot::make(Anonymous, head_rev)
-        @pretyping.LibBinding::build_binder(
-          @pretyping.LibBinding::fid,
-          BinderProd,
-          Fresh,
-          naming_scheme,
-          LocalAssum(head_name, head),
-          key_head => cc((key_locs, key_head)),
-        )(s, sigma)
+      key_locs => {
+        (s, sigma) => {
+          // make args
+          let (sigma, locs_tm) = @pretyping.LibBindingState::get_terms(key_locs)(
+            s, sigma,
+          )
+          let (sigma, arg_tm) = @pretyping.LibBindingState::get_term(key_arg)(
+            s, sigma,
+          )
+          let head = @engine.mk_app_e(arg_tm, locs_tm)
+          // rebind the arity apply to the local variables
+          let hd_sort = @engine.dest_sort(sigma, hd)
+          let head_rev = @engine.ESorts::relevance_of_sort(hd_sort)
+          let head_name = @kernel.BinderAnnot::make(Anonymous, head_rev)
+          @pretyping.LibBinding::build_binder(
+            @pretyping.LibBinding::fid,
+            BinderProd,
+            Fresh,
+            naming_scheme,
+            LocalAssum(head_name, head),
+            key_head => cc((key_locs, key_head)),
+          )(s, sigma)
+        }
       },
     )(s, sigma)
   }
@@ -620,9 +641,9 @@ fn allsch_mk_pred(
   key_arg : @pretyping.AccessKey,
   sort : @kernel.Constr,
 ) -> AllschT[@kernel.Constr] {
-  allsch_rebind_applied_arity(@pretyping.LibBinding::naming_hd, key_arg, _ => allsch_return(
-    sort,
-  ))
+  allsch_rebind_applied_arity(@pretyping.LibBinding::naming_hd, key_arg, _ => {
+    allsch_return(sort)
+  })
 }
 
 ///|
@@ -633,18 +654,21 @@ fn allsch_mk_pred_hold(
   key_arg : @pretyping.AccessKey,
   key_pred : @pretyping.AccessKey,
 ) -> AllschT[@kernel.Constr] {
-  allsch_rebind_applied_arity(@pretyping.LibBinding::naming_hd, key_arg, kk => (
-    s,
-    sigma,
-  ) => {
-    let (key_locs, key_head) = kk
-    // Return PA x1 ... xn a
-    let (sigma, locs) = @pretyping.LibBindingState::get_terms(key_locs)(
-      s, sigma,
-    )
-    let (sigma, head) = @pretyping.LibBindingState::get_term(key_head)(s, sigma)
-    let (sigma, pred) = @pretyping.LibBindingState::get_term(key_pred)(s, sigma)
-    (sigma, @engine.mk_app_e(pred, locs + [head]))
+  allsch_rebind_applied_arity(@pretyping.LibBinding::naming_hd, key_arg, kk => {
+    (s, sigma) => {
+      let (key_locs, key_head) = kk
+      // Return PA x1 ... xn a
+      let (sigma, locs) = @pretyping.LibBindingState::get_terms(key_locs)(
+        s, sigma,
+      )
+      let (sigma, head) = @pretyping.LibBindingState::get_term(key_head)(
+        s, sigma,
+      )
+      let (sigma, pred) = @pretyping.LibBindingState::get_term(key_pred)(
+        s, sigma,
+      )
+      (sigma, @engine.mk_app_e(pred, locs + [head]))
+    }
   })
 }
 
@@ -653,9 +677,9 @@ fn allsch_mk_pred_hold(
 /// parameter that is positive, its position among the positive uniform
 /// parameters.
 fn allsch_pos_uparams_to_pos_spuparams(
-  j : Int,
+  j : Int32,
   strpos : @list.List[Bool],
-) -> Int {
+) -> Int32 {
   let mut i = 0
   let mut n = 0
   for x in strpos {
@@ -694,7 +718,7 @@ fn[A] allsch_closure_uparams_preds_hold_gen(
   cc : ((AllschKeyUp, AllschKeys)) -> AllschT[A],
 ) -> AllschT[A] {
   fn aux(
-    i : Int,
+    i : Int32,
     key_uparams : AllschKeys,
     key_preds : AllschKeys,
     key_uparams_preds : AllschKeys,
@@ -712,86 +736,91 @@ fn[A] allsch_closure_uparams_preds_hold_gen(
       More(decl, tail=tel) =>
         // the [List.nth] failures are raised when the continuation runs,
         // as upstream
-        binder(Old, @pretyping.LibBinding::naming_id, decl, key_up => (
-          s0,
-          sigma0,
-        ) => {
-          let k : AllschT[A] = if decl.get_value() is Some(_) {
-            aux(i, key_uparams, key_preds, key_uparams_preds, key_preds_hold, tel)
-          } else if !allsch_list_nth(strpos, i) {
-            aux(
-              i + 1,
-              key_uparams.prepend(key_up),
-              key_preds,
-              key_uparams_preds.prepend(key_up),
-              key_preds_hold,
-              tel,
-            )
-          } else {
-            (s, sigma) => {
-              let pred_sort = allsch_list_nth(
-                fresh_sorts,
-                allsch_pos_uparams_to_pos_spuparams(i, strpos),
+        binder(Old, @pretyping.LibBinding::naming_id, decl, key_up => {
+          (s0, sigma0) => {
+            let k : AllschT[A] = if decl.get_value() is Some(_) {
+              aux(
+                i, key_uparams, key_preds, key_uparams_preds, key_preds_hold, tel,
               )
-              // create (PA : A -> s)
-              let pred_id : @kernel.Name = match decl.name() {
-                Name(id) => Name("P" + id)
-                Anonymous => Anonymous
-              }
-              let pred_name = @kernel.BinderAnnot::make(pred_id, Relevant)
-              let (sigma, pred_type) = allsch_mk_pred(key_up, Sort(pred_sort))(
-                s, sigma,
+            } else if !allsch_list_nth(strpos, i) {
+              aux(
+                i + 1,
+                key_uparams.prepend(key_up),
+                key_preds,
+                key_uparams_preds.prepend(key_up),
+                key_preds_hold,
+                tel,
               )
-              binder(
-                Fresh,
-                @pretyping.LibBinding::naming_id,
-                LocalAssum(pred_name, pred_type),
-                key_pred => {
-                  // create (HPA : forall a, PA a)
-                  if !mk_pred_hold {
-                    aux(
-                      i + 1,
-                      key_uparams.prepend(key_up),
-                      key_preds.prepend(key_pred),
-                      key_uparams_preds.prepend(key_up).prepend(key_pred),
-                      @list.List([]),
-                      tel,
-                    )
-                  } else {
-                    (s, sigma) => {
-                      let pred_hold_id : @kernel.Name = match decl.name() {
-                        Name(id) => Name("HP" + id)
-                        Anonymous => Anonymous
+            } else {
+              (s, sigma) => {
+                let pred_sort = allsch_list_nth(
+                  fresh_sorts,
+                  allsch_pos_uparams_to_pos_spuparams(i, strpos),
+                )
+                // create (PA : A -> s)
+                let pred_id : @kernel.Name = match decl.name() {
+                  Name(id) => Name("P" + id)
+                  Anonymous => Anonymous
+                }
+                let pred_name = @kernel.BinderAnnot::make(pred_id, Relevant)
+                let (sigma, pred_type) = allsch_mk_pred(key_up, Sort(pred_sort))(
+                  s, sigma,
+                )
+                binder(
+                  Fresh,
+                  @pretyping.LibBinding::naming_id,
+                  LocalAssum(pred_name, pred_type),
+                  key_pred => {
+                    // create (HPA : forall a, PA a)
+                    if !mk_pred_hold {
+                      aux(
+                        i + 1,
+                        key_uparams.prepend(key_up),
+                        key_preds.prepend(key_pred),
+                        key_uparams_preds.prepend(key_up).prepend(key_pred),
+                        @list.List([]),
+                        tel,
+                      )
+                    } else {
+                      (s, sigma) => {
+                        let pred_hold_id : @kernel.Name = match decl.name() {
+                          Name(id) => Name("HP" + id)
+                          Anonymous => Anonymous
+                        }
+                        let pred_hold_rev = @engine.ESorts::relevance_of_sort(
+                          pred_sort,
+                        )
+                        let pred_hold_name = @kernel.BinderAnnot::make(
+                          pred_hold_id, pred_hold_rev,
+                        )
+                        let (sigma, pred_hold_type) = allsch_mk_pred_hold(
+                          key_up, key_pred,
+                        )(s, sigma)
+                        binder(
+                          Fresh,
+                          @pretyping.LibBinding::naming_id,
+                          LocalAssum(pred_hold_name, pred_hold_type),
+                          key_pred_hold => {
+                            aux(
+                              i + 1,
+                              key_uparams.prepend(key_up),
+                              key_preds.prepend(key_pred),
+                              key_uparams_preds
+                              .prepend(key_up)
+                              .prepend(key_pred),
+                              key_preds_hold.prepend(key_pred_hold),
+                              tel,
+                            )
+                          },
+                        )(s, sigma)
                       }
-                      let pred_hold_rev = @engine.ESorts::relevance_of_sort(
-                        pred_sort,
-                      )
-                      let pred_hold_name = @kernel.BinderAnnot::make(
-                        pred_hold_id, pred_hold_rev,
-                      )
-                      let (sigma, pred_hold_type) = allsch_mk_pred_hold(
-                        key_up, key_pred,
-                      )(s, sigma)
-                      binder(
-                        Fresh,
-                        @pretyping.LibBinding::naming_id,
-                        LocalAssum(pred_hold_name, pred_hold_type),
-                        key_pred_hold => aux(
-                          i + 1,
-                          key_uparams.prepend(key_up),
-                          key_preds.prepend(key_pred),
-                          key_uparams_preds.prepend(key_up).prepend(key_pred),
-                          key_preds_hold.prepend(key_pred_hold),
-                          tel,
-                        ),
-                      )(s, sigma)
                     }
-                  }
-                },
-              )(s, sigma)
+                  },
+                )(s, sigma)
+              }
             }
+            k(s0, sigma0)
           }
-          k(s0, sigma0)
         })
     }
   }
@@ -817,14 +846,16 @@ fn allsch_closure_uparams_preds(
 ) -> AllschT[@kernel.Constr] {
   allsch_closure_uparams_preds_hold_gen(
     mk_pred_hold=false,
-    (fresh, naming, decl, k) => @pretyping.LibBinding::build_binder(
-      @pretyping.LibBinding::fid,
-      binder,
-      fresh,
-      naming,
-      decl,
-      k,
-    ),
+    (fresh, naming, decl, k) => {
+      @pretyping.LibBinding::build_binder(
+        @pretyping.LibBinding::fid,
+        binder,
+        fresh,
+        naming,
+        decl,
+        k,
+      )
+    },
     uparams,
     strpos,
     fresh_sorts,
@@ -842,9 +873,9 @@ fn[A] allsch_context_uparams_preds(
 ) -> AllschT[A] {
   allsch_closure_uparams_preds_hold_gen(
     mk_pred_hold=false,
-    (fresh, naming, decl, k) => @pretyping.LibBinding::add_decl(
-      fresh, naming, decl, k,
-    ),
+    (fresh, naming, decl, k) => {
+      @pretyping.LibBinding::add_decl(fresh, naming, decl, k)
+    },
     uparams,
     strpos,
     fresh_sorts,
@@ -860,7 +891,7 @@ fn[A] allsch_context_uparams_preds(
 /// have already been quantified.
 fn allsch_gen_all_type_param(
   kn : @kernel.MutInd,
-  pos_ind : Int,
+  pos_ind : Int32,
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
   key_uparams : AllschKeys,
@@ -876,26 +907,28 @@ fn allsch_gen_all_type_param(
     @pretyping.LibBinding::naming_hd,
     ind,
     u,
-    key_indices => (s, sigma) => {
-      // Bind the inductive
-      let (sigma, ind_rev) = @pretyping.LibBinding::ind_relevance(ind, u)(
-        s, sigma,
-      )
-      let ind_name = @kernel.BinderAnnot::make(Anonymous, ind_rev)
-      let (sigma, ind_term) = @pretyping.LibBinding::make_ind(
-        ({ mind: kn, idx: pos_ind }, u),
-        key_uparams,
-        key_nuparams,
-        key_indices,
-      )(s, sigma)
-      @pretyping.LibBinding::make_binder(
-        @pretyping.LibBinding::fid,
-        BinderProd,
-        @pretyping.LibBinding::naming_hd_fresh,
-        ind_name,
-        ind_term,
-        _ => allsch_return(return_sort),
-      )(s, sigma)
+    key_indices => {
+      (s, sigma) => {
+        // Bind the inductive
+        let (sigma, ind_rev) = @pretyping.LibBinding::ind_relevance(ind, u)(
+          s, sigma,
+        )
+        let ind_name = @kernel.BinderAnnot::make(Anonymous, ind_rev)
+        let (sigma, ind_term) = @pretyping.LibBinding::make_ind(
+          ({ mind: kn, idx: pos_ind, }, u),
+          key_uparams,
+          key_nuparams,
+          key_indices,
+        )(s, sigma)
+        @pretyping.LibBinding::make_binder(
+          @pretyping.LibBinding::fid,
+          BinderProd,
+          @pretyping.LibBinding::naming_hd_fresh,
+          ind_name,
+          ind_term,
+          _ => allsch_return(return_sort),
+        )(s, sigma)
+      }
     },
   )
 }
@@ -905,7 +938,7 @@ fn allsch_gen_all_type_param(
 /// return_sort]
 fn allsch_gen_all_type(
   kn : @kernel.MutInd,
-  pos_ind : Int,
+  pos_ind : Int32,
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
   uparams : @kernel.RelContext,
@@ -921,9 +954,11 @@ fn allsch_gen_all_type(
       BinderProd,
       @pretyping.LibBinding::naming_id,
       nuparams,
-      key_nuparams => allsch_gen_all_type_param(
-        kn, pos_ind, u, mib, key_uparams, key_nuparams, return_sort,
-      ),
+      key_nuparams => {
+        allsch_gen_all_type_param(
+          kn, pos_ind, u, mib, key_uparams, key_nuparams, return_sort,
+        )
+      },
     )
   })
 }
@@ -945,20 +980,22 @@ fn[A] allsch_add_inductive(
 ) -> AllschT[A] {
   (s, sigma) => {
     let (sigma, cxt) = @pretyping.LibBindingState::array_map2i(
-      (pos_ind, ind, return_sort) => (s, sigma) => {
-        let (sigma, ind_rev) = @pretyping.LibBinding::ind_relevance(ind, u)(
-          s, sigma,
-        )
-        let (sigma, ind_type) = allsch_gen_all_type(
-          kn, pos_ind, u, mib, uparams, strpos, fresh_sorts, nuparams, return_sort,
-        )(s, sigma)
-        (
-          sigma,
-          @kernel.RelDecl::LocalAssum(
-            @kernel.BinderAnnot::make(Anonymous, ind_rev),
-            ind_type,
-          ),
-        )
+      (pos_ind, ind, return_sort) => {
+        (s, sigma) => {
+          let (sigma, ind_rev) = @pretyping.LibBinding::ind_relevance(ind, u)(
+            s, sigma,
+          )
+          let (sigma, ind_type) = allsch_gen_all_type(
+            kn, pos_ind, u, mib, uparams, strpos, fresh_sorts, nuparams, return_sort,
+          )(s, sigma)
+          (
+            sigma,
+            @kernel.RelDecl::LocalAssum(
+              @kernel.BinderAnnot::make(Anonymous, ind_rev),
+              ind_type,
+            ),
+          )
+        }
       },
       mib.mind_packets,
       return_sorts,
@@ -966,7 +1003,7 @@ fn[A] allsch_add_inductive(
     @pretyping.LibBinding::add_context(
       Fresh,
       @pretyping.LibBinding::naming_id,
-      { decls: @list.List(cxt).rev() },
+      { decls: @list.List(cxt).rev(), },
       cc,
     )(s, sigma)
   }
@@ -980,7 +1017,7 @@ fn[A] allsch_add_inductive(
 fn allsch_compute_pred(
   to_compute : Bool,
   f : (@pretyping.AccessKey, @kernel.Constr) -> AllschT[@kernel.Constr?],
-  _i : Int,
+  _i : Int32,
   x : @kernel.Constr,
 ) -> AllschT[@kernel.Constr?] {
   if to_compute {
@@ -994,27 +1031,31 @@ fn allsch_compute_pred(
         Fresh,
         @pretyping.LibBinding::naming_id,
         locs,
-        _ => (s, sigma) => {
-          // create new variable
-          let (sigma, head_sort) = @pretyping.LibBinding::retyping_sort_of(
-            head,
-          )(s, sigma)
-          let arg_rev = @engine.ESorts::relevance_of_sort(head_sort)
-          let arg_name = @kernel.BinderAnnot::make(Anonymous, arg_rev)
-          @pretyping.LibBinding::make_binder(
-            @pretyping.LibBinding::fopt,
-            BinderLambda,
-            @pretyping.LibBinding::naming_id,
-            arg_name,
-            head,
-            key_arg => (s, sigma) => {
-              let (sigma, arg_type) = @pretyping.LibBindingState::get_type(
-                key_arg,
-              )(s, sigma)
-              // compute rec call
-              f(key_arg, arg_type)(s, sigma)
-            },
-          )(s, sigma)
+        _ => {
+          (s, sigma) => {
+            // create new variable
+            let (sigma, head_sort) = @pretyping.LibBinding::retyping_sort_of(
+              head,
+            )(s, sigma)
+            let arg_rev = @engine.ESorts::relevance_of_sort(head_sort)
+            let arg_name = @kernel.BinderAnnot::make(Anonymous, arg_rev)
+            @pretyping.LibBinding::make_binder(
+              @pretyping.LibBinding::fopt,
+              BinderLambda,
+              @pretyping.LibBinding::naming_id,
+              arg_name,
+              head,
+              key_arg => {
+                (s, sigma) => {
+                  let (sigma, arg_type) = @pretyping.LibBindingState::get_type(
+                    key_arg,
+                  )(s, sigma)
+                  // compute rec call
+                  f(key_arg, arg_type)(s, sigma)
+                }
+              },
+            )(s, sigma)
+          }
         },
       )(s, sigma)
     }
@@ -1028,7 +1069,7 @@ fn allsch_compute_pred(
 fn allsch_compute_pred_eta(
   to_compute : Bool,
   f : (@pretyping.AccessKey, @kernel.Constr) -> AllschT[@kernel.Constr?],
-  i : Int,
+  i : Int32,
   x : @kernel.Constr,
 ) -> AllschT[@kernel.Constr?] {
   (s, sigma) => {
@@ -1052,7 +1093,7 @@ priv enum AllschVarsOrKn {
 fn allsch_make_rec_call_hyp(
   cache : @pretyping.WarningSchemeAllCache,
   kn : @kernel.MutInd,
-  pos_ind : Int,
+  pos_ind : Int32,
   mib : @kernel.MutualInductiveBody,
   rep_inds : AllschVarsOrKn,
   key_up : AllschKeyUp,
@@ -1074,124 +1115,131 @@ fn allsch_make_rec_call_hyp(
       Fresh,
       @pretyping.LibBinding::naming_id,
       locs,
-      key_locals => (s, sigma) => {
-        let (sigma, arg_term) = @pretyping.LibBindingState::get_term(key_arg)(
-          s, sigma,
-        )
-        let (sigma, locs_term) = @pretyping.LibBindingState::get_terms(
-          key_locals,
-        )(s, sigma)
-        let inst_arg = @engine.mk_app_e(arg_term, locs_term)
-        // Match head
-        match head {
-          ArgIsSPUparam(pos_uparam, iargs) => {
-            let pos_in_keys = allsch_pos_uparams_to_pos_spuparams(
-              pos_uparam, strpos,
-            )
-            let (sigma, pred_tm) = @pretyping.LibBindingState::geti_term(
-              key_preds, pos_in_keys,
-            )(s, sigma)
-            let pred = @engine.mk_app_e(pred_tm, iargs + [inst_arg])
-            (sigma, Some(pred))
-          }
-          ArgIsInd(pos_ind_block, inst_nuparams, inst_indices) => {
-            let (sigma, inst_uparams_preds) = @pretyping.LibBindingState::get_terms(
-              key_uparams_preds,
-            )(s, sigma)
-            let ind_args = inst_uparams_preds +
-              inst_nuparams +
-              inst_indices +
-              [inst_arg]
-            match rep_inds {
-              IndIsVars(key_inds) => {
-                let (sigma, ind) = @pretyping.LibBindingState::geti_term(
-                  key_inds, pos_ind_block,
-                )(s, sigma)
-                (sigma, Some(@engine.mk_app_e(ind, ind_args)))
-              }
-              IndIsKn((kn_all, u_all)) =>
-                (
-                  sigma,
-                  Some(
-                    @engine.mk_app_e(
-                      @engine.mk_ind_u({ mind: kn_all, idx: pos_ind }, u_all),
-                      ind_args,
-                    ),
-                  ),
-                )
+      key_locals => {
+        (s, sigma) => {
+          let (sigma, arg_term) = @pretyping.LibBindingState::get_term(key_arg)(
+            s, sigma,
+          )
+          let (sigma, locs_term) = @pretyping.LibBindingState::get_terms(
+            key_locals,
+          )(s, sigma)
+          let inst_arg = @engine.mk_app_e(arg_term, locs_term)
+          // Match head
+          match head {
+            ArgIsSPUparam(pos_uparam, iargs) => {
+              let pos_in_keys = allsch_pos_uparams_to_pos_spuparams(
+                pos_uparam, strpos,
+              )
+              let (sigma, pred_tm) = @pretyping.LibBindingState::geti_term(
+                key_preds, pos_in_keys,
+              )(s, sigma)
+              let pred = @engine.mk_app_e(pred_tm, iargs + [inst_arg])
+              (sigma, Some(pred))
             }
-          }
-          ArgIsNested(
-            nested_container,
-            nested_strpos,
-            uparams_nested,
-            inst_uparams,
-            inst_nuparams_indices
-          ) => {
-            // eta expand arguments
-            let (sigma, inst_uparams) = @pretyping.LibBinding::eta_expand_instantiation(
-              inst_uparams, uparams_nested,
-            )(s, sigma)
-            // Compute the recursive predicates
-            let compute_pred = (i : Int, x : @kernel.Constr, b : Bool) => allsch_compute_pred_eta(
-              b,
-              (k, t) => allsch_make_rec_call_hyp(
-                cache, kn, pos_ind, mib, rep_inds, key_up, strpos, ualg, k, t,
-              ),
-              i,
-              x,
-            )
-            let (sigma, rec_preds) = @pretyping.LibBindingState::array_map2i(
-              compute_pred,
-              inst_uparams,
-              nested_strpos.to_array(),
-            )(s, sigma)
-            // If at least one argument is nested, lookup the sparse
-            // parametricity
-            let args_are_nested = rec_preds.map(o => o is Some(_))
-            if args_are_nested.all(b => !b) {
-              (sigma, None)
-            } else {
-              match
-                @pretyping.lookup_all(
-                  { mind: kn, idx: pos_ind },
-                  nested_container,
-                  @list.List(args_are_nested),
-                ) {
-                Err(warn) => {
-                  @pretyping.WarningSchemeAll::warn(warn, cache)
-                  (sigma, None)
-                }
-                Ok((partial_nesting, ref_pred)) => {
-                  // Create: all A0 PA0 ... An PAn B0 ... Bm i0 ... il
-                  // (arg a0 ... an)
-                  let (sigma, rec_hyp) = @pretyping.make_all_predicate(
-                    partial_nesting~,
-                    ref_pred,
-                    nested_strpos,
-                    inst_uparams,
-                    rec_preds,
-                    inst_nuparams_indices,
-                    inst_arg,
+            ArgIsInd(pos_ind_block, inst_nuparams, inst_indices) => {
+              let (sigma, inst_uparams_preds) = @pretyping.LibBindingState::get_terms(
+                key_uparams_preds,
+              )(s, sigma)
+              let ind_args = inst_uparams_preds +
+                inst_nuparams +
+                inst_indices +
+                [inst_arg]
+              match rep_inds {
+                IndIsVars(key_inds) => {
+                  let (sigma, ind) = @pretyping.LibBindingState::geti_term(
+                    key_inds, pos_ind_block,
                   )(s, sigma)
-                  // Add constraints with return sort
-                  match ualg {
-                    None => (sigma, Some(rec_hyp))
-                    Some(ualg) => {
-                      let (sigma, jud) = @pretyping.LibBinding::retyping_judgment_of(
-                        rec_hyp,
-                      )(s, sigma)
-                      let (sigma, _) = @pretyping.LibBinding::typing_check_actual_type(
-                        jud, ualg,
-                      )(s, sigma)
-                      (sigma, Some(rec_hyp))
+                  (sigma, Some(@engine.mk_app_e(ind, ind_args)))
+                }
+                IndIsKn((kn_all, u_all)) =>
+                  (
+                    sigma,
+                    Some(
+                      @engine.mk_app_e(
+                        @engine.mk_ind_u({ mind: kn_all, idx: pos_ind, }, u_all),
+                        ind_args,
+                      ),
+                    ),
+                  )
+              }
+            }
+            ArgIsNested(
+              nested_container,
+              nested_strpos,
+              uparams_nested,
+              inst_uparams,
+              inst_nuparams_indices,
+            ) => {
+              // eta expand arguments
+              let (sigma, inst_uparams) = @pretyping.LibBinding::eta_expand_instantiation(
+                inst_uparams, uparams_nested,
+              )(s, sigma)
+              // Compute the recursive predicates
+              let compute_pred = (i : Int32, x : @kernel.Constr, b : Bool) => {
+                allsch_compute_pred_eta(
+                  b,
+                  (k, t) => {
+                    allsch_make_rec_call_hyp(
+                      cache, kn, pos_ind, mib, rep_inds, key_up, strpos, ualg, k,
+                      t,
+                    )
+                  },
+                  i,
+                  x,
+                )
+              }
+              let (sigma, rec_preds) = @pretyping.LibBindingState::array_map2i(
+                compute_pred,
+                inst_uparams,
+                nested_strpos.to_array(),
+              )(s, sigma)
+              // If at least one argument is nested, lookup the sparse
+              // parametricity
+              let args_are_nested = rec_preds.map(o => o is Some(_))
+              if args_are_nested.all(b => !b) {
+                (sigma, None)
+              } else {
+                match
+                  @pretyping.lookup_all(
+                    { mind: kn, idx: pos_ind, },
+                    nested_container,
+                    @list.List(args_are_nested),
+                  ) {
+                  Err(warn) => {
+                    @pretyping.WarningSchemeAll::warn(warn, cache)
+                    (sigma, None)
+                  }
+                  Ok((partial_nesting, ref_pred)) => {
+                    // Create: all A0 PA0 ... An PAn B0 ... Bm i0 ... il
+                    // (arg a0 ... an)
+                    let (sigma, rec_hyp) = @pretyping.make_all_predicate(
+                      partial_nesting~,
+                      ref_pred,
+                      nested_strpos,
+                      inst_uparams,
+                      rec_preds,
+                      inst_nuparams_indices,
+                      inst_arg,
+                    )(s, sigma)
+                    // Add constraints with return sort
+                    match ualg {
+                      None => (sigma, Some(rec_hyp))
+                      Some(ualg) => {
+                        let (sigma, jud) = @pretyping.LibBinding::retyping_judgment_of(
+                          rec_hyp,
+                        )(s, sigma)
+                        let (sigma, _) = @pretyping.LibBinding::typing_check_actual_type(
+                          jud, ualg,
+                        )(s, sigma)
+                        (sigma, Some(rec_hyp))
+                      }
                     }
                   }
                 }
               }
             }
+            _ => (sigma, None)
           }
-          _ => (sigma, None)
         }
       },
     )(s, sigma)
@@ -1204,7 +1252,7 @@ fn allsch_make_rec_call_hyp(
 fn allsch_make_rec_call_cc(
   cache : @pretyping.WarningSchemeAllCache,
   kn : @kernel.MutInd,
-  pos_ind : Int,
+  pos_ind : Int32,
   mib : @kernel.MutualInductiveBody,
   key_inds : AllschKeys,
   key_up : AllschKeyUp,
@@ -1258,7 +1306,7 @@ fn allsch_make_rec_call_cc(
 fn allsch_closure_args_and_rec_call(
   cache : @pretyping.WarningSchemeAllCache,
   kn : @kernel.MutInd,
-  pos_ind : Int,
+  pos_ind : Int32,
   mib : @kernel.MutualInductiveBody,
   key_inds : AllschKeys,
   key_up : AllschKeyUp,
@@ -1269,18 +1317,22 @@ fn allsch_closure_args_and_rec_call(
 ) -> AllschT[@kernel.Constr] {
   @pretyping.LibBinding::read_by_decl(
     args,
-    (decl, k) => @pretyping.LibBinding::build_binder(
-      @pretyping.LibBinding::fid,
-      BinderProd,
-      Old,
-      @pretyping.LibBinding::naming_hd,
-      decl,
-      k,
-    ),
+    (decl, k) => {
+      @pretyping.LibBinding::build_binder(
+        @pretyping.LibBinding::fid,
+        BinderProd,
+        Old,
+        @pretyping.LibBinding::naming_hd,
+        decl,
+        k,
+      )
+    },
     (_, _, cc) => cc(@list.List([])),
-    (_, key_arg, cc) => allsch_make_rec_call_cc(
-      cache, kn, pos_ind, mib, key_inds, key_up, strpos, ualg, key_arg, cc,
-    ),
+    (_, key_arg, cc) => {
+      allsch_make_rec_call_cc(
+        cache, kn, pos_ind, mib, key_inds, key_up, strpos, ualg, key_arg, cc,
+      )
+    },
     cc,
   )
 }
@@ -1293,7 +1345,7 @@ fn allsch_closure_args_and_rec_call(
 fn allsch_gen_all_type_ctor(
   cache : @pretyping.WarningSchemeAllCache,
   kn : @kernel.MutInd,
-  pos_ind : Int,
+  pos_ind : Int32,
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
   key_inds : AllschKeys,
@@ -1301,7 +1353,7 @@ fn allsch_gen_all_type_ctor(
   strpos : @list.List[Bool],
   key_nuparams : AllschKeys,
   ualg : @kernel.Constr?,
-  pos_ctor : Int,
+  pos_ctor : Int32,
   ctor : (@kernel.RelContext, @kernel.Constr),
 ) -> AllschT[@kernel.Constr] {
   let (key_uparams, _, key_uparams_preds) = key_up
@@ -1319,38 +1371,40 @@ fn allsch_gen_all_type_ctor(
       strpos,
       ualg,
       args,
-      key_args => (s, sigma) => {
-        // Build the new inductive
-        let (sigma, ind) = @pretyping.LibBindingState::geti_term(
-          key_inds, pos_ind,
-        )(s, sigma)
-        let (sigma, inst_uparams_preds) = @pretyping.LibBindingState::get_terms(
-          key_uparams_preds,
-        )(s, sigma)
-        let (sigma, inst_nuparams) = @pretyping.LibBindingState::get_terms(
-          key_nuparams,
-        )(s, sigma)
-        let (sigma, inst_indices) = @pretyping.LibBindingState::array_mapi(
-          (_, c) => @pretyping.LibBindingState::weaken(c),
-          indices,
-        )(s, sigma)
-        let ind = @engine.mk_app_e(
-          ind,
-          inst_uparams_preds + inst_nuparams + inst_indices,
-        )
-        // Builds the constructor
-        let (sigma, cst_args) = @pretyping.LibBindingState::get_terms(key_args)(
-          s, sigma,
-        )
-        let (sigma, cst) = @pretyping.LibBinding::make_cst(
-          ({ mind: kn, idx: pos_ind }, u),
-          pos_ctor,
-          key_uparams,
-          key_nuparams,
-          cst_args,
-        )(s, sigma)
-        // Return
-        (sigma, @engine.mk_app_e(ind, [cst]))
+      key_args => {
+        (s, sigma) => {
+          // Build the new inductive
+          let (sigma, ind) = @pretyping.LibBindingState::geti_term(
+            key_inds, pos_ind,
+          )(s, sigma)
+          let (sigma, inst_uparams_preds) = @pretyping.LibBindingState::get_terms(
+            key_uparams_preds,
+          )(s, sigma)
+          let (sigma, inst_nuparams) = @pretyping.LibBindingState::get_terms(
+            key_nuparams,
+          )(s, sigma)
+          let (sigma, inst_indices) = @pretyping.LibBindingState::array_mapi(
+            (_, c) => @pretyping.LibBindingState::weaken(c),
+            indices,
+          )(s, sigma)
+          let ind = @engine.mk_app_e(
+            ind,
+            inst_uparams_preds + inst_nuparams + inst_indices,
+          )
+          // Builds the constructor
+          let (sigma, cst_args) = @pretyping.LibBindingState::get_terms(
+            key_args,
+          )(s, sigma)
+          let (sigma, cst) = @pretyping.LibBinding::make_cst(
+            ({ mind: kn, idx: pos_ind, }, u),
+            pos_ctor,
+            key_uparams,
+            key_nuparams,
+            cst_args,
+          )(s, sigma)
+          // Return
+          (sigma, @engine.mk_app_e(ind, [cst]))
+        }
       },
     )(s, sigma)
   }
@@ -1366,7 +1420,7 @@ fn allsch_gen_all_one_ind(
   cache : @pretyping.WarningSchemeAllCache,
   suffix : String,
   kn : @kernel.MutInd,
-  pos_ind : Int,
+  pos_ind : Int32,
   ind : @kernel.OneInductiveBody,
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
@@ -1380,14 +1434,22 @@ fn allsch_gen_all_one_ind(
     let (ulag, return_sort) = return_sorts[pos_ind]
     let ind_id = @engine.add_suffix(ind.mind_typename, suffix)
     let (sigma, ind_type) = allsch_gen_all_type_param(
-      kn, pos_ind, u, mib, key_up.0, key_nuparams, return_sort,
+      kn,
+      pos_ind,
+      u,
+      mib,
+      key_up.0,
+      key_nuparams,
+      return_sort,
     )(s, sigma)
     let ctors_id = ind.mind_consnames.map(x => @engine.add_suffix(x, suffix))
     let (sigma, ctors_type) = @pretyping.LibBindingState::array_mapi(
-      (pos_ctor, ctor) => allsch_gen_all_type_ctor(
-        cache, kn, pos_ind, u, mib, key_inds, key_up, strpos, key_nuparams, ulag,
-        pos_ctor, ctor,
-      ),
+      (pos_ctor, ctor) => {
+        allsch_gen_all_type_ctor(
+          cache, kn, pos_ind, u, mib, key_inds, key_up, strpos, key_nuparams, ulag,
+          pos_ctor, ctor,
+        )
+      },
       ind.mind_nf_lc,
     )(s, sigma)
     (
@@ -1438,9 +1500,7 @@ fn allsch_generate_all_aux(
 ) -> AllschT[(@engine.UState, @kernel.MutualInductiveEntry)] {
   (s, sigma) => {
     // create fresh sorts, and return types
-    let (sigma, fresh_sorts_ql) = allsch_create_fresh_sorts_ql(strpos)(
-      s, sigma,
-    )
+    let (sigma, fresh_sorts_ql) = allsch_create_fresh_sorts_ql(strpos)(s, sigma)
     let (sigma, return_sorts) = allsch_compute_return_sort(
       kn, u, sub_temp, mib, uparams, nuparams, strpos, fresh_sorts_ql,
     )(s, sigma)
@@ -1455,102 +1515,114 @@ fn allsch_generate_all_aux(
       strpos,
       fresh_sorts,
       nuparams,
-      key_inds => allsch_context_uparams_preds(uparams, strpos, fresh_sorts, key_up => allsch_add_context_nuparams(
-        @pretyping.LibBinding::naming_id,
-        nuparams,
-        key_nuparams => (s, sigma) => {
-          let (sigma, current_context) = @pretyping.LibBindingState::get_context()(
-            s, sigma,
-          )
-          let n = current_context.decls.length() - mib.mind_packets.length()
-          if n < 0 {
-            abort("Failure: List.chop")
-          }
-          let ctxt_params : @kernel.RelContext = {
-            decls: current_context.decls.take(n),
-          }
-          // create the inductive body
-          let (sigma, ind_bodies) = @pretyping.LibBindingState::array_mapi(
-            (pos_ind, ind) => allsch_gen_all_one_ind(
-              cache, suffix, kn, pos_ind, ind, u, mib, return_sorts, key_inds, key_up,
-              strpos, key_nuparams,
-            ),
-            mib.mind_packets,
-          )(s, sigma)
-          // universes
-          let uctx = sigma.ustate()
-          allsch_dbg(() => @lib.str("Before Simpl, Ustate.t = ") +
-            sigma.ustate().pr() +
-            @lib.str("\n"))
-          let uctx = uctx.collapse_sort_variables(only_above_prop=true)
-          let uctx = uctx.normalize_variables()
-          let uctx = uctx.minimize()
-          allsch_dbg(() => @lib.str("After Simpl, Ustate.t = ") +
-            sigma.ustate().pr() +
-            @lib.str("\n"))
-          let (inst, auctx) = @kernel.abstract_universes(uctx.context())
-          let usubst = @kernel.make_instance_subst(inst)
-          let nf_univs = (c : @kernel.Constr) => @kernel.subst_univs_level_constr(
-            usubst,
-            uctx.nf_universes(c),
-          )
-          let ind_bodies = ind_bodies.map(ind => {
-            ..ind,
-            mind_entry_arity: nf_univs(ind.mind_entry_arity),
-            mind_entry_lc: ind.mind_entry_lc.map(nf_univs),
-          })
-          // build mentry
-          let mie : @kernel.MutualInductiveEntry = {
-            let (_qlen, ulen) = uctx.context().size()
-            let mind_entry_params = allsch_subst_univs_level_context(
-              usubst,
-              @engine.to_rel_context(sigma, ctxt_params),
-            )
-            {
-              mind_entry_record: None,
-              mind_entry_finite: mib.mind_finite,
-              mind_entry_params,
-              mind_entry_inds: ind_bodies,
-              mind_entry_universes: Polymorphic_ind_entry(auctx),
-              mind_entry_variance: Some(Array::make(ulen, None)),
-              mind_entry_private: mib.mind_private,
-            }
-          }
-          // DEBUG FUNCTIONS
-          let env = s.env
-          let sigma2 = sigma.set_ustate(uctx)
-          allsch_dbg(() => {
-            let params = mie.mind_entry_params
-            let ind = mie.mind_entry_inds[0]
-            let ind_ty = ind.mind_entry_arity
-            let ctors_ty = ind.mind_entry_lc
-            let mut pp = @lib.str("Type Sparse Parametricity = ") +
-              @engine.Internal::print_constr_env(
-                env,
-                sigma2,
-                @engine.it_mk_prod_or_letin_e(ind_ty, params),
-              ) +
-              @lib.fnl()
-            for i, ty_cst in ctors_ty {
-              if i > 0 {
-                pp = pp + @lib.fnl()
+      key_inds => {
+        allsch_context_uparams_preds(uparams, strpos, fresh_sorts, key_up => {
+          allsch_add_context_nuparams(
+            @pretyping.LibBinding::naming_id,
+            nuparams,
+            key_nuparams => {
+              (s, sigma) => {
+                let (sigma, current_context) = @pretyping.LibBindingState::get_context()(
+                  s, sigma,
+                )
+                let n = current_context.decls.length() -
+                  mib.mind_packets.length()
+                if n < 0 {
+                  abort("Failure: List.chop")
+                }
+                let ctxt_params : @kernel.RelContext = {
+                  decls: current_context.decls.take(n),
+                }
+                // create the inductive body
+                let (sigma, ind_bodies) = @pretyping.LibBindingState::array_mapi(
+                  (pos_ind, ind) => {
+                    allsch_gen_all_one_ind(
+                      cache, suffix, kn, pos_ind, ind, u, mib, return_sorts, key_inds,
+                      key_up, strpos, key_nuparams,
+                    )
+                  },
+                  mib.mind_packets,
+                )(s, sigma)
+                // universes
+                let uctx = sigma.ustate()
+                allsch_dbg(() => {
+                  @lib.str("Before Simpl, Ustate.t = ") +
+                  sigma.ustate().pr() +
+                  @lib.str("\n")
+                })
+                let uctx = uctx.collapse_sort_variables(only_above_prop=true)
+                let uctx = uctx.normalize_variables()
+                let uctx = uctx.minimize()
+                allsch_dbg(() => {
+                  @lib.str("After Simpl, Ustate.t = ") +
+                  sigma.ustate().pr() +
+                  @lib.str("\n")
+                })
+                let (inst, auctx) = @kernel.abstract_universes(uctx.context())
+                let usubst = @kernel.make_instance_subst(inst)
+                let nf_univs = (c : @kernel.Constr) => {
+                  @kernel.subst_univs_level_constr(usubst, uctx.nf_universes(c))
+                }
+                let ind_bodies = ind_bodies.map(ind => {
+                  ..ind,
+                  mind_entry_arity: nf_univs(ind.mind_entry_arity),
+                  mind_entry_lc: ind.mind_entry_lc.map(nf_univs),
+                })
+                // build mentry
+                let mie : @kernel.MutualInductiveEntry = {
+                  let (_qlen, ulen) = uctx.context().size()
+                  let mind_entry_params = allsch_subst_univs_level_context(
+                    usubst,
+                    @engine.to_rel_context(sigma, ctxt_params),
+                  )
+                  {
+                    mind_entry_record: None,
+                    mind_entry_finite: mib.mind_finite,
+                    mind_entry_params,
+                    mind_entry_inds: ind_bodies,
+                    mind_entry_universes: Polymorphic_ind_entry(auctx),
+                    mind_entry_variance: Some(Array::make(ulen, None)),
+                    mind_entry_private: mib.mind_private,
+                  }
+                }
+                // DEBUG FUNCTIONS
+                let env = s.env
+                let sigma2 = sigma.set_ustate(uctx)
+                allsch_dbg(() => {
+                  let params = mie.mind_entry_params
+                  let ind = mie.mind_entry_inds[0]
+                  let ind_ty = ind.mind_entry_arity
+                  let ctors_ty = ind.mind_entry_lc
+                  let mut pp = @lib.str("Type Sparse Parametricity = ") +
+                    @engine.Internal::print_constr_env(
+                      env,
+                      sigma2,
+                      @engine.it_mk_prod_or_letin_e(ind_ty, params),
+                    ) +
+                    @lib.fnl()
+                  for i, ty_cst in ctors_ty {
+                    if i > 0 {
+                      pp = pp + @lib.fnl()
+                    }
+                    pp = pp +
+                      @lib.str("Type Constructor ") +
+                      @lib.str(" = ") +
+                      @engine.Internal::print_constr_env(
+                        env,
+                        sigma2,
+                        @engine.it_mk_prod_or_letin_e(ty_cst, params),
+                      ) +
+                      @lib.fnl()
+                  }
+                  pp
+                })
+                // RETURN
+                (sigma, (uctx, mie))
               }
-              pp = pp +
-                @lib.str("Type Constructor ") +
-                @lib.str(" = ") +
-                @engine.Internal::print_constr_env(
-                  env,
-                  sigma2,
-                  @engine.it_mk_prod_or_letin_e(ty_cst, params),
-                ) +
-                @lib.fnl()
-            }
-            pp
-          })
-          // RETURN
-          (sigma, (uctx, mie))
-        },
-      )),
+            },
+          )
+        })
+      },
     )(s, sigma)
   }
 }
@@ -1612,7 +1684,7 @@ fn allsch_make_ind_typing(
 /// key_indices key_VarMatch]
 fn allsch_make_ccl(
   kn_nested : @kernel.MutInd,
-  pos_ind : Int,
+  pos_ind : Int32,
   u_all : @kernel.Instance,
   key_uparams_preds : AllschKeys,
   key_nuparams : AllschKeys,
@@ -1620,7 +1692,7 @@ fn allsch_make_ccl(
   key_var_match : @pretyping.AccessKey,
 ) -> AllschT[@kernel.Constr] {
   allsch_make_ind_typing(
-    { mind: kn_nested, idx: pos_ind },
+    { mind: kn_nested, idx: pos_ind, },
     u_all,
     key_uparams_preds,
     key_nuparams,
@@ -1634,7 +1706,7 @@ fn allsch_make_ccl(
 fn allsch_return_type(
   kn : @kernel.MutInd,
   kn_nested : @kernel.MutInd,
-  pos_ind : Int,
+  pos_ind : Int32,
   u : @kernel.Instance,
   u_all : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
@@ -1657,32 +1729,34 @@ fn allsch_return_type(
         @pretyping.LibBinding::naming_hd,
         ind,
         u,
-        key_indices => (s, sigma) => {
-          // Bind the inductive
-          let (sigma, ind_rev) = @pretyping.LibBinding::ind_relevance(ind, u)(
-            s, sigma,
-          )
-          let ind_name = @kernel.BinderAnnot::make(Anonymous, ind_rev)
-          let (sigma, ind_term) = @pretyping.LibBinding::make_ind(
-            ({ mind: kn, idx: pos_ind }, u),
-            key_uparams,
-            key_nuparams,
-            key_indices,
-          )(s, sigma)
-          @pretyping.LibBinding::make_binder(
-            @pretyping.LibBinding::fid,
-            BinderProd,
-            @pretyping.LibBinding::naming_hd_fresh,
-            ind_name,
-            ind_term,
-            key_var_match => {
-              // Return the sort of the inductive
-              allsch_make_ccl(
-                kn_nested, pos_ind, u_all, key_uparams_preds, key_nuparams, key_indices,
-                key_var_match,
-              )
-            },
-          )(s, sigma)
+        key_indices => {
+          (s, sigma) => {
+            // Bind the inductive
+            let (sigma, ind_rev) = @pretyping.LibBinding::ind_relevance(ind, u)(
+              s, sigma,
+            )
+            let ind_name = @kernel.BinderAnnot::make(Anonymous, ind_rev)
+            let (sigma, ind_term) = @pretyping.LibBinding::make_ind(
+              ({ mind: kn, idx: pos_ind, }, u),
+              key_uparams,
+              key_nuparams,
+              key_indices,
+            )(s, sigma)
+            @pretyping.LibBinding::make_binder(
+              @pretyping.LibBinding::fid,
+              BinderProd,
+              @pretyping.LibBinding::naming_hd_fresh,
+              ind_name,
+              ind_term,
+              key_var_match => {
+                // Return the sort of the inductive
+                allsch_make_ccl(
+                  kn_nested, pos_ind, u_all, key_uparams_preds, key_nuparams, key_indices,
+                  key_var_match,
+                )
+              },
+            )(s, sigma)
+          }
         },
       )
     },
@@ -1696,7 +1770,7 @@ fn allsch_make_rec_call_proof(
   cache : @pretyping.WarningSchemeAllCache,
   kn : @kernel.MutInd,
   knu : (@kernel.Constant, @kernel.Instance),
-  pos_ind : Int,
+  pos_ind : Int32,
   mib : @kernel.MutualInductiveBody,
   key_up : AllschKeyUp,
   key_preds_hold : AllschKeys,
@@ -1718,119 +1792,135 @@ fn allsch_make_rec_call_proof(
       Fresh,
       @pretyping.LibBinding::naming_id,
       locs,
-      key_locals => (s, sigma) => {
-        let (sigma, arg_term) = @pretyping.LibBindingState::get_term(key_arg)(
-          s, sigma,
-        )
-        let (sigma, locs_term) = @pretyping.LibBindingState::get_terms(
-          key_locals,
-        )(s, sigma)
-        let inst_arg = @engine.mk_app_e(arg_term, locs_term)
-        // match head
-        match head {
-          ArgIsSPUparam(pos_uparam, iargs) => {
-            let pos_in_keys = allsch_pos_uparams_to_pos_spuparams(
-              pos_uparam, strpos,
-            )
-            let (sigma, pred_hold_tm) = @pretyping.LibBindingState::geti_term(
-              key_preds_hold, pos_in_keys,
-            )(s, sigma)
-            let rec_hyp_proof = @engine.mk_app_e(pred_hold_tm, iargs + [inst_arg])
-            (sigma, Some(rec_hyp_proof))
-          }
-          ArgIsInd(pos_ind_block, inst_nuparams, inst_indices) => {
-            // Fi B0 ... Bm i0 ... il (x a0 ... an)
-            let (sigma, fix) = @pretyping.LibBindingState::geti_term(
-              key_fixs, pos_ind_block,
-            )(s, sigma)
-            (
-              sigma,
-              Some(
-                @engine.mk_app_e(fix, inst_nuparams + inst_indices + [inst_arg]),
-              ),
-            )
-          }
-          ArgIsNested(
-            nested_container,
-            nested_strpos,
-            uparams_nested,
-            inst_uparams,
-            inst_nuparams_indices
-          ) => {
-            // eta expand arguments
-            let (sigma, inst_uparams) = @pretyping.LibBinding::eta_expand_instantiation(
-              inst_uparams, uparams_nested,
-            )(s, sigma)
-            // Compute the recursive predicates, and their proofs
-            let compute_pred_preds = (i : Int, x : @kernel.Constr, b : Bool) => allsch_compute_pred_eta(
-              b,
-              (k, t) => allsch_make_rec_call_hyp(
-                cache,
-                kn,
-                pos_ind,
-                mib,
-                IndIsKn(knu),
-                key_up,
-                strpos,
-                None,
-                k,
-                t,
-              ),
-              i,
-              x,
-            )
-            let (sigma, rec_preds) = @pretyping.LibBindingState::array_map2i(
-              compute_pred_preds,
+      key_locals => {
+        (s, sigma) => {
+          let (sigma, arg_term) = @pretyping.LibBindingState::get_term(key_arg)(
+            s, sigma,
+          )
+          let (sigma, locs_term) = @pretyping.LibBindingState::get_terms(
+            key_locals,
+          )(s, sigma)
+          let inst_arg = @engine.mk_app_e(arg_term, locs_term)
+          // match head
+          match head {
+            ArgIsSPUparam(pos_uparam, iargs) => {
+              let pos_in_keys = allsch_pos_uparams_to_pos_spuparams(
+                pos_uparam, strpos,
+              )
+              let (sigma, pred_hold_tm) = @pretyping.LibBindingState::geti_term(
+                key_preds_hold, pos_in_keys,
+              )(s, sigma)
+              let rec_hyp_proof = @engine.mk_app_e(
+                pred_hold_tm,
+                iargs + [inst_arg],
+              )
+              (sigma, Some(rec_hyp_proof))
+            }
+            ArgIsInd(pos_ind_block, inst_nuparams, inst_indices) => {
+              // Fi B0 ... Bm i0 ... il (x a0 ... an)
+              let (sigma, fix) = @pretyping.LibBindingState::geti_term(
+                key_fixs, pos_ind_block,
+              )(s, sigma)
+              (
+                sigma,
+                Some(
+                  @engine.mk_app_e(
+                    fix,
+                    inst_nuparams + inst_indices + [inst_arg],
+                  ),
+                ),
+              )
+            }
+            ArgIsNested(
+              nested_container,
+              nested_strpos,
+              uparams_nested,
               inst_uparams,
-              nested_strpos.to_array(),
-            )(s, sigma)
-            let compute_pred_holds = (i : Int, x : @kernel.Constr, b : Bool) => allsch_compute_pred_eta(
-              b,
-              (k, t) => allsch_make_rec_call_proof(
-                cache, kn, knu, pos_ind, mib, key_up, key_preds_hold, key_fixs, strpos,
-                k, t,
-              ),
-              i,
-              x,
-            )
-            let (sigma, rec_preds_hold) = @pretyping.LibBindingState::array_map2i(
-              compute_pred_holds,
-              inst_uparams,
-              nested_strpos.to_array(),
-            )(s, sigma)
-            // If at least one argument is nested, lookup the local
-            // fundamental theorem
-            let args_are_nested = rec_preds_hold.map(o => o is Some(_))
-            if args_are_nested.all(b => !b) {
-              (sigma, None)
-            } else {
-              match
-                @pretyping.lookup_all_theorem(
-                  { mind: kn, idx: pos_ind },
-                  nested_container,
-                  @list.List(args_are_nested),
-                ) {
-                Err(warn) => {
-                  @pretyping.WarningSchemeAll::warn(warn, cache)
-                  (sigma, None)
-                }
-                Ok((partial_nesting, _, ref_thm)) => {
-                  let (sigma, rec_hyp_proof) = @pretyping.make_all_theorem(
-                    partial_nesting~,
-                    ref_thm,
-                    nested_strpos,
-                    inst_uparams,
-                    rec_preds,
-                    rec_preds_hold,
-                    inst_nuparams_indices,
-                    inst_arg,
-                  )(s, sigma)
-                  (sigma, Some(rec_hyp_proof))
+              inst_nuparams_indices,
+            ) => {
+              // eta expand arguments
+              let (sigma, inst_uparams) = @pretyping.LibBinding::eta_expand_instantiation(
+                inst_uparams, uparams_nested,
+              )(s, sigma)
+              // Compute the recursive predicates, and their proofs
+              let compute_pred_preds = (i : Int32, x : @kernel.Constr, b : Bool) => {
+                allsch_compute_pred_eta(
+                  b,
+                  (k, t) => {
+                    allsch_make_rec_call_hyp(
+                      cache,
+                      kn,
+                      pos_ind,
+                      mib,
+                      IndIsKn(knu),
+                      key_up,
+                      strpos,
+                      None,
+                      k,
+                      t,
+                    )
+                  },
+                  i,
+                  x,
+                )
+              }
+              let (sigma, rec_preds) = @pretyping.LibBindingState::array_map2i(
+                compute_pred_preds,
+                inst_uparams,
+                nested_strpos.to_array(),
+              )(s, sigma)
+              let compute_pred_holds = (i : Int32, x : @kernel.Constr, b : Bool) => {
+                allsch_compute_pred_eta(
+                  b,
+                  (k, t) => {
+                    allsch_make_rec_call_proof(
+                      cache, kn, knu, pos_ind, mib, key_up, key_preds_hold, key_fixs,
+                      strpos, k, t,
+                    )
+                  },
+                  i,
+                  x,
+                )
+              }
+              let (sigma, rec_preds_hold) = @pretyping.LibBindingState::array_map2i(
+                compute_pred_holds,
+                inst_uparams,
+                nested_strpos.to_array(),
+              )(s, sigma)
+              // If at least one argument is nested, lookup the local
+              // fundamental theorem
+              let args_are_nested = rec_preds_hold.map(o => o is Some(_))
+              if args_are_nested.all(b => !b) {
+                (sigma, None)
+              } else {
+                match
+                  @pretyping.lookup_all_theorem(
+                    { mind: kn, idx: pos_ind, },
+                    nested_container,
+                    @list.List(args_are_nested),
+                  ) {
+                  Err(warn) => {
+                    @pretyping.WarningSchemeAll::warn(warn, cache)
+                    (sigma, None)
+                  }
+                  Ok((partial_nesting, _, ref_thm)) => {
+                    let (sigma, rec_hyp_proof) = @pretyping.make_all_theorem(
+                      partial_nesting~,
+                      ref_thm,
+                      nested_strpos,
+                      inst_uparams,
+                      rec_preds,
+                      rec_preds_hold,
+                      inst_nuparams_indices,
+                      inst_arg,
+                    )(s, sigma)
+                    (sigma, Some(rec_hyp_proof))
+                  }
                 }
               }
             }
+            _ => (sigma, None)
           }
-          _ => (sigma, None)
         }
       },
     )(s, sigma)
@@ -1844,7 +1934,7 @@ fn allsch_compute_args_fix(
   cache : @pretyping.WarningSchemeAllCache,
   kn : @kernel.MutInd,
   knu : (@kernel.Constant, @kernel.Instance),
-  pos_ind : Int,
+  pos_ind : Int32,
   mib : @kernel.MutualInductiveBody,
   key_up : AllschKeyUp,
   key_preds_hold : AllschKeys,
@@ -1885,12 +1975,15 @@ fn allsch_compute_args_fix(
 /// args]
 fn allsch_make_cst_typing(
   indu : (@kernel.Inductive, @kernel.Instance),
-  pos_ctor : Int,
+  pos_ctor : Int32,
   key_uparams : AllschKeys,
   key_nuparams : AllschKeys,
   args : Array[@kernel.Constr],
 ) -> AllschT[@kernel.Constr] {
-  let t_cst = @engine.mk_construct_u({ ind: indu.0, idx: 1 + pos_ctor }, indu.1)
+  let t_cst = @engine.mk_construct_u(
+    { ind: indu.0, idx: 1 + pos_ctor, },
+    indu.1,
+  )
   (s, sigma) => {
     let (sigma, params) = @pretyping.LibBindingState::get_terms(
       key_uparams.concat(key_nuparams),
@@ -1906,7 +1999,7 @@ fn allsch_generate_all_theorem_aux(
   cache : @pretyping.WarningSchemeAllCache,
   kn : @kernel.MutInd,
   kn_nested : @kernel.MutInd,
-  focus : Int,
+  focus : Int32,
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
   uparams : @kernel.RelContext,
@@ -1918,171 +2011,194 @@ fn allsch_generate_all_theorem_aux(
     let (sigma, fresh_sorts) = allsch_create_fresh_sorts(strpos)(s, sigma)
     allsch_closure_uparams_preds_hold_gen(
       mk_pred_hold=true,
-      (fresh, naming, decl, k) => @pretyping.LibBinding::build_binder(
-        @pretyping.LibBinding::fid,
-        BinderLambda,
-        fresh,
-        naming,
-        decl,
-        k,
-      ),
+      (fresh, naming, decl, k) => {
+        @pretyping.LibBinding::build_binder(
+          @pretyping.LibBinding::fid,
+          BinderLambda,
+          fresh,
+          naming,
+          decl,
+          k,
+        )
+      },
       uparams,
       strpos,
       fresh_sorts,
-      kh => (s, sigma) => {
-        let (key_up, key_preds_hold) = kh
-        let (key_uparams, _, key_uparams_preds) = key_up
-        // 2. Fixpoint
-        let (sigma, u_all) = @pretyping.LibBindingState::array_mapi(
-          (pos_ind, _) => @pretyping.LibBinding::fresh_inductive_instance({
-            mind: kn_nested,
-            idx: pos_ind,
-          }),
-          mib.mind_packets,
-        )(s, sigma)
-        let sigma0 = sigma
-        let relevance_ind = (ind : @kernel.OneInductiveBody) => @engine.ESorts::relevance_of_sort(
-          allsch_get_inductive_sort(
-            mib,
-            ind,
-            @engine.EInstance::kind(sigma0, u),
-          ),
-        )
-        let fix_name = (_ : Int, ind : @kernel.OneInductiveBody) => @kernel.BinderAnnot::make(
-          Name("F"),
-          relevance_ind(ind),
-        )
-        let fix_type = (pos_ind : Int, _ : @kernel.OneInductiveBody) => allsch_return_type(
-          kn,
-          kn_nested,
-          pos_ind,
-          u,
-          u_all[pos_ind],
-          mib,
-          key_uparams,
-          key_uparams_preds,
-          nuparams,
-        )
-        let fix_rarg = (_ : Int, ind : @kernel.OneInductiveBody) => mib.mind_nparams -
-          mib.mind_nparams_rec +
-          ind.mind_nrealargs
-        let is_rec = mib.mind_packets.length() > 1 ||
-          @pretyping.mis_is_recursive(mib.mind_packets[0])
-        let body = (fx : (AllschKeys, Int, @kernel.OneInductiveBody)) => {
-          let (key_fixs, pos_ind, _) = fx
-          // 3. Closure Nuparams / Indices / Var
-          allsch_closure_nuparams(
-            @pretyping.LibBinding::fid,
-            BinderLambda,
-            @pretyping.LibBinding::naming_id,
-            nuparams,
-            key_nuparams => {
-              let ind = mib.mind_packets[pos_ind]
-              allsch_closure_indices(
-                @pretyping.LibBinding::fid,
-                BinderLambda,
-                Fresh,
-                @pretyping.LibBinding::naming_hd,
+      kh => {
+        (s, sigma) => {
+          let (key_up, key_preds_hold) = kh
+          let (key_uparams, _, key_uparams_preds) = key_up
+          // 2. Fixpoint
+          let (sigma, u_all) = @pretyping.LibBindingState::array_mapi(
+            (pos_ind, _) => {
+              @pretyping.LibBinding::fresh_inductive_instance({
+                mind: kn_nested,
+                idx: pos_ind,
+              })
+            },
+            mib.mind_packets,
+          )(s, sigma)
+          let sigma0 = sigma
+          let relevance_ind = (ind : @kernel.OneInductiveBody) => {
+            @engine.ESorts::relevance_of_sort(
+              allsch_get_inductive_sort(
+                mib,
                 ind,
-                u,
-                key_indices => (s, sigma) => {
-                  let (sigma, ind_rev) = @pretyping.LibBinding::ind_relevance(
-                    ind, u,
-                  )(s, sigma)
-                  let ind_name = @kernel.BinderAnnot::make(Anonymous, ind_rev)
-                  let (sigma, ind_term) = @pretyping.LibBinding::make_ind(
-                    ({ mind: kn, idx: pos_ind }, u),
-                    key_uparams,
-                    key_nuparams,
-                    key_indices,
-                  )(s, sigma)
-                  @pretyping.LibBinding::make_binder(
-                    @pretyping.LibBinding::fid,
-                    BinderLambda,
-                    @pretyping.LibBinding::naming_hd_fresh,
-                    ind_name,
-                    ind_term,
-                    key_var_match => (s, sigma) => {
-                      // 4. Match to prove P ... x
-                      let case_pred = (
-                        key_indices : AllschKeys,
-                        key_var_match : @pretyping.AccessKey,
-                      ) => allsch_make_ccl(
-                        kn_nested,
-                        pos_ind,
-                        u_all[pos_ind],
-                        key_uparams_preds,
-                        key_nuparams,
-                        key_indices,
-                        key_var_match,
+                @engine.EInstance::kind(sigma0, u),
+              ),
+            )
+          }
+          let fix_name = (_ : Int32, ind : @kernel.OneInductiveBody) => {
+            @kernel.BinderAnnot::make(Name("F"), relevance_ind(ind))
+          }
+          let fix_type = (pos_ind : Int32, _ : @kernel.OneInductiveBody) => {
+            allsch_return_type(
+              kn,
+              kn_nested,
+              pos_ind,
+              u,
+              u_all[pos_ind],
+              mib,
+              key_uparams,
+              key_uparams_preds,
+              nuparams,
+            )
+          }
+          let fix_rarg = (_ : Int32, ind : @kernel.OneInductiveBody) => {
+            mib.mind_nparams - mib.mind_nparams_rec + ind.mind_nrealargs
+          }
+          let is_rec = mib.mind_packets.length() > 1 ||
+            @pretyping.mis_is_recursive(mib.mind_packets[0])
+          let body = (fx : (AllschKeys, Int32, @kernel.OneInductiveBody)) => {
+            let (key_fixs, pos_ind, _) = fx
+            // 3. Closure Nuparams / Indices / Var
+            allsch_closure_nuparams(
+              @pretyping.LibBinding::fid,
+              BinderLambda,
+              @pretyping.LibBinding::naming_id,
+              nuparams,
+              key_nuparams => {
+                let ind = mib.mind_packets[pos_ind]
+                allsch_closure_indices(
+                  @pretyping.LibBinding::fid,
+                  BinderLambda,
+                  Fresh,
+                  @pretyping.LibBinding::naming_hd,
+                  ind,
+                  u,
+                  key_indices => {
+                    (s, sigma) => {
+                      let (sigma, ind_rev) = @pretyping.LibBinding::ind_relevance(
+                        ind, u,
+                      )(s, sigma)
+                      let ind_name = @kernel.BinderAnnot::make(
+                        Anonymous,
+                        ind_rev,
                       )
-                      let (sigma, inst_params) = @pretyping.LibBindingState::get_terms(
-                        key_uparams.concat(key_nuparams),
-                      )(s, sigma)
-                      let (sigma, var_match) = @pretyping.LibBindingState::get_term(
-                        key_var_match,
-                      )(s, sigma)
-                      let (sigma, inst_indices) = @pretyping.LibBindingState::get_terms(
-                        key_indices,
-                      )(s, sigma)
-                      let case_rev = relevance_ind(ind)
-                      @pretyping.LibBinding::make_case_or_projections(
-                        @pretyping.LibBinding::naming_hd_fresh,
-                        mib,
-                        { mind: kn, idx: pos_ind },
-                        ind,
-                        u,
+                      let (sigma, ind_term) = @pretyping.LibBinding::make_ind(
+                        ({ mind: kn, idx: pos_ind, }, u),
                         key_uparams,
                         key_nuparams,
-                        inst_params,
-                        inst_indices,
-                        case_pred,
-                        case_rev,
-                        var_match,
-                        kc => (s, sigma) => {
-                          let (key_args, _, _, pos_ctor) = kc
-                          // 5. Body of the branch
-                          let (sigma, args) = allsch_compute_args_fix(
-                            cache,
-                            kn,
-                            (kn_nested, u_all[pos_ind]),
-                            pos_ind,
-                            mib,
-                            key_up,
-                            key_preds_hold,
-                            key_fixs,
-                            strpos,
-                            key_args,
-                          )(s, sigma)
-                          allsch_make_cst_typing(
-                            ({ mind: kn_nested, idx: pos_ind }, u_all[pos_ind]),
-                            pos_ctor,
-                            key_uparams_preds,
-                            key_nuparams,
-                            args.to_array(),
-                          )(s, sigma)
+                        key_indices,
+                      )(s, sigma)
+                      @pretyping.LibBinding::make_binder(
+                        @pretyping.LibBinding::fid,
+                        BinderLambda,
+                        @pretyping.LibBinding::naming_hd_fresh,
+                        ind_name,
+                        ind_term,
+                        key_var_match => {
+                          (s, sigma) => {
+                            // 4. Match to prove P ... x
+                            let case_pred = (
+                              key_indices : AllschKeys,
+                              key_var_match : @pretyping.AccessKey,
+                            ) => {
+                              allsch_make_ccl(
+                                kn_nested,
+                                pos_ind,
+                                u_all[pos_ind],
+                                key_uparams_preds,
+                                key_nuparams,
+                                key_indices,
+                                key_var_match,
+                              )
+                            }
+                            let (sigma, inst_params) = @pretyping.LibBindingState::get_terms(
+                              key_uparams.concat(key_nuparams),
+                            )(s, sigma)
+                            let (sigma, var_match) = @pretyping.LibBindingState::get_term(
+                              key_var_match,
+                            )(s, sigma)
+                            let (sigma, inst_indices) = @pretyping.LibBindingState::get_terms(
+                              key_indices,
+                            )(s, sigma)
+                            let case_rev = relevance_ind(ind)
+                            @pretyping.LibBinding::make_case_or_projections(
+                              @pretyping.LibBinding::naming_hd_fresh,
+                              mib,
+                              { mind: kn, idx: pos_ind, },
+                              ind,
+                              u,
+                              key_uparams,
+                              key_nuparams,
+                              inst_params,
+                              inst_indices,
+                              case_pred,
+                              case_rev,
+                              var_match,
+                              kc => {
+                                (s, sigma) => {
+                                  let (key_args, _, _, pos_ctor) = kc
+                                  // 5. Body of the branch
+                                  let (sigma, args) = allsch_compute_args_fix(
+                                    cache,
+                                    kn,
+                                    (kn_nested, u_all[pos_ind]),
+                                    pos_ind,
+                                    mib,
+                                    key_up,
+                                    key_preds_hold,
+                                    key_fixs,
+                                    strpos,
+                                    key_args,
+                                  )(s, sigma)
+                                  allsch_make_cst_typing(
+                                    (
+                                      { mind: kn_nested, idx: pos_ind, },
+                                      u_all[pos_ind],
+                                    ),
+                                    pos_ctor,
+                                    key_uparams_preds,
+                                    key_nuparams,
+                                    args.to_array(),
+                                  )(s, sigma)
+                                }
+                              },
+                            )(s, sigma)
+                          }
                         },
                       )(s, sigma)
-                    },
-                  )(s, sigma)
-                },
-              )
-            },
-          )
-        }
-        // Do not create a fix if it is not recursive and only has one
-        // inductive body
-        if is_rec {
-          @pretyping.LibBinding::make_fix(
-            @list.List(mib.mind_packets),
-            focus,
-            fix_rarg,
-            fix_name,
-            fix_type,
-            body,
-          )(s, sigma)
-        } else {
-          body((@list.List([]), 0, mib.mind_packets[0]))(s, sigma)
+                    }
+                  },
+                )
+              },
+            )
+          }
+          // Do not create a fix if it is not recursive and only has one
+          // inductive body
+          if is_rec {
+            @pretyping.LibBinding::make_fix(
+              @list.List(mib.mind_packets),
+              focus,
+              fix_rarg,
+              fix_name,
+              fix_type,
+              body,
+            )(s, sigma)
+          } else {
+            body((@list.List([]), 0, mib.mind_packets[0]))(s, sigma)
+          }
         }
       },
     )(s, sigma)
@@ -2097,7 +2213,7 @@ pub fn generate_all_theorem(
   sigma : @engine.EvarMap,
   kn : @kernel.MutInd,
   kn_nested : @kernel.MutInd,
-  focus : Int,
+  focus : Int32,
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
   strpos : @list.List[Bool],
@@ -2112,9 +2228,11 @@ pub fn generate_all_theorem(
       cache, kn, kn_nested, focus, u, mib, uparams, strpos, nuparams,
     ),
   )
-  allsch_dbg(() => @lib.str("All Theorem = ") +
+  allsch_dbg(() => {
+    @lib.str("All Theorem = ") +
     @engine.Internal::print_constr_env(env, sigma, tm) +
-    @lib.fnl())
+    @lib.fnl()
+  })
   allsch_dbg(() => @lib.str("UState = ") + sigma.ustate().pr() + @lib.fnl())
   (sigma, tm)
 }

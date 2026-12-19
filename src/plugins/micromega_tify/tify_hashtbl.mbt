@@ -31,33 +31,33 @@
 // it hashes identifiers and names with MoonBit's hashes and ignores casts.)
 
 ///|
-fn zcombine(x : Int, y : Int) -> Int {
+fn zcombine(x : Int32, y : Int32) -> Int32 {
   x * 65599 + y
 }
 
 ///|
-fn zcombine3(x : Int, y : Int, z : Int) -> Int {
+fn zcombine3(x : Int32, y : Int32, z : Int32) -> Int32 {
   zcombine(x, zcombine(y, z))
 }
 
 ///|
-fn zcombine4(x : Int, y : Int, z : Int, t : Int) -> Int {
+fn zcombine4(x : Int32, y : Int32, z : Int32, t : Int32) -> Int32 {
   zcombine(x, zcombine3(y, z, t))
 }
 
 ///|
-fn zcombine5(x : Int, y : Int, z : Int, t : Int, u : Int) -> Int {
+fn zcombine5(x : Int32, y : Int32, z : Int32, t : Int32, u : Int32) -> Int32 {
   zcombine(x, zcombine4(y, z, t, u))
 }
 
 ///|
-fn zcombinesmall(x : Int, y : Int) -> Int {
+fn zcombinesmall(x : Int32, y : Int32) -> Int32 {
   7 * x + y
 }
 
 ///|
 /// [Constr.hash_cast_kind]
-fn zhash_cast_kind(k : @kernel.CastKind) -> Int {
+fn zhash_cast_kind(k : @kernel.CastKind) -> Int32 {
   match k {
     VMcast => 0
     NATIVEcast => 1
@@ -67,13 +67,13 @@ fn zhash_cast_kind(k : @kernel.CastKind) -> Int {
 
 ///|
 /// [Projection.UserOrd.hash]: [(if b then 1 else 0) + Repr.UserOrd.hash c]
-fn zhash_projection(p : @kernel.Projection) -> Int {
+fn zhash_projection(p : @kernel.Projection) -> Int32 {
   (if p.unfolded { 1 } else { 0 }) + p.repr.ocaml_hash().to_int()
 }
 
 ///|
 /// [Termops.ConstrData.hash] (low 32 bits of OCaml's value, see the header)
-fn zify_constr_hash(t : @kernel.Constr) -> Int {
+fn zify_constr_hash(t : @kernel.Constr) -> Int32 {
   match t {
     Var(i) => zcombinesmall(1, @clib.CString::hash(i))
     Sort(s) => zcombinesmall(2, s.hash())
@@ -133,12 +133,18 @@ fn zify_constr_hash(t : @kernel.Constr) -> Int {
     Fix(f) =>
       zcombinesmall(
         13,
-        zcombine(zhash_term_array(f.decl.bodies), zhash_term_array(f.decl.types)),
+        zcombine(
+          zhash_term_array(f.decl.bodies),
+          zhash_term_array(f.decl.types),
+        ),
       )
     CoFix(f) =>
       zcombinesmall(
         14,
-        zcombine(zhash_term_array(f.decl.bodies), zhash_term_array(f.decl.types)),
+        zcombine(
+          zhash_term_array(f.decl.bodies),
+          zhash_term_array(f.decl.types),
+        ),
       )
     Meta(n) => zcombinesmall(15, n)
     Rel(n) => zcombinesmall(16, n)
@@ -165,7 +171,7 @@ fn zify_constr_hash(t : @kernel.Constr) -> Int {
 
 ///|
 /// [hash_term_array]
-fn zhash_term_array(t : Array[@kernel.Constr]) -> Int {
+fn zhash_term_array(t : Array[@kernel.Constr]) -> Int32 {
   let mut acc = 0
   for x in t {
     acc = zcombine(acc, zify_constr_hash(x))
@@ -179,22 +185,22 @@ fn zhash_term_array(t : Array[@kernel.Constr]) -> Int {
 priv struct ZHashtbl[V] {
   /// the buckets, each from its head
   mut data : Array[Array[(@kernel.Constr, V)]]
-  mut size : Int
+  mut size : Int32
 }
 
 ///|
 /// [HConstr.create n]
-fn[V] ZHashtbl::create(n : Int) -> ZHashtbl[V] {
+fn[V] ZHashtbl::create(n : Int32) -> ZHashtbl[V] {
   let mut s = 16
   while s < n {
     s = s * 2
   }
-  { data: Array::makei(s, _ => []), size: 0 }
+  { data: Array::makei(s, _ => []), size: 0, }
 }
 
 ///|
 /// [key_index h key]: [(hash key) land max_int mod (Array.length h.data)]
-fn[V] ZHashtbl::key_index(self : ZHashtbl[V], key : @kernel.Constr) -> Int {
+fn[V] ZHashtbl::key_index(self : ZHashtbl[V], key : @kernel.Constr) -> Int32 {
   zify_constr_hash(key) & (self.data.length() - 1)
 }
 
@@ -226,7 +232,9 @@ fn[V] ZHashtbl::add(self : ZHashtbl[V], key : @kernel.Constr, v : V) -> Unit {
 ///|
 /// [HConstr.mem h key]
 fn[V] ZHashtbl::mem(self : ZHashtbl[V], key : @kernel.Constr) -> Bool {
-  self.data[self.key_index(key)].iter().any(cell => @kernel.eq_constr(cell.0, key))
+  self.data[self.key_index(key)]
+  .iter()
+  .any(cell => @kernel.eq_constr(cell.0, key))
 }
 
 ///|

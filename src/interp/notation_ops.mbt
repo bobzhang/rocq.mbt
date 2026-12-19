@@ -146,44 +146,44 @@ fn[A, B] nops_for_all2eq(
 fn nops_compare_glob_universe_list_instances(
   lt : Bool,
   strictly_lt : Ref[Bool],
-  q1 : (
-    @list.List[@pretyping.GlobQuality],
-    @list.List[@pretyping.GlobLevel],
-  ),
-  q2 : (
-    @list.List[@pretyping.GlobQuality],
-    @list.List[@pretyping.GlobLevel],
-  ),
+  q1 : (@list.List[@pretyping.GlobQuality], @list.List[@pretyping.GlobLevel]),
+  q2 : (@list.List[@pretyping.GlobQuality], @list.List[@pretyping.GlobLevel]),
 ) -> Bool {
   let (ql1, ul1) = q1
   let (ql2, ul2) = q2
-  let is_anon = (q : @pretyping.GlobQuality) => match q {
-    GLocalQVar({ v: Anonymous, .. }) => true
-    _ => false
+  let is_anon = (q : @pretyping.GlobQuality) => {
+    match q {
+      GLocalQVar({ v: Anonymous, .. }) => true
+      _ => false
+    }
   }
   nops_for_all2eq(
-    (q1, q2) => match (is_anon(q1), is_anon(q2)) {
-      (true, true) => true
-      (false, true) => {
-        strictly_lt.val = true
-        lt
+    (q1, q2) => {
+      match (is_anon(q1), is_anon(q2)) {
+        (true, true) => true
+        (false, true) => {
+          strictly_lt.val = true
+          lt
+        }
+        (true, false) => false
+        (false, false) => @pretyping.glob_quality_eq(q1, q2)
       }
-      (true, false) => false
-      (false, false) => @pretyping.glob_quality_eq(q1, q2)
     },
     ql1,
     ql2,
   ) &&
   nops_for_all2eq(
-    (u1 : @pretyping.GlobLevel, u2 : @pretyping.GlobLevel) => match (u1, u2) {
-      (UAnonymous(rigid~), UAnonymous(rigid=rigid2)) =>
-        nops_eq_rigid(rigid, rigid2)
-      (UNamed(_), UAnonymous(_)) => {
-        strictly_lt.val = true
-        lt
+    (u1 : @pretyping.GlobLevel, u2 : @pretyping.GlobLevel) => {
+      match (u1, u2) {
+        (UAnonymous(rigid~), UAnonymous(rigid=rigid2)) =>
+          nops_eq_rigid(rigid, rigid2)
+        (UNamed(_), UAnonymous(_)) => {
+          strictly_lt.val = true
+          lt
+        }
+        (UAnonymous(_), UNamed(_)) => false
+        (UNamed(_), UNamed(_)) => @pretyping.glob_level_eq(u1, u2)
       }
-      (UAnonymous(_), UNamed(_)) => false
-      (UNamed(_), UNamed(_)) => @pretyping.glob_level_eq(u1, u2)
     },
     ul1,
     ul2,
@@ -356,14 +356,16 @@ fn nops_compare_notation_constr(
     renaming : @list.List[(@kernel.Name, String)],
     na1 : @kernel.Name,
     na2 : @kernel.Name,
-  ) => match (na1, na2) {
-    (Name(id1), Name(id2)) => {
-      check_eq_id(vars, renaming, id1, id2)
-      renaming.prepend((Name(id1), id2))
+  ) => {
+    match (na1, na2) {
+      (Name(id1), Name(id2)) => {
+        check_eq_id(vars, renaming, id1, id2)
+        renaming.prepend((Name(id1), id2))
+      }
+      (Anonymous, Anonymous) => renaming
+      (Anonymous, Name(_)) if lt => renaming
+      _ => raise NopsExit
     }
-    (Anonymous, Anonymous) => renaming
-    (Anonymous, Name(_)) if lt => renaming
-    _ => raise NopsExit
   }
   fn aux(
     vars : (@list.List[String], @list.List[String]),
@@ -704,11 +706,7 @@ pub fn[A, B] finer_interpretation_than(
   let (vars1, c1) = i1
   let (vars2, c2) = i2
   let c1 = nops_adjust_application(c1, c2)
-  nops_finer_notation_constr(
-    (vars1.map(p => p.0), vars2.map(p => p.0)),
-    c1,
-    c2,
-  )
+  nops_finer_notation_constr((vars1.map(p => p.0), vars2.map(p => p.0)), c1, c2)
 }
 
 // ---------------------------------------------------------------------------
@@ -718,9 +716,7 @@ pub fn[A, B] finer_interpretation_than(
 fn nops_name_to_ident(na : @kernel.Name) -> String raise @lib.UserError {
   match na {
     Anonymous =>
-      @lib.user_err(
-        @lib.str("This expression should be a simple identifier."),
-      )
+      @lib.user_err(@lib.str("This expression should be a simple identifier."))
     Name(id) => id
   }
 }
@@ -731,9 +727,9 @@ fn nops_product_of_cases_patterns(
 ) -> @list.List[@list.List[@pretyping.CasesPattern]] {
   patl
   .rev()
-  .fold(init=@list.List([@list.List([])]), (restl, patl) => patl.flat_map(p => restl.map(
-    rest => rest.prepend(p),
-  )))
+  .fold(init=@list.List([@list.List([])]), (restl, patl) => {
+    patl.flat_map(p => restl.map(rest => rest.prepend(p)))
+  })
 }
 
 ///|
@@ -776,10 +772,9 @@ fn[E] nops_cases_pattern_fold_map(
       let disjpatl2 = nops_product_of_cases_patterns(patl2)
       (
         e2,
-        disjpatl2.map(patl2 => @lib.DAst::make(
-          @pretyping.PatCstr(cstr, patl2, na2),
-          loc?,
-        )),
+        disjpatl2.map(patl2 => {
+          @lib.DAst::make(@pretyping.PatCstr(cstr, patl2, na2), loc?)
+        }),
       )
     }
   }
@@ -828,36 +823,40 @@ fn nops_subst_glob_vars(
   l : @list.List[(String, @pretyping.GlobConstr)],
   gc : @pretyping.GlobConstr,
 ) -> @pretyping.GlobConstr {
-  gc.map(x => match x {
-    GVar(id) =>
-      match l.lookup(id) {
-        Some(c) => c.get()
-        None => x
-      }
-    GHole(k) => GHole(nops_subst_binder_type_vars(l, k))
-    _ => {
-      let g = (na : @kernel.Name) => match na {
-        Name(id) =>
-          @kernel.Name::Name(
-            match l.lookup(id) {
-              Some(c) =>
-                match c.get() {
-                  GVar(id2) => id2
-                  _ => id
-                }
-              None => id
-            },
-          )
-        Anonymous => na
-      }
-      // assume: id is not binding
-      // [g] maps a [Name] to a [Name]: [Name.get_id] cannot fail
-      @pretyping.map_glob_constr_left_to_right_with_names(
-        c => nops_subst_glob_vars(l, c),
-        g,
-        gc,
-      ).get() catch {
-        _ => abort("unreachable")
+  gc.map(x => {
+    match x {
+      GVar(id) =>
+        match l.lookup(id) {
+          Some(c) => c.get()
+          None => x
+        }
+      GHole(k) => GHole(nops_subst_binder_type_vars(l, k))
+      _ => {
+        let g = (na : @kernel.Name) => {
+          match na {
+            Name(id) =>
+              @kernel.Name::Name(
+                match l.lookup(id) {
+                  Some(c) =>
+                    match c.get() {
+                      GVar(id2) => id2
+                      _ => id
+                    }
+                  None => id
+                },
+              )
+            Anonymous => na
+          }
+        }
+        // assume: id is not binding
+        // [g] maps a [Name] to a [Name]: [Name.get_id] cannot fail
+        @pretyping.map_glob_constr_left_to_right_with_names(
+          c => nops_subst_glob_vars(l, c),
+          g,
+          gc,
+        ).get() catch {
+          _ => abort("unreachable")
+        }
       }
     }
   })
@@ -923,9 +922,7 @@ fn[A] nops_protect(
 ) -> (A, @kernel.Name) raise {
   let (e2, disjpat, na, bk, t) = g(e, na, None)
   if disjpat is Some(_) {
-    @lib.user_err(
-      @lib.str("Unsupported substitution of an arbitrary pattern."),
-    )
+    @lib.user_err(@lib.str("Unsupported substitution of an arbitrary pattern."))
   }
   nops_test_implicit_argument_mark(bk)
   nops_test_pattern_cast(t)
@@ -951,10 +948,9 @@ fn nops_apply_cases_pattern_term(
   c : @pretyping.GlobConstr,
 ) -> @pretyping.GlobConstr {
   let (ids, disjpat) = ids_disjpat
-  let eqns = disjpat.map(pat => @lib.CAst::make(
-    (ids, @list.List([pat]), c),
-    loc?,
-  ))
+  let eqns = disjpat.map(pat => {
+    @lib.CAst::make((ids, @list.List([pat]), c), loc?)
+  })
   @lib.DAst::make(
     @pretyping.GCases(
       LetPatternStyle,
@@ -1024,7 +1020,10 @@ pub fn[A] glob_constr_of_notation_constr_with_binders(
         @list.List([(ldots_var, t)])
       }
       let inner = lt(
-        GApp(lt(GVar(ldots_var)), @list.List([nops_subst_glob_vars(innerl, it)])),
+        GApp(
+          lt(GVar(ldots_var)),
+          @list.List([nops_subst_glob_vars(innerl, it)]),
+        ),
       )
       let outerl = if swap {
         @list.List([(ldots_var, inner)])
@@ -1102,10 +1101,7 @@ pub fn[A] glob_constr_of_notation_constr_with_binders(
         e2 = e3
         tml2 = tml2.prepend((f(e, tm), (na2, t2)))
       }
-      let fold = (
-        acc : (@list.List[String], A),
-        na : @kernel.Name,
-      ) => {
+      let fold = (acc : (@list.List[String], A), na : @kernel.Name) => {
         let (idl, e) = acc
         let (e, disjpat, na, bk, t) = g(e, na, None)
         nops_test_implicit_argument_mark(bk)

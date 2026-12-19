@@ -24,8 +24,10 @@ pub let w_native_disabled : @lib.Warning = @lib.CWarnings::create_warning(
 /// Nativeconv.warn_no_native_compiler
 let warn_no_native_compiler : @lib.WarnMsg[Unit] = @lib.CWarnings::create_in(
   w_native_disabled,
-  (_ : Unit) => @lib.strbrk("Native compiler is disabled,") +
-    @lib.strbrk(" falling back to VM conversion test."),
+  (_ : Unit) => {
+    @lib.strbrk("Native compiler is disabled,") +
+    @lib.strbrk(" falling back to VM conversion test.")
+  },
 )
 
 ///|

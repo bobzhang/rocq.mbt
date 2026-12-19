@@ -1961,7 +1961,7 @@ fn g_ltac_init_1() -> Unit {
     plugin=Some("rocq-runtime.plugins.ltac"),
     command="VernacSolve",
     ignore_kw=false,
-    entry?=Some(tactic_mode),
+    entry=(tactic_mode),
     [
       @vernac.Vernacextend::ty_ml(
         false,
@@ -2022,7 +2022,7 @@ fn g_ltac_init_2() -> Unit {
     plugin=Some("rocq-runtime.plugins.ltac"),
     command="VernacSolveParallel",
     ignore_kw=false,
-    entry?=Some(tactic_mode),
+    entry=(tactic_mode),
     [
       @vernac.Vernacextend::ty_ml(
         false,

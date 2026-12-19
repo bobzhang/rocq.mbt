@@ -115,7 +115,12 @@ fn lower_add(
   m : LowerMap,
 ) -> LowerMap {
   match m.get(l) {
-    Some(c2) => if compare_constraint_type(c, c2) > 0 { m.insert(l, c) } else { m }
+    Some(c2) =>
+      if compare_constraint_type(c, c2) > 0 {
+        m.insert(l, c)
+      } else {
+        m
+      }
     None => m.insert(l, c)
   }
 }
@@ -167,7 +172,7 @@ fn LBMap::add(self : LBMap, u : @kernel.Level, bnd : LBound) -> LBMap {
   } else {
     self.lbrev
   }
-  { lbmap, lbrev }
+  { lbmap, lbrev, }
 }
 
 ///|
@@ -176,9 +181,11 @@ fn LBMap::add(self : LBMap, u : @kernel.Level, bnd : LBound) -> LBMap {
 fn compute_lbound(
   left : @list.List[(@kernel.ConstraintKind, @kernel.Universe)],
 ) -> @kernel.Universe? {
-  let sup = (l : @kernel.Universe, lbound : @kernel.Universe?) => match lbound {
-    None => Some(l)
-    Some(l2) => Some(l.sup(l2))
+  let sup = (l : @kernel.Universe, lbound : @kernel.Universe?) => {
+    match lbound {
+      None => Some(l)
+      Some(l2) => Some(l.sup(l2))
+    }
   }
   left.fold(init=None, (lbound, e) => {
     let (d, l) = e
@@ -218,10 +225,10 @@ fn instantiate_with_lbound(
       {
         ctx: acc.ctx,
         us: acc.us.make_nonalgebraic_variable(u),
-        insts: acc.insts.add(u, { enforce, alg, lbound, lower }),
+        insts: acc.insts.add(u, { enforce, alg, lbound, lower, }),
         cstrs: cstrs2,
       },
-      { enforce, alg, lbound: inst, lower },
+      { enforce, alg, lbound: inst, lower, },
     )
   } else {
     // Actually instantiate
@@ -229,17 +236,17 @@ fn instantiate_with_lbound(
       {
         ctx: acc.ctx.remove(u),
         us: acc.us.define(u, lbound),
-        insts: acc.insts.add(u, { enforce, alg, lbound, lower }),
+        insts: acc.insts.add(u, { enforce, alg, lbound, lower, }),
         cstrs: acc.cstrs,
       },
-      { enforce, alg, lbound, lower },
+      { enforce, alg, lbound, lower, },
     )
   }
 }
 
 ///|
 fn remove_alg(l : @kernel.Level, acc : MinimAcc) -> MinimAcc {
-  { ..acc, us: acc.us.make_nonalgebraic_variable(l) }
+  { ..acc, us: acc.us.make_nonalgebraic_variable(l), }
 }
 
 ///|
@@ -292,7 +299,7 @@ fn enforce_uppers_list(
       cstrs = univ_subst_enforce_leq(lbound, @kernel.Universe::make(r), cstrs)
     } else {
       match lbound.level() {
-        Some(lev) => cstrs = cstrs.insert({ left: lev, kind: d, right: r })
+        Some(lev) => cstrs = cstrs.insert({ left: lev, kind: d, right: r, })
         None => raise UpperBoundedAlg
       }
     }
@@ -343,7 +350,11 @@ fn MinimState::instance(
       for e in l {
         let (d, l) = e
         let (acc2, bnd) = self.aux(acc, l)
-        let l2 = if bnd.enforce { @kernel.Universe::make(l) } else { bnd.lbound }
+        let l2 = if bnd.enforce {
+          @kernel.Universe::make(l)
+        } else {
+          bnd.lbound
+        }
         acc = acc2
         left = left.prepend((d, l2))
         newlow = lower_add(l, d, newlow)
@@ -395,7 +406,7 @@ fn MinimState::instance(
               acc,
             )
           } else {
-            (acc, { enforce: true, alg: false, lbound, lower })
+            (acc, { enforce: true, alg: false, lbound, lower, })
           }
         }
         None =>
@@ -515,8 +526,8 @@ fn minimize_univ_variables(
     }
     left2 = left2.remove(r)
   }
-  let st : MinimState = { left: left2, right }
-  let mut acc : MinimAcc = { ctx, us, insts: lbounds, cstrs }
+  let st : MinimState = { left: left2, right, }
+  let mut acc : MinimAcc = { ctx, us, insts: lbounds, cstrs, }
   for u, def in us.subst {
     if def is None {
       acc = st.aux(acc, u).0
@@ -543,7 +554,7 @@ pub struct UPair {
 }
 
 ///|
-pub impl Compare for UPair with compare(p1, p2) {
+pub impl Compare for UPair with fn compare(p1, p2) {
   let c = @kernel.Level::raw_compare(p1.fst, p2.fst)
   if c != 0 {
     c
@@ -559,7 +570,7 @@ pub struct UPairSet {
 }
 
 ///|
-pub let upair_set_empty : UPairSet = { set: @sorted_set.SortedSet::empty() }
+pub let upair_set_empty : UPairSet = { set: @sorted_set.SortedSet::empty(), }
 
 ///|
 pub fn UPairSet::empty() -> UPairSet {
@@ -573,16 +584,16 @@ pub fn UPairSet::add(
   v : @kernel.Level,
 ) -> UPairSet {
   let p : UPair = if @kernel.Level::raw_compare(u, v) <= 0 {
-    { fst: u, snd: v }
+    { fst: u, snd: v, }
   } else {
-    { fst: v, snd: u }
+    { fst: v, snd: u, }
   }
-  { set: self.set.insert(p) }
+  { set: self.set.insert(p), }
 }
 
 ///|
 pub fn UPairSet::union(self : UPairSet, other : UPairSet) -> UPairSet {
-  { set: self.set.union(other.set) }
+  { set: self.set.union(other.set), }
 }
 
 ///|
@@ -603,7 +614,7 @@ pub fn UPairSet::filter(
   self : UPairSet,
   f : ((@kernel.Level, @kernel.Level)) -> Bool,
 ) -> UPairSet {
-  { set: self.set.filter(p => f((p.fst, p.snd))) }
+  { set: self.set.filter(p => f((p.fst, p.snd))), }
 }
 
 ///|
@@ -656,25 +667,23 @@ pub fn normalize_context_set(
     if u.is_set() || v.is_set() {
       if get_set_minimization() {
         if u.is_set() {
-          smallles = smallles.insert({ left: u, kind: Le, right: v })
+          smallles = smallles.insert({ left: u, kind: Le, right: v, })
         } else {
-          smallles = smallles.insert({ left: v, kind: Le, right: u })
+          smallles = smallles.insert({ left: v, kind: Le, right: u, })
         }
       }
     } else {
-      let check_le = (a : @kernel.Level, b : @kernel.Level) => g.check_constraint({
-        left: a,
-        kind: Le,
-        right: b,
-      })
+      let check_le = (a : @kernel.Level, b : @kernel.Level) => {
+        g.check_constraint({ left: a, kind: Le, right: b, })
+      }
       if check_le(u, v) || check_le(v, u) {
         ()
       } else if us.mem(u) {
-        csts = csts.insert({ left: u, kind: Eq, right: v })
-        g = g.enforce_constraint({ left: u, kind: Eq, right: v })
+        csts = csts.insert({ left: u, kind: Eq, right: v, })
+        g = g.enforce_constraint({ left: u, kind: Eq, right: v, })
       } else if us.mem(v) {
-        csts = csts.insert({ left: v, kind: Eq, right: u })
-        g = g.enforce_constraint({ left: v, kind: Eq, right: u })
+        csts = csts.insert({ left: v, kind: Eq, right: u, })
+        g = g.enforce_constraint({ left: v, kind: Eq, right: u, })
       }
     }
   }
@@ -688,7 +697,7 @@ pub fn normalize_context_set(
     let mut accu = smallles
     for u in above_prop {
       if us.mem(u) {
-        accu = accu.insert({ left: @kernel.Level::set(), kind: Le, right: u })
+        accu = accu.insert({ left: @kernel.Level::set(), kind: Le, right: u, })
       }
     }
     accu
@@ -703,14 +712,14 @@ pub fn normalize_context_set(
     for v in ctx_levels {
       g = g.add_universe(v, strict=false)
     }
-    let add_soft = (u : @kernel.Level, g : @kernel.UGraph) => if !(
-        u.is_set() || ctx_levels.contains(u)
-      ) {
-      g.add_universe(u, strict=false) catch {
-        @lib.AlreadyDeclared => g
+    let add_soft = (u : @kernel.Level, g : @kernel.UGraph) => {
+      if !(u.is_set() || ctx_levels.contains(u)) {
+        g.add_universe(u, strict=false) catch {
+          @lib.AlreadyDeclared => g
+        }
+      } else {
+        g
       }
-    } else {
-      g
     }
     for c in csts {
       g = add_soft(c.right, add_soft(c.left, g))
@@ -735,11 +744,11 @@ pub fn normalize_context_set(
     )
     // Add equalities for globals which can't be merged anymore.
     for g in global {
-      eqs = eqs.insert({ left: canon, kind: Eq, right: g })
+      eqs = eqs.insert({ left: canon, kind: Eq, right: g, })
     }
     // Also add equalities for rigid variables
     for g in rigid {
-      eqs = eqs.insert({ left: canon, kind: Eq, right: g })
+      eqs = eqs.insert({ left: canon, kind: Eq, right: g, })
     }
     let canonu = @kernel.Universe::make(canon)
     for f in flexible {
@@ -758,7 +767,7 @@ pub fn normalize_context_set(
       if c.kind != Lt && u == v {
         continue
       }
-      out = out.insert({ left: u, kind: c.kind, right: v })
+      out = out.insert({ left: u, kind: c.kind, right: v, })
     }
     out
   }
@@ -781,5 +790,5 @@ pub fn normalize_context_set(
   // Now we construct the instantiation of each variable.
   let res = minimize_univ_variables(ctx_levels, us, ucstrsr, ucstrsl, noneq)
   let us = res.us.normalize()
-  (us, { levels: res.ctx, constraints: res.cstrs.union(eqs) })
+  (us, { levels: res.ctx, constraints: res.cstrs.union(eqs), })
 }

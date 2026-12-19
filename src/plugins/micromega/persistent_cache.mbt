@@ -28,7 +28,7 @@
 
 ///|
 /// [pcache_version]: last PR that requires the regeneration of caches.
-let pcache_version : Int = 15584
+let pcache_version : Int32 = 15584
 
 ///|
 /// The file operations used by the persistent caches.
@@ -66,32 +66,32 @@ pub fn pcache_file_system() -> PCacheFileSystem {
 /// [Key : HashedType]
 pub(all) struct PCacheKey[K] {
   equal : (K, K) -> Bool
-  hash : (K) -> Int
+  hash : (K) -> Int32
 }
 
 ///|
 /// ['a data]
 priv struct PCacheData[K, V] {
-  pos : Int?
+  pos : Int32?
   mut obj : (K, V)?
 }
 
 ///|
 /// ['a t]
-pub struct PHashtable[K, V] {
-  priv key : PCacheKey[K]
+struct PHashtable[K, V] {
+  key : PCacheKey[K]
   /// [Table]: a mapping key hash -> file position
-  priv mut htbl : @sorted_map.SortedMap[Int, @list.List[PCacheData[K, V]]]
-  priv file : String
+  mut htbl : @sorted_map.SortedMap[Int32, @list.List[PCacheData[K, V]]]
+  file : String
 }
 
 ///|
 /// [Table.add]
 fn[K, V] pcache_table_add(
-  h : Int,
+  h : Int32,
   pos : PCacheData[K, V],
-  tab : @sorted_map.SortedMap[Int, @list.List[PCacheData[K, V]]],
-) -> @sorted_map.SortedMap[Int, @list.List[PCacheData[K, V]]] {
+  tab : @sorted_map.SortedMap[Int32, @list.List[PCacheData[K, V]]],
+) -> @sorted_map.SortedMap[Int32, @list.List[PCacheData[K, V]]] {
   match tab.get(h) {
     Some(l) => tab.insert(h, l.prepend(pos))
     None => tab.insert(h, @list.List([pos]))
@@ -99,7 +99,7 @@ fn[K, V] pcache_table_add(
 }
 
 ///|
-fn pcache_int32(n : Int) -> Bytes {
+fn pcache_int32(n : Int32) -> Bytes {
   let b = FixedArray::make(4, b'\x00')
   b[0] = (n >> 24).to_byte()
   b[1] = (n >> 16).to_byte()
@@ -110,7 +110,7 @@ fn pcache_int32(n : Int) -> Bytes {
 
 ///|
 /// [input_binary_int] at [pos] (None at the end of the data).
-fn pcache_read_int32(data : Bytes, pos : Int) -> Int? {
+fn pcache_read_int32(data : Bytes, pos : Int32) -> Int32? {
   if pos + 4 > data.length() {
     return None
   }
@@ -137,9 +137,14 @@ pub fn[K, V] PHashtable::open_in(
   let valid = pcache_read_int32(data, 0) == Some(@lib.obj_magic_number) &&
     pcache_read_int32(data, 4) == Some(pcache_version)
   // [xload]
-  fn xload(table, pos : Int) raise InvalidTableFormat {
+  fn xload(table, pos : Int32) raise InvalidTableFormat {
     match pcache_read_int32(data, pos) {
-      None => if pos == data.length() { table } else { raise InvalidTableFormat }
+      None =>
+        if pos == data.length() {
+          table
+        } else {
+          raise InvalidTableFormat
+        }
       Some(hash) => {
         // [skip_blob]
         let len = match pcache_read_int32(data, pos + 4) {
@@ -148,7 +153,7 @@ pub fn[K, V] PHashtable::open_in(
           _ => raise InvalidTableFormat
         }
         xload(
-          pcache_table_add(hash, { pos: Some(pos + 4), obj: None }, table),
+          pcache_table_add(hash, { pos: Some(pos + 4), obj: None, }, table),
           pos + 8 + len,
         )
       }
@@ -156,7 +161,7 @@ pub fn[K, V] PHashtable::open_in(
   }
 
   let htbl = if valid {
-    xload(@sorted_map.SortedMap::empty(), 8) catch {
+    try xload(@sorted_map.SortedMap::empty(), 8) catch {
       InvalidTableFormat => None
     } noraise {
       t => Some(t)
@@ -165,16 +170,19 @@ pub fn[K, V] PHashtable::open_in(
     None
   }
   match htbl {
-    Some(htbl) => { key, htbl, file: f }
+    Some(htbl) => { key, htbl, file: f, }
     None => {
       // invalid table format: start a new cache file
       (pcache_fs.val.write)(
         f,
         Bytes::from_array(
-          [..pcache_int32(@lib.obj_magic_number), ..pcache_int32(pcache_version)],
+          [
+            ..pcache_int32(@lib.obj_magic_number),
+            ..pcache_int32(pcache_version),
+          ],
         ),
       )
-      { key, htbl: @sorted_map.SortedMap::empty(), file: f }
+      { key, htbl: @sorted_map.SortedMap::empty(), file: f, }
     }
   }
 }
@@ -192,9 +200,11 @@ pub fn[K : @clib.VoCodec, V : @clib.VoCodec] PHashtable::add(
   let blob = @clib.vo_to_bytes((k, e))
   (pcache_fs.val.append)(
     t.file,
-    Bytes::from_array([..pcache_int32(h), ..pcache_int32(blob.length()), ..blob]),
+    Bytes::from_array(
+      [..pcache_int32(h), ..pcache_int32(blob.length()), ..blob],
+    ),
   )
-  t.htbl = pcache_table_add(h, { pos: None, obj: Some((k, e)) }, t.htbl)
+  t.htbl = pcache_table_add(h, { pos: None, obj: Some((k, e)), }, t.htbl)
 }
 
 ///|

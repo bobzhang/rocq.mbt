@@ -37,7 +37,7 @@ pub(all) enum RawLevel {
 /// package, so every level is built by [Level::of_raw] (or its wrappers).
 #derive(Debug)
 pub struct Level {
-  priv hash : Int
+  priv hash : Int32
   priv ohash : Int64
   data : RawLevel
 }
@@ -48,7 +48,7 @@ pub struct Level {
 /// hash-consing tables are strong (see PORTING.md), so levels are only
 /// hash-consed where [Level::hcons] is called.
 pub fn Level::of_raw(data : RawLevel) -> Level {
-  { hash: data.hash(), ohash: data.ocaml_hash(), data }
+  { hash: data.hash(), ohash: data.ocaml_hash(), data, }
 }
 
 ///|
@@ -68,13 +68,13 @@ pub fn Level::data(self : Level) -> RawLevel {
 
 ///|
 /// Univ.Level.equal (kernel/univ.ml:151): the hashes first.
-pub impl Eq for Level with equal(x, y) {
+pub impl Eq for Level with fn equal(x, y) {
   physical_equal(x, y) || (x.hash == y.hash && x.data == y.data)
 }
 
 ///|
 /// The MoonBit [Hash] (used by [@hashmap] tables) is the cached hash.
-pub impl Hash for Level with hash_combine(self, hasher) {
+pub impl Hash for Level with fn hash_combine(self, hasher) {
   hasher.combine_int(self.hash)
 }
 
@@ -259,13 +259,13 @@ pub(all) struct UnivConstraint {
 
 ///|
 /// Univ.UGlobal.hash
-pub fn UGlobal::hash(self : UGlobal) -> Int {
+pub fn UGlobal::hash(self : UGlobal) -> Int32 {
   combine3(self.uid, id_hash(self.process), self.library.hash())
 }
 
 ///|
 /// Univ.RawLevel.hash
-pub fn RawLevel::hash(self : RawLevel) -> Int {
+pub fn RawLevel::hash(self : RawLevel) -> Int32 {
   match self {
     LSet => combinesmall(1, 2)
     LVar(n) => combinesmall(2, n)
@@ -276,13 +276,13 @@ pub fn RawLevel::hash(self : RawLevel) -> Int {
 
 ///|
 /// Univ.Level.hash: the hash computed by [Level::of_raw].
-pub fn Level::hash(self : Level) -> Int {
+pub fn Level::hash(self : Level) -> Int32 {
   self.hash
 }
 
 ///|
 /// Univ.RawLevel.hcons: shares the strings and directory paths.
-fn rawlevel_hcons(x : RawLevel) -> (Int, RawLevel) {
+fn rawlevel_hcons(x : RawLevel) -> (Int32, RawLevel) {
   match x {
     LSet => (combinesmall(1, 2), x)
     LGlobal(g) => {
@@ -291,7 +291,7 @@ fn rawlevel_hcons(x : RawLevel) -> (Int, RawLevel) {
       let x2 = if physical_equal(s, g.process) && physical_equal(d, g.library) {
         x
       } else {
-        LGlobal({ library: d, process: s, uid: g.uid })
+        LGlobal({ library: d, process: s, uid: g.uid, })
       }
       (combinesmall(3, combine3(g.uid, hs, hd)), x2)
     }
@@ -323,7 +323,7 @@ fn rawlevel_hequal(x : RawLevel, y : RawLevel) -> Bool {
 ///|
 /// Univ.Level.hcons (kernel/univ.ml:160): hash-conses the data, keeping the
 /// hashes.
-let level_hcons_fn : (Level) -> (Int, Level) = @clib.simple_hcons(
+let level_hcons_fn : (Level) -> (Int32, Level) = @clib.simple_hcons(
   @clib.Hashcons::make(
     x => {
       let (_, data) = rawlevel_hcons(x.data)
@@ -332,7 +332,7 @@ let level_hcons_fn : (Level) -> (Int, Level) = @clib.simple_hcons(
         if physical_equal(data, x.data) {
           x
         } else {
-          { hash: x.hash, ohash: x.ohash, data }
+          { hash: x.hash, ohash: x.ohash, data, }
         },
       )
     },
@@ -342,13 +342,13 @@ let level_hcons_fn : (Level) -> (Int, Level) = @clib.simple_hcons(
 
 ///|
 /// Univ.Level.hcons
-pub fn Level::hcons(self : Level) -> (Int, Level) {
+pub fn Level::hcons(self : Level) -> (Int32, Level) {
   level_hcons_fn(self)
 }
 
 ///|
 let level_set_hcons_fn : (@sorted_set.SortedSet[Level]) -> (
-  Int,
+  Int32,
   @sorted_set.SortedSet[Level],
 ) = @clib.simple_hcons(
   @clib.Hashcons::make(
@@ -370,33 +370,34 @@ let level_set_hcons_fn : (@sorted_set.SortedSet[Level]) -> (
 /// Univ.Level.Set.hcons
 pub fn level_set_hcons(
   s : @sorted_set.SortedSet[Level],
-) -> (Int, @sorted_set.SortedSet[Level]) {
+) -> (Int32, @sorted_set.SortedSet[Level]) {
   level_set_hcons_fn(s)
 }
 
 ///|
 /// Univ.Universe.Expr.ExprHash.hash
-fn universe_expr_hash(e : (Level, Int)) -> Int {
+fn universe_expr_hash(e : (Level, Int32)) -> Int32 {
   e.1 + e.0.hash()
 }
 
 ///|
 /// Univ.Universe.Expr.hcons
-let universe_expr_hcons : ((Level, Int)) -> (Int, (Level, Int)) = @clib.simple_hcons(
+let universe_expr_hcons : ((Level, Int32)) -> (Int32, (Level, Int32)) = @clib.simple_hcons(
   @clib.Hashcons::make(
     x => {
       let (b, n) = x
       let (hb, b2) = b.hcons()
       (n + hb, if physical_equal(b, b2) { x } else { (b2, n) })
     },
-    (l1, l2) => physical_equal(l1, l2) ||
-      (physical_equal(l1.0, l2.0) && l1.1 == l2.1),
+    (l1, l2) => {
+      physical_equal(l1, l2) || (physical_equal(l1.0, l2.0) && l1.1 == l2.1)
+    },
   ),
 )
 
 ///|
 /// Univ.Universe.hash (on the list of expressions).
-pub fn Universe::hash(self : Universe) -> Int {
+pub fn Universe::hash(self : Universe) -> Int32 {
   let mut h = 0
   for i = self.exprs.length() - 1; i >= 0; i = i - 1 {
     h = combinesmall(universe_expr_hash(self.exprs[i]), h)
@@ -407,10 +408,13 @@ pub fn Universe::hash(self : Universe) -> Int {
 ///|
 /// Univ.Universe.hcons: OCaml uses [Hashcons.Hlist(Expr)]; the hash is the
 /// one [Hlist] computes on the list of expressions, which are shared.
-let universe_hcons_fn : (Universe) -> (Int, Universe) = @clib.simple_hcons(
+let universe_hcons_fn : (Universe) -> (Int32, Universe) = @clib.simple_hcons(
   @clib.Hashcons::make(
     u => {
-      let exprs = @clib.CArray::smart_map(e => universe_expr_hcons(e).1, u.exprs)
+      let exprs = @clib.CArray::smart_map(
+        e => universe_expr_hcons(e).1,
+        u.exprs,
+      )
       let mut h = 0
       for i = exprs.length() - 1; i >= 0; i = i - 1 {
         let e = exprs[i]
@@ -424,13 +428,13 @@ let universe_hcons_fn : (Universe) -> (Int, Universe) = @clib.simple_hcons(
 
 ///|
 /// Univ.Universe.hcons
-pub fn Universe::hcons(self : Universe) -> (Int, Universe) {
+pub fn Universe::hcons(self : Universe) -> (Int32, Universe) {
   universe_hcons_fn(self)
 }
 
 ///|
 /// Univ.UnivConstraint.hash_kind
-fn constraint_kind_hash(k : ConstraintKind) -> Int {
+fn constraint_kind_hash(k : ConstraintKind) -> Int32 {
   match k {
     Lt => 0
     Le => 1
@@ -439,7 +443,7 @@ fn constraint_kind_hash(k : ConstraintKind) -> Int {
 }
 
 ///|
-let univ_constraint_hcons_fn : (UnivConstraint) -> (Int, UnivConstraint) = @clib.simple_hcons(
+let univ_constraint_hcons_fn : (UnivConstraint) -> (Int32, UnivConstraint) = @clib.simple_hcons(
   @clib.Hashcons::make(
     c => {
       let (hl1, l1) = c.left.hcons()
@@ -449,25 +453,27 @@ let univ_constraint_hcons_fn : (UnivConstraint) -> (Int, UnivConstraint) = @clib
         if physical_equal(l1, c.left) && physical_equal(l2, c.right) {
           c
         } else {
-          { left: l1, kind: c.kind, right: l2 }
+          { left: l1, kind: c.kind, right: l2, }
         },
       )
     },
-    (c1, c2) => c1.kind == c2.kind &&
+    (c1, c2) => {
+      c1.kind == c2.kind &&
       physical_equal(c1.left, c2.left) &&
-      physical_equal(c1.right, c2.right),
+      physical_equal(c1.right, c2.right)
+    },
   ),
 )
 
 ///|
 /// Univ.UnivConstraint.hcons
-pub fn UnivConstraint::hcons(self : UnivConstraint) -> (Int, UnivConstraint) {
+pub fn UnivConstraint::hcons(self : UnivConstraint) -> (Int32, UnivConstraint) {
   univ_constraint_hcons_fn(self)
 }
 
 ///|
 let univ_constraints_hcons_fn : (@sorted_set.SortedSet[UnivConstraint]) -> (
-  Int,
+  Int32,
   @sorted_set.SortedSet[UnivConstraint],
 ) = @clib.simple_hcons(@clib.Hashcons::set(c => c.hcons()))
 
@@ -475,7 +481,7 @@ let univ_constraints_hcons_fn : (@sorted_set.SortedSet[UnivConstraint]) -> (
 /// Univ.UnivConstraints.hcons
 pub fn univ_constraints_hcons(
   c : @sorted_set.SortedSet[UnivConstraint],
-) -> (Int, @sorted_set.SortedSet[UnivConstraint]) {
+) -> (Int32, @sorted_set.SortedSet[UnivConstraint]) {
   univ_constraints_hcons_fn(c)
 }
 
@@ -490,7 +496,7 @@ pub fn univ_constraints_hcons(
 ///|
 /// Univ.UGlobal.compare (kernel/univ.ml:55): the unique number, then the
 /// library, then the process name.
-pub impl Compare for UGlobal with compare(u1, u2) {
+pub impl Compare for UGlobal with fn compare(u1, u2) {
   let c = u1.uid.compare(u2.uid)
   if c != 0 {
     return c
@@ -517,7 +523,7 @@ pub fn UGlobal::ocaml_hash(self : UGlobal) -> Int64 {
 ///|
 /// Univ.Level.compare (kernel/univ.ml:186): physical equality, then
 /// [RawLevel.compare].
-pub fn Level::raw_compare(u : Level, v : Level) -> Int {
+pub fn Level::raw_compare(u : Level, v : Level) -> Int32 {
   if physical_equal(u, v) {
     return 0
   }
@@ -527,7 +533,7 @@ pub fn Level::raw_compare(u : Level, v : Level) -> Int {
 ///|
 /// Univ.RawLevel.compare (kernel/univ.ml:90):
 /// [Set] < [Level] < [Var] < [Unif]; [Unif (s, n)] compares [n] first.
-pub fn RawLevel::compare(u : RawLevel, v : RawLevel) -> Int {
+pub fn RawLevel::compare(u : RawLevel, v : RawLevel) -> Int32 {
   match (u, v) {
     (LSet, LSet) => 0
     (LSet, _) => -1
@@ -577,7 +583,7 @@ pub fn Level::ocaml_hash(self : Level) -> Int64 {
 /// HMap key order of levels: the order in which [Level.Set.fold]/[iter]
 /// and [Level.Map.fold]/[iter] visit them ([elements]/[bindings] return the
 /// reverse).
-pub impl Compare for Level with compare(u, v) {
+pub impl Compare for Level with fn compare(u, v) {
   if physical_equal(u, v) {
     return 0
   }
@@ -593,7 +599,7 @@ pub impl Compare for Level with compare(u, v) {
 /// Univ.Universe.compare (kernel/univ.ml:376): [List.compare Expr.compare],
 /// where [Expr.compare] (kernel/univ.ml:322) compares the increments first,
 /// then the levels with [Level.compare].
-pub impl Compare for Universe with compare(x, y) {
+pub impl Compare for Universe with fn compare(x, y) {
   if physical_equal(x, y) {
     return 0
   }
@@ -619,7 +625,7 @@ pub impl Compare for Universe with compare(x, y) {
 /// Univ.UnivConstraint.compare (kernel/univ.ml:502): the kind first
 /// ([Lt] < [Le] < [Eq]), then the left level, then the right level, with
 /// [Level.compare].
-pub impl Compare for UnivConstraint with compare(c1, c2) {
+pub impl Compare for UnivConstraint with fn compare(c1, c2) {
   let i = Compare::compare(c1.kind, c2.kind)
   if i != 0 {
     return i

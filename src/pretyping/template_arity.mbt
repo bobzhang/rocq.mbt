@@ -21,7 +21,7 @@ pub(all) enum TemplateArity {
     @kernel.BinderAnnot,
     @kernel.RelContext,
     TemplateBinder,
-    TemplateArity
+    TemplateArity,
   )
   DefParam(@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr, TemplateArity)
   CtorType(@kernel.TemplateUniverses, @kernel.Constr)
@@ -33,7 +33,7 @@ pub(all) enum TemplateArity {
 pub fn get_template_arity(
   env : @kernel.Env,
   ind : @kernel.Inductive,
-  ctoropt~ : Int?,
+  ctoropt~ : Int32?,
 ) -> TemplateArity {
   let (mib, mip) = @kernel.lookup_mind_specif(env, ind)
   let template = match mib.mind_template {
@@ -82,7 +82,7 @@ pub fn get_template_arity(
           template.template_defaults,
           bind_sort,
         )
-        let binder = { bind_sort, default }
+        let binder = { bind_sort, default, }
         TemplateArg(na, ctx, binder, codom)
       }
     }

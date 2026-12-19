@@ -23,7 +23,7 @@ pub(all) enum Term {
   Add((Term, Term))
   Sub((Term, Term))
   Mul((Term, Term))
-  Pow((Term, Int))
+  Pow((Term, Int32))
 }
 
 ///|
@@ -69,14 +69,14 @@ fn output_term_binop(o : &Logger, t1 : Term, op : String, t2 : Term) -> Unit {
 ///|
 /// [Sos_types.positivstellensatz]
 pub(all) enum Positivstellensatz {
-  Axiom_eq(Int)
-  Axiom_le(Int)
-  Axiom_lt(Int)
+  Axiom_eq(Int32)
+  Axiom_le(Int32)
+  Axiom_lt(Int32)
   Rational_eq(@zarith.Q)
   Rational_le(@zarith.Q)
   Rational_lt(@zarith.Q)
   Square(Term)
-  Monoid(@list.List[Int])
+  Monoid(@list.List[Int32])
   Eqmul(Term, Positivstellensatz)
   Sum(Positivstellensatz, Positivstellensatz)
   Product(Positivstellensatz, Positivstellensatz)
@@ -118,12 +118,12 @@ pub fn output_psatz(o : &Logger, p : Positivstellensatz) -> Unit {
 
 ///|
 /// Not in upstream: [Show] prints as [output_term].
-pub impl Show for Term with output(self, logger) {
+pub impl Show for Term with fn output(self, logger) {
   output_term(logger, self)
 }
 
 ///|
 /// Not in upstream: [Show] prints as [output_psatz].
-pub impl Show for Positivstellensatz with output(self, logger) {
+pub impl Show for Positivstellensatz with fn output(self, logger) {
   output_psatz(logger, self)
 }

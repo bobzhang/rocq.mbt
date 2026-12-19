@@ -1000,9 +1000,9 @@ priv enum SearchRe {
 
 ///|
 /// [Str.regexp]
-pub struct SearchRegexp {
-  priv re : SearchRe
-  priv ngroups : Int32
+struct SearchRegexp {
+  re : SearchRe
+  ngroups : Int32
 }
 
 ///|

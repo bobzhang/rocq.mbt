@@ -46,7 +46,7 @@ pub let empty_axioms : Axioms = {
 
 ///|
 fn axioms_add_undef(c : @kernel.KerName, ax : Axioms) -> Axioms {
-  { ..ax, undef: ax.undef.add(c) }
+  { ..ax, undef: ax.undef.insert(c), }
 }
 
 ///|
@@ -61,9 +61,11 @@ fn chk_check_flags(
     None => axioms
     Some(flags) =>
       if axiom_free.val {
-        @lib.user_err(@lib.str("Axioms or unsafe features found (-axiom-free)."))
+        @lib.user_err(
+          @lib.str("Axioms or unsafe features found (-axiom-free)."),
+        )
       } else {
-        { ..axioms, unsafe_flags: axioms.unsafe_flags.add(kn, flags) }
+        { ..axioms, unsafe_flags: axioms.unsafe_flags.insert(kn, flags), }
       }
   }
 }
@@ -71,9 +73,9 @@ fn chk_check_flags(
 ///|
 /// [is_axiom_free env axioms]
 pub fn is_axiom_free(env : @kernel.Env, axioms : Axioms) -> Bool {
-  let primitive = (c : @kernel.KerName) => env.is_primitive_type(
-    @kernel.KerPair::make1(c),
-  )
+  let primitive = (c : @kernel.KerName) => {
+    env.is_primitive_type(@kernel.KerPair::make1(c))
+  }
   !env.rewrite_rules_allowed &&
   axioms.undef.iter().all(primitive) &&
   axioms.unsafe_flags.is_empty()
@@ -84,14 +86,16 @@ pub fn is_axiom_free(env : @kernel.Env, axioms : Axioms) -> Bool {
 /// declaration of the library.
 priv struct CheckState {
   st_retro : (
-    @sorted_map.SortedMap[@kernel.KerPair, (Int, @kernel.PrimInd)],
+    @sorted_map.SortedMap[@kernel.KerPair, (Int32, @kernel.PrimInd)],
     @sorted_map.SortedMap[@kernel.KerPair, @kernel.PrimType],
   )
 }
 
 ///|
 fn chk_empty_state() -> CheckState {
-  { st_retro: (@sorted_map.SortedMap::empty(), @sorted_map.SortedMap::empty()) }
+  {
+    st_retro: (@sorted_map.SortedMap::empty(), @sorted_map.SortedMap::empty()),
+  }
 }
 
 ///|
@@ -113,11 +117,10 @@ fn chk_indirect_accessor(
     }
   })
   match body {
-    None =>
-      @lib.user_err(@lib.str("Cannot access opaque delayed proof."))
+    None => @lib.user_err(@lib.str("Cannot access opaque delayed proof."))
     Some(c) => {
       let (levels, constraints) = o.get_private_univs()
-      (c, { levels, constraints })
+      (c, { levels, constraints, })
     }
   }
 }
@@ -181,8 +184,7 @@ fn chk_check_constant_declaration_inner(
       let (c, u) = chk_indirect_accessor(o)
       let env = match chk_opaque_universes(env, u, cb.const_universes) {
         Some(env) => env
-        None =>
-          abort("Mod_checking.check_constant_declaration: assert false")
+        None => abort("Mod_checking.check_constant_declaration: assert false")
       }
       (Some(c), env)
     }
@@ -200,7 +202,7 @@ fn chk_check_constant_declaration_inner(
   match cst_retro.get(kn) {
     None => (None, st)
     Some(retro) => {
-      let st = { st_retro: (ind_retro, cst_retro.remove(kn)) }
+      let st = { st_retro: (ind_retro, cst_retro.remove(kn)), }
       (Some(retro), st)
     }
   }
@@ -235,14 +237,14 @@ fn chk_check_constant_declaration(
 /// header): the number of arguments of each term hole, and the qualities
 /// and universes seen.
 priv struct ChkLincheck {
-  terms : Array[Int?]
+  terms : Array[Int32?]
   quals : Array[Unit?]
   univs : Array[Unit?]
 }
 
 ///|
 /// [Partial_subst.make nvars] ([Array.make] fails on a negative size)
-fn ChkLincheck::make(n : (Int, Int, Int)) -> ChkLincheck raise {
+fn ChkLincheck::make(n : (Int32, Int32, Int32)) -> ChkLincheck raise {
   if n.0 < 0 || n.1 < 0 || n.2 < 0 {
     raise @clib.InvalidArgument("Array.make")
   }
@@ -255,7 +257,7 @@ fn ChkLincheck::make(n : (Int, Int, Int)) -> ChkLincheck raise {
 
 ///|
 /// [WriteOnceArray.add i v a]
-fn[A] chk_write_once(a : Array[A?], i : Int, v : A) -> Array[A?] raise {
+fn[A] chk_write_once(a : Array[A?], i : Int32, v : A) -> Array[A?] raise {
   guard i >= 0 && i < a.length() else {
     raise @clib.InvalidArgument("index out of bounds")
   }
@@ -269,32 +271,42 @@ fn[A] chk_write_once(a : Array[A?], i : Int, v : A) -> Array[A?] raise {
 
 ///|
 /// [Partial_subst.add_term i t]
-fn ChkLincheck::add_term(self : ChkLincheck, i : Int, t : Int) -> ChkLincheck raise {
-  { ..self, terms: chk_write_once(self.terms, i - 1, t) }
+fn ChkLincheck::add_term(
+  self : ChkLincheck,
+  i : Int32,
+  t : Int32,
+) -> ChkLincheck raise {
+  { ..self, terms: chk_write_once(self.terms, i - 1, t), }
 }
 
 ///|
 /// [Partial_subst.maybe_add_quality io ()]
-fn ChkLincheck::maybe_add_quality(self : ChkLincheck, io : Int?) -> ChkLincheck raise {
+fn ChkLincheck::maybe_add_quality(
+  self : ChkLincheck,
+  io : Int32?,
+) -> ChkLincheck raise {
   match io {
     None => self
-    Some(i) => { ..self, quals: chk_write_once(self.quals, i, ()) }
+    Some(i) => { ..self, quals: chk_write_once(self.quals, i, ()), }
   }
 }
 
 ///|
 /// [Partial_subst.maybe_add_univ io ()]
-fn ChkLincheck::maybe_add_univ(self : ChkLincheck, io : Int?) -> ChkLincheck raise {
+fn ChkLincheck::maybe_add_univ(
+  self : ChkLincheck,
+  io : Int32?,
+) -> ChkLincheck raise {
   match io {
     None => self
-    Some(i) => { ..self, univs: chk_write_once(self.univs, i, ()) }
+    Some(i) => { ..self, univs: chk_write_once(self.univs, i, ()), }
   }
 }
 
 ///|
 /// [Partial_subst.to_arrays] (the holes profile only); a missing slot is
 /// [WriteOnceArray.to_array]'s [Invalid_argument].
-fn ChkLincheck::holes_profile(self : ChkLincheck) -> Array[Int] raise {
+fn ChkLincheck::holes_profile(self : ChkLincheck) -> Array[Int32] raise {
   let res = []
   for x in self.terms {
     match x {
@@ -366,8 +378,8 @@ fn chk_check_instance_mask(
 /// [get_holes_profiles env nargs ndecls lincheck el]
 fn chk_get_holes_profiles(
   env : @kernel.Env,
-  nargs : Int,
-  ndecls : Int,
+  nargs : Int32,
+  ndecls : Int32,
   lincheck : ChkLincheck,
   el : Array[@kernel.PatternElimination],
 ) -> ChkLincheck raise {
@@ -382,8 +394,8 @@ fn chk_get_holes_profiles(
 /// [get_holes_profiles_elim]
 fn chk_get_holes_profiles_elim(
   env : @kernel.Env,
-  nargs : Int,
-  ndecls : Int,
+  nargs : Int32,
+  ndecls : Int32,
   lincheck : ChkLincheck,
   e : @kernel.PatternElimination,
 ) -> ChkLincheck raise {
@@ -421,7 +433,7 @@ fn chk_get_holes_profiles_elim(
       lincheck
     }
     PEProj(proj) => {
-      ignore(env.lookup_projection({ repr: proj, unfolded: false }))
+      ignore(env.lookup_projection({ repr: proj, unfolded: false, }))
       lincheck
     }
   }
@@ -431,12 +443,18 @@ fn chk_get_holes_profiles_elim(
 /// [get_holes_profiles_headelim]
 fn chk_get_holes_profiles_headelim(
   env : @kernel.Env,
-  nargs : Int,
-  ndecls : Int,
+  nargs : Int32,
+  ndecls : Int32,
   lincheck : ChkLincheck,
   hel : @kernel.HeadElimination,
 ) -> ChkLincheck raise {
-  let lincheck = chk_get_holes_profiles_head(env, nargs, ndecls, lincheck, hel.head)
+  let lincheck = chk_get_holes_profiles_head(
+    env,
+    nargs,
+    ndecls,
+    lincheck,
+    hel.head,
+  )
   chk_get_holes_profiles(env, nargs, ndecls, lincheck, hel.elims)
 }
 
@@ -444,8 +462,8 @@ fn chk_get_holes_profiles_headelim(
 /// [get_holes_profiles_parg]
 fn chk_get_holes_profiles_parg(
   env : @kernel.Env,
-  nargs : Int,
-  ndecls : Int,
+  nargs : Int32,
+  ndecls : Int32,
   lincheck : ChkLincheck,
   a : @kernel.PatternArgument,
 ) -> ChkLincheck raise {
@@ -461,8 +479,8 @@ fn chk_get_holes_profiles_parg(
 /// [get_holes_profiles_head]
 fn chk_get_holes_profiles_head(
   env : @kernel.Env,
-  nargs : Int,
-  ndecls : Int,
+  nargs : Int32,
+  ndecls : Int32,
   lincheck : ChkLincheck,
   h : @kernel.HeadPattern,
 ) -> ChkLincheck raise {
@@ -546,14 +564,17 @@ fn[T] chk_malformed_rhs() -> T raise {
 
 ///|
 /// [check_rhs env holes_profile rhs]
-fn chk_check_rhs(holes_profile : Array[Int], rhs : @kernel.Constr) -> Unit raise {
+fn chk_check_rhs(
+  holes_profile : Array[Int32],
+  rhs : @kernel.Constr,
+) -> Unit raise {
   chk_check_rhs_at(holes_profile, 0, rhs)
 }
 
 ///|
 fn chk_check_rhs_at(
-  holes_profile : Array[Int],
-  i : Int,
+  holes_profile : Array[Int32],
+  i : Int32,
   c : @kernel.Constr,
 ) -> Unit raise {
   match c {
@@ -583,7 +604,7 @@ fn chk_check_rhs_at(
       }
     }
     _ => {
-      let succ : (Int) -> Int raise = k => k + 1
+      let succ : (Int32) -> Int32 raise = k => k + 1
       @kernel.iter_with_binders(
         succ,
         (k, c) => chk_check_rhs_at(holes_profile, k, c),
@@ -599,7 +620,7 @@ fn chk_check_rhs_at(
 fn chk_check_rewrite_rule(
   env : @kernel.Env,
   lab : String,
-  i : Int,
+  i : Int32,
   symb : @kernel.KerPair,
   rule : @kernel.MachineRewriteRule,
 ) -> Unit raise {
@@ -668,7 +689,9 @@ fn chk_mk_mtb(
 }
 
 ///|
-fn chk_check_state(env : @kernel.Env) -> (
+fn chk_check_state(
+  env : @kernel.Env,
+) -> (
   @kernel.UGraph,
   @kernel.UniverseCompare[@kernel.UGraph, @kernel.GraphInconsistency],
 ) {
@@ -746,7 +769,9 @@ fn chk_check_module(
   mp : @kernel.ModPath,
   mb : @kernel.GenericModuleBody,
 ) -> CheckState raise {
-  chk_if_verbose(() => @lib.str("  checking module: ") + @lib.str(mp.to_string()))
+  chk_if_verbose(() => {
+    @lib.str("  checking module: ") + @lib.str(mp.to_string())
+  })
   let delta_mb = @kernel.mod_delta(mb)
   let st = chk_check_signature(env, st, @kernel.mod_type(mb), mp, delta_mb)
   let (optsign, st) = match @kernel.mod_expr(mb) {
@@ -827,7 +852,7 @@ fn chk_check_structure_field(
       let retro = ind_retro.get(kn)
       let st = match retro {
         None => st
-        Some(_) => { st_retro: (ind_retro.remove(kn), cst_retro) }
+        Some(_) => { st_retro: (ind_retro.remove(kn), cst_retro), }
       }
       let env1 = check_inductive(env, kn, mib, retro)
       (env1, st)
@@ -868,7 +893,14 @@ fn chk_check_signature(
       let mut env = env
       let mut st = st
       for f in struc {
-        let (env1, st1) = chk_check_structure_field(env, st, mp_mse, f.0, res, f.1)
+        let (env1, st1) = chk_check_structure_field(
+          env,
+          st,
+          mp_mse,
+          f.0,
+          res,
+          f.1,
+        )
         env = env1
         st = st1
       }
@@ -963,7 +995,7 @@ fn chk_get_retroknowledge(
   env : @kernel.Env,
   retro : @list.List[@kernel.RetroAction],
 ) -> (
-  @sorted_map.SortedMap[@kernel.KerPair, (Int, @kernel.PrimInd)],
+  @sorted_map.SortedMap[@kernel.KerPair, (Int32, @kernel.PrimInd)],
   @sorted_map.SortedMap[@kernel.KerPair, @kernel.PrimType],
 ) raise {
   let mut imap = @sorted_map.SortedMap::empty()
@@ -972,10 +1004,10 @@ fn chk_get_retroknowledge(
   for r in retro {
     match r {
       Register_ind(prm, ind) => {
-        let { mind, idx: i } = ind
+        let { mind, idx: i, } = ind
         // Tolerate redeclarations because the kernel allows it somehow
         let check_prm = (
-          map : @sorted_map.SortedMap[@kernel.KerPair, (Int, @kernel.PrimInd)],
+          map : @sorted_map.SortedMap[@kernel.KerPair, (Int32, @kernel.PrimInd)],
         ) => {
           match map.get(mind) {
             None => ()
@@ -996,9 +1028,9 @@ fn chk_get_retroknowledge(
         if env.mem_mind(mind) {
           let spec = @kernel.lookup_mind_specif(env, ind)
           @kernel.check_register_ind(ind, prm, spec)
-          extind = extind.add(mind, (i, prm))
+          extind = extind.insert(mind, (i, prm))
         } else {
-          imap = imap.add(mind, (i, prm))
+          imap = imap.insert(mind, (i, prm))
         }
       }
       Register_type(prm, cst) => {
@@ -1008,7 +1040,7 @@ fn chk_get_retroknowledge(
         guard !env.mem_constant(cst) else {
           abort("Mod_checking.get_retroknowledge: assert failure")
         }
-        cmap = cmap.add(cst, prm)
+        cmap = cmap.insert(cst, prm)
       }
     }
   }
@@ -1024,8 +1056,8 @@ pub fn check_module(
   mb : @kernel.GenericModuleBody,
 ) -> Unit raise {
   let retro = chk_get_retroknowledge(env, retro)
-  let st = { st_retro: retro }
-  let { st_retro: (imap, cmap) } = chk_check_module(env, st, mp, mb)
+  let st = { st_retro: retro, }
+  let { st_retro: (imap, cmap), } = chk_check_module(env, st, mp, mb)
   match (imap.iter().head(), cmap.iter().head()) {
     (None, None) => ()
     (Some((ind, _)), _) =>

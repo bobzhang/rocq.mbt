@@ -27,15 +27,17 @@ fn branch_as_fun(typ : MlType, br : MlBranch) -> MlAst raise Impossible {
   let cons = match p {
     Pusual(r) => MLcons(typ, r, eta_args(nargs))
     Pcons(r, pl) => {
-      let pat2rel = (p : MlPattern) => match p {
-        Prel(i) => MLrel(i)
-        _ => raise Impossible
+      let pat2rel = (p : MlPattern) => {
+        match p {
+          Prel(i) => MLrel(i)
+          _ => raise Impossible
+        }
       }
       MLcons(typ, r, pl.map(pat2rel))
     }
     _ => raise Impossible
   }
-  fn genrec(n : Int, a : MlAst) -> MlAst raise Impossible {
+  fn genrec(n : Int32, a : MlAst) -> MlAst raise Impossible {
     match a {
       MLrel(i) as c => {
         let i_ = i - n
@@ -85,15 +87,15 @@ fn branch_as_cst(br : MlBranch) -> MlAst raise Impossible {
 ///|
 /// [census_add h k i]
 fn census_add(
-  h : Ref[@list.List[(MlAst, @sorted_set.SortedSet[Int])]],
+  h : Ref[@list.List[(MlAst, @sorted_set.SortedSet[Int32])]],
   k : MlAst,
-  i : Int,
+  i : Int32,
 ) -> Unit {
   fn add(
     k : MlAst,
-    v : Int,
-    l : @list.List[(MlAst, @sorted_set.SortedSet[Int])],
-  ) -> @list.List[(MlAst, @sorted_set.SortedSet[Int])]? {
+    v : Int32,
+    l : @list.List[(MlAst, @sorted_set.SortedSet[Int32])],
+  ) -> @list.List[(MlAst, @sorted_set.SortedSet[Int32])]? {
     match l {
       Empty => None
       More((k_, s) as p, tail=l) =>
@@ -117,8 +119,8 @@ fn census_add(
 ///|
 /// [census_max h]
 fn census_max(
-  h : Ref[@list.List[(MlAst, @sorted_set.SortedSet[Int])]],
-) -> (MlAst, @sorted_set.SortedSet[Int]) {
+  h : Ref[@list.List[(MlAst, @sorted_set.SortedSet[Int32])]],
+) -> (MlAst, @sorted_set.SortedSet[Int32]) {
   let mut len = 0
   let mut lst = @sorted_set.SortedSet::empty()
   let mut elm = MLaxiom("should not appear")
@@ -151,7 +153,7 @@ fn factor_branches(
   o : OptFlag,
   typ : MlType,
   br : Array[MlBranch],
-) -> (MlAst, @sorted_set.SortedSet[Int])? {
+) -> (MlAst, @sorted_set.SortedSet[Int32])? {
   if br.iter().any(is_opt_pat) {
     None // already optimized
   } else {
@@ -250,8 +252,8 @@ fn permut_case_fun(
 /// [MLcase(_,MLcons(typ,r,a),br)]. Argument [i] is the branch we
 /// consider, we should lift what comes from [br] by [lift].
 fn iota_red(
-  i : Int,
-  lift : Int,
+  i : Int32,
+  lift : Int32,
   br : Array[MlBranch],
   cons : (MlType, Global, @list.List[MlAst]),
 ) -> MlAst raise Impossible {
@@ -261,7 +263,8 @@ fn iota_red(
   }
   let (ids, p, c) = br[i]
   match p {
-    Pusual(r_) | Pcons(r_, _) if !eq_global(r_, r) => iota_red(i + 1, lift, br, cons)
+    Pusual(r_) | Pcons(r_, _) if !eq_global(r_, r) =>
+      iota_red(i + 1, lift, br, cons)
     Pusual(_) => {
       let c = named_lams(ids.rev(), c)
       let c = ast_lift(lift, c)
@@ -281,7 +284,7 @@ fn iota_red(
 /// [iota_gen br hd]: an extension of [iota_red] where we allow to
 /// traverse matches in the head of the first match.
 fn iota_gen(br : Array[MlBranch], hd : MlAst) -> MlAst raise Impossible {
-  fn iota(k : Int, a : MlAst) -> MlAst raise Impossible {
+  fn iota(k : Int32, a : MlAst) -> MlAst raise Impossible {
     match a {
       MLcons(typ, r, a) => iota_red(0, k, br, (typ, r, a))
       MLcase(typ, e, br_) => {
@@ -433,10 +436,10 @@ fn simpl(o : OptFlag, a : MlAst) -> MlAst {
       let e = simpl(o, e)
       if is_atomic(c) ||
         is_atomic(e) ||
-        {
+        ({
           let n = nb_occur_match(e)
           n == 0 || (n == 1 && expand_linear_let(o, id, e))
-        } {
+        }) {
         simpl(o, ast_subst(c, e))
       } else {
         MLletin(id, simpl(o, c), e)
@@ -511,7 +514,12 @@ fn simpl_app(o : OptFlag, a : @list.List[MlAst], f : MlAst) -> MlAst {
 ///|
 /// [simpl_case o typ br e]: invariant : all empty matches should now be
 /// [MLexn].
-fn simpl_case(o : OptFlag, typ : MlType, br : Array[MlBranch], e : MlAst) -> MlAst {
+fn simpl_case(
+  o : OptFlag,
+  typ : MlType,
+  br : Array[MlBranch],
+  e : MlAst,
+) -> MlAst {
   let redex = try {
     // Generalized iota-redex
     if !o.opt_case_iot {
@@ -533,9 +541,8 @@ fn simpl_case(o : OptFlag, typ : MlType, br : Array[MlBranch], e : MlAst) -> MlA
       let n = ids.length()
       if n != 0 {
         simpl(o, named_lams(ids, MLcase(typ, ast_lift(n, e), br)))
-      } else if
         // Can we merge several branches as the same constant or function ?
-        lang() is Scheme || is_custom_match(br) {
+      } else if lang() is Scheme || is_custom_match(br) {
         MLcase(typ, e, br)
       } else {
         match factor_branches(o, typ, br) {
@@ -573,7 +580,8 @@ fn simpl_case(o : OptFlag, typ : MlType, br : Array[MlBranch], e : MlAst) -> MlA
 fn[A] select_via_bl(l : Signature, args : @list.List[A]) -> @list.List[A] {
   match (l, args) {
     (Empty, _) => args
-    (More(Keep, tail=l), More(a, tail=args)) => select_via_bl(l, args).prepend(a)
+    (More(Keep, tail=l), More(a, tail=args)) =>
+      select_via_bl(l, args).prepend(a)
     (More(Kill(_), tail=l), More(_, tail=args)) => select_via_bl(l, args)
     _ => abort("select_via_bl: assert false")
   }
@@ -605,7 +613,7 @@ pub fn kill_some_lams(
     (@list.List([]), ast_lift(-n, c))
   } else {
     let v : Array[MlAst?] = Array::make(n, None)
-    fn parse_ids(i : Int, j : Int, l : Signature) -> Unit {
+    fn parse_ids(i : Int32, j : Int32, l : Signature) -> Unit {
       match l {
         Empty => ()
         More(Keep, tail=l) => {
@@ -637,7 +645,8 @@ fn merge_implicits(ids : @list.List[MlIdent], s : Signature) -> Signature {
       merge_implicits(ids, s).prepend(Kill(Kprop))
     (More(_, tail=ids), More(Kill(Kimplicit(_)) as k, tail=s)) =>
       merge_implicits(ids, s).prepend(k)
-    (More(_, tail=ids), More(_, tail=s)) => merge_implicits(ids, s).prepend(Keep)
+    (More(_, tail=ids), More(_, tail=s)) =>
+      merge_implicits(ids, s).prepend(Keep)
   }
 }
 
@@ -655,7 +664,7 @@ fn kill_dummy_lams(
   if !bl.any(b => b is Keep) {
     raise Impossible
   }
-  fn fst_kill(n : Int, bl : Signature) -> Int raise Impossible {
+  fn fst_kill(n : Int32, bl : Signature) -> Int32 raise Impossible {
     match bl {
       Empty => raise Impossible
       More(Kill(_), ..) => n
@@ -685,14 +694,16 @@ fn eta_expansion_sign(
   fn abs(
     ids : @list.List[MlIdent],
     rels : @list.List[MlAst],
-    i : Int,
+    i : Int32,
     l : Signature,
   ) -> (@list.List[MlIdent], MlAst) {
     match l {
       Empty => {
-        let a = rels.rev_map(x => match x {
-          MLrel(x) => MLrel(i - x)
-          a => a
+        let a = rels.rev_map(x => {
+          match x {
+            MLrel(x) => MLrel(i - x)
+            a => a
+          }
         })
         (ids, MLapp(ast_lift(i - 1, c), a))
       }
@@ -726,7 +737,10 @@ pub fn case_expunge(s : Signature, e : MlAst) -> (@list.List[MlIdent], MlAst) {
 /// signature [s] and remove dummy lams. The difference with
 /// [case_expunge] is that we here leave one dummy lambda if all lambdas
 /// are logical dummy and the target language is strict.
-pub fn term_expunge(s : Signature, idsc : (@list.List[MlIdent], MlAst)) -> MlAst {
+pub fn term_expunge(
+  s : Signature,
+  idsc : (@list.List[MlIdent], MlAst),
+) -> MlAst {
   let (ids, c) = idsc
   if s.is_empty() {
     c
@@ -748,13 +762,13 @@ pub fn term_expunge(s : Signature, idsc : (@list.List[MlIdent], MlAst)) -> MlAst
 /// It makes eta-expansion if needed.
 fn kill_dummy_args(
   idsbl : (@list.List[MlIdent], Signature),
-  r : Int,
+  r : Int32,
   t : MlAst,
 ) -> MlAst {
   let (ids, bl) = idsbl
   let m = ids.length()
   let sign = bl.rev()
-  fn found(n : Int, a : MlAst) -> Bool {
+  fn found(n : Int32, a : MlAst) -> Bool {
     match a {
       MLrel(r_) if r_ == r + n => true
       MLmagic(e) => found(n, e)
@@ -762,7 +776,7 @@ fn kill_dummy_args(
     }
   }
 
-  fn killrec(n : Int, a : MlAst) -> MlAst {
+  fn killrec(n : Int32, a : MlAst) -> MlAst {
     match a {
       MLapp(e, a) if found(n, e) => {
         let d = m - a.length()
@@ -788,9 +802,11 @@ fn kill_dummy_args(
 ///|
 /// [sign_of_args a]
 fn sign_of_args(a : @list.List[MlAst]) -> Signature {
-  a.map(x => match x {
-    MLdummy(k) => Kill(k)
-    _ => Keep
+  a.map(x => {
+    match x {
+      MLdummy(k) => Kill(k)
+      _ => Keep
+    }
   })
 }
 
@@ -820,7 +836,8 @@ fn kill_dummy(a : MlAst) -> MlAst {
     }
     MLletin(id, MLfix(i, fi, c), e) =>
       try kill_dummy_fix(i, c, @list.List([])) catch {
-        Impossible => MLletin(id, MLfix(i, fi, c.map(kill_dummy)), kill_dummy(e))
+        Impossible =>
+          MLletin(id, MLfix(i, fi, c.map(kill_dummy)), kill_dummy(e))
       } noraise {
         (k, c) => {
           let e = kill_dummy(kill_dummy_args(k, 1, e))
@@ -873,7 +890,7 @@ fn kill_dummy_hd(a : MlAst) -> MlAst {
 ///|
 /// [kill_dummy_fix i c s]
 fn kill_dummy_fix(
-  i : Int,
+  i : Int32,
   c : Array[MlAst],
   s : Signature,
 ) -> ((@list.List[MlIdent], Signature), Array[MlAst]) raise Impossible {
@@ -894,11 +911,7 @@ fn kill_dummy_fix(
 pub fn normalize(a : MlAst) -> MlAst {
   let o = optims()
   for a = a {
-    let a_ = if o.opt_kill_dum {
-      kill_dummy(simpl(o, a))
-    } else {
-      simpl(o, a)
-    }
+    let a_ = if o.opt_kill_dum { kill_dummy(simpl(o, a)) } else { simpl(o, a) }
     if eq_ml_ast(a, a_) {
       break a
     } else {
@@ -914,20 +927,22 @@ pub fn normalize(a : MlAst) -> MlAst {
 fn general_optimize_fix(
   f : String,
   ids : @list.List[MlIdent],
-  n : Int,
+  n : Int32,
   args : @list.List[MlAst],
-  m : Int,
+  m : Int32,
   c : MlAst,
 ) -> MlAst raise Impossible {
   let v = Array::makei(n, i => i)
-  let aux = (i : Int, a : MlAst) => match a {
-    MLrel(j) if v[j - 1] >= 0 =>
-      if ast_occurs(j + 1, c) {
-        raise Impossible
-      } else {
-        v[j - 1] = -i - 1
-      }
-    _ => raise Impossible
+  let aux = (i : Int32, a : MlAst) => {
+    match a {
+      MLrel(j) if v[j - 1] >= 0 =>
+        if ast_occurs(j + 1, c) {
+          raise Impossible
+        } else {
+          v[j - 1] = -i - 1
+        }
+      _ => raise Impossible
+    }
   }
   let mut i = 0
   for a in args {
@@ -981,13 +996,13 @@ pub fn optimize_fix(a : MlAst) -> MlAst {
 
 ///|
 /// [ml_size_branch size pv]
-fn ml_size_branch(size : (MlAst) -> Int, pv : Array[MlBranch]) -> Int {
+fn ml_size_branch(size : (MlAst) -> Int32, pv : Array[MlBranch]) -> Int32 {
   pv.fold(init=0, (a, b) => a + size(b.2))
 }
 
 ///|
 /// [ml_size]
-fn ml_size(a : MlAst) -> Int {
+fn ml_size(a : MlAst) -> Int32 {
   match a {
     MLapp(t, l) => l.length() + ml_size(t) + ml_size_list(l)
     MLlam(_, t) => 1 + ml_size(t)
@@ -1010,13 +1025,13 @@ fn ml_size(a : MlAst) -> Int {
 
 ///|
 /// [ml_size_list]
-fn ml_size_list(l : @list.List[MlAst]) -> Int {
+fn ml_size_list(l : @list.List[MlAst]) -> Int32 {
   l.fold(init=0, (a, t) => a + ml_size(t))
 }
 
 ///|
 /// [ml_size_array]
-fn ml_size_array(a : Array[MlAst]) -> Int {
+fn ml_size_array(a : Array[MlAst]) -> Int32 {
   a.fold(init=0, (a, t) => a + ml_size(t))
 }
 
@@ -1040,19 +1055,25 @@ priv suberror MluToplevel
 
 ///|
 /// [lift n l]
-fn mlu_lift(n : Int, l : @list.List[Int]) -> @list.List[Int] {
+fn mlu_lift(n : Int32, l : @list.List[Int32]) -> @list.List[Int32] {
   l.map(x => n + x)
 }
 
 ///|
 /// [pop n l]
-fn mlu_pop(n : Int, l : @list.List[Int]) -> @list.List[Int] raise MluToplevel {
+fn mlu_pop(
+  n : Int32,
+  l : @list.List[Int32],
+) -> @list.List[Int32] raise MluToplevel {
   l.map(x => if x <= n { raise MluToplevel } else { x - n })
 }
 
 ///|
 /// [List.merge Int.compare l1 l2]
-fn mlu_list_merge(l1 : @list.List[Int], l2 : @list.List[Int]) -> @list.List[Int] {
+fn mlu_list_merge(
+  l1 : @list.List[Int32],
+  l2 : @list.List[Int32],
+) -> @list.List[Int32] {
   match (l1, l2) {
     (Empty, l) | (l, Empty) => l
     (More(h1, tail=t1), More(h2, tail=t2)) =>
@@ -1075,9 +1096,9 @@ fn mlu_list_merge(l1 : @list.List[Int], l2 : @list.List[Int]) -> @list.List[Int]
 /// correspond to arguments.
 fn non_stricts(
   add : Bool,
-  cand : @list.List[Int],
+  cand : @list.List[Int32],
   t : MlAst,
-) -> @list.List[Int] raise MluToplevel {
+) -> @list.List[Int32] raise MluToplevel {
   match t {
     MLlam(_, t) => {
       let cand = mlu_lift(1, cand)
@@ -1159,11 +1180,11 @@ fn inline_test(r : Global, t : MlAst) -> Bool {
     let has_body = @library.Global::env().mem_constant(c) &&
       @kernel.constant_has_body(@library.Global::lookup_constant(c))
     has_body &&
-    {
+    ({
       let t1 = eta_red(t)
       let t2 = collect_lams(t1).1
       !is_fix(t2) && ml_size(t) < 12 && is_not_strict(t)
-    }
+    })
   }
 }
 
@@ -1183,9 +1204,9 @@ let manual_inline_set : @sorted_set.SortedSet[@kernel.Constant] = [
   "Corelib.Init.Wf.Acc_iter", "Corelib.Init.Wf.Fix_F", "Corelib.Init.Wf.Fix", "Corelib.Init.Datatypes.andb",
   "Corelib.Init.Datatypes.orb", "Corelib.Init.Logic.eq_rec_r", "Corelib.Init.Logic.eq_rect_r",
   "Corelib.Init.Specif.proj1_sig",
-].rev_fold(init=@sorted_set.SortedSet::empty(), (s, x) => s.insert(
-  con_of_string(x),
-))
+].rev_fold(init=@sorted_set.SortedSet::empty(), (s, x) => {
+  s.insert(con_of_string(x))
+})
 
 ///|
 /// [manual_inline g]

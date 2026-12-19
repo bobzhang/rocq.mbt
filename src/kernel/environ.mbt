@@ -323,7 +323,7 @@ pub fn Env::lookup_mind_canonical(self : Env, kn : MutInd) -> KerName {
 /// missing.
 pub fn Env::constant_of_kn(
   self : Env,
-  lax? : Bool = false,
+  lax~ : Bool = false,
   kn : KerName,
 ) -> Constant raise @clib.NotFound {
   let kn0 = KerPair::make1(kn)
@@ -342,7 +342,7 @@ pub fn Env::constant_of_kn(
 /// Environ.mind_of_kn
 pub fn Env::mind_of_kn(
   self : Env,
-  lax? : Bool = false,
+  lax~ : Bool = false,
   kn : KerName,
 ) -> MutInd raise @clib.NotFound {
   let kn0 = KerPair::make1(kn)
@@ -352,7 +352,9 @@ pub fn Env::mind_of_kn(
       if lax {
         raise @clib.NotFound
       } else {
-        abort("Inductive \{kn0.to_string()} does not appear in the environment.")
+        abort(
+          "Inductive \{kn0.to_string()} does not appear in the environment.",
+        )
       }
   }
 }
@@ -466,11 +468,7 @@ pub fn Env::add_constant(
 
 ///|
 /// Environ.add_mind
-pub fn Env::add_mind(
-  self : Env,
-  kn : MutInd,
-  mib : MutualInductiveBody,
-) -> Env {
+pub fn Env::add_mind(self : Env, kn : MutInd, mib : MutualInductiveBody) -> Env {
   // Environ.add_mind_key
   guard kn.canonical == mib.mind_aliasing.unwrap_or(kn.user) else {
     abort("Environ.add_mind: canonical name mismatch")

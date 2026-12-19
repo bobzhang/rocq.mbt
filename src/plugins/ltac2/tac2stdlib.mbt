@@ -76,17 +76,19 @@ fn t2stdlib_to_hyp_location_flag(v : Valexpr) -> @pretyping.HypLocationFlag {
 fn t2stdlib_to_clause(v : Valexpr) -> Clause {
   match to_tuple(v) {
     [hyps, concl] => {
-      let cast = (v : Valexpr) => match to_tuple(v) {
-        [hyp, occ, flag] =>
-          (
-            to_ident(hyp),
-            t2stdlib_to_occurrences(occ),
-            t2stdlib_to_hyp_location_flag(flag),
-          )
-        _ => abort("Tac2stdlib.to_clause: assertion failed")
+      let cast = (v : Valexpr) => {
+        match to_tuple(v) {
+          [hyp, occ, flag] =>
+            (
+              to_ident(hyp),
+              t2stdlib_to_occurrences(occ),
+              t2stdlib_to_hyp_location_flag(flag),
+            )
+          _ => abort("Tac2stdlib.to_clause: assertion failed")
+        }
       }
       let hyps = to_option(h => to_list(cast, h), hyps)
-      { onhyps: hyps, concl_occs: t2stdlib_to_occurrences(concl) }
+      { onhyps: hyps, concl_occs: t2stdlib_to_occurrences(concl), }
     }
     _ => abort("Tac2stdlib.to_clause: assertion failed")
   }
@@ -131,14 +133,12 @@ let t2stdlib_red_flags : FfiRepr[RedFlag] = t2stdlib_make_to_repr(
 
 ///|
 let t2stdlib_constr_with_occs : FfiRepr[(@kernel.Constr, Occurrences)] = pair(
-  constr,
-  t2stdlib_occurrences,
+  constr, t2stdlib_occurrences,
 )
 
 ///|
 let t2stdlib_reference_with_occs : FfiRepr[(@kernel.GlobRef, Occurrences)] = pair(
-  reference,
-  t2stdlib_occurrences,
+  reference, t2stdlib_occurrences,
 )
 
 ///|
@@ -254,14 +254,12 @@ fn t2stdlib_of_intro_patterns(il : @list.List[IntroPattern]) -> Valexpr {
 ///|
 /// [intro_pattern]
 pub let intro_pattern : FfiRepr[IntroPattern] = make_repr(
-  t2stdlib_of_intro_pattern,
-  t2stdlib_to_intro_pattern,
+  t2stdlib_of_intro_pattern, t2stdlib_to_intro_pattern,
 )
 
 ///|
 let t2stdlib_intro_patterns : FfiRepr[@list.List[IntroPattern]] = make_repr(
-  t2stdlib_of_intro_patterns,
-  t2stdlib_to_intro_patterns,
+  t2stdlib_of_intro_patterns, t2stdlib_to_intro_patterns,
 )
 
 ///|
@@ -395,12 +393,14 @@ let t2stdlib_inversion_kind : FfiRepr[@tactics.InversionKind] = t2stdlib_make_to
 )
 
 ///|
-fn t2stdlib_to_rewrite_success(
-  v : Valexpr,
-) -> @tactics.ResultRewriteResultInfo {
+fn t2stdlib_to_rewrite_success(v : Valexpr) -> @tactics.ResultRewriteResultInfo {
   match to_tuple(v) {
     [rel, rhs, prf] =>
-      { rew_rel: to_constr(rel), rew_to: to_constr(rhs), rew_prf: to_constr(prf) }
+      {
+        rew_rel: to_constr(rel),
+        rew_to: to_constr(rhs),
+        rew_prf: to_constr(prf),
+      }
     _ => abort("Tac2stdlib.to_rewrite_success: assertion failed")
   }
 }
@@ -457,13 +457,17 @@ let t2stdlib_generalize_arg : FfiRepr[
 
 ///|
 fn[F] t2stdlib_define(s : String, spec : Spec[F], f : F) -> Unit {
-  define({ mltac_plugin: "rocq-runtime.plugins.ltac2", mltac_tactic: s }, spec, f)
+  define(
+    { mltac_plugin: "rocq-runtime.plugins.ltac2", mltac_tactic: s, },
+    spec,
+    f,
+  )
 }
 
 ///|
 fn t2stdlib_tac_enough(
   c : @kernel.Constr,
-  tac : Option[Thunk[Unit]?],
+  tac : Thunk[Unit]??,
   ipat : IntroPattern?,
 ) -> @engine.Tactic[Unit] raise {
   let tac = match tac {
@@ -480,7 +484,10 @@ fn t2stdlib_tac_enough(
 }
 
 ///|
-fn t2stdlib_tac_pose(na : @kernel.Name, c : @kernel.Constr) -> @engine.Tactic[Unit] {
+fn t2stdlib_tac_pose(
+  na : @kernel.Name,
+  c : @kernel.Constr,
+) -> @engine.Tactic[Unit] {
   @tactics.letin_tac(None, na, c, None, @pretyping.nowhere())
 }
 
@@ -544,7 +551,10 @@ fn init_tac2stdlib_1() -> Unit {
     "tac_elim",
     arrow(
       bool,
-      arrow(constr_with_bindings, arrow(option(constr_with_bindings), tac(unit))),
+      arrow(
+        constr_with_bindings,
+        arrow(option(constr_with_bindings), tac(unit)),
+      ),
     ),
     ev => c => copt => elim(ev, c, copt),
   )
@@ -558,29 +568,31 @@ fn init_tac2stdlib_1() -> Unit {
     arrow(list(t2stdlib_generalize_arg), tac(unit)),
     pl => generalize(pl),
   )
-  t2stdlib_define(
-    "tac_assert",
-    arrow(t2stdlib_assertion, tac(unit)),
-    a => assert_(a),
-  )
+  t2stdlib_define("tac_assert", arrow(t2stdlib_assertion, tac(unit)), a => {
+    assert_(a)
+  })
   t2stdlib_define(
     "tac_enough",
     arrow(
       constr,
-      arrow(option(option(thunk(unit))), arrow(option(intro_pattern), tac(unit))),
+      arrow(
+        option(option(thunk(unit))),
+        arrow(option(intro_pattern), tac(unit)),
+      ),
     ),
     c => tac => ipat => t2stdlib_tac_enough(c, tac, ipat),
   )
-  t2stdlib_define(
-    "tac_pose",
-    arrow(t2stdlib_name, arrow(constr, tac(unit))),
-    na => c => t2stdlib_tac_pose(na, c),
-  )
+  t2stdlib_define("tac_pose", arrow(t2stdlib_name, arrow(constr, tac(unit))), na => {
+    c => t2stdlib_tac_pose(na, c)
+  })
   t2stdlib_define(
     "tac_set",
     arrow(
       bool,
-      arrow(thunk(pair(t2stdlib_name, constr)), arrow(t2stdlib_clause, tac(unit))),
+      arrow(
+        thunk(pair(t2stdlib_name, constr)),
+        arrow(t2stdlib_clause, tac(unit)),
+      ),
     ),
     ev => p => cl => t2stdlib_tac_set(ev, p, cl),
   )
@@ -643,46 +655,34 @@ fn init_tac2stdlib_2() -> Unit {
     arrow(t2stdlib_red_flags, arrow(t2stdlib_red_context, tac(reduction))),
     flags => where_ => simpl(flags, where_),
   )
-  t2stdlib_define(
-    "cbv",
-    arrow(t2stdlib_red_flags, tac(reduction)),
-    flags => cbv(flags),
-  )
-  t2stdlib_define(
-    "cbn",
-    arrow(t2stdlib_red_flags, tac(reduction)),
-    flags => cbn(flags),
-  )
-  t2stdlib_define(
-    "lazy",
-    arrow(t2stdlib_red_flags, tac(reduction)),
-    flags => lazy_(flags),
-  )
+  t2stdlib_define("cbv", arrow(t2stdlib_red_flags, tac(reduction)), flags => {
+    cbv(flags)
+  })
+  t2stdlib_define("cbn", arrow(t2stdlib_red_flags, tac(reduction)), flags => {
+    cbn(flags)
+  })
+  t2stdlib_define("lazy", arrow(t2stdlib_red_flags, tac(reduction)), flags => {
+    lazy_(flags)
+  })
   t2stdlib_define(
     "unfold",
     arrow(list(t2stdlib_reference_with_occs), tac(reduction)),
     occs => unfold(occs),
   )
-  t2stdlib_define(
-    "fold",
-    arrow(list(constr), ret(reduction)),
-    cs => @tactics.RedExprGen0::Fold(cs),
-  )
+  t2stdlib_define("fold", arrow(list(constr), ret(reduction)), cs => {
+    @tactics.RedExprGen0::Fold(cs)
+  })
   t2stdlib_define(
     "pattern",
     arrow(list(t2stdlib_constr_with_occs), ret(reduction)),
     where_ => tactics_pattern(where_),
   )
-  t2stdlib_define(
-    "vm",
-    arrow(t2stdlib_red_context, ret(reduction)),
-    where_ => vm(where_),
-  )
-  t2stdlib_define(
-    "native",
-    arrow(t2stdlib_red_context, ret(reduction)),
-    where_ => native(where_),
-  )
+  t2stdlib_define("vm", arrow(t2stdlib_red_context, ret(reduction)), where_ => {
+    vm(where_)
+  })
+  t2stdlib_define("native", arrow(t2stdlib_red_context, ret(reduction)), where_ => {
+    native(where_)
+  })
 }
 
 ///|
@@ -724,23 +724,27 @@ fn init_tac2stdlib_3() -> Unit {
     strat => clause => rewrite_strat(strat, clause),
   )
   t2stdlib_define("rewstrat_id", ret(rewstrategy), @tactics.Strategies::id())
-  t2stdlib_define("rewstrat_fail", ret(rewstrategy), @tactics.Strategies::fail())
-  t2stdlib_define("rewstrat_refl", ret(rewstrategy), @tactics.Strategies::refl())
   t2stdlib_define(
-    "rewstrat_progress",
-    arrow(rewstrategy, ret(rewstrategy)),
-    s => @tactics.Strategies::progress(s),
+    "rewstrat_fail",
+    ret(rewstrategy),
+    @tactics.Strategies::fail(),
   )
+  t2stdlib_define(
+    "rewstrat_refl",
+    ret(rewstrategy),
+    @tactics.Strategies::refl(),
+  )
+  t2stdlib_define("rewstrat_progress", arrow(rewstrategy, ret(rewstrategy)), s => {
+    @tactics.Strategies::progress(s)
+  })
   t2stdlib_define(
     "rewstrat_seq",
     arrow(rewstrategy, arrow(rewstrategy, ret(rewstrategy))),
     s1 => s2 => @tactics.Strategies::seq(s1, s2),
   )
-  t2stdlib_define(
-    "rewstrat_seqs",
-    arrow(list(rewstrategy), ret(rewstrategy)),
-    l => @tactics.Strategies::seqs(l),
-  )
+  t2stdlib_define("rewstrat_seqs", arrow(list(rewstrategy), ret(rewstrategy)), l => {
+    @tactics.Strategies::seqs(l)
+  })
   t2stdlib_define(
     "rewstrat_choice",
     arrow(rewstrategy, arrow(rewstrategy, ret(rewstrategy))),
@@ -751,26 +755,18 @@ fn init_tac2stdlib_3() -> Unit {
     arrow(list(rewstrategy), ret(rewstrategy)),
     l => @tactics.Strategies::choices(l),
   )
-  t2stdlib_define(
-    "rewstrat_try",
-    arrow(rewstrategy, ret(rewstrategy)),
-    s => @tactics.Strategies::try_(s),
-  )
-  t2stdlib_define(
-    "rewstrat_fix",
-    arrow(closure, tac(rewstrategy)),
-    f => RewriteStrats::fix(f),
-  )
-  t2stdlib_define(
-    "rewstrat_any",
-    arrow(rewstrategy, ret(rewstrategy)),
-    s => @tactics.Strategies::any(s),
-  )
-  t2stdlib_define(
-    "rewstrat_repeat",
-    arrow(rewstrategy, ret(rewstrategy)),
-    s => @tactics.Strategies::repeat(s),
-  )
+  t2stdlib_define("rewstrat_try", arrow(rewstrategy, ret(rewstrategy)), s => {
+    @tactics.Strategies::try_(s)
+  })
+  t2stdlib_define("rewstrat_fix", arrow(closure, tac(rewstrategy)), f => {
+    RewriteStrats::fix(f)
+  })
+  t2stdlib_define("rewstrat_any", arrow(rewstrategy, ret(rewstrategy)), s => {
+    @tactics.Strategies::any(s)
+  })
+  t2stdlib_define("rewstrat_repeat", arrow(rewstrategy, ret(rewstrategy)), s => {
+    @tactics.Strategies::repeat(s)
+  })
   t2stdlib_define(
     "rewstrat_one_subterm",
     arrow(rewstrategy, ret(rewstrategy)),
@@ -781,61 +777,41 @@ fn init_tac2stdlib_3() -> Unit {
     arrow(rewstrategy, ret(rewstrategy)),
     s => @tactics.Strategies::all_subterms(s),
   )
-  t2stdlib_define(
-    "rewstrat_bottomup",
-    arrow(rewstrategy, ret(rewstrategy)),
-    s => @tactics.Strategies::bottomup(s),
-  )
-  t2stdlib_define(
-    "rewstrat_topdown",
-    arrow(rewstrategy, ret(rewstrategy)),
-    s => @tactics.Strategies::topdown(s),
-  )
-  t2stdlib_define(
-    "rewstrat_innermost",
-    arrow(rewstrategy, ret(rewstrategy)),
-    s => @tactics.Strategies::innermost(s),
-  )
-  t2stdlib_define(
-    "rewstrat_outermost",
-    arrow(rewstrategy, ret(rewstrategy)),
-    s => @tactics.Strategies::outermost(s),
-  )
-  t2stdlib_define(
-    "rewstrat_hints",
-    arrow(ident, ret(rewstrategy)),
-    i => RewriteStrats::hints(i),
-  )
-  t2stdlib_define(
-    "rewstrat_old_hints",
-    arrow(ident, ret(rewstrategy)),
-    i => RewriteStrats::old_hints(i),
-  )
+  t2stdlib_define("rewstrat_bottomup", arrow(rewstrategy, ret(rewstrategy)), s => {
+    @tactics.Strategies::bottomup(s)
+  })
+  t2stdlib_define("rewstrat_topdown", arrow(rewstrategy, ret(rewstrategy)), s => {
+    @tactics.Strategies::topdown(s)
+  })
+  t2stdlib_define("rewstrat_innermost", arrow(rewstrategy, ret(rewstrategy)), s => {
+    @tactics.Strategies::innermost(s)
+  })
+  t2stdlib_define("rewstrat_outermost", arrow(rewstrategy, ret(rewstrategy)), s => {
+    @tactics.Strategies::outermost(s)
+  })
+  t2stdlib_define("rewstrat_hints", arrow(ident, ret(rewstrategy)), i => {
+    RewriteStrats::hints(i)
+  })
+  t2stdlib_define("rewstrat_old_hints", arrow(ident, ret(rewstrategy)), i => {
+    RewriteStrats::old_hints(i)
+  })
   t2stdlib_define(
     "rewstrat_one_lemma",
     arrow(preterm, arrow(bool, ret(rewstrategy))),
     c => l2r => RewriteStrats::one_lemma(c, l2r),
   )
-  t2stdlib_define(
-    "rewstrat_lemmas",
-    arrow(list(preterm), ret(rewstrategy)),
-    cs => RewriteStrats::lemmas(cs),
-  )
-  t2stdlib_define(
-    "rewstrat_fold",
-    arrow(constr, ret(rewstrategy)),
-    c => @tactics.Strategies::fold(c),
-  )
-  t2stdlib_define(
-    "rewstrat_eval",
-    arrow(reduction, ret(rewstrategy)),
-    r => @tactics.Strategies::reduce(r),
-  )
-  t2stdlib_define(
-    "rewstrat_matches",
-    arrow(pattern, ret(rewstrategy)),
-    p => @tactics.Strategies::matches(p),
-  )
+  t2stdlib_define("rewstrat_lemmas", arrow(list(preterm), ret(rewstrategy)), cs => {
+    RewriteStrats::lemmas(cs)
+  })
+  t2stdlib_define("rewstrat_fold", arrow(constr, ret(rewstrategy)), c => {
+    @tactics.Strategies::fold(c)
+  })
+  t2stdlib_define("rewstrat_eval", arrow(reduction, ret(rewstrategy)), r => {
+    @tactics.Strategies::reduce(r)
+  })
+  t2stdlib_define("rewstrat_matches", arrow(pattern, ret(rewstrategy)), p => {
+    @tactics.Strategies::matches(p)
+  })
   t2stdlib_define(
     "rewstrat_tactic",
     arrow(
@@ -869,11 +845,9 @@ fn t2stdlib_tac_intro(
 ///|
 /// Tactics from coretactics
 fn init_tac2stdlib_4() -> Unit {
-  t2stdlib_define(
-    "tac_reflexivity",
-    arrow(unit, tac(unit)),
-    _ => @tactics.intros_reflexivity(),
-  )
+  t2stdlib_define("tac_reflexivity", arrow(unit, tac(unit)), _ => {
+    @tactics.intros_reflexivity()
+  })
   t2stdlib_define(
     "tac_move",
     arrow(ident, arrow(t2stdlib_move_location, tac(unit))),
@@ -889,62 +863,40 @@ fn init_tac2stdlib_4() -> Unit {
   //   [ "exact" casted_constr(c) ] -> [ Tactics.exact_no_check c ]
   // END
   //
-  t2stdlib_define(
-    "tac_assumption",
-    arrow(unit, tac(unit)),
-    _ => @tactics.assumption(),
-  )
-  t2stdlib_define(
-    "tac_eassumption",
-    arrow(unit, tac(unit)),
-    _ => @tactics.e_assumption(),
-  )
-  t2stdlib_define(
-    "tac_transitivity",
-    arrow(constr, tac(unit)),
-    c => @tactics.intros_transitivity(Some(c)),
-  )
-  t2stdlib_define(
-    "tac_etransitivity",
-    arrow(unit, tac(unit)),
-    _ => @tactics.intros_transitivity(None),
-  )
+  t2stdlib_define("tac_assumption", arrow(unit, tac(unit)), _ => {
+    @tactics.assumption()
+  })
+  t2stdlib_define("tac_eassumption", arrow(unit, tac(unit)), _ => {
+    @tactics.e_assumption()
+  })
+  t2stdlib_define("tac_transitivity", arrow(constr, tac(unit)), c => {
+    @tactics.intros_transitivity(Some(c))
+  })
+  t2stdlib_define("tac_etransitivity", arrow(unit, tac(unit)), _ => {
+    @tactics.intros_transitivity(None)
+  })
   t2stdlib_define("tac_cut", arrow(constr, tac(unit)), c => @tactics.cut(c))
-  t2stdlib_define(
-    "tac_left",
-    arrow(bool, arrow(bindings, tac(unit))),
-    ev => bnd => left_with_bindings(ev, bnd),
-  )
-  t2stdlib_define(
-    "tac_right",
-    arrow(bool, arrow(bindings, tac(unit))),
-    ev => bnd => right_with_bindings(ev, bnd),
-  )
-  t2stdlib_define(
-    "tac_introsuntil",
-    arrow(qhyp, tac(unit)),
-    h => @tactics.intros_until(h),
-  )
-  t2stdlib_define(
-    "tac_exactnocheck",
-    arrow(constr, tac(unit)),
-    c => @tactics.exact_no_check(c),
-  )
-  t2stdlib_define(
-    "tac_vmcastnocheck",
-    arrow(constr, tac(unit)),
-    c => @tactics.vm_cast_no_check(c),
-  )
-  t2stdlib_define(
-    "tac_nativecastnocheck",
-    arrow(constr, tac(unit)),
-    c => @tactics.native_cast_no_check(c),
-  )
-  t2stdlib_define(
-    "tac_constructor",
-    arrow(bool, tac(unit)),
-    ev => @tactics.any_constructor(ev, None),
-  )
+  t2stdlib_define("tac_left", arrow(bool, arrow(bindings, tac(unit))), ev => {
+    bnd => left_with_bindings(ev, bnd)
+  })
+  t2stdlib_define("tac_right", arrow(bool, arrow(bindings, tac(unit))), ev => {
+    bnd => right_with_bindings(ev, bnd)
+  })
+  t2stdlib_define("tac_introsuntil", arrow(qhyp, tac(unit)), h => {
+    @tactics.intros_until(h)
+  })
+  t2stdlib_define("tac_exactnocheck", arrow(constr, tac(unit)), c => {
+    @tactics.exact_no_check(c)
+  })
+  t2stdlib_define("tac_vmcastnocheck", arrow(constr, tac(unit)), c => {
+    @tactics.vm_cast_no_check(c)
+  })
+  t2stdlib_define("tac_nativecastnocheck", arrow(constr, tac(unit)), c => {
+    @tactics.native_cast_no_check(c)
+  })
+  t2stdlib_define("tac_constructor", arrow(bool, tac(unit)), ev => {
+    @tactics.any_constructor(ev, None)
+  })
   t2stdlib_define(
     "tac_constructorn",
     arrow(bool, arrow(int, arrow(bindings, tac(unit)))),
@@ -955,52 +907,32 @@ fn init_tac2stdlib_4() -> Unit {
     arrow(constr_with_bindings, arrow(option(intro_pattern), tac(unit))),
     c => pat => specialize(c, pat),
   )
-  t2stdlib_define(
-    "tac_symmetry",
-    arrow(t2stdlib_clause, tac(unit)),
-    cl => symmetry(cl),
-  )
-  t2stdlib_define(
-    "tac_split",
-    arrow(bool, arrow(bindings, tac(unit))),
-    ev => bnd => split_with_bindings(ev, bnd),
-  )
-  t2stdlib_define(
-    "tac_rename",
-    arrow(list(pair(ident, ident)), tac(unit)),
-    l => @tactics.rename_hyp(l),
-  )
-  t2stdlib_define(
-    "tac_revert",
-    arrow(list(ident), tac(unit)),
-    l => @tactics.revert(l),
-  )
+  t2stdlib_define("tac_symmetry", arrow(t2stdlib_clause, tac(unit)), cl => {
+    symmetry(cl)
+  })
+  t2stdlib_define("tac_split", arrow(bool, arrow(bindings, tac(unit))), ev => {
+    bnd => split_with_bindings(ev, bnd)
+  })
+  t2stdlib_define("tac_rename", arrow(list(pair(ident, ident)), tac(unit)), l => {
+    @tactics.rename_hyp(l)
+  })
+  t2stdlib_define("tac_revert", arrow(list(ident), tac(unit)), l => {
+    @tactics.revert(l)
+  })
   t2stdlib_define("tac_admit", arrow(unit, tac(unit)), _ => @engine.give_up())
-  t2stdlib_define(
-    "tac_fix",
-    arrow(ident, arrow(int, tac(unit))),
-    id => n => @tactics.fix(id, n),
-  )
-  t2stdlib_define(
-    "tac_cofix",
-    arrow(ident, tac(unit)),
-    id => @tactics.cofix(id),
-  )
-  t2stdlib_define(
-    "tac_clear",
-    arrow(list(ident), tac(unit)),
-    l => @tactics.clear(l),
-  )
-  t2stdlib_define(
-    "tac_keep",
-    arrow(list(ident), tac(unit)),
-    l => @tactics.keep(l),
-  )
-  t2stdlib_define(
-    "tac_clearbody",
-    arrow(list(ident), tac(unit)),
-    l => @tactics.clear_body(l),
-  )
+  t2stdlib_define("tac_fix", arrow(ident, arrow(int, tac(unit))), id => {
+    n => @tactics.fix(id, n)
+  })
+  t2stdlib_define("tac_cofix", arrow(ident, tac(unit)), id => @tactics.cofix(id))
+  t2stdlib_define("tac_clear", arrow(list(ident), tac(unit)), l => {
+    @tactics.clear(l)
+  })
+  t2stdlib_define("tac_keep", arrow(list(ident), tac(unit)), l => {
+    @tactics.keep(l)
+  })
+  t2stdlib_define("tac_clearbody", arrow(list(ident), tac(unit)), l => {
+    @tactics.clear_body(l)
+  })
 }
 
 ///|
@@ -1022,11 +954,9 @@ fn init_tac2stdlib_5() -> Unit {
     ),
     ev => ipat => arg => injection(ev, ipat, arg),
   )
-  t2stdlib_define(
-    "tac_absurd",
-    arrow(constr, tac(unit)),
-    c => @tactics.absurd(c),
-  )
+  t2stdlib_define("tac_absurd", arrow(constr, tac(unit)), c => {
+    @tactics.absurd(c)
+  })
   t2stdlib_define(
     "tac_contradiction",
     arrow(option(constr_with_bindings), tac(unit)),
@@ -1054,11 +984,9 @@ fn init_tac2stdlib_5() -> Unit {
     ),
     all => by => ids => cl => autorewrite(all~, forward=false, by, ids, cl),
   )
-  t2stdlib_define(
-    "tac_subst",
-    arrow(list(ident), tac(unit)),
-    l => @tactics.subst(l),
-  )
+  t2stdlib_define("tac_subst", arrow(list(ident), tac(unit)), l => {
+    @tactics.subst(l)
+  })
   t2stdlib_define("tac_substall", arrow(unit, tac(unit)), _ => {
     @engine.tcl_bind(@engine.tcl_unit(()), _ => @tactics.subst_all())
   })
@@ -1105,16 +1033,12 @@ fn init_tac2stdlib_6() -> Unit {
     ),
     strategy => depth => dbs => typeclasses_eauto(strategy, depth, dbs),
   )
-  t2stdlib_define(
-    "tac_resolve_tc",
-    arrow(constr, tac(unit)),
-    c => @tactics.resolve_tc(c),
-  )
-  t2stdlib_define(
-    "tac_unify",
-    arrow(constr, arrow(constr, tac(unit))),
-    x => y => tactics_unify(x, y),
-  )
+  t2stdlib_define("tac_resolve_tc", arrow(constr, tac(unit)), c => {
+    @tactics.resolve_tc(c)
+  })
+  t2stdlib_define("tac_unify", arrow(constr, arrow(constr, tac(unit))), x => {
+    y => tactics_unify(x, y)
+  })
 }
 
 ///|
@@ -1138,74 +1062,96 @@ fn init_tac2stdlib_7() -> Unit {
   t2stdlib_define(
     "union_transparent_state",
     arrow(transparent_state, arrow(transparent_state, ret(transparent_state))),
-    ts1 => ts2 => {
-      tr_var: ts1.tr_var.union(ts2.tr_var),
-      tr_cst: ts1.tr_cst.union(ts2.tr_cst),
-      tr_prj: ts1.tr_prj.union(ts2.tr_prj),
+    ts1 => {
+      ts2 => {
+        tr_var: ts1.tr_var.union(ts2.tr_var),
+        tr_cst: ts1.tr_cst.union(ts2.tr_cst),
+        tr_prj: ts1.tr_prj.union(ts2.tr_prj),
+      }
     },
   )
   t2stdlib_define(
     "inter_transparent_state",
     arrow(transparent_state, arrow(transparent_state, ret(transparent_state))),
-    ts1 => ts2 => {
-      tr_var: ts1.tr_var.inter(ts2.tr_var),
-      tr_cst: ts1.tr_cst.inter(ts2.tr_cst),
-      tr_prj: ts1.tr_prj.inter(ts2.tr_prj),
+    ts1 => {
+      ts2 => {
+        tr_var: ts1.tr_var.inter(ts2.tr_var),
+        tr_cst: ts1.tr_cst.inter(ts2.tr_cst),
+        tr_prj: ts1.tr_prj.inter(ts2.tr_prj),
+      }
     },
   )
   t2stdlib_define(
     "diff_transparent_state",
     arrow(transparent_state, arrow(transparent_state, ret(transparent_state))),
-    ts1 => ts2 => {
-      tr_var: ts1.tr_var.diff(ts2.tr_var),
-      tr_cst: ts1.tr_cst.diff(ts2.tr_cst),
-      tr_prj: ts1.tr_prj.diff(ts2.tr_prj),
+    ts1 => {
+      ts2 => {
+        tr_var: ts1.tr_var.diff(ts2.tr_var),
+        tr_cst: ts1.tr_cst.diff(ts2.tr_cst),
+        tr_prj: ts1.tr_prj.diff(ts2.tr_prj),
+      }
     },
   )
   t2stdlib_define(
     "add_constant_transparent_state",
     arrow(constant, arrow(transparent_state, ret(transparent_state))),
-    c => ts => { tr_var: ts.tr_var, tr_cst: ts.tr_cst.add(c.canonical), tr_prj: ts.tr_prj },
+    c => {
+      ts => {
+        tr_var: ts.tr_var,
+        tr_cst: ts.tr_cst.add(c.canonical),
+        tr_prj: ts.tr_prj,
+      }
+    },
   )
   t2stdlib_define(
     "add_proj_transparent_state",
     arrow(projection, arrow(transparent_state, ret(transparent_state))),
-    p => ts => {
-      tr_var: ts.tr_var,
-      tr_cst: ts.tr_cst,
-      tr_prj: ts.tr_prj.add(p.repr),
+    p => {
+      ts => {
+        tr_var: ts.tr_var,
+        tr_cst: ts.tr_cst,
+        tr_prj: ts.tr_prj.add(p.repr),
+      }
     },
   )
   t2stdlib_define(
     "add_var_transparent_state",
     arrow(ident, arrow(transparent_state, ret(transparent_state))),
-    v => ts => { tr_var: ts.tr_var.add(v), tr_cst: ts.tr_cst, tr_prj: ts.tr_prj },
+    v => {
+      ts => { tr_var: ts.tr_var.add(v), tr_cst: ts.tr_cst, tr_prj: ts.tr_prj, }
+    },
   )
   t2stdlib_define(
     "remove_constant_transparent_state",
     arrow(constant, arrow(transparent_state, ret(transparent_state))),
-    c => ts => {
-      tr_var: ts.tr_var,
-      tr_cst: ts.tr_cst.remove(c.canonical),
-      tr_prj: ts.tr_prj,
+    c => {
+      ts => {
+        tr_var: ts.tr_var,
+        tr_cst: ts.tr_cst.remove(c.canonical),
+        tr_prj: ts.tr_prj,
+      }
     },
   )
   t2stdlib_define(
     "remove_proj_transparent_state",
     arrow(projection, arrow(transparent_state, ret(transparent_state))),
-    p => ts => {
-      tr_var: ts.tr_var,
-      tr_cst: ts.tr_cst,
-      tr_prj: ts.tr_prj.remove(p.repr),
+    p => {
+      ts => {
+        tr_var: ts.tr_var,
+        tr_cst: ts.tr_cst,
+        tr_prj: ts.tr_prj.remove(p.repr),
+      }
     },
   )
   t2stdlib_define(
     "remove_var_transparent_state",
     arrow(ident, arrow(transparent_state, ret(transparent_state))),
-    v => ts => {
-      tr_var: ts.tr_var.remove(v),
-      tr_cst: ts.tr_cst,
-      tr_prj: ts.tr_prj,
+    v => {
+      ts => {
+        tr_var: ts.tr_var.remove(v),
+        tr_cst: ts.tr_cst,
+        tr_prj: ts.tr_prj,
+      }
     },
   )
   t2stdlib_define(
@@ -1252,16 +1198,24 @@ fn init_tac2stdlib_8() -> Unit {
       t2stdlib_to_conv_pb,
       arrow(transparent_state, arrow(constr, arrow(constr, tac(bool)))),
     ),
-    pb => ts => c1 => c2 => pf_apply((env, sigma) => {
-      match @pretyping.infer_conv(pb~, ts~, env, sigma, c1, c2) {
-        Some(sigma) =>
-          @engine.tcl_then(
-            @engine.PvUnsafe::tcl_evars(sigma),
-            @engine.tcl_unit(true),
-          )
-        None => @engine.tcl_unit(false)
+    pb => {
+      ts => {
+        c1 => {
+          c2 => {
+            pf_apply((env, sigma) => {
+              match @pretyping.infer_conv(pb~, ts~, env, sigma, c1, c2) {
+                Some(sigma) =>
+                  @engine.tcl_then(
+                    @engine.PvUnsafe::tcl_evars(sigma),
+                    @engine.tcl_unit(true),
+                  )
+                None => @engine.tcl_unit(false)
+              }
+            })
+          }
+        }
       }
-    }),
+    },
   )
   t2stdlib_define(
     "evarconv_unify",

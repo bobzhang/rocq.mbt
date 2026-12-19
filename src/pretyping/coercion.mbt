@@ -95,7 +95,7 @@ type CoeFun = (@engine.EvarMap, @kernel.Constr) -> (
 ///|
 /// [CList.skipn]; raises [Failure "List.skipn"] on a too short list.
 fn coe_skipn(
-  n : Int,
+  n : Int32,
   l : @list.List[@kernel.Constr],
 ) -> @list.List[@kernel.Constr] raise {
   let mut n = n
@@ -131,7 +131,7 @@ fn apply_coercion_args(
   ty : @kernel.Constr,
   arg : @kernel.Constr,
   arg_ty : @kernel.Constr,
-  nparams : Int,
+  nparams : Int32,
 ) -> (
   @engine.EvarMap,
   @kernel.Constr,
@@ -180,7 +180,7 @@ fn apply_coercion_args(
     None => (bo, args)
     Some((p, r)) => {
       let npars = p.npars
-      let p : @kernel.Projection = { repr: p, unfolded: false }
+      let p : @kernel.Projection = { repr: p, unfolded: false, }
       let args = coe_skipn(npars, args)
       match args {
         More(hd, tail=tl) => (@engine.mk_proj(p, r, hd), tl)
@@ -197,7 +197,7 @@ fn apply_coercion_args(
 fn apply_pattern_coercion(
   loc? : @lib.Loc,
   pat : CasesPattern,
-  p : @list.List[(@kernel.Constructor, Int)],
+  p : @list.List[(@kernel.Constructor, Int32)],
 ) -> CasesPattern {
   p.fold(init=pat, (pat, cn) => {
     let (co, n) = cn
@@ -238,7 +238,7 @@ pub fn inh_pattern_coerce_to(
 /// [make_existential ?loc ?opaque na env sigma c]
 fn make_existential(
   loc? : @lib.Loc,
-  opaque_? : Bool = !get_proofs_transparency(),
+  opaque_~ : Bool = !get_proofs_transparency(),
   na : @kernel.Name,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
@@ -345,7 +345,7 @@ fn has_undefined_head_evar(sigma : @engine.EvarMap, c : @kernel.Constr) -> Bool 
 ///|
 /// [lift_args n sign]
 fn lift_args(
-  n : Int,
+  n : Int32,
   sign : @list.List[@kernel.Constr],
 ) -> @list.List[@kernel.Constr] {
   let res : Array[@kernel.Constr] = []
@@ -410,7 +410,7 @@ fn program_coerce_application(
     tele : @list.List[@kernel.Constr],
     typ : @kernel.Constr,
     typ2 : @kernel.Constr,
-    i : Int,
+    i : Int32,
     co : CoeFun,
   ) -> (@engine.EvarMap, CoeFun?) raise {
     if i < len {
@@ -450,7 +450,11 @@ fn program_coerce_application(
                 @list.List(l[i + 1:len].to_owned()).rev(),
               )
               let args = restargs
-                .concat(tele.map(t => @engine.Vars::lift(1, t)).prepend(@engine.mk_rel(1)))
+                .concat(
+                  tele
+                  .map(t => @engine.Vars::lift(1, t))
+                  .prepend(@engine.mk_rel(1)),
+                )
                 .rev()
               let pred = @engine.mk_lambda(
                 n,
@@ -460,19 +464,12 @@ fn program_coerce_application(
               let (sigma, eq) = papp(env, sigma, () => coq_eq_ind(), [
                 eqT, hdx, hdy,
               ])
-              let (sigma, evar) = make_existential(
-                loc?,
-                n.name,
-                env,
-                sigma,
-                eq,
-              )
-              let eq_app = (sigma : @engine.EvarMap, x : @kernel.Constr) => papp(
-                env,
-                sigma,
-                () => coq_eq_rect(),
-                [eqT, hdx, pred, x, hdy, evar],
-              )
+              let (sigma, evar) = make_existential(loc?, n.name, env, sigma, eq)
+              let eq_app = (sigma : @engine.EvarMap, x : @kernel.Constr) => {
+                papp(env, sigma, () => coq_eq_rect(), [
+                  eqT, hdx, pred, x, hdy, evar,
+                ])
+              }
               aux(
                 sigma,
                 tele.prepend(hdy),
@@ -544,13 +541,9 @@ fn program_coerce_prime(
   y : @kernel.Constr,
 ) -> (@engine.EvarMap, CoeFun?) raise {
   let orig_sigma = sigma
-  let subco = (sigma : @engine.EvarMap) => program_subset_inferred(
-    loc,
-    env,
-    sigma,
-    x,
-    y,
-  )
+  let subco = (sigma : @engine.EvarMap) => {
+    program_subset_inferred(loc, env, sigma, x, y)
+  }
   match (@engine.kind(sigma, x), @engine.kind(sigma, y)) {
     (Sort(s), Sort(s2)) =>
       match (@engine.ESorts::kind(sigma, s), @engine.ESorts::kind(sigma, s2)) {
@@ -626,7 +619,10 @@ fn program_coerce_prime(
               let ra = relevance_of_type(env, sigma, a)
               let env2 = env.push_rel(
                 LocalAssum(
-                  { name: Name(@engine.default_dependent_ident), relevance: ra },
+                  {
+                    name: Name(@engine.default_dependent_ident),
+                    relevance: ra,
+                  },
                   a,
                 ),
               )
@@ -679,7 +675,16 @@ fn program_coerce_prime(
                 let (sigma, typ) = type_of(env, sigma, c)
                 let (sigma, typ2) = type_of(env, sigma, c2)
                 program_coerce_application(
-                  loc, env, sigma, typ, typ2, c, c2, l, l2, orig_sigma~,
+                  loc,
+                  env,
+                  sigma,
+                  typ,
+                  typ2,
+                  c,
+                  c2,
+                  l,
+                  l2,
+                  orig_sigma~,
                 )
               }
               e => raise e
@@ -693,7 +698,16 @@ fn program_coerce_prime(
             let (sigma, lam_type) = type_of(env, sigma, c)
             let (sigma, lam_type2) = type_of(env, sigma, c2)
             program_coerce_application(
-              loc, env, sigma, lam_type, lam_type2, c, c2, l, l2, orig_sigma~,
+              loc,
+              env,
+              sigma,
+              lam_type,
+              lam_type2,
+              c,
+              c2,
+              l,
+              l2,
+              orig_sigma~,
             )
           } else {
             subco(sigma)

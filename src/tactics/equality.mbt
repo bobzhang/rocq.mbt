@@ -116,15 +116,17 @@ let eq_rewrite_unif_flags : @pretyping.UnificationFlags = {
 ///|
 /// Memoised [Evar.Set.t Lazy.t].
 fn eq_lazy_evars(
-  f : () -> @sorted_set.SortedSet[Int],
-) -> () -> @sorted_set.SortedSet[Int] {
-  let cell : Ref[@sorted_set.SortedSet[Int]?] = Ref(None)
-  () => match cell.val {
-    Some(s) => s
-    None => {
-      let s = f()
-      cell.val = Some(s)
-      s
+  f : () -> @sorted_set.SortedSet[Int32],
+) -> () -> @sorted_set.SortedSet[Int32] {
+  let cell : Ref[@sorted_set.SortedSet[Int32]?] = Ref(None)
+  () => {
+    match cell.val {
+      Some(s) => s
+      None => {
+        let s = f()
+        cell.val = Some(s)
+        s
+      }
     }
   }
 }
@@ -133,13 +135,15 @@ fn eq_lazy_evars(
 fn eq_freeze_initial_evars(
   sigma : @engine.EvarMap,
   flags : @pretyping.UnificationFlags,
-  newevars : () -> @sorted_set.SortedSet[Int],
+  newevars : () -> @sorted_set.SortedSet[Int32],
 ) -> @pretyping.UnificationFlags {
   let initial = sigma.undefined_map()
-  let allowed = (evk : Int) => if initial.contains(evk) {
-    false
-  } else {
-    newevars().contains(evk)
+  let allowed = (evk : Int32) => {
+    if initial.contains(evk) {
+      false
+    } else {
+      newevars().contains(evk)
+    }
   }
   let allowed_evars = @pretyping.AllowedEvars::from_pred(allowed)
   {
@@ -155,7 +159,7 @@ fn eq_make_flags(
   frzevars : Bool,
   sigma : @engine.EvarMap,
   flags : @pretyping.UnificationFlags,
-  newevars : () -> @sorted_set.SortedSet[Int],
+  newevars : () -> @sorted_set.SortedSet[Int32],
 ) -> @pretyping.UnificationFlags {
   if frzevars {
     eq_freeze_initial_evars(sigma, flags, newevars)
@@ -274,28 +278,33 @@ fn eq_tcl_notsamegoal(tac : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
     let sigma = gl.sigma()
     let ev = gl.goal()
-    @engine.tcl_bind(tac, _ => @engine.tcl_bind(@engine.Goal::goals(), gls => {
-      let check = (accu : Bool, gl2 : @engine.Tactic[@engine.Goal]) => @engine.tcl_bind(
-        gl2,
-        gl2 => {
-          let accu = accu ||
-            @engine.Progress::goal_equal(
-              evd=sigma,
-              extended_evd=gl2.sigma(),
-              ev,
-              gl2.goal(),
+    @engine.tcl_bind(tac, _ => {
+      @engine.tcl_bind(@engine.Goal::goals(), gls => {
+        let check = (accu : Bool, gl2 : @engine.Tactic[@engine.Goal]) => {
+          @engine.tcl_bind(gl2, gl2 => {
+            let accu = accu ||
+              @engine.Progress::goal_equal(
+                evd=sigma,
+                extended_evd=gl2.sigma(),
+                ev,
+                gl2.goal(),
+              )
+            @engine.tcl_unit(accu)
+          })
+        }
+        @engine.tcl_bind(@engine.tac_list_fold_left(check, false, gls), has_same => {
+          if has_same {
+            tcl_zeromsg(
+              @lib.str(
+                "Tactic generated a subgoal identical to the original goal.",
+              ),
             )
-          @engine.tcl_unit(accu)
-        },
-      )
-      @engine.tcl_bind(@engine.tac_list_fold_left(check, false, gls), has_same => if has_same {
-        tcl_zeromsg(
-          @lib.str("Tactic generated a subgoal identical to the original goal."),
-        )
-      } else {
-        @engine.tcl_unit(())
+          } else {
+            @engine.tcl_unit(())
+          }
+        })
       })
-    }))
+    })
   })
 }
 
@@ -312,18 +321,20 @@ fn eq_elim_wrapper(
       None => eq_tcl_notsamegoal(rwtac)
       Some(_) => rwtac
     },
-    e => match @lib.Loc::strip(e) {
-      @pretyping.PretypeError(env, evd, NoOccurrenceFound(c1, _)) => {
-        // [tclZERO ~info]: the location of the original error is kept
-        let e1 = @pretyping.PretypeError(env, evd, NoOccurrenceFound(c1, cls))
-        @engine.tcl_zero(
-          match @lib.Loc::get_loc(e) {
-            Some(loc) => @lib.Loc::add_loc(e1, loc)
-            None => e1
-          },
-        )
+    e => {
+      match @lib.Loc::strip(e) {
+        @pretyping.PretypeError(env, evd, NoOccurrenceFound(c1, _)) => {
+          // [tclZERO ~info]: the location of the original error is kept
+          let e1 = @pretyping.PretypeError(env, evd, NoOccurrenceFound(c1, cls))
+          @engine.tcl_zero(
+            match @lib.Loc::get_loc(e) {
+              Some(loc) => @lib.Loc::add_loc(e1, loc)
+              None => e1
+            },
+          )
+        }
+        _ => @engine.tcl_zero(e)
       }
-      _ => @engine.tcl_zero(e)
     },
   )
 }
@@ -356,16 +367,18 @@ fn eq_general_elim_clause(
       // we would have to take the clenv_value
       // kept: non-raising closure type (the lazy evar set is stored in the
       // unification flags)
-      let newevars = eq_lazy_evars(() => @engine.undefined_evars_of_term(
-        sigma,
-        @proofs.clenv_type(rew) catch {
-          e =>
-            abort(
-              "Equality.general_elim_clause: " +
-              @lib.string_of_ppcmds(@lib.CErrors::print(e)),
-            )
-        },
-      ))
+      let newevars = eq_lazy_evars(() => {
+        @engine.undefined_evars_of_term(
+          sigma,
+          @proofs.clenv_type(rew) catch {
+            e =>
+              abort(
+                "Equality.general_elim_clause: " +
+                @lib.string_of_ppcmds(@lib.CErrors::print(e)),
+              )
+          },
+        )
+      })
       let flags = eq_make_flags(frzevars, sigma, flags, newevars)
       let metas = @proofs.clenv_meta_list(rew)
       let submetas = (@proofs.clenv_arguments(rew), metas)
@@ -408,12 +421,16 @@ fn eq_general_elim_clause(
     match strat {
       Naive => eq_side_tac(general_elim_clause0(eqclause), tac)
       FirstSolved => {
-        let flags = eq_make_flags(frzevars, sigma, eq_rewrite_unif_flags, () => @sorted_set.SortedSet::empty())
+        let flags = eq_make_flags(frzevars, sigma, eq_rewrite_unif_flags, () => {
+          @sorted_set.SortedSet::empty()
+        })
         let cs = eq_instantiate_lemma_all(env, flags, eqclause, l2r, typ)
         tcl_first(cs.map(try_clause))
       }
       AllMatches => {
-        let flags = eq_make_flags(frzevars, sigma, eq_rewrite_unif_flags, () => @sorted_set.SortedSet::empty())
+        let flags = eq_make_flags(frzevars, sigma, eq_rewrite_unif_flags, () => {
+          @sorted_set.SortedSet::empty()
+        })
         let cs = eq_instantiate_lemma_all(env, flags, eqclause, l2r, typ)
         tcl_map(x => tcl_try(try_clause(x)), cs)
       }
@@ -524,10 +541,7 @@ fn eq_eq_scheme_name(
   match eq_eq_scheme_pattern(dep, lft2rgt, inccl, target, is_set) {
     None => None
     Some(recursor) =>
-      eq_lib_ref_opt_pos(
-        "core." + name + "." + recursor,
-        AtPosition(5),
-      )
+      eq_lib_ref_opt_pos("core." + name + "." + recursor, AtPosition(5))
   }
 }
 
@@ -543,15 +557,21 @@ fn eq_has_J_ref(
 ) -> (@kernel.GlobRef, EqualityPositionOnElim) raise {
   match (dep, lft2rgt, inccl) {
     // Non dependent case
-    (false, true, true) => (@library.lib_ref("core.Has_Leibniz_r"), AtPosition(5))
-    (false, true, false) => (@library.lib_ref("core.Has_Leibniz"), AtPosition(5))
-    (false, false, false) => (@library.lib_ref("core.Has_Leibniz_r"), AtPosition(5))
-    (false, false, true) => (@library.lib_ref("core.Has_Leibniz"), AtPosition(5))
+    (false, true, true) =>
+      (@library.lib_ref("core.Has_Leibniz_r"), AtPosition(5))
+    (false, true, false) =>
+      (@library.lib_ref("core.Has_Leibniz"), AtPosition(5))
+    (false, false, false) =>
+      (@library.lib_ref("core.Has_Leibniz_r"), AtPosition(5))
+    (false, false, true) =>
+      (@library.lib_ref("core.Has_Leibniz"), AtPosition(5))
     // Dependent case
     (true, true, true) => (@library.lib_ref("core.Has_J_r"), AtPosition(5))
-    (true, true, false) => (@library.lib_ref("core.Has_J_r_forward"), AtPosition(4))
+    (true, true, false) =>
+      (@library.lib_ref("core.Has_J_r_forward"), AtPosition(4))
     (true, false, true) => (@library.lib_ref("core.Has_J"), AtPosition(5))
-    (true, false, false) => (@library.lib_ref("core.Has_J_forward"), AtPosition(4))
+    (true, false, false) =>
+      (@library.lib_ref("core.Has_J_forward"), AtPosition(4))
   }
 }
 
@@ -599,7 +619,7 @@ fn eq_lookup_eq_eliminator(
     sigma,
   )
   let univs = univs.to_array()
-  let names = @engine.EInstance::make({ quals: qs, univs })
+  let names = @engine.EInstance::make({ quals: qs, univs, })
   // eta-expansion for equality fun A => eq A
   let eta_expand = (name : String, typ : @kernel.Constr, f : @kernel.Constr) => {
     let body = @kernel.mk_app(@kernel.lift(1, f), [@engine.mk_rel(1)])
@@ -615,7 +635,11 @@ fn eq_lookup_eq_eliminator(
     let body = @kernel.mk_app(@kernel.lift(2, f), [@engine.mk_rel(2)])
     let body = @kernel.mk_app(body, [@engine.mk_rel(1)])
     let body = @kernel.mk_app(body, [@engine.mk_rel(2)])
-    let body = @engine.mk_lambda(@engine.name_r(namevar), @engine.mk_rel(1), body)
+    let body = @engine.mk_lambda(
+      @engine.name_r(namevar),
+      @engine.mk_rel(1),
+      body,
+    )
     @engine.mk_lambda(@engine.name_r(name), typ, body)
   }
   // This patch is to handle template poly equality with carrier in Prop,
@@ -641,9 +665,12 @@ fn eq_lookup_eq_eliminator(
       env,
       has_refl_ref,
     )
-    let (sigma, apprefl) = @pretyping.checked_appvect(env, sigma, has_refl_class, [
-      eq,
-    ])
+    let (sigma, apprefl) = @pretyping.checked_appvect(
+      env,
+      sigma,
+      has_refl_class,
+      [eq],
+    )
     let (sigma, has_refl) = @engine.new_evar(
       typeclass_candidate=true,
       env,
@@ -702,10 +729,16 @@ fn eq_which_equality_opt(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> @list.List[String] {
-  let find_eq = (name : String) => match
-    @library.lib_ref_opt("core." + name + ".type") {
-    Some(gr) => if @engine.is_ref_x(env, sigma, gr, c) { Some(name) } else { None }
-    None => None
+  let find_eq = (name : String) => {
+    match @library.lib_ref_opt("core." + name + ".type") {
+      Some(gr) =>
+        if @engine.is_ref_x(env, sigma, gr, c) {
+          Some(name)
+        } else {
+          None
+        }
+      None => None
+    }
   }
   let res = []
   for name in ["eq", "identity"] {
@@ -721,7 +754,7 @@ fn eq_which_equality_opt(
 /// [lookup_eq_eliminator_with_error ?het_eq env sigma eq ~dep ~inccl ~l2r
 /// ~c_sort ~e_sort ~p_sort]
 pub fn lookup_eq_eliminator_with_error(
-  het_eq? : Bool = false,
+  het_eq~ : Bool = false,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   eq : @kernel.Constr,
@@ -837,40 +870,42 @@ priv suberror EqMissingScheme {
 
 ///|
 fn init_equality() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    EqMissingScheme(kind, name, ind) => {
-      let ind = @library.Nametab::pr_global_env(
-        @sorted_set.SortedSet::empty(),
-        IndRef(ind),
-      ) catch {
-        _ => abort("Not_found: Equality: Nametab.pr_global_env")
-      }
-      let cmd = match kind {
-        Minimality(s) =>
-          @lib.str("Scheme Minimality for ") +
+  @lib.CErrors::register_handler(e => {
+    match e {
+      EqMissingScheme(kind, name, ind) => {
+        let ind = @library.Nametab::pr_global_env(
+          @sorted_set.SortedSet::empty(),
+          IndRef(ind),
+        ) catch {
+          _ => abort("Not_found: Equality: Nametab.pr_global_env")
+        }
+        let cmd = match kind {
+          Minimality(s) =>
+            @lib.str("Scheme Minimality for ") +
+            ind +
+            @lib.str(" Sort ") +
+            s.raw_pr()
+          Rewriting => @lib.str("Scheme Rewriting for ") + ind
+          Equality => @lib.str("Scheme Equality for ") + ind
+        }
+        let msg = @lib.hv(
+          0,
+          @lib.str("Missing \"") +
+          @lib.str(name) +
+          @lib.str("\" scheme for ") +
           ind +
-          @lib.str(" Sort ") +
-          s.raw_pr()
-        Rewriting => @lib.str("Scheme Rewriting for ") + ind
-        Equality => @lib.str("Scheme Equality for ") + ind
+          @lib.str(".") +
+          @lib.spc() +
+          @lib.str("Use \"") +
+          cmd +
+          @lib.str("\" to explicitly generate it.") +
+          @lib.spc() +
+          @lib.str("This will become an error in the future."),
+        )
+        Some(msg)
       }
-      let msg = @lib.hv(
-        0,
-        @lib.str("Missing \"") +
-        @lib.str(name) +
-        @lib.str("\" scheme for ") +
-        ind +
-        @lib.str(".") +
-        @lib.spc() +
-        @lib.str("Use \"") +
-        cmd +
-        @lib.str("\" to explicitly generate it.") +
-        @lib.spc() +
-        @lib.str("This will become an error in the future."),
-      )
-      Some(msg)
+      _ => None
     }
-    _ => None
   })
 }
 
@@ -903,19 +938,25 @@ fn eq_find_elim(
   @engine.Goal::enter_one(gl => {
     let env = gl.env()
     let sigma = gl.sigma()
-    let gen_elim = () => match @engine.kind(sigma, hdcncl) {
-      Ind(ind, _) =>
-        @engine.tcl_bind(
-          eq_find_scheme(Rewriting, eq_scheme_name(dep, lft2rgt, inccl), ind),
-          elim => @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
-            let (sigma, gref) = sigma.fresh_global(env, elim)
-            @engine.tcl_then(
-              @engine.PvUnsafe::tcl_evars(sigma),
-              @engine.tcl_unit((gref, (UnknownPosition : EqualityPositionOnElim))),
-            )
-          }),
-        )
-      _ => abort("Assert_failure: Equality.find_elim")
+    let gen_elim = () => {
+      match @engine.kind(sigma, hdcncl) {
+        Ind(ind, _) =>
+          @engine.tcl_bind(
+            eq_find_scheme(Rewriting, eq_scheme_name(dep, lft2rgt, inccl), ind),
+            elim => {
+              @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+                let (sigma, gref) = sigma.fresh_global(env, elim)
+                @engine.tcl_then(
+                  @engine.PvUnsafe::tcl_evars(sigma),
+                  @engine.tcl_unit(
+                    (gref, (UnknownPosition : EqualityPositionOnElim)),
+                  ),
+                )
+              })
+            },
+          )
+        _ => abort("Assert_failure: Equality.find_elim")
+      }
     }
     let nb_args = args.length()
     let maybe_eq = nb_args == 3
@@ -1082,33 +1123,33 @@ pub fn general_rewrite(
               ),
               tac,
             ),
-            e => @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
-              let env1 = @engine.push_rel_context(rels, env)
-              // Search for underlying eq
-              let (rels1, t1) = @pretyping.whd_decompose_prod_decls(
-                env1,
-                sigma,
-                t,
-              )
-              match match_with_equality_type(env1, sigma, t1) {
-                Some((hdcncl, args)) => {
-                  let lft2rgt = eq_adjust_rewriting_direction(args, lft2rgt)
-                  eq_leibniz_rewrite_ebindings_clause(
-                    cls,
-                    lft2rgt,
-                    tac,
-                    c,
-                    (rels.append(rels1), hdcncl, args),
-                    l,
-                    with_evars,
-                    frzevars,
-                    dep_proof_ok,
-                  )
+            e => {
+              @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+                let env1 = @engine.push_rel_context(rels, env)
+                // Search for underlying eq
+                let (rels1, t1) = @pretyping.whd_decompose_prod_decls(
+                  env1, sigma, t,
+                )
+                match match_with_equality_type(env1, sigma, t1) {
+                  Some((hdcncl, args)) => {
+                    let lft2rgt = eq_adjust_rewriting_direction(args, lft2rgt)
+                    eq_leibniz_rewrite_ebindings_clause(
+                      cls,
+                      lft2rgt,
+                      tac,
+                      c,
+                      (rels.append(rels1), hdcncl, args),
+                      l,
+                      with_evars,
+                      frzevars,
+                      dep_proof_ok,
+                    )
+                  }
+                  None => @engine.tcl_zero(e)
+                  // error "The provided term does not end with an equality or a declared rewrite relation."
                 }
-                None => @engine.tcl_zero(e)
-                // error "The provided term does not end with an equality or a declared rewrite relation."
-              }
-            }),
+              })
+            },
           )
       }
     })
@@ -1127,7 +1168,14 @@ fn eq_clear_for_rewrite_in_hyps(
     let sigma = gl.sigma()
     // Is this the right err?
     let err : @engine.ClearDependencyErrorKind = OccurHypInSimpleClause(None)
-    let sigma = @engine.check_and_clear_in_constr(cache?, env, sigma, err, ids, c) catch {
+    let sigma = @engine.check_and_clear_in_constr(
+      cache?,
+      env,
+      sigma,
+      err,
+      ids,
+      c,
+    ) catch {
       @engine.ClearDependencyError(id, _, _) =>
         @lib.CErrors::user_err(
           @lib.str("Cannot rewrite due to dependency on ") +
@@ -1141,14 +1189,16 @@ fn eq_clear_for_rewrite_in_hyps(
 }
 
 ///|
-fn eq_occs_of(
-  occs : @pretyping.OccurrencesExpr,
-) -> @pretyping.Occurrences {
+fn eq_occs_of(occs : @pretyping.OccurrencesExpr) -> @pretyping.Occurrences {
   @pretyping.occurrences_map(
-    l => l.fold(init=@list.List([]), (acc, x) => match x {
-      @pretyping.ArgArg(x) => acc.prepend(x)
-      @pretyping.ArgVar(_) => acc
-    }),
+    l => {
+      l.fold(init=@list.List([]), (acc, x) => {
+        match x {
+          @pretyping.ArgArg(x) => acc.prepend(x)
+          @pretyping.ArgVar(_) => acc
+        }
+      })
+    },
     occs,
   )
 }
@@ -1210,11 +1260,7 @@ pub fn general_rewrite_clause(
       match l {
         // don't clear when rewriting in 1 hyp
         Empty | More(_, tail=Empty) => t
-        _ =>
-          tcl_then(
-            eq_clear_for_rewrite_in_hyps(l.map(x => x.0.1), c.0),
-            t,
-          )
+        _ => tcl_then(eq_clear_for_rewrite_in_hyps(l.map(x => x.0.1), c.0), t)
       }
     }
     None => {
@@ -1281,9 +1327,7 @@ fn eq_apply_special_clear_request(
     let env = gl.env()
     try {
       let (sigma, (c, _)) = f(env, sigma)
-      let c = Some(@engine.dest_var(sigma, c)) catch {
-        @engine.DestKO => None
-      }
+      let c = Some(@engine.dest_var(sigma, c)) catch { @engine.DestKO => None }
       apply_clear_request(clear_flag, use_clear_hyp_by_default(), c)
     } catch {
       e => if @lib.CErrors::noncritical(e) { tcl_idtac() } else { raise e }
@@ -1295,8 +1339,8 @@ fn eq_apply_special_clear_request(
 /// [multi]
 #derive(Eq, Debug)
 pub(all) enum Multi {
-  Precisely(Int)
-  UpTo(Int)
+  Precisely(Int32)
+  UpTo(Int32)
   RepeatStar
   RepeatPlus
 }
@@ -1305,22 +1349,22 @@ pub(all) enum Multi {
 /// [general_multi_rewrite with_evars l cl tac]
 pub fn general_multi_rewrite(
   with_evars : Bool,
-  l : @list.List[
-    (Bool, Multi, Bool?, @proofs.DelayedOpenConstrWithBindings),
-  ],
+  l : @list.List[(Bool, Multi, Bool?, @proofs.DelayedOpenConstrWithBindings)],
   cl : @pretyping.Clause,
   tac : (@engine.Tactic[Unit], Conditions)?,
 ) -> @engine.Tactic[Unit] {
-  let do1 = (l2r : Bool, f : @proofs.DelayedOpenConstrWithBindings) => @engine.Goal::enter(gl => {
-    let sigma = gl.sigma()
-    let env = gl.env()
-    let (sigma, c) = f(env, sigma)
-    tcl_withholes(
-      with_evars,
-      general_rewrite_clause(l2r, with_evars, tac?=tac, c, cl),
-      sigma,
-    )
-  })
+  let do1 = (l2r : Bool, f : @proofs.DelayedOpenConstrWithBindings) => {
+    @engine.Goal::enter(gl => {
+      let sigma = gl.sigma()
+      let env = gl.env()
+      let (sigma, c) = f(env, sigma)
+      tcl_withholes(
+        with_evars,
+        general_rewrite_clause(l2r, with_evars, tac?, c, cl),
+        sigma,
+      )
+    })
+  }
   fn do_n(
     l2r : Bool,
     c : @proofs.DelayedOpenConstrWithBindings,
@@ -1344,7 +1388,10 @@ pub fn general_multi_rewrite(
       Empty => @engine.tcl_unit(())
       More((l2r, m, clear_flag, c), tail=l) =>
         tcl_thenfirst(
-          tcl_then(do_n(l2r, c, m), eq_apply_special_clear_request(clear_flag, c)),
+          tcl_then(
+            do_n(l2r, c, m),
+            eq_apply_special_clear_request(clear_flag, c),
+          ),
           loop_(l),
         )
     }
@@ -1427,12 +1474,19 @@ fn eq_replace_core(
   }
   tcl_thenfirst(
     assert_after(Anonymous, eq),
-    on_last_hyp_id(id => tcl_then(
-      tcl_try(
-        general_rewrite_clause(l2r, false, (@engine.mk_var(id), NoBindings), clause),
-      ),
-      clear(@list.List([id])),
-    )),
+    on_last_hyp_id(id => {
+      tcl_then(
+        tcl_try(
+          general_rewrite_clause(
+            l2r,
+            false,
+            (@engine.mk_var(id), NoBindings),
+            clause,
+          ),
+        ),
+        clear(@list.List([id])),
+      )
+    }),
   )
 }
 
@@ -1485,24 +1539,25 @@ fn eq_replace_using_leibniz(
                 )
             }
         }
-        @engine.tcl_bind(@engine.PvUnsafe::tcl_evars(evd), _ => @engine.tcl_bind(
-          pf_constr_of_global(sym),
-          sym => @engine.tcl_bind(pf_constr_of_global(e), e => {
-            let eq = @engine.applist(e, @list.List([t1, c1, c2]))
-            let solve_tac = match try_prove_eq_opt {
-              None =>
-                tcl_first(
-                  @list.List([
-                    assumption(),
-                    tcl_then(apply(sym), assumption()),
-                    @engine.tcl_unit(()),
-                  ]),
-                )
-              Some(tac) => tcl_complete(tac)
-            }
-            tcl_thenlast(eq_replace_core(clause, l2r, eq), solve_tac)
-          }),
-        ))
+        @engine.tcl_bind(@engine.PvUnsafe::tcl_evars(evd), _ => {
+          @engine.tcl_bind(pf_constr_of_global(sym), sym => {
+            @engine.tcl_bind(pf_constr_of_global(e), e => {
+              let eq = @engine.applist(e, @list.List([t1, c1, c2]))
+              let solve_tac = match try_prove_eq_opt {
+                None =>
+                  tcl_first(
+                    @list.List([
+                      assumption(),
+                      tcl_then(apply(sym), assumption()),
+                      @engine.tcl_unit(()),
+                    ]),
+                  )
+                Some(tac) => tcl_complete(tac)
+              }
+              tcl_thenlast(eq_replace_core(clause, l2r, eq), solve_tac)
+            })
+          })
+        })
       }
     }
   })
@@ -1510,7 +1565,10 @@ fn eq_replace_using_leibniz(
 
 ///|
 /// [replace c1 c2]
-pub fn replace(c1 : @kernel.Constr, c2 : @kernel.Constr) -> @engine.Tactic[Unit] {
+pub fn replace(
+  c1 : @kernel.Constr,
+  c2 : @kernel.Constr,
+) -> @engine.Tactic[Unit] {
   eq_replace_using_leibniz(@pretyping.on_concl(), c2, c1, false, false, None)
 }
 
@@ -1521,7 +1579,14 @@ pub fn replace_by(
   c2 : @kernel.Constr,
   tac : @engine.Tactic[Unit],
 ) -> @engine.Tactic[Unit] {
-  eq_replace_using_leibniz(@pretyping.on_concl(), c2, c1, false, false, Some(tac))
+  eq_replace_using_leibniz(
+    @pretyping.on_concl(),
+    c2,
+    c1,
+    false,
+    false,
+    Some(tac),
+  )
 }
 
 ///|

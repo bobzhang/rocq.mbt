@@ -17,14 +17,18 @@ fn vrt_error(f : () -> Unit raise @clib.VoDecodeError) -> String {
 test "vo_codec: overflowing integers are rejected" {
   // (segment: no string, no side table, then the body)
   // 0xFFFFFFFF, the largest 5-byte varint (high byte 0x0F), is -2^31
-  let i : Int = @clib.vo_of_bytes(b"\x00\x00\xff\xff\xff\xff\x0f")
+  let i : Int32 = @clib.vo_of_bytes(b"\x00\x00\xff\xff\xff\xff\x0f")
   assert_eq(i, -2147483648)
   inspect(
-    vrt_error(() => ignore((@clib.vo_of_bytes(b"\x00\x00\xff\xff\xff\xff\x1f") : Int))),
+    vrt_error(() => {
+      ignore((@clib.vo_of_bytes(b"\x00\x00\xff\xff\xff\xff\x1f") : Int32))
+    }),
     content="integer too large",
   )
   inspect(
-    vrt_error(() => ignore((@clib.vo_of_bytes(b"\x00\x00\x80\x80\x80\x80\x80\x01") : Int))),
+    vrt_error(() => {
+      ignore((@clib.vo_of_bytes(b"\x00\x00\x80\x80\x80\x80\x80\x01") : Int32))
+    }),
     content="integer too large",
   )
   // 2^64 - 1, the largest 10-byte varint (high byte 0x01), is -2^63
@@ -35,7 +39,9 @@ test "vo_codec: overflowing integers are rejected" {
   inspect(
     vrt_error(() => {
       ignore(
-        (@clib.vo_of_bytes(b"\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\x02") : Int64),
+        (
+          @clib.vo_of_bytes(b"\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\x02") :
+          Int64),
       )
     }),
     content="integer too large",
@@ -51,7 +57,9 @@ test "vo_codec: surrogate code points are not characters" {
   )
   // in the string table
   inspect(
-    vrt_error(() => ignore((@clib.vo_of_bytes(b"\x01\x01\x80\xb0\x03\x00\x00") : String))),
+    vrt_error(() => {
+      ignore((@clib.vo_of_bytes(b"\x01\x01\x80\xb0\x03\x00\x00") : String))
+    }),
     content="bad character",
   )
   // U+E000 is a character
@@ -77,32 +85,52 @@ test "vo_codec: collections of units round-trip" {
 test "vo_codec: lengths are bounded by the bytes left" {
   // 2^31 - 1 elements announced in a 7-byte segment
   inspect(
-    vrt_error(() => ignore((@clib.vo_of_bytes(b"\x00\x00\xff\xff\xff\xff\x07") : Array[Int]))),
+    vrt_error(() => {
+      ignore(
+        (@clib.vo_of_bytes(b"\x00\x00\xff\xff\xff\xff\x07") : Array[Int32]),
+      )
+    }),
     content="bad length",
   )
   // a negative count
   inspect(
-    vrt_error(() => ignore((@clib.vo_of_bytes(b"\x00\x00\xff\xff\xff\xff\x0f") : @list.List[Int]))),
+    vrt_error(() => {
+      ignore(
+        (@clib.vo_of_bytes(b"\x00\x00\xff\xff\xff\xff\x0f") : @list.List[Int32]),
+      )
+    }),
     content="bad length",
   )
   // 3 elements announced, 2 present
   inspect(
-    vrt_error(() => ignore((@clib.vo_of_bytes(b"\x00\x00\x03\x02\x04") : Array[Int]))),
+    vrt_error(() => {
+      ignore((@clib.vo_of_bytes(b"\x00\x00\x03\x02\x04") : Array[Int32]))
+    }),
     content="bad length",
   )
   inspect(
-    vrt_error(() => ignore((@clib.vo_of_bytes(b"\x00\x00\x02\x02") : Array[Int]))),
+    vrt_error(() => {
+      ignore((@clib.vo_of_bytes(b"\x00\x00\x02\x02") : Array[Int32]))
+    }),
     content="bad length",
   )
   inspect(
-    vrt_error(() => ignore((@clib.vo_of_bytes(b"\x00\x00\x02\x02\x04") : Array[Int]))),
+    vrt_error(() => {
+      ignore((@clib.vo_of_bytes(b"\x00\x00\x02\x02\x04") : Array[Int32]))
+    }),
     content="ok",
   )
 }
 
 ///|
 test "vo_codec: every truncation and byte change of a segment is an error or a value" {
-  let v : (Array[String], Int, Int64, @list.List[Double], (String?, Bool, Char, Bytes)) = (
+  let v : (
+    Array[String],
+    Int32,
+    Int64,
+    @list.List[Double],
+    (String?, Bool, Char, Bytes),
+  ) = (
     ["a", "béta", "a", "", "\u{1F600}"],
     -123456,
     -9223372036854775807L,
@@ -113,14 +141,14 @@ test "vo_codec: every truncation and byte change of a segment is an error or a v
   let decode = (b : Bytes) => {
     ignore(
       (
-        @clib.vo_of_bytes(b) : (
+        @clib.vo_of_bytes(b) :
+        (
           Array[String],
-          Int,
+          Int32,
           Int64,
           @list.List[Double],
           (String?, Bool, Char, Bytes),
-        )
-      ),
+        )),
     )
   }
   for i in 0..<b.length() {

@@ -33,11 +33,11 @@ priv struct StreamGen[E, A] {
 
 ///|
 /// `('e, 'a) Stream.t`.
-pub struct Stream[E, A] {
-  priv mut count : Int32
-  priv mut data : StreamData[E, A]
+struct Stream[E, A] {
+  mut count : Int32
+  mut data : StreamData[E, A]
   /// How much [count] advances when an element is junked (see the header).
-  priv weight : (A) -> Int32
+  weight : (A) -> Int32
 }
 
 ///|

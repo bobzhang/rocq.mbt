@@ -7,19 +7,19 @@
 #derive(Eq, Debug)
 pub(all) struct Subscript {
   /// Number of leading zeros of the subscript
-  ss_zero : Int
+  ss_zero : Int32
   /// Digital value of the subscript, zero meaning empty
-  ss_subs : Int
+  ss_subs : Int32
 }
 
 ///|
-fn subscript_overflow(n : Int) -> Bool {
+fn subscript_overflow(n : Int32) -> Bool {
   n % 10 == 9 && (n / 10 == 0 || subscript_overflow(n / 10))
 }
 
 ///|
 /// Subscript.zero
-pub let subscript_zero : Subscript = { ss_subs: 0, ss_zero: 0 }
+pub let subscript_zero : Subscript = { ss_subs: 0, ss_zero: 0, }
 
 ///|
 /// Subscript.succ
@@ -28,29 +28,29 @@ pub fn Subscript::succ(self : Subscript) -> Subscript {
   if s.ss_subs == 0 {
     if s.ss_zero == 0 {
       // [] -> [0]
-      { ss_zero: 1, ss_subs: 0 }
+      { ss_zero: 1, ss_subs: 0, }
     } else {
       // [0...00] -> [0..01]
-      { ss_zero: s.ss_zero - 1, ss_subs: 1 }
+      { ss_zero: s.ss_zero - 1, ss_subs: 1, }
     }
   } else if subscript_overflow(s.ss_subs) {
     if s.ss_zero == 0 {
       // [9...9] -> [10...0]
-      { ss_zero: 0, ss_subs: 1 + s.ss_subs }
+      { ss_zero: 0, ss_subs: 1 + s.ss_subs, }
     } else {
       // [0...009...9] -> [0...010...0]
-      { ss_zero: s.ss_zero - 1, ss_subs: 1 + s.ss_subs }
+      { ss_zero: s.ss_zero - 1, ss_subs: 1 + s.ss_subs, }
     }
   } else {
     // [0...0n] -> [0...0{n+1}]
-    { ss_zero: s.ss_zero, ss_subs: s.ss_subs + 1 }
+    { ss_zero: s.ss_zero, ss_subs: s.ss_subs + 1, }
   }
 }
 
 ///|
 /// Subscript.compare: lexicographic order is reversed in order to ensure
 /// that [succ] is strictly increasing.
-pub impl Compare for Subscript with compare(s1, s2) {
+pub impl Compare for Subscript with fn compare(s1, s2) {
   let c = s1.ss_subs.compare(s2.ss_subs)
   if c == 0 {
     s1.ss_zero.compare(s2.ss_zero)
@@ -65,10 +65,10 @@ fn is_digit(c : Char) -> Bool {
 }
 
 ///|
-fn cut_ident(skip_quote : Bool, s : String) -> Int {
+fn cut_ident(skip_quote : Bool, s : String) -> Int32 {
   let slen = s.length()
   // [n'] is the position of the first non nullary digit
-  fn numpart(n : Int, n2 : Int) -> Int {
+  fn numpart(n : Int32, n2 : Int32) -> Int32 {
     if n == 0 {
       // ident made of _ and digits only [and ' if skip_quote]: don't cut it
       slen
@@ -90,13 +90,13 @@ fn cut_ident(skip_quote : Bool, s : String) -> Int {
 }
 
 ///|
-fn string_sub(s : String, start : Int, len : Int) -> String {
+fn string_sub(s : String, start : Int32, len : Int32) -> String {
   s.unsafe_substring(start~, end=start + len)
 }
 
 ///|
 /// Nameops.repr_ident
-pub fn repr_ident(s : String) -> (String, Int?) {
+pub fn repr_ident(s : String) -> (String, Int32?) {
   let numstart = cut_ident(false, s)
   let slen = s.length()
   if numstart == slen {
@@ -109,7 +109,7 @@ pub fn repr_ident(s : String) -> (String, Int?) {
 
 ///|
 /// Nameops.make_ident
-pub fn make_ident(sa : String, n : Int?) -> String {
+pub fn make_ident(sa : String, n : Int32?) -> String {
   match n {
     Some(n) => {
       let c = sa.code_unit_at(sa.length() - 1).to_int()
@@ -141,7 +141,7 @@ pub fn root_of_id(id : String) -> String {
 pub fn increment_subscript(id : String) -> String {
   let len = id.length()
   let chars : Array[Char] = id.to_array()
-  fn add(carrypos : Int) -> String {
+  fn add(carrypos : Int32) -> String {
     let c = chars[carrypos]
     if is_digit(c) {
       if c == '9' {
@@ -154,7 +154,7 @@ pub fn increment_subscript(id : String) -> String {
         for i in (carrypos + 1)..<len {
           newid[i] = '0'
         }
-        newid[carrypos] = Int::unsafe_to_char(c.to_int() + 1)
+        newid[carrypos] = Int32::unsafe_to_char(c.to_int() + 1)
         String::from_array(newid)
       }
     } else {
@@ -176,7 +176,7 @@ pub fn increment_subscript(id : String) -> String {
 ///|
 /// Nameops.has_subscript
 pub fn has_subscript(id : String) -> Bool {
-  is_digit(Int::unsafe_to_char(id.code_unit_at(id.length() - 1).to_int()))
+  is_digit(Int32::unsafe_to_char(id.code_unit_at(id.length() - 1).to_int()))
 }
 
 ///|
@@ -184,7 +184,7 @@ pub fn has_subscript(id : String) -> Bool {
 pub fn get_subscript(id : String) -> (String, Subscript) {
   let len = id.length()
   let mut pos = len - 1
-  let suf : Array[Int] = []
+  let suf : Array[Int32] = []
   while pos >= 0 {
     let c = id.code_unit_at(pos).to_int()
     if c >= '0'.to_int() && c <= '9'.to_int() {
@@ -209,12 +209,12 @@ pub fn get_subscript(id : String) -> (String, Subscript) {
       ss_subs = 10 * ss_subs + suf[i]
       i += 1
     }
-    (base, { ss_subs, ss_zero })
+    (base, { ss_subs, ss_zero, })
   }
 }
 
 ///|
-fn make_zeros(n : Int) -> String {
+fn make_zeros(n : Int32) -> String {
   let buf = StringBuilder()
   for _ in 0..<n {
     buf.write_char('0')
@@ -271,8 +271,8 @@ pub fn atompart_of_id(id : String) -> String {
 /// the OCaml [find_first_opt (fun (_, q) -> n < q)] and
 /// [find_last_opt (fun (_, q) -> q <= n)] are logarithmic.
 priv struct SegTree {
-  byq : @sorted_map.SortedMap[Int, Int]
-  negq : @sorted_map.SortedMap[Int, Int]
+  byq : @sorted_map.SortedMap[Int32, Int32]
+  negq : @sorted_map.SortedMap[Int32, Int32]
 }
 
 ///|
@@ -282,19 +282,19 @@ let segtree_empty : SegTree = {
 }
 
 ///|
-fn SegTree::add_seg_raw(self : SegTree, p : Int, q : Int) -> SegTree {
-  { byq: self.byq.insert(q, p), negq: self.negq.insert(-q, p) }
+fn SegTree::add_seg_raw(self : SegTree, p : Int32, q : Int32) -> SegTree {
+  { byq: self.byq.insert(q, p), negq: self.negq.insert(-q, p), }
 }
 
 ///|
-fn SegTree::remove_seg_raw(self : SegTree, p : Int, q : Int) -> SegTree {
+fn SegTree::remove_seg_raw(self : SegTree, p : Int32, q : Int32) -> SegTree {
   ignore(p)
-  { byq: self.byq.remove(q), negq: self.negq.remove(-q) }
+  { byq: self.byq.remove(q), negq: self.negq.remove(-q), }
 }
 
 ///|
 /// The first segment (in increasing order) with [n < q].
-fn SegTree::find_first_above(self : SegTree, n : Int) -> (Int, Int)? {
+fn SegTree::find_first_above(self : SegTree, n : Int32) -> (Int32, Int32)? {
   if n == 2147483647 {
     return None
   }
@@ -306,7 +306,7 @@ fn SegTree::find_first_above(self : SegTree, n : Int) -> (Int, Int)? {
 
 ///|
 /// The last segment (in increasing order) with [q <= n].
-fn SegTree::find_last_below(self : SegTree, n : Int) -> (Int, Int)? {
+fn SegTree::find_last_below(self : SegTree, n : Int32) -> (Int32, Int32)? {
   for nq, p in self.negq.range(low=-n, high=2147483647) {
     return Some((p, -nq))
   }
@@ -314,7 +314,7 @@ fn SegTree::find_last_below(self : SegTree, n : Int) -> (Int, Int)? {
 }
 
 ///|
-fn SegTree::max_seg(self : SegTree) -> (Int, Int)? {
+fn SegTree::max_seg(self : SegTree) -> (Int32, Int32)? {
   for nq, p in self.negq {
     return Some((p, -nq))
   }
@@ -322,7 +322,7 @@ fn SegTree::max_seg(self : SegTree) -> (Int, Int)? {
 }
 
 ///|
-fn SegTree::mem(self : SegTree, n : Int) -> Bool {
+fn SegTree::mem(self : SegTree, n : Int32) -> Bool {
   match self.find_first_above(n) {
     None => false
     Some((p, _)) => p <= n
@@ -330,7 +330,7 @@ fn SegTree::mem(self : SegTree, n : Int) -> Bool {
 }
 
 ///|
-fn SegTree::add(self : SegTree, n : Int) -> SegTree {
+fn SegTree::add(self : SegTree, n : Int32) -> SegTree {
   let s = self
   match s.find_first_above(n) {
     None =>
@@ -359,7 +359,10 @@ fn SegTree::add(self : SegTree, n : Int) -> SegTree {
           Some((pl, ql)) =>
             // pl < ql <= n < pr < qr
             if ql == n && pr == n + 1 {
-              s.remove_seg_raw(pr, qr).remove_seg_raw(pl, ql).add_seg_raw(pl, qr)
+              s
+              .remove_seg_raw(pr, qr)
+              .remove_seg_raw(pl, ql)
+              .add_seg_raw(pl, qr)
             } else if ql == n {
               s.remove_seg_raw(pl, ql).add_seg_raw(pl, n + 1)
             } else if pr == n + 1 {
@@ -373,7 +376,7 @@ fn SegTree::add(self : SegTree, n : Int) -> SegTree {
 }
 
 ///|
-fn SegTree::count(self : SegTree) -> Int {
+fn SegTree::count(self : SegTree) -> Int32 {
   let mut acc = 0
   for q, p in self.byq {
     acc += q - p
@@ -383,7 +386,11 @@ fn SegTree::count(self : SegTree) -> Int {
 
 ///|
 fn SegTree::union(s1 : SegTree, s2 : SegTree) -> SegTree {
-  let (smaller, bigger) = if s1.count() <= s2.count() { (s1, s2) } else { (s2, s1) }
+  let (smaller, bigger) = if s1.count() <= s2.count() {
+    (s1, s2)
+  } else {
+    (s2, s1)
+  }
   let mut acc = bigger
   for q, p in smaller.byq {
     for x in p..<q {
@@ -394,7 +401,7 @@ fn SegTree::union(s1 : SegTree, s2 : SegTree) -> SegTree {
 }
 
 ///|
-fn SegTree::remove(self : SegTree, n : Int) -> SegTree {
+fn SegTree::remove(self : SegTree, n : Int32) -> SegTree {
   let s = self
   match s.find_first_above(n) {
     None => s
@@ -418,7 +425,7 @@ fn SegTree::remove(self : SegTree, n : Int) -> SegTree {
 
 ///|
 /// [next n s] returns the smallest integer [k] not in [s] s.t. [n <= k]
-fn SegTree::next(self : SegTree, n : Int) -> Int {
+fn SegTree::next(self : SegTree, n : Int32) -> Int32 {
   match self.find_first_above(n) {
     None => n
     Some((p, q)) => if p <= n { q } else { n }
@@ -427,7 +434,7 @@ fn SegTree::next(self : SegTree, n : Int) -> Int {
 
 ///|
 /// Efficient composition of [next] and [add]
-fn SegTree::fresh(self : SegTree, n : Int) -> (Int, SegTree) {
+fn SegTree::fresh(self : SegTree, n : Int32) -> (Int32, SegTree) {
   let s = self
   match s.find_first_above(n) {
     None => {
@@ -450,7 +457,10 @@ fn SegTree::fresh(self : SegTree, n : Int) -> (Int, SegTree) {
           None => s.remove_seg_raw(pr, qr).add_seg_raw(pr, qr + 1)
           Some((pk, qk)) =>
             if qr + 1 == pk {
-              s.remove_seg_raw(pr, qr).remove_seg_raw(pk, qk).add_seg_raw(pr, qk)
+              s
+              .remove_seg_raw(pr, qr)
+              .remove_seg_raw(pk, qk)
+              .add_seg_raw(pr, qk)
             } else {
               s.remove_seg_raw(pr, qr).add_seg_raw(pr, qr + 1)
             }
@@ -463,7 +473,7 @@ fn SegTree::fresh(self : SegTree, n : Int) -> (Int, SegTree) {
 }
 
 ///|
-fn SegTree::max_elt_opt(self : SegTree) -> Int? {
+fn SegTree::max_elt_opt(self : SegTree) -> Int32? {
   self.max_seg().map(pq => pq.1 - 1)
 }
 
@@ -480,10 +490,10 @@ priv struct SubSet {
 }
 
 ///|
-let subset_empty : SubSet = { num: segtree_empty, pre: @list.List([]) }
+let subset_empty : SubSet = { num: segtree_empty, pre: @list.List([]), }
 
 ///|
-fn pow10(k : Int, accu : Int) -> Int {
+fn pow10(k : Int32, accu : Int32) -> Int32 {
   if k <= 0 {
     accu
   } else {
@@ -492,7 +502,7 @@ fn pow10(k : Int, accu : Int) -> Int {
 }
 
 ///|
-fn log10(n : Int, accu : Int) -> Int {
+fn log10(n : Int32, accu : Int32) -> Int32 {
   if n <= 0 {
     accu
   } else {
@@ -501,7 +511,7 @@ fn log10(n : Int, accu : Int) -> Int {
 }
 
 ///|
-fn max_subscript(ss : Subscript) -> Int {
+fn max_subscript(ss : Subscript) -> Int32 {
   let exp = log10(ss.ss_subs, 0) + ss.ss_zero - 1
   pow10(exp, 1)
 }
@@ -509,7 +519,7 @@ fn max_subscript(ss : Subscript) -> Int {
 ///|
 fn list_assign(
   l : @list.List[SegTree],
-  i : Int,
+  i : Int32,
   v : SegTree,
 ) -> @list.List[SegTree] {
   let a = l.to_array()
@@ -530,14 +540,14 @@ fn[A] list_of_array(a : Array[A]) -> @list.List[A] {
 fn SubSet::add(self : SubSet, ss : Subscript) -> SubSet {
   let s = self
   if ss.ss_zero == 0 {
-    { ..s, num: s.num.add(ss.ss_subs) }
+    { ..s, num: s.num.add(ss.ss_subs), }
   } else {
     let pre = s.pre.to_array()
     while pre.length() < ss.ss_zero {
       pre.push(segtree_empty)
     }
     pre[ss.ss_zero - 1] = pre[ss.ss_zero - 1].add(ss.ss_subs)
-    { ..s, pre: list_of_array(pre) }
+    { ..s, pre: list_of_array(pre), }
   }
 }
 
@@ -556,19 +566,19 @@ fn SubSet::union(s1 : SubSet, s2 : SubSet) -> SubSet {
       pre.push(p2[i])
     }
   }
-  { num: SegTree::union(s1.num, s2.num), pre: list_of_array(pre) }
+  { num: SegTree::union(s1.num, s2.num), pre: list_of_array(pre), }
 }
 
 ///|
 fn SubSet::remove(self : SubSet, ss : Subscript) -> SubSet {
   let s = self
   if ss.ss_zero == 0 {
-    { ..s, num: s.num.remove(ss.ss_subs) }
+    { ..s, num: s.num.remove(ss.ss_subs), }
   } else {
     match s.pre.nth(ss.ss_zero - 1) {
       None => s
       Some(m) =>
-        { ..s, pre: list_assign(s.pre, ss.ss_zero - 1, m.remove(ss.ss_subs)) }
+        { ..s, pre: list_assign(s.pre, ss.ss_zero - 1, m.remove(ss.ss_subs)), }
     }
   }
 }
@@ -587,7 +597,7 @@ fn SubSet::mem(self : SubSet, ss : Subscript) -> Bool {
 
 ///|
 /// [0]
-let ss_O : Subscript = { ss_zero: 1, ss_subs: 0 }
+let ss_O : Subscript = { ss_zero: 1, ss_subs: 0, }
 
 ///|
 fn SubSet::next(self : SubSet, ss : Subscript) -> Subscript {
@@ -600,9 +610,9 @@ fn SubSet::next(self : SubSet, ss : Subscript) -> Subscript {
         let max = max_subscript(ss)
         if max <= next {
           // overflow
-          { ss_zero: 0, ss_subs: s.num.next(max) }
+          { ss_zero: 0, ss_subs: s.num.next(max), }
         } else {
-          { ss_zero: ss.ss_zero, ss_subs: next }
+          { ss_zero: ss.ss_zero, ss_subs: next, }
         }
       }
     }
@@ -615,14 +625,14 @@ fn SubSet::next(self : SubSet, ss : Subscript) -> Subscript {
         Empty => ss_O
         More(m, ..) =>
           if m.mem(0) {
-            { ss_zero: 0, ss_subs: s.num.next(1) }
+            { ss_zero: 0, ss_subs: s.num.next(1), }
           } else {
             ss_O
           }
       }
     }
   } else {
-    { ss_zero: 0, ss_subs: s.num.next(ss.ss_subs) }
+    { ss_zero: 0, ss_subs: s.num.next(ss.ss_subs), }
   }
 }
 
@@ -637,32 +647,32 @@ fn SubSet::fresh(self : SubSet, ss : Subscript) -> (Subscript, SubSet) {
         let max = max_subscript(ss)
         if max <= subs {
           let (subs, num) = s.num.fresh(max)
-          ({ ss_zero: 0, ss_subs: subs }, { ..s, num, })
+          ({ ss_zero: 0, ss_subs: subs, }, { ..s, num, })
         } else {
-          let s = { ..s, pre: list_assign(s.pre, ss.ss_zero - 1, m) }
-          ({ ss_zero: ss.ss_zero, ss_subs: subs }, s)
+          let s = { ..s, pre: list_assign(s.pre, ss.ss_zero - 1, m), }
+          ({ ss_zero: ss.ss_zero, ss_subs: subs, }, s)
         }
       }
     }
   } else if ss.ss_subs == 0 {
     if !s.num.mem(0) {
-      (subscript_zero, { num: s.num.add(0), pre: s.pre })
+      (subscript_zero, { num: s.num.add(0), pre: s.pre, })
     } else {
       match s.pre {
         Empty =>
-          (ss_O, { num: s.num, pre: @list.List([segtree_empty.add(0)]) })
+          (ss_O, { num: s.num, pre: @list.List([segtree_empty.add(0)]), })
         More(m, tail=rem) =>
           if m.mem(0) {
             let (subs, num) = s.num.fresh(1)
-            ({ ss_zero: 0, ss_subs: subs }, { num, pre: s.pre })
+            ({ ss_zero: 0, ss_subs: subs, }, { num, pre: s.pre, })
           } else {
-            (ss_O, { num: s.num, pre: rem.prepend(segtree_empty.add(0)) })
+            (ss_O, { num: s.num, pre: rem.prepend(segtree_empty.add(0)), })
           }
       }
     }
   } else {
     let (subs, num) = s.num.fresh(ss.ss_subs)
-    ({ ss_zero: 0, ss_subs: subs }, { ..s, num, })
+    ({ ss_zero: 0, ss_subs: subs, }, { ..s, num, })
   }
 }
 
@@ -674,7 +684,7 @@ fn SubSet::max_elt_opt(self : SubSet) -> Subscript? {
     match m.max_elt_opt() {
       None => ()
       Some(k) => {
-        let ss : Subscript = { ss_zero: i, ss_subs: k }
+        let ss : Subscript = { ss_zero: i, ss_subs: k, }
         match accu {
           None => accu = Some(ss)
           Some(ss2) => if Compare::compare(ss, ss2) > 0 { accu = Some(ss) }
@@ -690,13 +700,13 @@ fn SubSet::max_elt_opt(self : SubSet) -> Subscript? {
 ///|
 /// Nameops.Fresh.t: sets of identifiers that allow to efficiently compute
 /// fresh identifiers.
-pub struct Fresh {
-  priv map : @sorted_map.SortedMap[String, SubSet]
+struct Fresh {
+  map : @sorted_map.SortedMap[String, SubSet]
 }
 
 ///|
 /// Fresh.empty
-pub let fresh_empty : Fresh = { map: @sorted_map.SortedMap::empty() }
+pub let fresh_empty : Fresh = { map: @sorted_map.SortedMap::empty(), }
 
 ///|
 /// Fresh.empty
@@ -709,7 +719,7 @@ pub fn Fresh::empty() -> Fresh {
 pub fn Fresh::add(self : Fresh, id : String) -> Fresh {
   let (id, s) = get_subscript(id)
   let old = self.map.get(id).unwrap_or(subset_empty)
-  { map: self.map.insert(id, old.add(s)) }
+  { map: self.map.insert(id, old.add(s)), }
 }
 
 ///|
@@ -722,7 +732,7 @@ pub fn Fresh::union(self : Fresh, other : Fresh) -> Fresh {
       Some(s1) => m = m.insert(k, SubSet::union(s1, s2))
     }
   }
-  { map: m }
+  { map: m, }
 }
 
 ///|
@@ -730,7 +740,7 @@ pub fn Fresh::union(self : Fresh, other : Fresh) -> Fresh {
 pub fn Fresh::remove(self : Fresh, id : String) -> Fresh {
   let (id, s) = get_subscript(id)
   match self.map.get(id) {
-    Some(old) => { map: self.map.insert(id, old.remove(s)) }
+    Some(old) => { map: self.map.insert(id, old.remove(s)), }
     None => self
   }
 }
@@ -761,10 +771,10 @@ pub fn Fresh::next(self : Fresh, id0 : String) -> String {
 pub fn Fresh::fresh(self : Fresh, id0 : String) -> (String, Fresh) {
   let (id, s) = get_subscript(id0)
   match self.map.get(id) {
-    None => (id0, { map: self.map.insert(id, subset_empty.add(s)) })
+    None => (id0, { map: self.map.insert(id, subset_empty.add(s)), })
     Some(old) => {
       let (ss, n) = old.fresh(s)
-      (add_subscript(id, ss), { map: self.map.insert(id, n) })
+      (add_subscript(id, ss), { map: self.map.insert(id, n), })
     }
   }
 }
@@ -946,19 +956,19 @@ pub fn name_to_option(na : @kernel.Name) -> String? {
 
 ///|
 /// Nameops.pr_meta
-pub fn pr_meta(m : Int) -> @lib.Pp {
+pub fn pr_meta(m : Int32) -> @lib.Pp {
   @lib.int(m)
 }
 
 ///|
 /// Nameops.string_of_meta
-pub fn string_of_meta(m : Int) -> String {
+pub fn string_of_meta(m : Int32) -> String {
   m.to_string()
 }
 
 ///|
 /// [int_of_string] on a string of decimal digits.
-fn digits_to_int(s : String) -> Int {
+fn digits_to_int(s : String) -> Int32 {
   let mut n = 0
   for i in 0..<s.length() {
     n = n * 10 + (s.code_unit_at(i).to_int() - '0'.to_int())

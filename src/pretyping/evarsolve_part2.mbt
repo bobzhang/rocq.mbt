@@ -61,20 +61,23 @@ fn make_constructor_subst(
 priv enum EvarProjection {
   ProjectVar
   ProjectEvar(
-    (Int, @clib.SList[@kernel.Constr]),
+    (Int32, @clib.SList[@kernel.Constr]),
     @engine.EvarInfo,
     String,
-    EvarProjection
+    EvarProjection,
   )
 }
 
 ///|
 /// [esubst]
 priv struct ESubst {
-  ealias : @sorted_map.SortedMap[Int, @list.List[(Alias, String)]]
-  evalue : @sorted_map.SortedMap[Int, ((Int, @clib.SList[@kernel.Constr]), String)]
+  ealias : @sorted_map.SortedMap[Int32, @list.List[(Alias, String)]]
+  evalue : @sorted_map.SortedMap[
+    Int32,
+    ((Int32, @clib.SList[@kernel.Constr]), String),
+  ]
   /// Reverse map of indices in [ealias] containing the corresponding alias
-  eindex : @sorted_map.SortedMap[Alias, @sorted_set.SortedSet[Int]]
+  eindex : @sorted_map.SortedMap[Alias, @sorted_set.SortedSet[Int32]]
 }
 
 ///|
@@ -90,18 +93,21 @@ fn make_projectable_subst(
   // First compute aliasing equivalence classes
   fn fold(
     accu : (
-      Int,
-      @sorted_map.SortedMap[Int, @list.List[(Alias, String)]],
-      @sorted_map.SortedMap[Int, ((Int, @clib.SList[@kernel.Constr]), String)],
-      @sorted_map.SortedMap[String, Int],
+      Int32,
+      @sorted_map.SortedMap[Int32, @list.List[(Alias, String)]],
+      @sorted_map.SortedMap[
+        Int32,
+        ((Int32, @clib.SList[@kernel.Constr]), String),
+      ],
+      @sorted_map.SortedMap[String, Int32],
     ),
     args : @clib.SList[@kernel.Constr],
     decls : @list.List[@kernel.NamedDecl],
   ) -> (
-    Int,
-    @sorted_map.SortedMap[Int, @list.List[(Alias, String)]],
-    @sorted_map.SortedMap[Int, ((Int, @clib.SList[@kernel.Constr]), String)],
-    @sorted_map.SortedMap[String, Int],
+    Int32,
+    @sorted_map.SortedMap[Int32, @list.List[(Alias, String)]],
+    @sorted_map.SortedMap[Int32, ((Int32, @clib.SList[@kernel.Constr]), String)],
+    @sorted_map.SortedMap[String, Int32],
   ) {
     match (args.view(), decls) {
       (None, More(_)) | (Some(_), Empty) =>
@@ -177,19 +183,17 @@ fn make_projectable_subst(
     sign,
   )
   // Then extract the backpointers.
-  let eindex0 : @sorted_map.SortedMap[Alias, @sorted_set.SortedSet[Int]] = @sorted_map.SortedMap::empty()
-  let eindex = ealias.fold(init=eindex0, (
-    eindex,
-    i,
-    bnd,
-  ) => bnd.fold(init=eindex, (accu, p) => {
-    let (a, _) = p
-    match accu.get(a) {
-      Some(set) => accu.insert(a, set.insert(i))
-      None => accu.insert(a, @sorted_set.SortedSet::singleton(i))
-    }
-  }))
-  { eindex, ealias, evalue }
+  let eindex0 : @sorted_map.SortedMap[Alias, @sorted_set.SortedSet[Int32]] = @sorted_map.SortedMap::empty()
+  let eindex = ealias.fold(init=eindex0, (eindex, i, bnd) => {
+    bnd.fold(init=eindex, (accu, p) => {
+      let (a, _) = p
+      match accu.get(a) {
+        Some(set) => accu.insert(a, set.insert(i))
+        None => accu.insert(a, @sorted_set.SortedSet::singleton(i))
+      }
+    })
+  })
+  { eindex, ealias, evalue, }
 }
 
 // Operations on the evar constraints ---------------------------------------
@@ -200,7 +204,7 @@ type DefineFun = (
   @kernel.Env,
   @engine.EvarMap,
   Bool?,
-  (Int, @clib.SList[@kernel.Constr]),
+  (Int32, @clib.SList[@kernel.Constr]),
   @kernel.Constr,
 ) -> @engine.EvarMap raise
 
@@ -246,10 +250,10 @@ fn materialize_evar(
   define_fun : DefineFun,
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  k : Int,
-  ev1 : (Int, @clib.SList[@kernel.Constr]),
+  k : Int32,
+  ev1 : (Int32, @clib.SList[@kernel.Constr]),
   ty_in_env : @kernel.Constr,
-) -> (@engine.EvarMap, @kernel.Constr, (Int, @clib.SList[@kernel.Constr])) raise {
+) -> (@engine.EvarMap, @kernel.Constr, (Int32, @clib.SList[@kernel.Constr])) raise {
   if evd.is_defined(ev1.0) {
     // Some circularity somewhere (see e.g. #3209)
     raise MorePreciseOccurCheckNeeeded
@@ -347,7 +351,7 @@ fn materialize_evar(
 /// [restrict_upon_filter evd evk p args]
 fn[A] restrict_upon_filter(
   evd : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
   p : (A) -> Bool raise,
   args : Array[A],
 ) -> @engine.Filter? raise {
@@ -379,7 +383,16 @@ fn check_evar_instance_evi(
     }
     e => raise e
   }
-  match unify(flags, TypeUnification, evenv, evd, CUMUL, ty, @engine.evar_concl(evi)) {
+  match
+    unify(
+      flags,
+      TypeUnification,
+      evenv,
+      evd,
+      CUMUL,
+      ty,
+      @engine.evar_concl(evi),
+    ) {
     Success(evd) => evd
     UnifFailure(_) =>
       raise IllTypedInstance(evenv, evd, Some(ty), @engine.evar_concl(evi))
@@ -394,7 +407,7 @@ pub fn check_evar_instance(
   flags : UnifyFlags,
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
   body : @kernel.Constr,
 ) -> @engine.EvarMap raise {
   let evi = match evd.find_undefined_opt(evk) {
@@ -407,12 +420,12 @@ pub fn check_evar_instance(
 ///|
 /// [define_and_check_evar_instance define unify flags env evd evk body]
 fn define_and_check_evar_instance(
-  define_ : (@engine.EvarMap, Int, @kernel.Constr) -> @engine.EvarMap,
+  define_ : (@engine.EvarMap, Int32, @kernel.Constr) -> @engine.EvarMap,
   unify : Unifier,
   flags : UnifyFlags,
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
   body : @kernel.Constr,
 ) -> @engine.EvarMap raise {
   let evi = evd.find_undefined(evk)
@@ -439,7 +452,7 @@ fn find_projectable_constructor(
   env : @kernel.Env,
   evd : @engine.EvarMap,
   cstr : @kernel.Constructor,
-  k : Int,
+  k : Int32,
   args : Array[@kernel.Constr],
   cstr_subst : @sorted_map.SortedMap[
     @kernel.Constructor,
@@ -455,10 +468,7 @@ fn find_projectable_constructor(
         // is_conv is maybe too strong (and source of useless computation)
         // (at least expansion of aliases is needed)
         args.length() == args2.length() &&
-        args
-        .iter()
-        .zip(args2.iter())
-        .all(c => is_conv(env, evd, c.0, c.1))
+        args.iter().zip(args2.iter()).all(c => is_conv(env, evd, c.0, c.1))
       })
       l.map(p => p.1)
     }
@@ -489,7 +499,7 @@ fn find_projectable_vars(
   let indices = subst.eindex.get(y).unwrap_or(@sorted_set.SortedSet::empty())
   fn is_projectable_var(
     subst1 : @list.List[(String, EvarProjection)],
-    i : Int,
+    i : Int32,
   ) -> @list.List[(String, EvarProjection)] {
     // First test if some [id] aliased to [idc] is bound to [y] in [subst]
     let idcl = match subst.ealias.get(i) {
@@ -502,8 +512,8 @@ fn find_projectable_vars(
 
   fn is_projectable_evar(
     subst2 : @list.List[(String, EvarProjection)],
-    i : Int,
-    cid : ((Int, @clib.SList[@kernel.Constr]), String),
+    i : Int32,
+    cid : ((Int32, @clib.SList[@kernel.Constr]), String),
   ) -> @list.List[(String, EvarProjection)] raise @library.NotFound {
     let (c, id) = cid
     // Then test if [idc] is (indirectly) bound in [subst] to some evar
@@ -559,7 +569,10 @@ fn project_with_effects(
     Some(s) => s
     None => raise EvsNotFound
   }
-  fn is_projectable(accu : @list.List[String], i : Int) -> @list.List[String] {
+  fn is_projectable(
+    accu : @list.List[String],
+    i : Int32,
+  ) -> @list.List[String] {
     let idcl = match subst.ealias.get(i) {
       Some(l) => l
       None => abort("Evarsolve.project_with_effects")
@@ -616,9 +629,7 @@ fn do_projection_effects(
       )
       let evd = evd.define(evk, @engine.mk_var(id))
       // TODO: simplify constraints involving evk
-      let evd = do_projection_effects(
-        unify, flags, define_fun, env, ty, evd, p,
-      )
+      let evd = do_projection_effects(unify, flags, define_fun, env, ty, evd, p)
       let ty = whd_all(env, evd, ty.force())
       if !@engine.is_sort_e(evd, ty) {
         // Don't try to instantiate if a sort because if evar_concl is an
@@ -667,17 +678,17 @@ priv enum ProjectibilityStatus {
 fn invert_arg_from_subst(
   evd : @engine.EvarMap,
   aliases : Aliases,
-  k0 : Int,
+  k0 : Int32,
   subst_in_env_extended_with_k_binders : ESubst,
   c_in_env_extended_with_k_binders : @kernel.Constr,
 ) -> ProjectibilityStatus {
-  fn aux(k : Int, t : @kernel.Constr) -> @kernel.Constr raise EvarsolveExn {
+  fn aux(k : Int32, t : @kernel.Constr) -> @kernel.Constr raise EvarsolveExn {
     // [aux' k a] is inlined in the [Rel] / [Var] cases
     let a = match @engine.kind(evd, t) {
       Rel(i) if i > k0 + k => RelAlias(i - k)
       Var(id) => VarAlias(id)
       _ => {
-        let g : (Int) -> Int raise EvarsolveExn = k => k + 1
+        let g : (Int32) -> Int32 raise EvarsolveExn = k => k + 1
         return @engine.map_with_binders_e(evd, g, aux, k, t)
       }
     }
@@ -705,8 +716,8 @@ fn invert_arg(
   fullenv : @kernel.Env,
   evd : @engine.EvarMap,
   aliases : Aliases,
-  k : Int,
-  evk : Int,
+  k : Int32,
+  evk : Int32,
   subst_in_env_extended_with_k_binders : ESubst,
   c_in_env_extended_with_k_binders : @kernel.Constr,
 ) -> ProjectibilityStatus raise {
@@ -757,8 +768,8 @@ fn invert_invertible_arg(
   fullenv : @kernel.Env,
   evd : @engine.EvarMap,
   aliases : Aliases,
-  k : Int,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  k : Int32,
+  ev : (Int32, @clib.SList[@kernel.Constr]),
   args2 : Array[@kernel.Constr],
 ) -> Array[@kernel.Constr] raise {
   let (evk, argsv) = ev
@@ -804,7 +815,7 @@ fn filter_effective_candidates(
 /// [filter_candidates evd evk filter candidates_update]
 fn filter_candidates(
   evd : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
   filter : @engine.Filter?,
   candidates_update : Update[Array[@kernel.Constr]],
 ) -> Update[Array[@kernel.Constr]] raise {
@@ -832,13 +843,15 @@ fn filter_candidates(
 fn closure_of_filter(
   can_drop~ : Bool,
   evd : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
   filter : @engine.Filter?,
 ) -> @engine.Filter? raise {
   guard filter is Some(filter) else { None }
   let evi = evd.find_undefined(evk)
   let ctxt = @engine.evar_context(evi)
-  fn vars_of_kept_def(decl : @kernel.NamedDecl) -> @sorted_set.SortedSet[String] {
+  fn vars_of_kept_def(
+    decl : @kernel.NamedDecl,
+  ) -> @sorted_set.SortedSet[String] {
     match decl {
       NLocalAssum(_) => @sorted_set.SortedSet::empty()
       NLocalDef(_, _, b, t) =>
@@ -892,7 +905,7 @@ fn closure_of_filter(
 fn restrict_hyps(
   can_drop~ : Bool,
   evd : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
   filter : @engine.Filter,
   candidates : Update[Array[@kernel.Constr]],
 ) -> (@engine.Filter?, Update[Array[@kernel.Constr]]) raise {
@@ -907,10 +920,10 @@ fn restrict_hyps(
 fn do_restrict_hyps(
   can_drop~ : Bool,
   evd : @engine.EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
   filter : @engine.Filter?,
   candidates : Update[Array[@kernel.Constr]],
-) -> (@engine.EvarMap, (Int, @clib.SList[@kernel.Constr])) raise {
+) -> (@engine.EvarMap, (Int32, @clib.SList[@kernel.Constr])) raise {
   let (evk, _) = ev
   let (filter, candidates) = match filter {
     None => (None, candidates)
@@ -935,7 +948,7 @@ fn postpone_non_unique_projection(
   env : @kernel.Env,
   evd : @engine.EvarMap,
   pbty : Bool?,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
   sols : @list.List[(String, EvarProjection)],
   rhs : @kernel.Constr,
 ) -> @engine.EvarMap raise {
@@ -996,8 +1009,8 @@ fn restrict_candidates(
   env : @kernel.Env,
   evd : @engine.EvarMap,
   filter1 : @engine.Filter?,
-  ev1 : (Int, @clib.SList[@kernel.Constr]),
-  ev2 : (Int, @clib.SList[@kernel.Constr]),
+  ev1 : (Int32, @clib.SList[@kernel.Constr]),
+  ev2 : (Int32, @clib.SList[@kernel.Constr]),
 ) -> Update[Array[@kernel.Constr]] raise {
   let (evk1, argsv1) = ev1
   let (evk2, argsv2) = ev2
@@ -1041,8 +1054,8 @@ fn is_constrainable_in(
   top : Bool,
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  k : Int,
-  g : (Int, (@sorted_set.SortedSet[Int], @sorted_set.SortedSet[String])),
+  k : Int32,
+  g : (Int32, (@sorted_set.SortedSet[Int32], @sorted_set.SortedSet[String])),
   t : @kernel.Constr,
 ) -> Bool {
   let (evk, (fv_rels, fv_ids)) = g
@@ -1057,7 +1070,8 @@ fn is_constrainable_in(
         params.iter().all(p => is_constrainable_in(false, env, evd, k, g, p))
       }
     }
-    Ind(_) => args.iter().all(a => is_constrainable_in(false, env, evd, k, g, a))
+    Ind(_) =>
+      args.iter().all(a => is_constrainable_in(false, env, evd, k, g, a))
     Prod(_, t1, t2) =>
       is_constrainable_in(false, env, evd, k, g, t1) &&
       is_constrainable_in(false, env, evd, k, g, t2)
@@ -1081,12 +1095,12 @@ fn has_constrainable_free_vars(
   evd : @engine.EvarMap,
   aliases : Aliases,
   force : Bool,
-  k : Int,
-  ev : Int,
+  k : Int32,
+  ev : Int32,
   fvs : (
-    @sorted_set.SortedSet[Int],
+    @sorted_set.SortedSet[Int32],
     @sorted_set.SortedSet[String],
-    @sorted_set.SortedSet[Int],
+    @sorted_set.SortedSet[Int32],
     @sorted_set.SortedSet[String],
   ),
   t : @kernel.Constr,
@@ -1129,10 +1143,10 @@ fn project_evar_on_evar(
   env : @kernel.Env,
   evd : @engine.EvarMap,
   aliases : Aliases,
-  k2 : Int,
+  k2 : Int32,
   pbty : Bool?,
-  ev1 : (Int, @clib.SList[@kernel.Constr]),
-  ev2 : (Int, @clib.SList[@kernel.Constr]),
+  ev1 : (Int32, @clib.SList[@kernel.Constr]),
+  ev2 : (Int32, @clib.SList[@kernel.Constr]),
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
   let (evk1, argsv1) = ev1
   let (evk2, argsv2) = ev2
@@ -1141,8 +1155,9 @@ fn project_evar_on_evar(
     // This ensures that the named context of [evk2] is a permutation of the
     // one from [env]. In particular its filter must be trivial.
     argsv2.length() == env.named_context_val().length() &&
-    argsv1.skip_for_all(arg => noccur_evar(env, evd, evk2, arg) &&
-      @engine.Vars::closed0(evd, arg)) &&
+    argsv1.skip_for_all(arg => {
+      noccur_evar(env, evd, evk2, arg) && @engine.Vars::closed0(evd, arg)
+    }) &&
     @engine.evar_candidates(evd.find_undefined(evk2)) is None {
     return (evd, @engine.mk_evar(ev1))
   }
@@ -1157,7 +1172,9 @@ fn project_evar_on_evar(
   let filter1 = restrict_upon_filter(
     evd,
     evk1,
-    a => has_constrainable_free_vars(env, evd, aliases, force, k2, evk2, fvs2, a),
+    a => {
+      has_constrainable_free_vars(env, evd, aliases, force, k2, evk2, fvs2, a)
+    },
     argsv1,
   )
   let candidates1 = restrict_candidates(
@@ -1182,8 +1199,7 @@ fn project_evar_on_evar(
     filter1,
     candidates1,
   ) catch {
-    EvarSolvedWhileRestricting(evd, ev1) =>
-      raise EvarSolvedOnTheFly(evd, ev1)
+    EvarSolvedWhileRestricting(evd, ev1) => raise EvarSolvedOnTheFly(evd, ev1)
     e => raise e
   }
   let (evk1_2, _) = ev1_2
@@ -1206,8 +1222,8 @@ fn project_evar_on_evar(
 /// [update_evar_info ev1 ev2 evd]: we update the source of obligation evars
 /// during evar-evar unifications.
 fn update_evar_info(
-  ev1 : Int,
-  ev2 : Int,
+  ev1 : Int32,
+  ev2 : Int32,
   evd : @engine.EvarMap,
 ) -> @engine.EvarMap raise {
   let evi1 = evd.find(ev1)
@@ -1226,8 +1242,8 @@ fn solve_evar_evar_l2r(
   evd : @engine.EvarMap,
   aliases : Aliases,
   pbty : Bool?,
-  ev1 : (Int, @clib.SList[@kernel.Constr]),
-  ev2 : (Int, @clib.SList[@kernel.Constr]),
+  ev1 : (Int32, @clib.SList[@kernel.Constr]),
+  ev2 : (Int32, @clib.SList[@kernel.Constr]),
 ) -> @engine.EvarMap raise {
   let (evk2, _) = ev2
   try {
@@ -1242,8 +1258,10 @@ fn solve_evar_evar_l2r(
     }
     define_and_check_evar_instance(
       // [c] is the evar built above: [DestKO] cannot be raised
-      (evd, evk, c) => evd.define_with_evar(evk, c) catch {
-        _ => abort("unreachable")
+      (evd, evk, c) => {
+        evd.define_with_evar(evk, c) catch {
+          _ => abort("unreachable")
+        }
       },
       unify,
       flags,
@@ -1271,8 +1289,8 @@ fn opp_problem(p : Bool?) -> Bool? {
 /// [preferred_orientation evd evk1 evk2]
 fn preferred_orientation(
   evd : @engine.EvarMap,
-  evk1 : Int,
-  evk2 : Int,
+  evk1 : Int32,
+  evk2 : Int32,
 ) -> Bool {
   if evd.is_obligation_evar(evk1) {
     true
@@ -1293,8 +1311,8 @@ fn solve_evar_evar_aux(
   env : @kernel.Env,
   evd : @engine.EvarMap,
   pbty : Bool?,
-  ev1 : (Int, @clib.SList[@kernel.Constr]),
-  ev2 : (Int, @clib.SList[@kernel.Constr]),
+  ev1 : (Int32, @clib.SList[@kernel.Constr]),
+  ev2 : (Int32, @clib.SList[@kernel.Constr]),
 ) -> @engine.EvarMap raise {
   let (evk1, _) = ev1
   let (evk2, _) = ev2
@@ -1388,12 +1406,12 @@ fn solve_evar_evar_aux(
 /// exception [IllTypedInstance] is raised. Precondition: evk1 is not
 /// frozen.
 pub fn solve_evar_evar(
-  force? : Bool = false,
+  force~ : Bool = false,
   f : (
     @kernel.Env,
     @engine.EvarMap,
     Bool?,
-    (Int, @clib.SList[@kernel.Constr]),
+    (Int32, @clib.SList[@kernel.Constr]),
     @kernel.Constr,
   ) -> @engine.EvarMap raise,
   unify : Unifier,
@@ -1401,8 +1419,8 @@ pub fn solve_evar_evar(
   env : @kernel.Env,
   evd : @engine.EvarMap,
   pbty : Bool?,
-  ev1 : (Int, @clib.SList[@kernel.Constr]),
-  ev2 : (Int, @clib.SList[@kernel.Constr]),
+  ev1 : (Int32, @clib.SList[@kernel.Constr]),
+  ev2 : (Int32, @clib.SList[@kernel.Constr]),
 ) -> @engine.EvarMap raise {
   let (evk1, _) = ev1
   let (evk2, _) = ev2
@@ -1447,17 +1465,17 @@ pub fn solve_evar_evar(
 /// are discarded (i.e. ?e is redefined so that it does not depend on these
 /// args).
 pub fn solve_refl(
-  can_drop? : Bool = false,
+  can_drop~ : Bool = false,
   unify : ConversionCheck,
   flags : UnifyFlags,
   env : @kernel.Env,
   evd : @engine.EvarMap,
   pbty : Bool?,
-  evk : Int,
+  evk : Int32,
   argsv1 : @clib.SList[@kernel.Constr],
   argsv2 : @clib.SList[@kernel.Constr],
 ) -> @engine.EvarMap raise {
-  let evdref : Ref[@engine.EvarMap] = { val: evd }
+  let evdref : Ref[@engine.EvarMap] = { val: evd, }
   fn eq_constr(c1 : @kernel.Constr, c2 : @kernel.Constr) -> Bool raise {
     match @engine.eq_constr_universes(env, evdref.val, c1, c2) {
       None => false
@@ -1475,7 +1493,7 @@ pub fn solve_refl(
   let argsv1e = @engine.expand_existential(evdref.val, (evk, argsv1))
   let argsv2e = @engine.expand_existential(evdref.val, (evk, argsv2))
   let all_eq = argsv1e.length() == argsv2e.length() &&
-    {
+    ({
       let mut ok = true
       for i in 0..<argsv1e.length() {
         if !eq_constr(argsv1e[i], argsv2e[i]) {
@@ -1484,7 +1502,7 @@ pub fn solve_refl(
         }
       }
       ok
-    }
+    })
   if all_eq {
     return evdref.val
   }
@@ -1493,15 +1511,9 @@ pub fn solve_refl(
   let untypedfilter = restrict_upon_filter(
     evd,
     evk,
-    (p : (@kernel.Constr, @kernel.Constr)) => unify(
-      flags,
-      TermUnification,
-      env,
-      evd,
-      CONV,
-      p.0,
-      p.1,
-    ),
+    (p : (@kernel.Constr, @kernel.Constr)) => {
+      unify(flags, TermUnification, env, evd, CONV, p.0, p.1)
+    },
     args,
   )
   let candidates = filter_candidates(evd, evk, untypedfilter, NoUpdate)
@@ -1523,7 +1535,12 @@ pub fn solve_refl(
   } else if !allowed {
     // We cannot prune a frozen evar
     add_conv_oriented_pb(
-      (pbty, env, @engine.mk_evar((evk, argsv1)), @engine.mk_evar((evk, argsv2))),
+      (
+        pbty,
+        env,
+        @engine.mk_evar((evk, argsv1)),
+        @engine.mk_evar((evk, argsv2)),
+      ),
       evd,
     )
   } else {
@@ -1546,7 +1563,7 @@ fn solve_candidates(
   flags : UnifyFlags,
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
   rhs : @kernel.Constr,
 ) -> @engine.EvarMap raise {
   let (evk, argsv) = ev
@@ -1599,10 +1616,12 @@ fn solve_candidates(
 /// [occur_evar_upto_types sigma n c]
 fn occur_evar_upto_types(
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> Bool {
-  let seen : Ref[@sorted_set.SortedSet[Int]] = { val: @sorted_set.SortedSet::empty() }
+  let seen : Ref[@sorted_set.SortedSet[Int32]] = {
+    val: @sorted_set.SortedSet::empty(),
+  }
   fn occur_rec(c : @kernel.Constr) -> Unit raise EvarsolveExn {
     match @engine.kind(sigma, c) {
       Evar(sp, _) if sp == n => raise EvsOccur
@@ -1615,7 +1634,12 @@ fn occur_evar_upto_types(
         }
       // (not in upstream: deep applications by a loop)
       App(_) =>
-        @kernel.fold_app_spine(c => @engine.kind(sigma, c), (_, c) => occur_rec(c), (), c)
+        @kernel.fold_app_spine(
+          c => @engine.kind(sigma, c),
+          (_, c) => occur_rec(c),
+          (),
+          c,
+        )
       _ => @engine.iter_e(sigma, occur_rec, c)
     }
   }
@@ -1637,7 +1661,7 @@ pub fn instantiate_evar(
   flags : UnifyFlags,
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
   body : @kernel.Constr,
 ) -> @engine.EvarMap raise {
   // Check instance freezing the evar to be defined, as checking could
@@ -1662,7 +1686,7 @@ fn project_variable(
   sigma : @engine.EvarMap,
   aliases : Aliases,
   subst : ESubst,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
   t : Alias,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
   let (evk, _) = ev
@@ -1701,17 +1725,16 @@ fn project_variable(
       )
       let (evk2, argsv2) = ev2
       let ts = expansions_of_var(aliases, t)
-      let test_ = (c : @kernel.Constr) => @engine.is_evar(sigma, c) ||
-        ts.any(a => is_alias(sigma, c, a))
+      let test_ = (c : @kernel.Constr) => {
+        @engine.is_evar(sigma, c) || ts.any(a => is_alias(sigma, c, a))
+      }
       let argsv2e = @engine.expand_existential(sigma, (evk, argsv2))
       let filter = restrict_upon_filter(sigma, evk, c => test_(c), argsv2e)
       let filter = closure_of_filter(can_drop=choose, sigma, evk2, filter)
       let candidates = extract_candidates(sols)
       let sigma = match candidates {
         NoUpdate => {
-          let (sigma, ev3) = restrict_applied_evar(
-            sigma, ev2, filter, NoUpdate,
-          )
+          let (sigma, ev3) = restrict_applied_evar(sigma, ev2, filter, NoUpdate)
           add_conv_oriented_pb(
             tail=false,
             (None, env, @engine.mk_evar(ev3), t2),
@@ -1735,7 +1758,7 @@ priv struct InvertCtx {
   choose : Bool
   imitate_defs : Bool
   env : @kernel.Env
-  ev : (Int, @clib.SList[@kernel.Constr])
+  ev : (Int32, @clib.SList[@kernel.Constr])
   rhs : @kernel.Constr
   aliases : Aliases
   subst : ESubst
@@ -1748,16 +1771,18 @@ priv struct InvertCtx {
 
 ///|
 fn InvertCtx::define_fun(self : InvertCtx) -> DefineFun {
-  (env, sigma, pbty, ev, t) => evar_define(
-    self.unify,
-    self.flags,
-    choose=self.choose,
-    env,
-    sigma,
-    pbty,
-    ev,
-    t,
-  )
+  (env, sigma, pbty, ev, t) => {
+    evar_define(
+      self.unify,
+      self.flags,
+      choose=self.choose,
+      env,
+      sigma,
+      pbty,
+      ev,
+      t,
+    )
+  }
 }
 
 ///|
@@ -1787,7 +1812,7 @@ fn InvertCtx::project_variable(
 /// [imitate (env', k) (progress, sigma) t] of [invert_definition]
 fn invert_imitate(
   ctx : InvertCtx,
-  envk : (@kernel.Env, Int),
+  envk : (@kernel.Env, Int32),
   ps : (Bool, @engine.EvarMap),
   t : @kernel.Constr,
 ) -> ((Bool, @engine.EvarMap), @kernel.Constr) raise {
@@ -1801,7 +1826,12 @@ fn invert_imitate(
         LocalDef(_, b, _) =>
           ctx.project_variable(progress~, sigma, RelAlias(i - k)) catch {
             NotInvertibleUsingOurAlgorithm(_) if ctx.imitate_defs =>
-              invert_imitate(ctx, envk, (progress, sigma), @engine.Vars::lift(i, b))
+              invert_imitate(
+                ctx,
+                envk,
+                (progress, sigma),
+                @engine.Vars::lift(i, b),
+              )
             e => raise e
           }
       }
@@ -1993,11 +2023,11 @@ fn invert_imitate(
 fn invert_imitate_rec(
   ctx : InvertCtx,
   progress~ : Bool,
-  envk : (@kernel.Env, Int),
+  envk : (@kernel.Env, Int32),
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> ((Bool, @engine.EvarMap), @kernel.Constr) raise {
-  let g : (@kernel.RelDecl, (@kernel.Env, Int)) -> (@kernel.Env, Int) raise = (
+  let g : (@kernel.RelDecl, (@kernel.Env, Int32)) -> (@kernel.Env, Int32) raise = (
     d,
     envk,
   ) => (envk.0.push_rel(d), envk.1 + 1)
@@ -2025,7 +2055,7 @@ fn invert_definition(
   env : @kernel.Env,
   evd : @engine.EvarMap,
   pbty : Bool?,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
   rhs : @kernel.Constr,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
   ignore(pbty)
@@ -2104,12 +2134,12 @@ fn invert_definition(
 pub fn evar_define(
   unify : Unifier,
   flags : UnifyFlags,
-  choose? : Bool = false,
-  imitate_defs? : Bool = true,
+  choose~ : Bool = false,
+  imitate_defs~ : Bool = true,
   env : @kernel.Env,
   evd : @engine.EvarMap,
   pbty : Bool?,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
   rhs : @kernel.Constr,
 ) -> @engine.EvarMap raise {
   let (evk, argsv) = ev
@@ -2130,9 +2160,9 @@ pub fn evar_define(
       } else {
         solve_evar_evar(
           force=choose,
-          (env, evd, pbty, ev, t) => evar_define(
-            unify, flags, env, evd, pbty, ev, t,
-          ),
+          (env, evd, pbty, ev, t) => {
+            evar_define(unify, flags, env, evd, pbty, ev, t)
+          },
           unify,
           flags,
           env,
@@ -2179,9 +2209,9 @@ pub fn evar_define(
               match @engine.kind(evd, c) {
                 Evar(evk2, argsv2) if evk == evk2 =>
                   solve_refl(
-                    (_, _, env, sigma, pb, c, c2) => is_fconv(
-                      pb, env, sigma, c, c2,
-                    ),
+                    (_, _, env, sigma, pb, c, c2) => {
+                      is_fconv(pb, env, sigma, c, c2)
+                    },
                     flags,
                     env,
                     evd,
@@ -2233,11 +2263,11 @@ pub fn reconsider_unif_constraints(
 pub fn solve_simple_eqn(
   unify : Unifier,
   flags : UnifyFlags,
-  choose? : Bool = false,
-  imitate_defs? : Bool = true,
+  choose~ : Bool = false,
+  imitate_defs~ : Bool = true,
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  pb : (Bool?, (Int, @clib.SList[@kernel.Constr]), @kernel.Constr),
+  pb : (Bool?, (Int32, @clib.SList[@kernel.Constr]), @kernel.Constr),
 ) -> UnificationResult raise {
   let (pbty, ev1, t2) = pb
   let (evk1, _) = ev1

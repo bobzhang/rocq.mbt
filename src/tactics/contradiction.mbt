@@ -17,9 +17,8 @@ fn contra_mk_absurd_proof(
   r : @kernel.Relevance,
   t : @kernel.Constr,
 ) -> @engine.Tactic[Unit] raise {
-  @engine.tcl_bind(
-    pf_constr_of_global(@library.lib_ref("core.not.type")),
-    rocq_not => @proofs.refine(typecheck=true, sigma => {
+  @engine.tcl_bind(pf_constr_of_global(@library.lib_ref("core.not.type")), rocq_not => {
+    @proofs.refine(typecheck=true, sigma => {
       let (sigma, negev) = @engine.new_evar(
         env,
         sigma,
@@ -27,8 +26,8 @@ fn contra_mk_absurd_proof(
       )
       let (sigma, ev) = @engine.new_evar(relevance=r, env, sigma, t)
       (sigma, @kernel.mk_app(negev, [ev]))
-    }),
-  )
+    })
+  })
 }
 
 ///|
@@ -56,9 +55,7 @@ fn contra_filter_hyp(
   f : (@kernel.Constr) -> Bool raise,
   tac : (String) -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] {
-  fn seek(
-    l : @list.List[@kernel.NamedDecl],
-  ) -> @engine.Tactic[Unit] raise {
+  fn seek(l : @list.List[@kernel.NamedDecl]) -> @engine.Tactic[Unit] raise {
     match l {
       Empty => @engine.tcl_zero(@library.NotFound)
       More(d, tail=rest) =>
@@ -121,14 +118,18 @@ fn contra_seek_neg(
                   let env = gl.env()
                   contra_filter_hyp(
                     typ => @pretyping.is_conv_leq(env, sigma, typ, t),
-                    id2 => simplest_elim(
-                      @kernel.mk_app(@engine.mk_var(id), [@engine.mk_var(id2)]),
-                    ),
+                    id2 => {
+                      simplest_elim(
+                        @kernel.mk_app(@engine.mk_var(id), [@engine.mk_var(id2)]),
+                      )
+                    },
                   )
                 }),
-                e => match e {
-                  @library.NotFound => contra_seek_neg(env, sigma, rest)
-                  e => @engine.tcl_zero(e)
+                e => {
+                  match e {
+                    @library.NotFound => contra_seek_neg(env, sigma, rest)
+                    e => @engine.tcl_zero(e)
+                  }
                 },
               ),
             )
@@ -179,16 +180,17 @@ fn contra_contradiction_term(
     } else {
       @engine.tcl_orelse(
         if lbind is NoBindings {
-          contra_filter_hyp(
-            c => contra_is_negation_of(env, sigma, typ, c),
-            id => simplest_elim(@kernel.mk_app(@engine.mk_var(id), [c])),
-          )
+          contra_filter_hyp(c => contra_is_negation_of(env, sigma, typ, c), id => {
+            simplest_elim(@kernel.mk_app(@engine.mk_var(id), [c]))
+          })
         } else {
           @engine.tcl_zero(@library.NotFound)
         },
-        e => match e {
-          @library.NotFound => tcl_zeromsg(@lib.str("Not a contradiction."))
-          e => @engine.tcl_zero(e)
+        e => {
+          match e {
+            @library.NotFound => tcl_zeromsg(@lib.str("Not a contradiction."))
+            e => @engine.tcl_zero(e)
+          }
         },
       )
     }

@@ -116,10 +116,12 @@ let cdebug_warn_unknown_debug : WarnMsg[String] = CWarnings::create(
 ///|
 /// [CDebug.get_flags ()]: the value of the "Debug" option.
 pub fn CDebug::get_flags() -> String {
-  let pp_flag = (name : String, flag : Bool) => if flag {
-    name
-  } else {
-    "-" + name
+  let pp_flag = (name : String, flag : Bool) => {
+    if flag {
+      name
+    } else {
+      "-" + name
+    }
   }
   // [CString.Map.fold] prepends: the flags end in decreasing order
   let flags = []

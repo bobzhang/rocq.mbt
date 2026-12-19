@@ -68,10 +68,10 @@ fn haskell_preamble(
   used_modules : @sorted_set.SortedSet[@kernel.DirPath],
   usf : UnsafeNeeds,
 ) -> @lib.Pp {
-  let pp_import = (dp : @kernel.DirPath) => @lib.str(
-      "import qualified " + string_of_modfile(table.get_table(), dp),
-    ) +
+  let pp_import = (dp : @kernel.DirPath) => {
+    @lib.str("import qualified " + string_of_modfile(table.get_table(), dp)) +
     fnl()
+  }
   (if !(usf.magic || usf.tunknown) {
     @lib.mt()
   } else {
@@ -204,7 +204,7 @@ fn[A] haskell_list_hd(l : @list.List[A]) -> A {
 
 ///|
 /// [List.nth l i] ([None] for [Failure _]).
-fn[A] haskell_list_nth_opt(l : @list.List[A], i : Int) -> A? {
+fn[A] haskell_list_nth_opt(l : @list.List[A], i : Int32) -> A? {
   if i < 0 {
     abort("List.nth: invalid argument")
   }
@@ -382,14 +382,9 @@ fn haskell_pp_expr(
           dummy_lams(ast_lift(1, e), 1)
         }
       }
-      let pp_branch = (tr : MlBranch) => haskell_pp_expr(
-          table,
-          true,
-          env,
-          nil,
-          mkfun(tr),
-        ) +
-        fnl()
+      let pp_branch = (tr : MlBranch) => {
+        haskell_pp_expr(table, true, env, nil, mkfun(tr)) + fnl()
+      }
       // OCaml evaluates the operands of [++] right to left
       let pt = haskell_pp_expr(table, true, env, nil, t)
       let pbr = bk_prvect(pp_branch, pv)
@@ -422,9 +417,7 @@ fn haskell_pp_expr(
       match msg_of_implicit(k) {
         "" => @lib.str("__")
         s =>
-          @lib.str("__") +
-          @lib.spc() +
-          haskell_pp_bracket_comment(@lib.str(s))
+          @lib.str("__") + @lib.spc() + haskell_pp_bracket_comment(@lib.str(s))
       }
     MLmagic(a) =>
       pp_apply(
@@ -522,14 +515,16 @@ fn haskell_pp_one_pat(table : State, env : Env, br : MlBranch) -> @lib.Pp raise 
 
 ///|
 /// [pp_pat table env pv]
-fn haskell_pp_pat(table : State, env : Env, pv : Array[MlBranch]) -> @lib.Pp raise {
+fn haskell_pp_pat(
+  table : State,
+  env : Env,
+  pv : Array[MlBranch],
+) -> @lib.Pp raise {
   bk_prvecti(
-    (i, _) => haskell_pp_one_pat(table, env, pv[i]) +
-      (if i == pv.length() - 1 {
-        @lib.str("}")
-      } else {
-        @lib.str(";") + fnl()
-      }),
+    (i, _) => {
+      haskell_pp_one_pat(table, env, pv[i]) +
+      (if i == pv.length() - 1 { @lib.str("}") } else { @lib.str(";") + fnl() })
+    },
     pv,
   )
 }
@@ -541,7 +536,7 @@ fn haskell_pp_fix(
   table : State,
   par : Bool,
   env : Env,
-  i : Int,
+  i : Int32,
   fix : (Array[String], Array[MlAst]),
   args : @list.List[@lib.Pp],
 ) -> @lib.Pp raise {
@@ -678,7 +673,7 @@ fn haskell_pp_one_ind(
 fn haskell_pp_ind(
   table : State,
   first : Bool,
-  i : Int,
+  i : Int32,
   ind : MlInd,
 ) -> @lib.Pp raise {
   if i >= ind.ind_packets.length() {
@@ -718,7 +713,7 @@ fn haskell_pp_decl(table : State, d : MlDecl) -> @lib.Pp raise {
         @lib.mt()
       } else {
         let l = rename_tvars(haskell_keywords, l)
-        let st = match (try Some(find_type_custom(r)) catch { _ => None }) {
+        let st = match (Some(find_type_custom(r)) catch { _ => None }) {
           Some((ids, s)) =>
             @lib.prlist(id => @lib.str(id + " "), ids) +
             @lib.str("=") +
@@ -734,15 +729,20 @@ fn haskell_pp_decl(table : State, d : MlDecl) -> @lib.Pp raise {
         }
         @lib.hov(
           2,
-          @lib.str("type ") + haskell_pp_global(table, Type, r) + @lib.spc() + st,
+          @lib.str("type ") +
+          haskell_pp_global(table, Type, r) +
+          @lib.spc() +
+          st,
         ) +
         fnl2()
       }
     Dfix(rv, defs, typs) => {
-      let names = rv.map(r => if is_inline_custom(r) {
-        @lib.mt()
-      } else {
-        haskell_pp_global(table, Term, r)
+      let names = rv.map(r => {
+        if is_inline_custom(r) {
+          @lib.mt()
+        } else {
+          haskell_pp_global(table, Term, r)
+        }
       })
       bk_prvecti(
         (i, r) => {
@@ -780,11 +780,16 @@ fn haskell_pp_decl(table : State, d : MlDecl) -> @lib.Pp raise {
         let def = if is_custom(r) {
           @lib.hov(0, e + @lib.str(" = ") + @lib.str(find_custom(r)) + fnl2())
         } else {
-          @lib.hov(0, haskell_pp_function(table, empty_env(table), e, a) + fnl2())
+          @lib.hov(
+            0,
+            haskell_pp_function(table, empty_env(table), e, a) + fnl2(),
+          )
         }
         @lib.hov(
           2,
-          e + @lib.str(" :: ") + haskell_pp_type(table, false, @list.List([]), t),
+          e +
+          @lib.str(" :: ") +
+          haskell_pp_type(table, false, @list.List([]), t),
         ) +
         fnl() +
         def
@@ -821,10 +826,9 @@ fn haskell_pp_module_expr(table : State, me : MlModuleExpr) -> @lib.Pp raise {
 fn haskell_pp_struct(table : State, s : MlStructure) -> @lib.Pp raise {
   let pp_sel = (x : (@kernel.ModPath, MlModuleStructure)) => {
     let (mp, sel) = x
-    table.with_visibility(mp, @list.List([]), table => bk_prlist_strict(
-      e => haskell_pp_structure_elem(table, e),
-      sel,
-    ))
+    table.with_visibility(mp, @list.List([]), table => {
+      bk_prlist_strict(e => haskell_pp_structure_elem(table, e), sel)
+    })
   }
   bk_prlist_strict(pp_sel, s)
 }

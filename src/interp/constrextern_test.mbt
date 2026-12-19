@@ -34,15 +34,23 @@ fn cextt_show(c : @interp.ConstrExpr) -> String {
       sb.write_string(")")
       sb.to_string()
     }
-    CLambdaN(bl, b) => "(fun " + cextt_show_binders(bl) + " => " + cextt_show(b) + ")"
-    CProdN(bl, b) => "(forall " + cextt_show_binders(bl) + ", " + cextt_show(b) + ")"
+    CLambdaN(bl, b) =>
+      "(fun " + cextt_show_binders(bl) + " => " + cextt_show(b) + ")"
+    CProdN(bl, b) =>
+      "(forall " + cextt_show_binders(bl) + ", " + cextt_show(b) + ")"
     CLetIn(na, b, t, c) => {
       let t = match t {
         None => ""
         Some(t) => " : " + cextt_show(t)
       }
-      "(let " + cextt_name(na.v) + t + " := " + cextt_show(b) + " in " +
-      cextt_show(c) + ")"
+      "(let " +
+      cextt_name(na.v) +
+      t +
+      " := " +
+      cextt_show(b) +
+      " in " +
+      cextt_show(c) +
+      ")"
     }
     CCases(_, _, tml, eqns) => {
       let sb = StringBuilder()
@@ -69,7 +77,8 @@ fn cextt_show(c : @interp.ConstrExpr) -> String {
       sb.write_string("[" + ntn.ntn_key)
       for a in subst {
         match a {
-          NtnTypeArg(NtnTypeArgConstr(c)) => sb.write_string(" " + cextt_show(c))
+          NtnTypeArg(NtnTypeArgConstr(c)) =>
+            sb.write_string(" " + cextt_show(c))
           _ => sb.write_string(" ?")
         }
       }
@@ -85,7 +94,9 @@ fn cextt_show(c : @interp.ConstrExpr) -> String {
       let sb = StringBuilder()
       sb.write_string("{|")
       for x in l {
-        sb.write_string(" " + @library.string_of_qualid(x.0) + " := " + cextt_show(x.1) + ";")
+        sb.write_string(
+          " " + @library.string_of_qualid(x.0) + " := " + cextt_show(x.1) + ";",
+        )
       }
       sb.write_string(" |}")
       sb.to_string()
@@ -151,7 +162,8 @@ fn cextt_show_pat(p : @interp.CasesPatternExpr) -> String {
       sb.write_string(")")
       sb.to_string()
     }
-    CPatAlias(p, na) => "(" + cextt_show_pat(p) + " as " + cextt_name(na.v) + ")"
+    CPatAlias(p, na) =>
+      "(" + cextt_show_pat(p) + " as " + cextt_name(na.v) + ")"
     CPatPrim(Number(n)) => @interp.signed_to_string(n)
     _ => "<pat>"
   }
@@ -163,7 +175,7 @@ fn cextt_flags() -> @pretyping.PrintingFlags {
   let flags = @pretyping.PrintingFlags::current()
   {
     ..flags,
-    extern_: { ..flags.extern_, notations: false, raw_literals: true },
+    extern_: { ..flags.extern_, notations: false, raw_literals: true, },
   }
 }
 
@@ -187,7 +199,7 @@ fn cextt_app(
 
 ///|
 fn cextt_extern(
-  flags? : @pretyping.PrintingFlags = cextt_flags(),
+  flags~ : @pretyping.PrintingFlags = cextt_flags(),
   env : @kernel.Env,
   c : @kernel.Constr,
 ) -> @interp.ConstrExpr raise {
@@ -239,9 +251,7 @@ fn cextt_id_ref() -> @kernel.GlobRef raise {
 test "constrextern: applications of constructors" {
   let env = it_setup()
   // S (S O)
-  let c = @kernel.mk_app(cextt_s(), [
-    @kernel.mk_app(cextt_s(), [cextt_o()]),
-  ])
+  let c = @kernel.mk_app(cextt_s(), [@kernel.mk_app(cextt_s(), [cextt_o()])])
   let e = cextt_extern(env, c)
   let expected = cextt_app(cextt_ref("S"), [
     cextt_app(cextt_ref("S"), [cextt_ref("O")]),
@@ -296,7 +306,10 @@ test "constrextern: binders" {
       cextt_gref(ConstructRef(it_o_c())),
       Some(cextt_gref(IndRef(it_nat_ind()))),
       cextt_g(
-        GApp(cextt_gref(ConstructRef(it_s_c())), @list.List([cextt_g(GVar("x"))])),
+        GApp(
+          cextt_gref(ConstructRef(it_s_c())),
+          @list.List([cextt_g(GVar("x"))]),
+        ),
       ),
     ),
   )
@@ -334,7 +347,9 @@ test "constrextern: match on nat" {
     @lib.CAst::make(
       (@list.List([]), @list.List([pat_o]), cextt_gref(ConstructRef(it_o_c()))),
     ),
-    @lib.CAst::make((@list.List(["m"]), @list.List([pat_s]), cextt_g(GVar("m")))),
+    @lib.CAst::make(
+      (@list.List(["m"]), @list.List([pat_s]), cextt_g(GVar("m"))),
+    ),
   ])
   let g = cextt_g(
     GLambda(
@@ -358,24 +373,27 @@ test "constrextern: match on nat" {
     @engine.EvarMap::from_env(env),
   )
   let e = @interp.extern_glob_constr(eenv, g)
-  assert_eq(cextt_show(e), "(fun (n : nat) => (match n with | (O) => O | (S m) => m end))")
-  let branch = (
-    pl : Array[@interp.CasesPatternExpr],
-    rhs : @interp.ConstrExpr,
-  ) => @lib.CAst::make((@list.List([@list.List(pl)]), rhs))
-  let cpat = (
-    c : String,
-    args : Array[@interp.CasesPatternExpr],
-  ) => @lib.CAst::make(
-    @interp.CasesPatternExprR::CPatCstr(
-      @library.qualid_of_ident(c),
-      None,
-      @list.List(args),
-    ),
+  assert_eq(
+    cextt_show(e),
+    "(fun (n : nat) => (match n with | (O) => O | (S m) => m end))",
   )
-  let atom = (s : String) => @lib.CAst::make(
-    @interp.CasesPatternExprR::CPatAtom(Some(@library.qualid_of_ident(s))),
-  )
+  let branch = (pl : Array[@interp.CasesPatternExpr], rhs : @interp.ConstrExpr) => {
+    @lib.CAst::make((@list.List([@list.List(pl)]), rhs))
+  }
+  let cpat = (c : String, args : Array[@interp.CasesPatternExpr]) => {
+    @lib.CAst::make(
+      @interp.CasesPatternExprR::CPatCstr(
+        @library.qualid_of_ident(c),
+        None,
+        @list.List(args),
+      ),
+    )
+  }
+  let atom = (s : String) => {
+    @lib.CAst::make(
+      @interp.CasesPatternExprR::CPatAtom(Some(@library.qualid_of_ident(s))),
+    )
+  }
   let expected = @interp.mk_clambda_n(
     @list.List([
       CLocalAssum(
@@ -400,11 +418,7 @@ test "constrextern: match on nat" {
   assert_true(@interp.constr_expr_eq(e, expected))
   // a cases pattern alone, with an alias
   let p = @lib.DAst::make(
-    @pretyping.CasesPatternR::PatCstr(
-      it_s_c(),
-      @list.List([pat_o]),
-      Name("k"),
-    ),
+    @pretyping.CasesPatternR::PatCstr(it_s_c(), @list.List([pat_o]), Name("k")),
   )
   let pe = @interp.extern_cases_pattern(
     flags=cextt_flags().extern_,
@@ -427,11 +441,14 @@ test "constrextern: implicit arguments" {
   let e = cextt_extern(env, c)
   assert_eq(cextt_show(e), "(cextt_id O)")
   assert_true(
-    @interp.constr_expr_eq(e, cextt_app(cextt_ref("cextt_id"), [cextt_ref("O")])),
+    @interp.constr_expr_eq(
+      e,
+      cextt_app(cextt_ref("cextt_id"), [cextt_ref("O")]),
+    ),
   )
   // Printing Implicit
   let flags = cextt_flags()
-  let flags_impl = { ..flags, extern_: { ..flags.extern_, implicits: true } }
+  let flags_impl = { ..flags, extern_: { ..flags.extern_, implicits: true, }, }
   let e = cextt_extern(flags=flags_impl, env, c)
   assert_eq(cextt_show(e), "(@cextt_id nat O)")
   let expected = @lib.CAst::make(
@@ -492,10 +509,13 @@ test "constrextern: notations" {
     NtnTypeVarConstr(NtnConstrForConstrAndPatternForPattern),
   )
   let pat : @interp.Interpretation = (@list.List([("x", typ)]), nc)
-  @interp.declare_notation_level(ntn, (
-    { notation_entry: InConstrEntry, notation_level: 10 },
-    @list.List([LevelLe(9)]),
-  ))
+  @interp.declare_notation_level(
+    ntn,
+    (
+      { notation_entry: InConstrEntry, notation_level: 10, },
+      @list.List([LevelLe(9)]),
+    ),
+  )
   @interp.declare_notation(
     (LastLonelyNotation, ntn),
     pat,
@@ -511,7 +531,7 @@ test "constrextern: notations" {
   // (primitive tokens are disabled: other tests declare number notations
   // on nat)
   let flags = @pretyping.PrintingFlags::current()
-  let flags = { ..flags, extern_: { ..flags.extern_, raw_literals: true } }
+  let flags = { ..flags, extern_: { ..flags.extern_, raw_literals: true, }, }
   let e = cextt_extern(flags~, env, c)
   let expected = @lib.CAst::make(
     @interp.ConstrExprR::CNotation(
@@ -537,7 +557,7 @@ test "constrextern: notations" {
 }
 
 ///|
-fn cextt_nat_of_glob(g : @pretyping.GlobConstr) -> Int? {
+fn cextt_nat_of_glob(g : @pretyping.GlobConstr) -> Int32? {
   match g.get() {
     GRef(ConstructRef(c), _) if c == it_o_c() => Some(0)
     GApp(f, More(x, tail=Empty)) =>
@@ -564,12 +584,13 @@ test "constrextern: number notation" {
     }
     g
   }
-  let uninterp : @interp.PrimTokenUninterpreter[@bigint.BigInt] = g => cextt_nat_of_glob(
-    g,
-  ).map(n => @bigint.BigInt::from_int(n))
-  let uid = @interp.register_bignumeral_interpretation("cextt_nat_uid", (
-    interp, uninterp,
-  ))
+  let uninterp : @interp.PrimTokenUninterpreter[@bigint.BigInt] = g => {
+    cextt_nat_of_glob(g).map(n => @bigint.BigInt::from_int(n))
+  }
+  let uid = @interp.register_bignumeral_interpretation(
+    "cextt_nat_uid",
+    (interp, uninterp),
+  )
   @interp.enable_prim_token_interpretation({
     pt_local: false,
     pt_scope: "cextt_num_scope",
@@ -652,11 +673,15 @@ test "constrextern: patterns, sorts, rel contexts, depth" {
     @kernel.mk_app(cextt_s(), [@kernel.mk_app(cextt_s(), [cextt_o()])]),
   ])
   let flags = cextt_flags()
-  let flags = { ..flags, extern_: { ..flags.extern_, depth: Some(3) } }
+  let flags = { ..flags, extern_: { ..flags.extern_, depth: Some(3), }, }
   let e = cextt_extern(flags~, env, c)
   assert_eq(cextt_show(e), "(S (S ...))")
   // extern_type of a dependent product with impargs
-  let c = @kernel.Constr::Prod(it_na("A"), @kernel.mk_set, Prod(it_na("a"), Rel(1), Rel(2)))
+  let c = @kernel.Constr::Prod(
+    it_na("A"),
+    @kernel.mk_set,
+    Prod(it_na("a"), Rel(1), Rel(2)),
+  )
   let e = @interp.extern_type(
     flags=cextt_flags(),
     env,
@@ -699,7 +724,9 @@ test "constrextern: round trip with constrintern" {
   ignore(it_setup())
   ignore(cextt_id_ref())
   // S (S O)
-  let c = cextt_app(cextt_ref("S"), [cextt_app(cextt_ref("S"), [cextt_ref("O")])])
+  let c = cextt_app(cextt_ref("S"), [
+    cextt_app(cextt_ref("S"), [cextt_ref("O")]),
+  ])
   assert_true(@interp.constr_expr_eq(cextt_roundtrip(c), c))
   // fun (x : nat) => S x
   let c = @interp.mk_clambda_n(

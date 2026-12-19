@@ -25,7 +25,12 @@ fn unif_unify_with_eta(
     (Lambda(na, t1, c1p), Lambda(_, t2, c2p)) => {
       let env1 = @engine.push_rel_assum((na, t1), env)
       let substn = unif_unify_0(metas, env, sigma, CONV, flags, t1, t2)
-      let { subst_sigma: sigma, subst_metas: metas, subst_evars: evars, subst_metam: metas0 } = substn
+      let {
+        subst_sigma: sigma,
+        subst_metas: metas,
+        subst_evars: evars,
+        subst_metam: metas0,
+      } = substn
       let (side, s2) = unif_unify_with_eta(
         metas0, keptside, flags, env1, sigma, c1p, c2p,
       )
@@ -91,7 +96,7 @@ fn unif_merge_instances(
       )
       (side, Conv, res)
     }
-    ((IsSubType | Conv) as oppst1, IsSubType | Conv) => {
+    (IsSubType | Conv as oppst1, IsSubType | Conv) => {
       let res = unif_unify_0(metas, env, sigma, CUMUL, flags, c2, c1)
       if oppst1 == st2 {
         (unif_left, st1, res) // arbitrary choice
@@ -101,7 +106,7 @@ fn unif_merge_instances(
         (unif_right, st2, res)
       }
     }
-    ((IsSuperType | Conv) as oppst1, IsSuperType | Conv) => {
+    (IsSuperType | Conv as oppst1, IsSuperType | Conv) => {
       let res = unif_unify_0(metas, env, sigma, CUMUL, flags, c1, c2)
       if oppst1 == st2 {
         (unif_left, st1, res) // arbitrary choice
@@ -112,9 +117,11 @@ fn unif_merge_instances(
       }
     }
     (IsSuperType, IsSubType) =>
-      try
-        (unif_left, IsSubType, unif_unify_0(metas, env, sigma, CUMUL, flags, c2, c1))
-      catch {
+      (
+        unif_left,
+        IsSubType,
+        unif_unify_0(metas, env, sigma, CUMUL, flags, c2, c1),
+      ) catch {
         e if @lib.CErrors::noncritical(e) =>
           (
             unif_right,
@@ -124,13 +131,11 @@ fn unif_merge_instances(
         e => raise e
       }
     (IsSubType, IsSuperType) =>
-      try
-        (
-          unif_left,
-          IsSuperType,
-          unif_unify_0(metas, env, sigma, CUMUL, flags, c1, c2),
-        )
-      catch {
+      (
+        unif_left,
+        IsSuperType,
+        unif_unify_0(metas, env, sigma, CUMUL, flags, c1, c2),
+      ) catch {
         e if @lib.CErrors::noncritical(e) =>
           (
             unif_right,
@@ -256,7 +261,7 @@ fn unif_w_coerce(
   metas : Meta,
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  mv : Int,
+  mv : Int32,
   c : @kernel.Constr,
 ) -> (@engine.EvarMap, Meta, @kernel.Constr) raise {
   let cty = get_type_of(env, evd, c)
@@ -312,7 +317,7 @@ fn unif_unify_type(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   flags : CoreUnifyFlags,
-  mv : Int,
+  mv : Int32,
   status : InstanceConstraint,
   c : @kernel.Constr,
 ) -> Subst0 raise {
@@ -333,8 +338,8 @@ fn unif_unify_type(
 /// [order_metas]: move metas that may need coercion at the end of the list
 /// of instances.
 fn unif_order_metas(metas : @list.List[Metabinding]) -> @list.List[Metabinding] {
-  let early = metas.filter(m => !((m.2).1 is CoerceToType))
-  let late = metas.filter(m => (m.2).1 is CoerceToType)
+  let early = metas.filter(m => !(m.2.1 is CoerceToType))
+  let late = metas.filter(m => m.2.1 is CoerceToType)
   early.concat(late)
 }
 
@@ -345,7 +350,7 @@ fn unif_solve_simple_evar_eqn(
   flags : UnifyFlags,
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
   rhs : @kernel.Constr,
 ) -> @engine.EvarMap raise {
   match
@@ -378,7 +383,7 @@ fn wm_merge_rec(
   evd : @engine.EvarMap,
   metas : @list.List[Metabinding],
   evars : U0Evars,
-  eqns : @list.List[(Int, InstanceConstraint, @kernel.Constr)],
+  eqns : @list.List[(Int32, InstanceConstraint, @kernel.Constr)],
 ) -> (Meta, @engine.EvarMap) raise {
   let env = ctx.env
   let flags = ctx.flags
@@ -458,8 +463,11 @@ fn wm_merge_rec(
       match metas {
         More((mv, c, (status, to_type)), tail=metas1) => {
           let (((evd, metas0, c), (metas2, evars2)), eqns) : (
-            ((@engine.EvarMap, Meta, @kernel.Constr), (@list.List[Metabinding], U0Evars)),
-            @list.List[(Int, InstanceConstraint, @kernel.Constr)],
+            (
+              (@engine.EvarMap, Meta, @kernel.Constr),
+              (@list.List[Metabinding], U0Evars),
+            ),
+            @list.List[(Int32, InstanceConstraint, @kernel.Constr)],
           ) = if ctx.with_types && to_type != TypeProcessed {
             match to_type {
               CoerceToType =>
@@ -516,9 +524,21 @@ fn wm_merge_rec(
                   error_cannot_unify(env, evd, (@engine.mk_meta(mv), c))
                 }
               } else {
-                Meta::meta_assign0(mv, (c, (status, TypeProcessed)), metas0, evd)
+                Meta::meta_assign0(
+                  mv,
+                  (c, (status, TypeProcessed)),
+                  metas0,
+                  evd,
+                )
               }
-              wm_merge_rec(ctx, metas0, evd1, metas2.concat(metas1), evars2, eqns)
+              wm_merge_rec(
+                ctx,
+                metas0,
+                evd1,
+                metas2.concat(metas1),
+                evars2,
+                eqns,
+              )
             }
             None => raise @library.NotFound
           }
@@ -526,8 +546,10 @@ fn wm_merge_rec(
         Empty => {
           // Process type eqns
           fn process_eqns(
-            failures : @list.List[((Int, InstanceConstraint, @kernel.Constr), Error)],
-            eqns : @list.List[(Int, InstanceConstraint, @kernel.Constr)],
+            failures : @list.List[
+              ((Int32, InstanceConstraint, @kernel.Constr), Error),
+            ],
+            eqns : @list.List[(Int32, InstanceConstraint, @kernel.Constr)],
           ) -> (Meta, @engine.EvarMap) raise {
             match eqns {
               More((mv, status, c), tail=eqns1) => {
@@ -575,7 +597,7 @@ fn wm_mimick_undefined_evar(
   flags : CoreUnifyFlags,
   hdc : @kernel.Constr,
   args : Array[@kernel.Constr],
-  sp : Int,
+  sp : Int32,
 ) -> (Meta, @engine.EvarMap) raise {
   let ev = evd.find_undefined(sp)
   let sp_env = ctx.env.reset_with_named_context(@engine.evar_filtered_hyps(ev))
@@ -615,15 +637,22 @@ fn unif_w_merge(
   substn : Subst0,
 ) -> (Meta, @engine.EvarMap) raise {
   let eflags = default_flags_of(flags.modulo_delta_types)
-  let ctx : WMCtx = { env, with_types, flags, eflags }
+  let ctx : WMCtx = { env, with_types, flags, eflags, }
   let check_types = (metas : Meta, evd : @engine.EvarMap) => {
-    let eqns = metas.map.fold(init=@list.List([]), (acc, mv, b) => match b {
-      Clval(_, (t, (c, TypeNotProcessed)), _) => acc.prepend((mv, c, t.rebus))
-      _ => acc
+    let eqns = metas.map.fold(init=@list.List([]), (acc, mv, b) => {
+      match b {
+        Clval(_, (t, (c, TypeNotProcessed)), _) => acc.prepend((mv, c, t.rebus))
+        _ => acc
+      }
     })
     wm_merge_rec(ctx, metas, evd, @list.List([]), @list.List([]), eqns.rev())
   }
-  let { subst_sigma: evd, subst_metas: metas, subst_evars: evars, subst_metam: metas0 } = substn
+  let {
+    subst_sigma: evd,
+    subst_metas: metas,
+    subst_evars: evars,
+    subst_metam: metas0,
+  } = substn
   // merge constraints
   let (metas0, res) = wm_merge_rec(
     ctx,
@@ -644,9 +673,9 @@ fn unif_w_merge(
 ///|
 /// [w_unify_meta_types ?metas env ?flags evd]
 pub fn w_unify_meta_types(
-  metas? : Meta = Meta::empty(),
+  metas~ : Meta = Meta::empty(),
   env : @kernel.Env,
-  flags? : UnificationFlags = default_unify_flags(),
+  flags~ : UnificationFlags = default_unify_flags(),
   evd : @engine.EvarMap,
 ) -> (Meta, @engine.EvarMap) raise {
   let (metas1, metas0) = Meta::retract_coercible_metas(metas)
@@ -688,14 +717,10 @@ fn unif_check_types(
   let sigma = subst.subst_sigma
   let metas = subst.subst_metam
   let with_types = (f : (@kernel.Constr, @kernel.Constr) -> Subst0 raise) => {
-    let getty = (x : @kernel.Constr) => unif_get_type_of_with_metas(
-      metas,
-      lax=true,
-      env,
-      sigma,
-      x,
-    )
-    let r : (@kernel.Constr, @kernel.Constr)? = try Some((getty(m), getty(n))) catch {
+    let getty = (x : @kernel.Constr) => {
+      unif_get_type_of_with_metas(metas, lax=true, env, sigma, x)
+    }
+    let r : (@kernel.Constr, @kernel.Constr)? = Some((getty(m), getty(n))) catch {
       RetypeError(_) => None
       e => raise e
     }
@@ -706,25 +731,29 @@ fn unif_check_types(
   }
   try {
     if unif_is_evar_or_meta(sigma, unif_head_app(metas, env, sigma, m)) {
-      with_types((tm, tn) => unif_unify_0_with_initial_metas(
-        subst,
-        true,
-        env,
-        CUMUL,
-        flags,
-        (tn, Unknown),
-        (tm, Unknown),
-      ))
+      with_types((tm, tn) => {
+        unif_unify_0_with_initial_metas(
+          subst,
+          true,
+          env,
+          CUMUL,
+          flags,
+          (tn, Unknown),
+          (tm, Unknown),
+        )
+      })
     } else if unif_is_evar_or_meta(sigma, unif_head_app(metas, env, sigma, n)) {
-      with_types((tm, tn) => unif_unify_0_with_initial_metas(
-        subst,
-        true,
-        env,
-        CUMUL,
-        flags,
-        (tm, Unknown),
-        (tn, Unknown),
-      ))
+      with_types((tm, tn) => {
+        unif_unify_0_with_initial_metas(
+          subst,
+          true,
+          env,
+          CUMUL,
+          flags,
+          (tm, Unknown),
+          (tn, Unknown),
+        )
+      })
     } else {
       subst
     }
@@ -815,15 +844,17 @@ fn unif_w_typed_unify_array(
 ) -> (Meta, @engine.EvarMap) raise {
   let (f1, l1, f2, l2) = @engine.adjust_app_array_size(f1, l1, f2, l2)
   let (_, metas0) = Meta::retract_coercible_metas(metas)
-  let fold_subst = (subst : Subst0, m : @kernel.Constr, n : @kernel.Constr) => unif_unify_0_with_initial_metas(
-    subst,
-    true,
-    env,
-    CONV,
-    flags.core_unify_flags,
-    (m, Unknown),
-    (n, Unknown),
-  )
+  let fold_subst = (subst : Subst0, m : @kernel.Constr, n : @kernel.Constr) => {
+    unif_unify_0_with_initial_metas(
+      subst,
+      true,
+      env,
+      CONV,
+      flags.core_unify_flags,
+      (m, Unknown),
+      (n, Unknown),
+    )
+  }
   let subst = fold_subst(
     {
       subst_sigma: evd,
@@ -884,10 +915,9 @@ fn unif_indirectly_dependent(
   // This test is not needed if the original term is a variable, but it is
   // needed otherwise, as e.g. when abstracting over "2" in
   // "forall H:0=2, H=H:>(0=1+1) -> 0=2."
-  decls.any(d1 => unif_named_decl_exists(
-    c => @engine.local_occur_var(sigma, d1.id(), c),
-    d,
-  ))
+  decls.any(d1 => {
+    unif_named_decl_exists(c => @engine.local_occur_var(sigma, d1.id(), c), d)
+  })
 }
 
 ///|
@@ -944,7 +974,11 @@ pub(all) suberror PatternNotFound
 priv suberror UnifNotUnifiable
 
 ///|
-type UnifPatState = (@engine.EvarMap, @kernel.Constr, @list.List[@kernel.Constr])
+type UnifPatState = (
+  @engine.EvarMap,
+  @kernel.Constr,
+  @list.List[@kernel.Constr],
+)
 
 ///|
 /// [make_pattern_test from_prefix_of_ind is_correct_type env sigma
@@ -984,16 +1018,18 @@ fn unif_make_pattern_test(
   } else {
     Ground
   }
-  let cty_memo : Ref[@kernel.Constr?] = { val: None }
-  let cty = () => match cty_memo.val {
-    Some(t) => t
-    None => {
-      let t = get_type_of(env, sigma, c)
-      cty_memo.val = Some(t)
-      t
+  let cty_memo : Ref[@kernel.Constr?] = { val: None, }
+  let cty = () => {
+    match cty_memo.val {
+      Some(t) => t
+      None => {
+        let t = get_type_of(env, sigma, c)
+        cty_memo.val = Some(t)
+        t
+      }
     }
   }
-  let matching_fun = (k : Int, _ : UnifPatState?, t : @kernel.Constr) => {
+  let matching_fun = (k : Int32, _ : UnifPatState?, t : @kernel.Constr) => {
     // make_pattern_test is only ever called with an empty rel context
     if 0 < k && !@engine.Vars::closed0(sigma, t) {
       return Err(())
@@ -1036,14 +1072,14 @@ fn unif_make_pattern_test(
         _ => {
           let metas = Meta::empty() // FIXME ?
           let sigma = unif_w_typed_unify(
-            metas,
-            env,
-            sigma,
-            CONV,
-            flags,
-            (c, cgnd),
-            (t1, Unknown),
-          ).1
+              metas,
+              env,
+              sigma,
+              CONV,
+              flags,
+              (c, cgnd),
+              (t1, Unknown),
+            ).1
           (sigma, get_type_of(env, sigma, t))
         }
       }
@@ -1060,22 +1096,24 @@ fn unif_make_pattern_test(
       e => raise e
     }
   }
-  let merge_fun = (c1 : UnifPatState, c2 : UnifPatState?) => match c2 {
-    Some((evd, c2, _)) => {
-      let (_, c1, x) = c1
-      match infer_conv(pb=CONV, env, evd, c1, c2) {
-        Some(evd) => {
-          let t1 = get_type_of(env, evd, c1)
-          let t2 = get_type_of(env, evd, c2)
-          match infer_conv(pb=CONV, env, evd, t1, t2) {
-            Some(evd) => Ok(Some((evd, c1, x)))
-            None => Err(())
+  let merge_fun = (c1 : UnifPatState, c2 : UnifPatState?) => {
+    match c2 {
+      Some((evd, c2, _)) => {
+        let (_, c1, x) = c1
+        match infer_conv(pb=CONV, env, evd, c1, c2) {
+          Some(evd) => {
+            let t1 = get_type_of(env, evd, c1)
+            let t2 = get_type_of(env, evd, c2)
+            match infer_conv(pb=CONV, env, evd, t1, t2) {
+              Some(evd) => Ok(Some((evd, c1, x)))
+              None => Err(())
+            }
           }
+          None => Err(())
         }
-        None => Err(())
       }
+      None => Ok(Some(c1))
     }
-    None => Ok(Some(c1))
   }
   let tst : TestingFunction[UnifPatState?, UnifPatState] = {
     match_fun: matching_fun,
@@ -1083,18 +1121,19 @@ fn unif_make_pattern_test(
     testing_state: None,
     last_found: None,
   }
-  let out = (tst : TestingFunction[UnifPatState?, UnifPatState]) => match
-    tst.testing_state {
-    None => None
-    Some((sigma, _, l)) => {
-      let metas = Meta::empty() // FIXME ?
-      // (not in upstream: deep applications by a loop)
-      fn strong_whd_meta(t : @kernel.Constr) -> @kernel.Constr {
-        @engine.map_e_whd(sigma, t => unif_whd_meta(metas, sigma, t), t)
-      }
+  let out = (tst : TestingFunction[UnifPatState?, UnifPatState]) => {
+    match tst.testing_state {
+      None => None
+      Some((sigma, _, l)) => {
+        let metas = Meta::empty() // FIXME ?
+        // (not in upstream: deep applications by a loop)
+        fn strong_whd_meta(t : @kernel.Constr) -> @kernel.Constr {
+          @engine.map_e_whd(sigma, t => unif_whd_meta(metas, sigma, t), t)
+        }
 
-      let c = @engine.applist(strong_whd_meta(c), l)
-      Some((sigma, c))
+        let c = @engine.applist(strong_whd_meta(c), l)
+        Some((sigma, c))
+      }
     }
   }
   (tst, out)
@@ -1112,10 +1151,11 @@ fn unif_make_eq_test(
     @kernel.Constr,
   )?,
 ) {
-  let out = (cstr : TestingFunction[@engine.EvarMap, @engine.EvarMap]) => match
-    cstr.last_found {
-    None => None
-    _ => Some((cstr.testing_state, c))
+  let out = (cstr : TestingFunction[@engine.EvarMap, @engine.EvarMap]) => {
+    match cstr.last_found {
+      None => None
+      _ => Some((cstr.testing_state, c))
+    }
   }
   (make_eq_univs_test(env, evd, c), out)
 }
@@ -1133,7 +1173,8 @@ fn unif_get_rigid_evars(
       Var(id) => vars.insert(id)
       Evar(_) => vars // do not take evar instances into account
       // (not in upstream: deep applications by a loop)
-      App(_) => @kernel.fold_app_spine(c => @engine.kind(sigma, c), aux, vars, c)
+      App(_) =>
+        @kernel.fold_app_spine(c => @engine.kind(sigma, c), aux, vars, c)
       _ => @engine.fold_e(sigma, aux, vars, c)
     }
   }
@@ -1153,7 +1194,7 @@ pub(all) enum AbstractionRequest {
     (@kernel.Constr) -> Bool raise,
     @kernel.Name,
     (@engine.EvarMap?, @kernel.Constr),
-    Clause
+    Clause,
   )
   AbstractExact(@kernel.Name, @kernel.Constr, @kernel.Constr?, Clause, Bool)
 }
@@ -1200,7 +1241,9 @@ fn[A, B] unif_make_abstraction_core(
       @engine.next_ident_away_in_goal(env, x, ids)
     } else if @engine.mem_named_context_val(x, env.named_context_val()) {
       @lib.user_err(
-        @lib.str("The variable ") + @lib.str(x) + @lib.str(" is already declared."),
+        @lib.str("The variable ") +
+        @lib.str(x) +
+        @lib.str(" is already declared."),
       )
     } else {
       x
@@ -1223,7 +1266,7 @@ fn[A, B] unif_make_abstraction_core(
     if remvars.is_empty() {
       match occurrences_of_hyp(hyp, occs) {
         (NoOccurrences, InHyp) => (remvars, sign.push(status, d), depdecls)
-        ((AllOccurrences | AtLeastOneOccurrence) as o, InHyp) => {
+        (AllOccurrences | AtLeastOneOccurrence as o, InHyp) => {
           let occ : OrLikeFirst[(Occurrences, HypLocationFlag)] = if likefirst {
             LikeFirst
           } else {
@@ -1344,9 +1387,11 @@ fn unif_keyed_unify(
     match kop {
       None => _ => true
       Some(kop) =>
-        cl => match constr_key(env, c => @engine.kind(evd, c), cl) {
-          None => false
-          Some(kc) => equiv_keys(kop, kc)
+        cl => {
+          match constr_key(env, c => @engine.kind(evd, c), cl) {
+            None => false
+            Some(kc) => equiv_keys(kop, kc)
+          }
         }
     }
   }
@@ -1376,12 +1421,12 @@ priv enum ATyp {
 priv struct AConstr {
   proj : @kernel.Constr
   akind : AKind
-  data : Int
+  data : Int32
   /// Shape of the type of [proj], assuming its well-typedness
   atyp : ATyp
-  hash : Int
+  hash : Int32
   /// Unique identifier for hashconsing
-  tuid : Int
+  tuid : Int32
 }
 
 ///|
@@ -1445,37 +1490,37 @@ fn aconstr_missing_equal(t1 : @kernel.Constr, t2 : @kernel.Constr) -> Bool {
 }
 
 ///|
-impl Eq for AConstr with equal(c1, c2) {
+impl Eq for AConstr with fn equal(c1, c2) {
   aconstr_equal0(c1.proj, c2.proj) &&
   aconstr_equal_kind(c1.akind, c2.akind) &&
   aconstr_missing_equal(c1.proj, c2.proj)
 }
 
 ///|
-impl Hash for AConstr with hash_combine(self, hasher) {
+impl Hash for AConstr with fn hash_combine(self, hasher) {
   hasher.combine_int(self.hash)
 }
 
 ///|
 /// [AConstr.table]
 priv struct ATable {
-  mut curid : Int
+  mut curid : Int32
   table : Map[AConstr, AConstr]
 }
 
 ///|
 fn aconstr_empty_table() -> ATable {
-  { curid: 0, table: Map([]) }
+  { curid: 0, table: Map([]), }
 }
 
 ///|
 /// [Hashset.Combine.combine]
-fn aconstr_combine(x : Int, y : Int) -> Int {
+fn aconstr_combine(x : Int32, y : Int32) -> Int32 {
   x * 65599 + y
 }
 
 ///|
-fn aconstr_hnode(akind : AKind, proj : @kernel.Constr) -> Int {
+fn aconstr_hnode(akind : AKind, proj : @kernel.Constr) -> Int32 {
   match akind {
     AApp(hd, args) => {
       let h = args.fold(init=hd.hash, (accu, c) => aconstr_combine(accu, c.hash))
@@ -1495,16 +1540,16 @@ fn aconstr_node(
   table : ATable,
   proj : @kernel.Constr,
   akind : AKind,
-  data : Int,
+  data : Int32,
   atyp : ATyp,
 ) -> AConstr {
   let hash = aconstr_hnode(akind, proj)
-  let tmp : AConstr = { proj, akind, data, hash, tuid: 0, atyp }
+  let tmp : AConstr = { proj, akind, data, hash, tuid: 0, atyp, }
   match table.table.get(tmp) {
     None => {
       let tuid = table.curid
       table.curid = tuid + 1
-      let ans : AConstr = { proj, akind, data, hash, tuid, atyp }
+      let ans : AConstr = { proj, akind, data, hash, tuid, atyp, }
       table.table.set(ans, ans)
       ans
     }
@@ -1513,7 +1558,7 @@ fn aconstr_node(
 }
 
 ///|
-fn aconstr_max(i : Int, j : Int) -> Int {
+fn aconstr_max(i : Int32, j : Int32) -> Int32 {
   if i < j {
     j
   } else {
@@ -1522,12 +1567,12 @@ fn aconstr_max(i : Int, j : Int) -> Int {
 }
 
 ///|
-fn aconstr_max_array(a : Array[AConstr]) -> Int {
+fn aconstr_max_array(a : Array[AConstr]) -> Int32 {
   a.fold(init=0, (n, v) => aconstr_max(v.data, n))
 }
 
 ///|
-fn aconstr_lift(i : Int) -> Int {
+fn aconstr_lift(i : Int32) -> Int32 {
   if i == 0 {
     0
   } else {
@@ -1536,7 +1581,7 @@ fn aconstr_lift(i : Int) -> Int {
 }
 
 ///|
-fn aconstr_liftn(k : Int, i : Int) -> Int {
+fn aconstr_liftn(k : Int32, i : Int32) -> Int32 {
   if i < k {
     0
   } else {
@@ -1565,13 +1610,18 @@ fn aconstr_mk_app(
 }
 
 ///|
-fn aconstr_get_max_rel(sigma : @engine.EvarMap, c : @kernel.Constr) -> Int {
-  fn aux(n : Int, accu : Int, c : @kernel.Constr) -> Int {
+fn aconstr_get_max_rel(sigma : @engine.EvarMap, c : @kernel.Constr) -> Int32 {
+  fn aux(n : Int32, accu : Int32, c : @kernel.Constr) -> Int32 {
     match @engine.kind(sigma, c) {
       Rel(i) => if i <= n { accu } else { aconstr_max(accu, i - n) }
       // (not in upstream: deep applications by a loop)
       App(_) =>
-        @kernel.fold_app_spine(c => @engine.kind(sigma, c), (acc, c) => aux(n, acc, c), accu, c)
+        @kernel.fold_app_spine(
+          c => @engine.kind(sigma, c),
+          (acc, c) => aux(n, acc, c),
+          accu,
+          c,
+        )
       _ => @engine.fold_with_binders_e(sigma, k => k + 1, aux, n, accu, c)
     }
   }
@@ -1583,7 +1633,7 @@ fn aconstr_get_max_rel(sigma : @engine.EvarMap, c : @kernel.Constr) -> Int {
 fn aconstr_get_max_rel_array(
   sigma : @engine.EvarMap,
   v : Array[@kernel.Constr],
-) -> Int {
+) -> Int32 {
   v.fold(init=0, (accu, c) => aconstr_max(accu, aconstr_get_max_rel(sigma, c)))
 }
 
@@ -1601,7 +1651,7 @@ fn aconstr_make0(
   // of an application is followed by a loop, so that deep terms do not
   // exhaust a small stack (a browser's); the steps are the same, in the
   // same order.
-  let spine : Array[(@kernel.Constr, ATyp, AConstr, Int, Array[AConstr])] = []
+  let spine : Array[(@kernel.Constr, ATyp, AConstr, Int32, Array[AConstr])] = []
   let leaf = for atyp = atyp, c0 = c0 {
     match @engine.kind(sigma, c0) {
       App(c, al) if al.length() > 0 => {
@@ -1702,10 +1752,9 @@ fn aconstr_make0_node(
     }
     Evar(_, al) => {
       // Unification doesn't recurse on the subterms in evar instances
-      let data = al.skip_fold(init=0, (accu, v) => aconstr_max(
-        accu,
-        aconstr_get_max_rel(sigma, v),
-      ))
+      let data = al.skip_fold(init=0, (accu, v) => {
+        aconstr_max(accu, aconstr_get_max_rel(sigma, v))
+      })
       aconstr_node(table, c0, aconstr_anorec, data, atyp)
     }
     Case(_, _, pms, p, iv, c, bl) => {
@@ -1755,7 +1804,7 @@ fn aconstr_make_array(
   table : ATable,
   sigma : @engine.EvarMap,
   v : Array[@kernel.Constr],
-) -> (Int, Array[AConstr]) {
+) -> (Int32, Array[AConstr]) {
   let mut accu = 0
   let res : Array[AConstr] = []
   for c in v {
@@ -1868,7 +1917,7 @@ fn unif_w_unify_to_subterm_table(
   arg : (@kernel.Constr, ATable, AConstr),
 ) -> ((Meta, @engine.EvarMap), @kernel.Constr) raise {
   let (op, table, cl) = arg
-  let bestexn : Ref[Error?] = { val: None }
+  let bestexn : Ref[Error?] = { val: None, }
   let kop = constr_key(env, c => @engine.kind(evd, c), op)
   let opgnd = if unif_occur_meta_or_undefined_evar(evd, op) {
     NotGround
@@ -1876,9 +1925,11 @@ fn unif_w_unify_to_subterm_table(
     Ground
   }
   let knd = unif_get_head_kind(metas, env, evd, op)
-  let cache : Map[Int, Unit] = Map([])
+  let cache : Map[Int32, Unit] = Map([])
   let keyed = unif_keyed_unify(env, evd, kop)
-  fn matchrec(cl : AConstr) -> ((Meta, @engine.EvarMap), @kernel.Constr)? raise {
+  fn matchrec(
+    cl : AConstr,
+  ) -> ((Meta, @engine.EvarMap), @kernel.Constr)? raise {
     let cl = aconstr_strip_outer_cast(cl)
     if cache.contains(cl.tuid) {
       // No need to traverse subterms
@@ -1900,7 +1951,9 @@ fn unif_w_unify_to_subterm_table(
               let (f2, l2) = @engine.decompose_app_e(evd, clp)
               Some(
                 (
-                  unif_w_typed_unify_array(metas, env, evd, flags, f1, l1, f2, l2),
+                  unif_w_typed_unify_array(
+                    metas, env, evd, flags, f1, l1, f2, l2,
+                  ),
                   clp,
                 ),
               )
@@ -1937,7 +1990,8 @@ fn unif_w_unify_to_subterm_table(
         Some(_) => ans
         None =>
           match cl.akind {
-            ACast(_) => abort("assertion failed (Unification.w_unify_to_subterm)") // just got stripped
+            ACast(_) =>
+              abort("assertion failed (Unification.w_unify_to_subterm)") // just got stripped
             AApp(f, args) =>
               match knd {
                 HeadInd | HeadSort =>
@@ -2019,15 +2073,15 @@ fn unif_w_unify_to_subterm_all(
   ) => {
     let a = a()
     let (_, c) = a
-    if b.any(x => @engine.eq_constr_e((x.0).1, c, x.1)) {
+    if b.any(x => @engine.eq_constr_e(x.0.1, c, x.1)) {
       b
     } else {
       b.prepend(a)
     }
   }
-  let fail : (String, UnifSubtermAll) -> UnifSubtermAll raise = (str, _) => @lib.user_err(
-    @lib.str(str),
-  )
+  let fail : (String, UnifSubtermAll) -> UnifSubtermAll raise = (str, _) => {
+    @lib.user_err(@lib.str(str))
+  }
   let bind = (
     f : (UnifSubtermAll) -> UnifSubtermAll raise,
     g : (UnifSubtermAll) -> UnifSubtermAll raise,
@@ -2051,7 +2105,7 @@ fn unif_w_unify_to_subterm_all(
     a : Array[@kernel.Constr],
   ) => {
     let n = a.length()
-    fn ffail(i : Int) -> (UnifSubtermAll) -> UnifSubtermAll raise {
+    fn ffail(i : Int32) -> (UnifSubtermAll) -> UnifSubtermAll raise {
       if i == n {
         a => a
       } else {
@@ -2071,21 +2125,25 @@ fn unif_w_unify_to_subterm_all(
     let mr = (c : @kernel.Constr) => matchrec(c)
     bind2(
       if @engine.Vars::closed0(evd, cl) {
-        b => return_(
-          () => (
-            unif_w_typed_unify(
-              metas,
-              env,
-              evd,
-              CONV,
-              flags,
-              (op, opgnd),
-              (cl, Unknown),
-            ),
-            cl,
-          ),
-          b,
-        )
+        b => {
+          return_(
+            () => {
+              (
+                unif_w_typed_unify(
+                  metas,
+                  env,
+                  evd,
+                  CONV,
+                  flags,
+                  (op, opgnd),
+                  (cl, Unknown),
+                ),
+                cl,
+              )
+            },
+            b,
+          )
+        }
       } else {
         b => fail("Bound 1", b)
       },
@@ -2141,7 +2199,7 @@ fn unif_w_unify_to_subterm_list(
   env : @kernel.Env,
   evd : @engine.EvarMap,
   flags : UnificationFlags,
-  hdmeta : Int,
+  hdmeta : Int32,
   oplist : @list.List[@kernel.Constr],
   t : @kernel.Constr,
 ) -> (Meta, @engine.EvarMap, @list.List[@kernel.Constr]) raise {
@@ -2222,11 +2280,11 @@ fn unif_second_order_abstraction(
   evd : @engine.EvarMap,
   flags : UnificationFlags,
   typ : @kernel.Constr,
-  poplist : (Int, @list.List[@kernel.Constr]),
+  poplist : (Int32, @list.List[@kernel.Constr]),
 ) -> (Meta, @engine.EvarMap) raise {
   let (p, oplist) = poplist
   // Remove delta when looking for a subterm
-  let flags = { ..flags, core_unify_flags: flags.subterm_unify_flags }
+  let flags = { ..flags, core_unify_flags: flags.subterm_unify_flags, }
   let (metas, evd1, cllist) = unif_w_unify_to_subterm_list(
     metas, env, evd, flags, p, oplist, typ,
   )
@@ -2259,7 +2317,7 @@ fn unif_second_order_dependent_abstraction(
   evd : @engine.EvarMap,
   flags : UnificationFlags,
   typ : @kernel.Constr,
-  poplist : (Int, @list.List[@kernel.Constr]),
+  poplist : (Int32, @list.List[@kernel.Constr]),
 ) -> (Meta, @engine.EvarMap) raise {
   let (p, oplist) = poplist
   let typp = metas.meta_type(env, evd, p)
@@ -2282,10 +2340,12 @@ fn unif_second_order_abstraction_algo(
   evd : @engine.EvarMap,
   flags : UnificationFlags,
   typ : @kernel.Constr,
-  poplist : (Int, @list.List[@kernel.Constr]),
+  poplist : (Int32, @list.List[@kernel.Constr]),
 ) -> (Meta, @engine.EvarMap) raise {
   if dep {
-    unif_second_order_dependent_abstraction(metas, env, evd, flags, typ, poplist)
+    unif_second_order_dependent_abstraction(
+      metas, env, evd, flags, typ, poplist,
+    )
   } else {
     unif_second_order_abstraction(metas, env, evd, flags, typ, poplist)
   }
@@ -2349,11 +2409,18 @@ fn unif_w_unify(
   ty2 : @kernel.Constr,
 ) -> (Meta, @engine.EvarMap) raise {
   let mh = metas.meta_handler()
-  let (hd1, l1) = @engine.decompose_app_e(evd, whd_nored(env, evd, ty1, metas=mh))
-  let (hd2, l2) = @engine.decompose_app_e(evd, whd_nored(env, evd, ty2, metas=mh))
+  let (hd1, l1) = @engine.decompose_app_e(
+    evd,
+    whd_nored(env, evd, ty1, metas=mh),
+  )
+  let (hd2, l2) = @engine.decompose_app_e(
+    evd,
+    whd_nored(env, evd, ty2, metas=mh),
+  )
   let is_empty1 = l1.is_empty()
   let is_empty2 = l2.is_empty()
-  match (@engine.kind(evd, hd1), !is_empty1, @engine.kind(evd, hd2), !is_empty2) {
+  match
+    (@engine.kind(evd, hd1), !is_empty1, @engine.kind(evd, hd2), !is_empty2) {
     // Pattern case
     (Meta(_), true, Lambda(_), _) | (Lambda(_), _, Meta(_), true) if l1.length() ==
       l2.length() =>
@@ -2401,11 +2468,11 @@ fn unif_w_unify(
 /// [w_unify ?metas env evd cv_pb ?flags ty1 ty2]: the "unique" unification
 /// function.
 pub fn w_unify(
-  metas? : Meta = Meta::empty(),
+  metas~ : Meta = Meta::empty(),
   env : @kernel.Env,
   evd : @engine.EvarMap,
   cv_pb : @kernel.ConvPb,
-  flags? : UnificationFlags = default_unify_flags(),
+  flags~ : UnificationFlags = default_unify_flags(),
   ty1 : @kernel.Constr,
   ty2 : @kernel.Constr,
 ) -> (Meta, @engine.EvarMap) raise {
@@ -2417,29 +2484,32 @@ pub fn w_unify(
 /// [c] with a subterm of [t]. Constraints are added to the evar map and the
 /// matched subterm of [t] is also returned.
 pub fn w_unify_to_subterm(
-  metas? : Meta = Meta::empty(),
+  metas~ : Meta = Meta::empty(),
   env : @kernel.Env,
   evd : @engine.EvarMap,
   where_? : String,
-  flags? : UnificationFlags = default_unify_flags(),
+  flags~ : UnificationFlags = default_unify_flags(),
   ct : (@kernel.Constr, @kernel.Constr),
 ) -> ((Meta, @engine.EvarMap), @kernel.Constr) raise {
   let (c, t) = ct
   let table = aconstr_empty_table()
-  unif_w_unify_to_subterm_table(metas, env, evd, where_, flags, (
-    c,
-    table,
-    aconstr_make(table, evd, t),
-  ))
+  unif_w_unify_to_subterm_table(
+    metas,
+    env,
+    evd,
+    where_,
+    flags,
+    (c, table, aconstr_make(table, evd, t)),
+  )
 }
 
 ///|
 /// [w_unify_to_subterm_all ?metas env evd ?flags (op, cl)]
 pub fn w_unify_to_subterm_all(
-  metas? : Meta = Meta::empty(),
+  metas~ : Meta = Meta::empty(),
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  flags? : UnificationFlags = default_unify_flags(),
+  flags~ : UnificationFlags = default_unify_flags(),
   arg : (@kernel.Constr, @kernel.Constr),
 ) -> @list.List[(Meta, @engine.EvarMap)] raise {
   unif_w_unify_to_subterm_all(metas, env, evd, flags, arg)
@@ -2449,7 +2519,7 @@ pub fn w_unify_to_subterm_all(
 /// [w_coerce_to_type ?metas env evd c ctyp typ]: tries to coerce [c] of
 /// type [ctyp] so that its gets type [typ]; [typ] may contain metavariables.
 pub fn w_coerce_to_type(
-  metas? : Meta = Meta::empty(),
+  metas~ : Meta = Meta::empty(),
   env : @kernel.Env,
   evd : @engine.EvarMap,
   c : @kernel.Constr,

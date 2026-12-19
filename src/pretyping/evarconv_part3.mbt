@@ -24,7 +24,7 @@ fn first_order_unification(
   flags : UnifyFlags,
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  evl1 : ((Int, @clib.SList[@kernel.Constr]), Array[@kernel.Constr]),
+  evl1 : ((Int32, @clib.SList[@kernel.Constr]), Array[@kernel.Constr]),
   tl2 : (@kernel.Constr, Array[@kernel.Constr]),
 ) -> UnificationResult raise {
   let (ev1, l1) = evl1
@@ -35,12 +35,14 @@ fn first_order_unification(
   let rest2 = l2[n:].to_owned()
   ise_and(evd, [
     // First compare extra args for better failure message
-    i => ise_array2(
-      i,
-      (i, a, b) => evar_conv_x(flags, env, i, CONV, a, b),
-      rest2,
-      l1,
-    ),
+    i => {
+      ise_array2(
+        i,
+        (i, a, b) => evar_conv_x(flags, env, i, CONV, a, b),
+        rest2,
+        l1,
+      )
+    },
     i => {
       // Then instantiate evar unless already done by unifying args
       let t2 = @kernel.mk_app(term2, deb2)
@@ -66,7 +68,7 @@ fn first_order_unification(
 fn choose_less_dependent_instance(
   evd : @engine.EvarMap,
   term : @kernel.Constr,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
 ) -> @engine.EvarMap? raise {
   let (evk, args) = ev
   let evi = evd.find_undefined(evk)
@@ -94,7 +96,11 @@ fn choose_less_dependent_instance(
     }
   }
 
-  let subst = get_subst(@list.List([]), @engine.evar_filtered_context(evi), args)
+  let subst = get_subst(
+    @list.List([]),
+    @engine.evar_filtered_context(evi),
+    args,
+  )
   match subst {
     Empty => None
     More(id, ..) => Some(evd.define(evk, @engine.mk_var(id)))
@@ -151,9 +157,9 @@ pub fn default_occurrence_test(
 /// [default_occurrences_selection ?allowed_evars ts n]: gives the default
 /// test and occurrences for [n] arguments.
 pub fn default_occurrences_selection(
-  allowed_evars? : AllowedEvars = AllowedEvars::all(),
+  allowed_evars~ : AllowedEvars = AllowedEvars::all(),
   ts : @kernel.TransparentState,
-  n : Int,
+  n : Int32,
 ) -> OccurrencesSelection {
   (
     default_occurrence_test(allowed_evars~, ts),
@@ -169,7 +175,7 @@ priv suberror EvarconvOccur
 /// [occur_evars sigma evs c]
 fn occur_evars(
   sigma : @engine.EvarMap,
-  evs : @sorted_set.SortedSet[Int],
+  evs : @sorted_set.SortedSet[Int32],
   c : @kernel.Constr,
 ) -> Bool {
   if evs.is_empty() {
@@ -185,7 +191,12 @@ fn occur_evars(
           }
         // (not in upstream: deep applications by a loop)
         App(_) =>
-          @kernel.fold_app_spine(c => @engine.kind(sigma, c), (_, c) => occur_rec(c), (), c)
+          @kernel.fold_app_spine(
+            c => @engine.kind(sigma, c),
+            (_, c) => occur_rec(c),
+            (),
+            c,
+          )
         _ => @engine.iter_e(sigma, occur_rec, c)
       }
     }
@@ -202,30 +213,30 @@ fn occur_evars(
 fn apply_on_subterm(
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  fixed : @sorted_set.SortedSet[Int],
-  f : (@engine.EvarMap, @sorted_set.SortedSet[Int], Int, @kernel.Constr) -> (
+  fixed : @sorted_set.SortedSet[Int32],
+  f : (@engine.EvarMap, @sorted_set.SortedSet[Int32], Int32, @kernel.Constr) -> (
     @engine.EvarMap,
-    @sorted_set.SortedSet[Int],
+    @sorted_set.SortedSet[Int32],
     @kernel.Constr,
   ) raise,
   test_ : OccurrenceMatchTest,
   c : @kernel.Constr,
   t : @kernel.Constr,
-) -> (@engine.EvarMap, @sorted_set.SortedSet[Int], @kernel.Constr) raise {
-  let prc = (env : @kernel.Env, evd : @engine.EvarMap, c : @kernel.Constr) => @engine.Internal::print_constr_env(
-    env, evd, c,
-  )
+) -> (@engine.EvarMap, @sorted_set.SortedSet[Int32], @kernel.Constr) raise {
+  let prc = (env : @kernel.Env, evd : @engine.EvarMap, c : @kernel.Constr) => {
+    @engine.Internal::print_constr_env(env, evd, c)
+  }
   let evdref : Ref[@engine.EvarMap] = Ref(evd)
-  let fixedref : Ref[@sorted_set.SortedSet[Int]] = Ref(fixed)
-  let g : (@kernel.RelDecl, (@kernel.Env, (Int, @kernel.Constr))) -> (
+  let fixedref : Ref[@sorted_set.SortedSet[Int32]] = Ref(fixed)
+  let g : (@kernel.RelDecl, (@kernel.Env, (Int32, @kernel.Constr))) -> (
     @kernel.Env,
-    (Int, @kernel.Constr),
+    (Int32, @kernel.Constr),
   ) raise = (d, acc) => {
     let (env, (k, c)) = acc
     (env.push_rel(d), (k + 1, @engine.Vars::lift(1, c)))
   }
   fn applyrec(
-    acc : (@kernel.Env, (Int, @kernel.Constr)),
+    acc : (@kernel.Env, (Int32, @kernel.Constr)),
     t : @kernel.Constr,
   ) -> @kernel.Constr raise {
     let (env, (k, c)) = acc
@@ -250,10 +261,12 @@ fn apply_on_subterm(
           )
       }
     } else {
-      debug_ho_unification(() => @lib.str("Testing ") +
+      debug_ho_unification(() => {
+        @lib.str("Testing ") +
         prc(env, evdref.val, c) +
         @lib.str(" against ") +
-        prc(env, evdref.val, t))
+        prc(env, evdref.val, t)
+      })
       let (b, _evd) = test_(env, evdref.val, c, t) catch {
         e if @lib.CErrors::noncritical(e) =>
           abort("Evarconv.apply_on_subterm: the occurrence test failed")
@@ -287,7 +300,7 @@ fn apply_on_subterm(
 /// [filter_possible_projections evd i0 c ty ctxt args]
 fn filter_possible_projections(
   evd : @engine.EvarMap,
-  i0 : Int,
+  i0 : Int32,
   c : @kernel.Constr,
   ty : @kernel.Constr,
   ctxt : @list.List[@kernel.NamedDecl],
@@ -354,12 +367,14 @@ fn check_selected_occs(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-  occ : Int,
+  occ : Int32,
   occs : OccurrenceSelection,
 ) -> Unit raise {
-  let last = (l : @list.List[Int]) => match l.last() {
-    Some(x) => x
-    None => raise Failure("List.last")
+  let last = (l : @list.List[Int32]) => {
+    match l.last() {
+      Some(x) => x
+      None => raise Failure("List.last")
+    }
   }
   let notfound = match occs {
     AtOccurrences(occs) =>
@@ -395,18 +410,21 @@ fn thin_evars(
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
   let sigma : Ref[@engine.EvarMap] = Ref(sigma)
   let ctx = set_of_evctx(sign)
-  let g : (@kernel.RelDecl, (@kernel.Env, Int)) -> (@kernel.Env, Int) raise = (
+  let g : (@kernel.RelDecl, (@kernel.Env, Int32)) -> (@kernel.Env, Int32) raise = (
     d,
     acc,
   ) => (acc.0.push_rel(d), acc.1 + 1)
-  fn applyrec(acc : (@kernel.Env, Int), t : @kernel.Constr) -> @kernel.Constr raise {
+  fn applyrec(
+    acc : (@kernel.Env, Int32),
+    t : @kernel.Constr,
+  ) -> @kernel.Constr raise {
     match @engine.kind(sigma.val, t) {
       Evar(ev, args) => {
         let evi = sigma.val.find_undefined(ev)
         let args = @engine.expand_existential(sigma.val, (ev, args))
-        let filter = args.map(c => @engine.collect_vars(sigma.val, c).is_subset(
-          ctx,
-        ))
+        let filter = args.map(c => {
+          @engine.collect_vars(sigma.val, c).is_subset(ctx)
+        })
         let filter = @engine.Filter::make(filter)
         let candidates = @engine.evar_candidates(evi)
         let (evd, _) = @engine.restrict_evar(sigma.val, ev, filter, candidates)
@@ -443,7 +461,9 @@ priv struct SomEntry {
   id : String
   c : @kernel.Constr
   cty : @kernel.Constr
-  evs : Ref[@list.List[(Int, @kernel.Constr, @kernel.Constr, @engine.Abstraction)]]
+  evs : Ref[
+    @list.List[(Int32, @kernel.Constr, @kernel.Constr, @engine.Abstraction)],
+  ]
   filter : @engine.Filter
   occs : OccurrenceSelection
 }
@@ -458,7 +478,7 @@ pub fn second_order_matching(
   flags : UnifyFlags,
   env_rhs : @kernel.Env,
   evd : @engine.EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
   occs : OccurrencesSelection,
   rhs : @kernel.Constr,
 ) -> (@engine.EvarMap, Bool) raise {
@@ -471,20 +491,20 @@ pub fn second_order_matching(
     let env_evar = @engine.evar_filtered_env(env_rhs, evi)
     let sign = env_evar.named_context_val()
     let ctxt = @engine.evar_filtered_context(evi)
-    debug_ho_unification(() => @lib.str("rhs env: ") +
+    debug_ho_unification(() => {
+      @lib.str("rhs env: ") +
       @engine.Internal::print_env(env_rhs, evd) +
       @lib.fnl() +
       @lib.str("evar env: ") +
-      @engine.Internal::print_env(env_evar, evd))
+      @engine.Internal::print_env(env_evar, evd)
+    })
     let args = @engine.expand_existential(evd, (evk, args))
     let args = @list.List(args.map(a => nf_evar(evd, a)))
     guard ctxt.length() == args.length() else {
       abort("Evarconv.second_order_matching: List.map2")
     }
     let argsubst = @list.List(
-      ctxt
-      .to_array()
-      .mapi((i, decl) => (decl.id(), args.to_array()[i])),
+      ctxt.to_array().mapi((i, decl) => (decl.id(), args.to_array()[i])),
     )
     let rhs = nf_evar(evd, rhs)
     if !noccur_evar(env_rhs, evd, evk, rhs) {
@@ -497,11 +517,11 @@ pub fn second_order_matching(
       (CONV, env_rhs, @engine.mk_levar(evd, evk, args.to_array()), rhs),
       evd,
     )
-    let prc = (env : @kernel.Env, evd : @engine.EvarMap, c : @kernel.Constr) => @engine.Internal::print_constr_env(
-      env, evd, c,
-    )
+    let prc = (env : @kernel.Env, evd : @engine.EvarMap, c : @kernel.Constr) => {
+      @engine.Internal::print_constr_env(env, evd, c)
+    }
     fn make_subst(
-      i : Int,
+      i : Int32,
       ctxtp : @list.List[@kernel.NamedDecl],
       l : @list.List[@kernel.Constr],
       occsl : @list.List[OccurrenceSelection],
@@ -524,7 +544,7 @@ pub fn second_order_matching(
           let t = declp.get_type()
           let evs : Ref[
             @list.List[
-              (Int, @kernel.Constr, @kernel.Constr, @engine.Abstraction),
+              (Int32, @kernel.Constr, @kernel.Constr, @engine.Abstraction),
             ],
           ] = Ref(@list.List([]))
           let c = nf_evar(evd, c)
@@ -561,31 +581,35 @@ pub fn second_order_matching(
     // comment).
     fn set_holes(
       evd : @engine.EvarMap,
-      fixed : @sorted_set.SortedSet[Int],
+      fixed : @sorted_set.SortedSet[Int32],
       rhs : @kernel.Constr,
       subst : @list.List[SomEntry],
-    ) -> (@engine.EvarMap, @sorted_set.SortedSet[Int], @kernel.Constr) raise {
+    ) -> (@engine.EvarMap, @sorted_set.SortedSet[Int32], @kernel.Constr) raise {
       match subst {
         More(e, tail=subst) => {
           let c = nf_evar(evd, e.c)
-          debug_ho_unification(() => @lib.str("set holes for: ") +
+          debug_ho_unification(() => {
+            @lib.str("set holes for: ") +
             prc(env_rhs, evd, @engine.mk_var(e.id)) +
             @lib.spc() +
             prc(env_rhs, evd, c) +
             @lib.str(" in ") +
-            prc(env_rhs, evd, rhs))
-          let occ : Ref[Int] = Ref(1)
+            prc(env_rhs, evd, rhs)
+          })
+          let occ : Ref[Int32] = Ref(1)
           let set_var = (
             evd : @engine.EvarMap,
-            fixed : @sorted_set.SortedSet[Int],
-            _k : Int,
+            fixed : @sorted_set.SortedSet[Int32],
+            _k : Int32,
             inst : @kernel.Constr,
           ) => {
             let oc = occ.val
-            debug_ho_unification(() => @lib.str("Found one occurrence") +
+            debug_ho_unification(() => {
+              @lib.str("Found one occurrence") +
               @lib.fnl() +
               @lib.str("cty: ") +
-              prc(env_rhs, evd, c))
+              prc(env_rhs, evd, c)
+            })
             occ.val = occ.val + 1
             match e.occs {
               AtOccurrences(occs) =>
@@ -597,12 +621,14 @@ pub fn second_order_matching(
               Unspecified(prefer_abstraction) => {
                 let (evd, fixed, evty) = set_holes(evd, fixed, e.cty, subst)
                 let evty = nf_evar(evd, evty)
-                debug_ho_unification(() => @lib.str("abstracting one occurrence ") +
+                debug_ho_unification(() => {
+                  @lib.str("abstracting one occurrence ") +
                   prc(env_rhs, evd, inst) +
                   @lib.str(" of type: ") +
                   prc(env_evar, evd, evty) +
                   @lib.str(" for ") +
-                  prc(env_rhs, evd, c))
+                  prc(env_rhs, evd, c)
+                })
                 // Allow any type lower than the variable's type as the
                 // abstracted subterm might have a smaller type, which could
                 // be crucial to make the surrounding context typecheck.
@@ -642,8 +668,9 @@ pub fn second_order_matching(
           let (evd, fixed, rhsp) = apply_on_subterm(
             env_rhs, evd, fixed, set_var, test_, c, rhs,
           )
-          debug_ho_unification(() => @lib.str("abstracted: ") +
-            prc(env_rhs, evd, rhsp))
+          debug_ho_unification(() => {
+            @lib.str("abstracted: ") + prc(env_rhs, evd, rhsp)
+          })
           check_selected_occs(env_rhs, evd, c, occ.val, e.occs)
           set_holes(evd, fixed, rhsp, subst)
         }
@@ -662,11 +689,13 @@ pub fn second_order_matching(
     // Thin evars making the term typable in env_evar
     let (evd, rhsp) = thin_evars(env_evar, evd, ctxt, rhsp)
     // We instantiate the evars of which the value is forced by typing
-    debug_ho_unification(() => @lib.str("solve_evars on: ") +
+    debug_ho_unification(() => {
+      @lib.str("solve_evars on: ") +
       prc(env_evar, evd, rhsp) +
       @lib.fnl() +
       @lib.str("evars: ") +
-      @engine.pr_evar_map(Some(0), env_evar, evd))
+      @engine.pr_evar_map(Some(0), env_evar, evd)
+    })
     let (evd, rhsp) = (evarconv_solve_evars.val)(env_evar, evd, rhsp) catch {
       e if precatchable_exception(e) =>
         // Could not revert all subterms
@@ -675,11 +704,13 @@ pub fn second_order_matching(
     }
     let rhsp = nf_evar(evd, rhsp)
     // We instantiate the evars of which the value is forced by typing
-    debug_ho_unification(() => @lib.str("after solve_evars: ") +
+    debug_ho_unification(() => {
+      @lib.str("after solve_evars: ") +
       prc(env_evar, evd, rhsp) +
       @lib.fnl() +
       @lib.str("evars: ") +
-      @engine.pr_evar_map(Some(0), env_evar, evd))
+      @engine.pr_evar_map(Some(0), env_evar, evd)
+    })
     fn abstract_free_holes(
       evd : @engine.EvarMap,
       subst : @list.List[SomEntry],
@@ -688,14 +719,16 @@ pub fn second_order_matching(
         More(e, tail=l) => {
           let id = e.id
           let c = nf_evar(evd, e.c)
-          debug_ho_unification(() => @lib.str("abstracting: ") +
+          debug_ho_unification(() => {
+            @lib.str("abstracting: ") +
             prc(env_rhs, evd, @engine.mk_var(id)) +
             @lib.spc() +
-            prc(env_rhs, evd, c))
+            prc(env_rhs, evd, c)
+          })
           fn force_instantiation(
             evd : @engine.EvarMap,
             evs : @list.List[
-              (Int, @kernel.Constr, @kernel.Constr, @engine.Abstraction),
+              (Int32, @kernel.Constr, @kernel.Constr, @engine.Abstraction),
             ],
           ) -> @engine.EvarMap raise {
             match evs {
@@ -759,10 +792,14 @@ pub fn second_order_matching(
                     @lib.str("evar is defined: ") +
                     @lib.int(evk) +
                     @lib.spc() +
-                    prc(env, evd, match @engine.evar_body(evi) {
-                      EvarDefined(c) => c
-                      EvarEmpty => abort("Evarconv.second_order_matching")
-                    })
+                    prc(
+                      env,
+                      evd,
+                      match @engine.evar_body(evi) {
+                        EvarDefined(c) => c
+                        EvarEmpty => abort("Evarconv.second_order_matching")
+                      },
+                    )
                   })
                   evd
                 }
@@ -793,15 +830,17 @@ pub fn second_order_matching(
               let evi = evd.find_undefined(evk)
               let evenv = @engine.evar_env(env_rhs, evi)
               let rhsp = nf_evar(evd, rhsp)
-              debug_ho_unification(() => @lib.str(
-                  "abstracted type before second solve_evars: ",
-                ) +
-                prc(evenv, evd, rhsp))
+              debug_ho_unification(() => {
+                @lib.str("abstracted type before second solve_evars: ") +
+                prc(evenv, evd, rhsp)
+              })
               // solve_evars is not commuting with nf_evar, because
               // restricting an evar might provide a more specific type.
               let (evd, _) = (evarconv_solve_evars.val)(evenv, evd, rhsp)
-              debug_ho_unification(() => @lib.str("abstracted type: ") +
-                prc(evenv, evd, nf_evar(evd, rhsp)))
+              debug_ho_unification(() => {
+                @lib.str("abstracted type: ") +
+                prc(evenv, evd, nf_evar(evd, rhsp))
+              })
               let flags = default_flags_of(@kernel.transparent_state_full)
               instantiate_evar(
                 evar_unify_unifier(),
@@ -835,7 +874,7 @@ pub fn second_order_matching(
 fn default_evar_selection(
   _flags : UnifyFlags,
   evd : @engine.EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
 ) -> @list.List[OccurrenceSelection] raise {
   let evi = evd.find_undefined(ev.0)
   let args = @list.List(@engine.expand_existential(evd, ev))
@@ -864,7 +903,7 @@ fn second_order_matching_with_args(
   evd : @engine.EvarMap,
   with_ho : Bool,
   pbty : @kernel.ConvPb,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
   l : Array[@kernel.Constr],
   t : @kernel.Constr,
 ) -> UnificationResult raise {
@@ -875,7 +914,14 @@ fn second_order_matching_with_args(
       allowed_evars=flags.allowed_evars,
       flags.subterm_ts,
     )
-    let (evd, b) = second_order_matching(flags, env, evd, ev, (test_, argoccs), t) catch {
+    let (evd, b) = second_order_matching(
+      flags,
+      env,
+      evd,
+      ev,
+      (test_, argoccs),
+      t,
+    ) catch {
       e =>
         match @lib.Loc::strip(e) {
           PretypeError(_, _, NoOccurrenceFound(_)) => (evd, false)
@@ -909,15 +955,14 @@ fn is_beyond_capabilities(e : UnificationError) -> Bool {
 /// [is_constant_instance sigma (evk, args) alias]
 fn is_constant_instance(
   sigma : @engine.EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
   als : @kernel.Constr,
 ) -> Bool raise {
   let (evk, _) = ev
   let args = @list.List(@engine.expand_existential(sigma, ev))
-  remove_instance_local_defs(sigma, evk, args).all(a => @engine.eq_constr_e(
-      sigma, a, als,
-    ) ||
-    @engine.is_evar(sigma, a))
+  remove_instance_local_defs(sigma, evk, args).all(a => {
+    @engine.eq_constr_e(sigma, a, als) || @engine.is_evar(sigma, a)
+  })
 }
 
 ///|
@@ -933,23 +978,21 @@ fn apply_conversion_problem_heuristic(
 ) -> UnificationResult raise {
   let t1 = apprec_nohdbeta(flags, env, evd, @engine.whd_head_evar(evd, t1))
   let t2 = apprec_nohdbeta(flags, env, evd, @engine.whd_head_evar(evd, t2))
-  let appr1 = @engine.dest_app(evd, t1) catch {
-    @engine.DestKO => (t1, [])
-  }
-  let appr2 = @engine.dest_app(evd, t2) catch {
-    @engine.DestKO => (t2, [])
-  }
+  let appr1 = @engine.dest_app(evd, t1) catch { @engine.DestKO => (t1, []) }
+  let appr2 = @engine.dest_app(evd, t2) catch { @engine.DestKO => (t2, []) }
   let (term1, l1) = appr1
   let (term2, l2) = appr2
-  debug_unification(() => @lib.v(
-    0,
-    @lib.str("Heuristic:") +
-    @lib.spc() +
-    @engine.Internal::print_constr_env(env, evd, t1) +
-    @lib.cut() +
-    @engine.Internal::print_constr_env(env, evd, t2) +
-    @lib.cut(),
-  ))
+  debug_unification(() => {
+    @lib.v(
+      0,
+      @lib.str("Heuristic:") +
+      @lib.spc() +
+      @engine.Internal::print_constr_env(env, evd, t1) +
+      @lib.cut() +
+      @engine.Internal::print_constr_env(env, evd, t2) +
+      @lib.cut(),
+    )
+  })
   let app_empty = l1.is_empty() && l2.is_empty()
   match (@engine.kind(evd, term1), @engine.kind(evd, term2)) {
     (Evar(evk1, args1), Rel(_) | Var(_)) if app_empty &&
@@ -1000,11 +1043,11 @@ fn apply_conversion_problem_heuristic(
     }
     (Evar(evk1, args1), Evar(evk2, args2)) if app_empty =>
       // solve_evar_evar handles the cases ev1 and/or ev2 are frozen
-      try
-        Success(
-          solve_evar_evar(
-            force=true,
-            (env, evd, pbty, ev, t) => evar_define(
+      Success(
+        solve_evar_evar(
+          force=true,
+          (env, evd, pbty, ev, t) => {
+            evar_define(
               evar_unify_unifier(),
               flags,
               choose=true,
@@ -1013,17 +1056,17 @@ fn apply_conversion_problem_heuristic(
               pbty,
               ev,
               t,
-            ),
-            evar_unify_unifier(),
-            flags,
-            env,
-            evd,
-            position_problem(true, pbty),
-            (evk1, args1),
-            (evk2, args2),
-          ),
-        )
-      catch {
+            )
+          },
+          evar_unify_unifier(),
+          flags,
+          env,
+          evd,
+          position_problem(true, pbty),
+          (evk1, args1),
+          (evk2, args2),
+        ),
+      ) catch {
         e =>
           match @lib.Loc::strip(e) {
             IllTypedInstance(env, evd, t, u) =>
@@ -1036,46 +1079,42 @@ fn apply_conversion_problem_heuristic(
       // On "?n t1 .. tn = u u1 .. u(n+p)", try first-order unification and
       // otherwise second-order matching
       ise_try(evd, [
-        evd => first_order_unification(
-          flags,
-          env,
-          evd,
-          ((evk1, args1), l1),
-          appr2,
-        ),
-        evd => second_order_matching_with_args(
-          flags,
-          env,
-          evd,
-          with_ho,
-          pbty,
-          (evk1, args1),
-          l1,
-          t2,
-        ),
+        evd => {
+          first_order_unification(flags, env, evd, ((evk1, args1), l1), appr2)
+        },
+        evd => {
+          second_order_matching_with_args(
+            flags,
+            env,
+            evd,
+            with_ho,
+            pbty,
+            (evk1, args1),
+            l1,
+            t2,
+          )
+        },
       ])
     (_, Evar(evk2, args2)) if l2.length() <= l1.length() &&
       is_evar_allowed(flags, evd, evk2) =>
       // On "u u1 .. u(n+p) = ?n t1 .. tn", try first-order unification and
       // otherwise second-order matching
       ise_try(evd, [
-        evd => first_order_unification(
-          flags,
-          env,
-          evd,
-          ((evk2, args2), l2),
-          appr1,
-        ),
-        evd => second_order_matching_with_args(
-          flags,
-          env,
-          evd,
-          with_ho,
-          pbty,
-          (evk2, args2),
-          l2,
-          t1,
-        ),
+        evd => {
+          first_order_unification(flags, env, evd, ((evk2, args2), l2), appr1)
+        },
+        evd => {
+          second_order_matching_with_args(
+            flags,
+            env,
+            evd,
+            with_ho,
+            pbty,
+            (evk2, args2),
+            l2,
+            t1,
+          )
+        },
       ])
     (Evar(evk1, args1), _) if is_evar_allowed(flags, evd, evk1) =>
       // Try second-order pattern-matching
@@ -1125,7 +1164,7 @@ fn evarconv_error_cannot_unify(
 /// unification problems relative to a set of evars are solved and raise a
 /// PretypeError otherwise.
 pub fn check_problems_are_solved(
-  evars? : @sorted_set.SortedSet[Int],
+  evars? : @sorted_set.SortedSet[Int32],
   env : @kernel.Env,
   evd : @engine.EvarMap,
 ) -> Unit raise {
@@ -1154,7 +1193,7 @@ fn solve_unconstrained_evars_with_candidates(
         None => abort("Evarconv.solve_unconstrained_evars_with_candidates")
         Some(l) => l
       }
-      fn aux(k : Int) -> @engine.EvarMap raise {
+      fn aux(k : Int32) -> @engine.EvarMap raise {
         if k >= l.length() {
           @lib.user_err(@lib.str("Unsolvable existential variables."))
         }
@@ -1172,7 +1211,8 @@ fn solve_unconstrained_evars_with_candidates(
               evk,
               a,
             )
-            match reconsider_unif_constraints(evar_unify_unifier(), flags, evd) {
+            match
+              reconsider_unif_constraints(evar_unify_unifier(), flags, evd) {
               Success(evd) =>
                 solve_unconstrained_evars_with_candidates(flags, env, evd)
               UnifFailure(_) => aux(k + 1)
@@ -1181,7 +1221,12 @@ fn solve_unconstrained_evars_with_candidates(
             e =>
               match @lib.Loc::strip(e) {
                 IllTypedInstance(_) => aux(k + 1)
-                _ => if precatchable_exception(e) { aux(k + 1) } else { raise e }
+                _ =>
+                  if precatchable_exception(e) {
+                    aux(k + 1)
+                  } else {
+                    raise e
+                  }
               }
           }
         }
@@ -1225,7 +1270,7 @@ fn solve_unconstrained_impossible_cases(
 pub fn solve_unif_constraints_with_heuristics(
   env : @kernel.Env,
   flags? : UnifyFlags,
-  with_ho? : Bool = false,
+  with_ho~ : Bool = false,
   evd : @engine.EvarMap,
 ) -> @engine.EvarMap raise {
   let flags = match flags {
@@ -1354,7 +1399,7 @@ pub fn unify_leq_delay(
 /// constraints. Raises a PretypeError if it cannot unify.
 pub fn unify(
   flags? : UnifyFlags,
-  with_ho? : Bool = true,
+  with_ho~ : Bool = true,
   env : @kernel.Env,
   evd : @engine.EvarMap,
   cv_pb : @kernel.ConvPb,
@@ -1380,7 +1425,7 @@ fn init_evarconv_part3() -> Unit {
   // env sigma c)]
   set_solve_evars((env, sigma, c) => solve_evars(env, sigma, c))
   // Stage-2 forward reference (stage3_forward.mbt)
-  evarconv_unify_leq_delay_ref.val = (env, sigma, t1, t2) => unify_leq_delay(
-    env, sigma, t1, t2,
-  )
+  evarconv_unify_leq_delay_ref.val = (env, sigma, t1, t2) => {
+    unify_leq_delay(env, sigma, t1, t2)
+  }
 }

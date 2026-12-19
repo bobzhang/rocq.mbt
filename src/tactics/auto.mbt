@@ -76,8 +76,7 @@ fn auto_unif_flags_of(
 ///|
 /// [auto_unif_flags]
 let auto_unif_flags : @pretyping.UnificationFlags = auto_unif_flags_of(
-  @kernel.transparent_state_full,
-  @kernel.transparent_state_empty,
+  @kernel.transparent_state_full, @kernel.transparent_state_empty,
 )
 
 ///|
@@ -108,20 +107,20 @@ fn auto_exact(h : Hint) -> @engine.Tactic[Unit] {
     if @engine.occur_existential(sigma, t) ||
       @engine.occur_existential(sigma, concl) {
       let sigma = @pretyping.w_unify(
-        env,
-        sigma,
-        CONV,
-        flags=auto_unif_flags,
-        concl,
-        t,
-      ).1 catch {
-        e =>
-          if @lib.CErrors::noncritical(e) {
-            return @engine.tcl_zero(e)
-          } else {
-            raise e
-          }
-      }
+          env,
+          sigma,
+          CONV,
+          flags=auto_unif_flags,
+          concl,
+          t,
+        ).1 catch {
+          e =>
+            if @lib.CErrors::noncritical(e) {
+              return @engine.tcl_zero(e)
+            } else {
+              raise e
+            }
+        }
       @engine.tcl_then(
         @engine.PvUnsafe::tcl_evarsadvance(sigma),
         exact_no_check(c),
@@ -166,9 +165,9 @@ pub fn concl_pattern(
       let tag = @pretyping.Geninterp::val_tag(
         @pretyping.Genarg::topwit(wit_constr),
       )
-      let lfun = constr_bindings.map((_, c) => @pretyping.Geninterp::val_inject(
-        tag, c,
-      ))
+      let lfun = constr_bindings.map((_, c) => {
+        @pretyping.Geninterp::val_inject(tag, c)
+      })
       Gentactic::interp(lfun~, tac)
     })
   })
@@ -231,16 +230,16 @@ priv enum AutoDebugKind {
 priv struct AutoDbg {
   dbg : HintsDebug
   whatfor : AutoDebugKind
-  depth : Int
+  depth : Int32
   trace : Ref[
-    @list.List[(Int, ((@kernel.Env, @engine.EvarMap) -> @lib.Pp raise)?)],
+    @list.List[(Int32, ((@kernel.Env, @engine.EvarMap) -> @lib.Pp raise)?)],
   ]
 }
 
 ///|
 /// [no_dbg]
 fn auto_no_dbg(d : AutoDbg) -> AutoDbg {
-  { dbg: Off, whatfor: d.whatfor, depth: 0, trace: Ref(@list.List([])) }
+  { dbg: Off, whatfor: d.whatfor, depth: 0, trace: Ref(@list.List([])), }
 }
 
 ///|
@@ -253,7 +252,7 @@ fn auto_mk_trivial_dbg(debug : HintsDebug) -> AutoDbg {
   } else {
     Off
   }
-  { dbg: d, whatfor: ReportForTrivial, depth: 0, trace: Ref(@list.List([])) }
+  { dbg: d, whatfor: ReportForTrivial, depth: 0, trace: Ref(@list.List([])), }
 }
 
 ///|
@@ -266,13 +265,13 @@ fn auto_mk_auto_dbg(debug : HintsDebug) -> AutoDbg {
   } else {
     Off
   }
-  { dbg: d, whatfor: ReportForAuto, depth: 0, trace: Ref(@list.List([])) }
+  { dbg: d, whatfor: ReportForAuto, depth: 0, trace: Ref(@list.List([])), }
 }
 
 ///|
 /// [incr_dbg]
 fn auto_incr_dbg(d : AutoDbg) -> AutoDbg {
-  { ..d, depth: d.depth + 1 }
+  { ..d, depth: d.depth + 1, }
 }
 
 ///|
@@ -289,28 +288,33 @@ fn auto_tcl_log(
       // For "debug (trivial/auto)", we directly output messages
       let s = String::make(d.depth + 1, '*')
       @engine.tcl_ifcatch(
-        @engine.tcl_bind(tac, v => @engine.tcl_bind(@engine.tcl_env(), env => @engine.tcl_bind(
-          @engine.tcl_evarmap(),
-          sigma => {
-            @lib.Feedback::msg_notice(
-              @lib.str(s) +
-              @lib.spc() +
-              pp(env, sigma) +
-              @lib.str(". (*success*)"),
-            )
-            @engine.tcl_unit(v)
-          },
-        ))),
+        @engine.tcl_bind(tac, v => {
+          @engine.tcl_bind(@engine.tcl_env(), env => {
+            @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+              @lib.Feedback::msg_notice(
+                @lib.str(s) +
+                @lib.spc() +
+                pp(env, sigma) +
+                @lib.str(". (*success*)"),
+              )
+              @engine.tcl_unit(v)
+            })
+          })
+        }),
         x => @engine.tcl_unit(x),
-        e => @engine.tcl_bind(@engine.tcl_env(), env => @engine.tcl_bind(
-          @engine.tcl_evarmap(),
-          sigma => {
-            @lib.Feedback::msg_notice(
-              @lib.str(s) + @lib.spc() + pp(env, sigma) + @lib.str(". (*fail*)"),
-            )
-            @engine.tcl_zero(e)
-          },
-        )),
+        e => {
+          @engine.tcl_bind(@engine.tcl_env(), env => {
+            @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+              @lib.Feedback::msg_notice(
+                @lib.str(s) +
+                @lib.spc() +
+                pp(env, sigma) +
+                @lib.str(". (*fail*)"),
+              )
+              @engine.tcl_zero(e)
+            })
+          })
+        },
       )
     }
     Info => {
@@ -339,10 +343,10 @@ fn auto_tcl_log(
 /// a successful one). [depth] is the root depth of the tree fragment we're
 /// visiting.
 fn auto_cleanup_info_trace(
-  depth : Int,
-  acc : @list.List[(Int, (@kernel.Env, @engine.EvarMap) -> @lib.Pp raise)],
-  l : @list.List[(Int, ((@kernel.Env, @engine.EvarMap) -> @lib.Pp raise)?)],
-) -> @list.List[(Int, (@kernel.Env, @engine.EvarMap) -> @lib.Pp raise)] {
+  depth : Int32,
+  acc : @list.List[(Int32, (@kernel.Env, @engine.EvarMap) -> @lib.Pp raise)],
+  l : @list.List[(Int32, ((@kernel.Env, @engine.EvarMap) -> @lib.Pp raise)?)],
+) -> @list.List[(Int32, (@kernel.Env, @engine.EvarMap) -> @lib.Pp raise)] {
   match l {
     Empty => acc
     More((d, Some(pp)), tail=l) =>
@@ -354,9 +358,9 @@ fn auto_cleanup_info_trace(
 ///|
 /// [erase_subtree depth l]
 fn auto_erase_subtree(
-  depth : Int,
-  l : @list.List[(Int, ((@kernel.Env, @engine.EvarMap) -> @lib.Pp raise)?)],
-) -> @list.List[(Int, ((@kernel.Env, @engine.EvarMap) -> @lib.Pp raise)?)] {
+  depth : Int32,
+  l : @list.List[(Int32, ((@kernel.Env, @engine.EvarMap) -> @lib.Pp raise)?)],
+) -> @list.List[(Int32, ((@kernel.Env, @engine.EvarMap) -> @lib.Pp raise)?)] {
   match l {
     Empty => @list.List([])
     More((d, _), tail=l) =>
@@ -373,7 +377,7 @@ fn auto_erase_subtree(
 fn auto_pr_info_atom(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  x : (Int, (@kernel.Env, @engine.EvarMap) -> @lib.Pp raise),
+  x : (Int32, (@kernel.Env, @engine.EvarMap) -> @lib.Pp raise),
 ) -> @lib.Pp raise {
   let (d, pp) = x
   @lib.str(String::make(d, ' ')) + pp(env, sigma) + @lib.str(".")
@@ -428,22 +432,22 @@ fn auto_tcl_try_dbg(
   d : AutoDbg,
   tac : @engine.Tactic[Unit],
 ) -> @engine.Tactic[Unit] {
-  let delay = (f : () -> @engine.Tactic[Unit] raise) => @engine.tcl_bind(
-    @engine.tcl_unit(()),
-    _ => f(),
-  )
+  let delay = (f : () -> @engine.Tactic[Unit] raise) => {
+    @engine.tcl_bind(@engine.tcl_unit(()), _ => f())
+  }
   let tac = @engine.tcl_bind(
     delay(() => {
       auto_pr_dbg_header(d)
       tac
     }),
-    _ => @engine.tcl_bind(@engine.tcl_env(), env => @engine.tcl_bind(
-      @engine.tcl_evarmap(),
-      sigma => {
-        auto_pr_info_trace(env, sigma, d)
-        @engine.tcl_unit(())
-      },
-    )),
+    _ => {
+      @engine.tcl_bind(@engine.tcl_env(), env => {
+        @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+          auto_pr_info_trace(env, sigma, d)
+          @engine.tcl_unit(())
+        })
+      })
+    },
   )
   let after = delay(() => {
     auto_pr_info_nop(d)
@@ -478,9 +482,11 @@ fn auto_hintmap_of(
     None => db => db.map_none(secvars~)
     Some(hdc) =>
       if @engine.occur_existential(sigma, concl) {
-        db => match db.map_eauto(env, sigma, secvars~, hdc, concl) {
-          ModeMatch(_, l) => l
-          ModeMismatch => @list.List([])
+        db => {
+          match db.map_eauto(env, sigma, secvars~, hdc, concl) {
+            ModeMatch(_, l) => l
+            ModeMismatch => @list.List([])
+          }
         }
       } else {
         db => db.map_auto(env, sigma, secvars~, hdc, concl)
@@ -580,11 +586,12 @@ fn auto_trivial_fail_db(
           }
           let hintmap = auto_hintmap_of(env, sigma, secvars, hdc, concl)
           let hinttac = auto_tac_of_hint(dbg, db_list, local_db, concl)
-          auto_lookup_hints(hintmap, local_db, db_list).filter_map(h => if h.priority() ==
-            0 {
-            Some(tcl_complete(hinttac(h)))
-          } else {
-            None
+          auto_lookup_hints(hintmap, local_db, db_list).filter_map(h => {
+            if h.priority() == 0 {
+              Some(tcl_complete(hinttac(h)))
+            } else {
+              None
+            }
           })
           |> tcl_first
         }),
@@ -601,37 +608,42 @@ fn auto_tac_of_hint(
   local_db : HintDb,
   concl : @kernel.Constr,
 ) -> (FullHint) -> @engine.Tactic[Unit] {
-  let tactic = (h : HintAst) => match h {
-    Res_pf(h) => auto_unify_resolve_nodelta(h)
-    ERes_pf(_) =>
-      @engine.Goal::enter(_ => tcl_zeromsg(@lib.str("eres_pf")))
-    Give_exact(h) => auto_exact(h)
-    Res_pf_THEN_trivial_fail(h) =>
-      tcl_then(
-        auto_unify_resolve_nodelta(h),
-        // With "(debug) trivial", we shouldn't end here, and with "debug
-        // auto" we don't display the details of inner trivial
-        auto_trivial_fail_db(auto_no_dbg(dbg), db_list, local_db),
-      )
-    Unfold_nth(c) =>
-      @engine.Goal::enter(gl => if auto_exists_evaluable_reference(gl.env(), c) {
-        tcl_progress(
-          reduce(Unfold(@list.List([(AllOccurrences, c)])), @pretyping.on_concl()),
+  let tactic = (h : HintAst) => {
+    match h {
+      Res_pf(h) => auto_unify_resolve_nodelta(h)
+      ERes_pf(_) => @engine.Goal::enter(_ => tcl_zeromsg(@lib.str("eres_pf")))
+      Give_exact(h) => auto_exact(h)
+      Res_pf_THEN_trivial_fail(h) =>
+        tcl_then(
+          auto_unify_resolve_nodelta(h),
+          // With "(debug) trivial", we shouldn't end here, and with "debug
+          // auto" we don't display the details of inner trivial
+          auto_trivial_fail_db(auto_no_dbg(dbg), db_list, local_db),
         )
-      } else {
-        tcl_fail(@lib.str("Unbound reference"))
-      })
-    Extern(p, tacast) => concl_pattern(concl, p, tacast)
-  }
-  let pr_hint = (h : FullHint) => (
-    env : @kernel.Env,
-    sigma : @engine.EvarMap,
-  ) => {
-    let origin = match h.database() {
-      None => @lib.mt()
-      Some(n) => @lib.str(" (in ") + @lib.str(n) + @lib.str(")")
+      Unfold_nth(c) =>
+        @engine.Goal::enter(gl => {
+          if auto_exists_evaluable_reference(gl.env(), c) {
+            tcl_progress(
+              reduce(
+                Unfold(@list.List([(AllOccurrences, c)])),
+                @pretyping.on_concl(),
+              ),
+            )
+          } else {
+            tcl_fail(@lib.str("Unbound reference"))
+          }
+        })
+      Extern(p, tacast) => concl_pattern(concl, p, tacast)
     }
-    h.print(env, sigma) + origin
+  }
+  let pr_hint = (h : FullHint) => {
+    (env : @kernel.Env, sigma : @engine.EvarMap) => {
+      let origin = match h.database() {
+        None => @lib.mt()
+        Some(n) => @lib.str(" (in ") + @lib.str(n) + @lib.str(")")
+      }
+      h.print(env, sigma) + origin
+    }
   }
   h => auto_tcl_log(dbg, pr_hint(h), h.run(tactic))
 }
@@ -682,7 +694,7 @@ pub fn get_reference_hints(
 /// "core" database can be de-activated by passing "nocore" amongst the
 /// databases.
 pub fn gen_trivial(
-  debug? : HintsDebug = Off,
+  debug~ : HintsDebug = Off,
   lems : @list.List[@proofs.DelayedOpenConstr],
   dbnames : @list.List[String]?,
 ) -> @engine.Tactic[Unit] {
@@ -723,7 +735,7 @@ fn auto_make_local_db(
 /// depth of search, [local_db] contains the local hypotheses.
 fn auto_search_rec(
   d : AutoDbg,
-  n : Int,
+  n : Int32,
   db_list : @list.List[HintDb],
   lems : @list.List[@kernel.GlobRef],
   local_db : HintDb,
@@ -751,20 +763,21 @@ fn auto_search_rec(
           }
           let hintmap = auto_hintmap_of(env, sigma, secvars, hdc, concl)
           let hinttac = auto_tac_of_hint(d, db_list, local_db, concl)
-          auto_lookup_hints(hintmap, local_db, db_list).map(h => @engine.tcl_then(
-            hinttac(h),
-            @engine.Goal::enter(gl => {
-              let hyps1 = gl.hyps()
-              let local_db1 =
+          auto_lookup_hints(hintmap, local_db, db_list).map(h => {
+            @engine.tcl_then(
+              hinttac(h),
+              @engine.Goal::enter(gl => {
+                let hyps1 = gl.hyps()
                 // update local_db if local hypotheses have changed
-                if physical_equal(hyps1, hyps) {
+                let local_db1 = if physical_equal(hyps1, hyps) {
                   local_db
                 } else {
                   auto_make_local_db(gl, lems)
                 }
-              auto_search_rec(d1, n - 1, db_list, lems, local_db1)
-            }),
-          ))
+                auto_search_rec(d1, n - 1, db_list, lems, local_db1)
+              }),
+            )
+          })
           |> tcl_first
         }),
       ),
@@ -776,23 +789,19 @@ fn auto_search_rec(
 /// [search d n db_list lems]
 fn auto_search(
   d : AutoDbg,
-  n : Int,
+  n : Int32,
   db_list : @list.List[HintDb],
   lems : @list.List[@kernel.GlobRef],
 ) -> @engine.Tactic[Unit] {
-  @engine.Goal::enter(gl => auto_search_rec(
-    d,
-    n,
-    db_list,
-    lems,
-    auto_make_local_db(gl, lems),
-  ))
+  @engine.Goal::enter(gl => {
+    auto_search_rec(d, n, db_list, lems, auto_make_local_db(gl, lems))
+  })
 }
 
 ///|
 /// [default_search_depth]: default maximum search depth used by [auto] and
 /// [trivial].
-pub let default_search_depth : Int = 5
+pub let default_search_depth : Int32 = 5
 
 ///|
 /// [gen_auto ?debug depth lemmas hints] runs the tactic [auto].
@@ -806,8 +815,8 @@ pub let default_search_depth : Int = 5
 ///   hint databases are used. By default the ["core"] hint database is
 ///   included: passing ["nocore"] will disable ["core"].
 pub fn gen_auto(
-  debug? : HintsDebug = Off,
-  n : Int?,
+  debug~ : HintsDebug = Off,
+  n : Int32?,
   lems : @list.List[@proofs.DelayedOpenConstr],
   dbnames : @list.List[String]?,
 ) -> @engine.Tactic[Unit] {
@@ -831,8 +840,8 @@ pub fn gen_auto(
 ///|
 /// [auto ?debug n lems dbnames]
 fn auto_auto(
-  debug? : HintsDebug = Off,
-  n : Int,
+  debug~ : HintsDebug = Off,
+  n : Int32,
   lems : @list.List[@proofs.DelayedOpenConstr],
   dbnames : @list.List[String],
 ) -> @engine.Tactic[Unit] {

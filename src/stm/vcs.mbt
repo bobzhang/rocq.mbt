@@ -23,8 +23,8 @@
 ///|
 /// [Branch.t]
 #derive(Eq, Hash, Debug)
-pub struct Branch {
-  priv name : String
+struct Branch {
+  name : String
 }
 
 ///|
@@ -74,10 +74,10 @@ pub(all) struct BranchInfo[N, K] {
 
 ///|
 /// [('diff, 'info, 'property_data) Vcs.t]
-pub struct Vcs[N, K, E, I, D] {
-  priv cur_branch : Branch
-  priv heads : @sorted_map.SortedMap[Branch, BranchInfo[N, K]]
-  priv dag : Dag[N, E, I, D]
+struct Vcs[N, K, E, I, D] {
+  cur_branch : Branch
+  heads : @sorted_map.SortedMap[Branch, BranchInfo[N, K]]
+  dag : Dag[N, E, I, D]
 }
 
 ///|

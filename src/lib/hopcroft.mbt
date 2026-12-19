@@ -6,21 +6,21 @@
 ///
 /// A "set" (partition) is represented by its integer index. An invalid set
 /// (result of a failed split) is a negative integer.
-pub struct Partition {
+struct Partition {
   /// number of partitions minus one
-  priv mut partitions : Int32
+  mut partitions : Int32
   /// index of the first element of a partition
-  priv mut first : Array[Int32]
+  mut first : Array[Int32]
   /// successor index of the last element of a partition
-  priv mut last : Array[Int32]
+  mut last : Array[Int32]
   /// index of the last marked element of a partition
-  priv mut marked : Array[Int32]
+  mut marked : Array[Int32]
   /// associate a partition to an element
-  priv index : Array[Int32]
+  index : Array[Int32]
   /// contain elements in a contiguous way w.r.t. partitions
-  priv elements : Array[Int32]
+  elements : Array[Int32]
   /// keep the location of an element in [elements]
-  priv location : Array[Int32]
+  location : Array[Int32]
 }
 
 ///|
@@ -95,7 +95,10 @@ pub fn[A] Partition::fold(
 
 ///|
 /// Iterate on all partitions (indices 0 to length - 1).
-pub fn Partition::iter_all(self : Partition, f : (Int32) -> Unit raise?) -> Unit raise? {
+pub fn Partition::iter_all(
+  self : Partition,
+  f : (Int32) -> Unit raise?,
+) -> Unit raise? {
   for i in 0..<=self.partitions {
     f(i)
   }

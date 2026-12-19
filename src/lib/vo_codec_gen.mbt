@@ -5,7 +5,7 @@
 // types: LocSource Loc CAst UserWarnMsg UserWarn UserWarnWithQf Deprecation DeprecationWithQf
 
 ///|
-pub impl @clib.VoCodec for LocSource with vo_encode(self, w) {
+pub impl @clib.VoCodec for LocSource with fn vo_encode(self, w) {
   match self {
     LocSource::InFile(dirpath=a0, file=a1) => {
       w.tag(0)
@@ -17,7 +17,7 @@ pub impl @clib.VoCodec for LocSource with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for LocSource with vo_decode(r) {
+pub impl @clib.VoCodec for LocSource with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -30,7 +30,7 @@ pub impl @clib.VoCodec for LocSource with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Loc with vo_encode(self, w) {
+pub impl @clib.VoCodec for Loc with fn vo_encode(self, w) {
   @clib.vo_encode(self.fname, w)
   @clib.vo_encode(self.line_nb, w)
   @clib.vo_encode(self.bol_pos, w)
@@ -41,7 +41,7 @@ pub impl @clib.VoCodec for Loc with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Loc with vo_decode(r) {
+pub impl @clib.VoCodec for Loc with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
@@ -49,83 +49,101 @@ pub impl @clib.VoCodec for Loc with vo_decode(r) {
   let a4 = @clib.vo_decode(r)
   let a5 = @clib.vo_decode(r)
   let a6 = @clib.vo_decode(r)
-  Loc::{ fname: a0, line_nb: a1, bol_pos: a2, line_nb_last: a3, bol_pos_last: a4, bp: a5, ep: a6 }
+  Loc::{
+    fname: a0,
+    line_nb: a1,
+    bol_pos: a2,
+    line_nb_last: a3,
+    bol_pos_last: a4,
+    bp: a5,
+    ep: a6,
+  }
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for CAst[A] with vo_encode(self, w) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for CAst[A] with fn vo_encode(self, w) {
   @clib.vo_encode(self.v, w)
   @clib.vo_encode(self.loc, w)
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for CAst[A] with vo_decode(r) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for CAst[A] with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  CAst::{ v: a0, loc: a1 }
+  CAst::{ v: a0, loc: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for UserWarnMsg with vo_encode(self, w) {
+pub impl @clib.VoCodec for UserWarnMsg with fn vo_encode(self, w) {
   @clib.vo_encode(self.note, w)
   @clib.vo_encode(self.cats, w)
 }
 
 ///|
-pub impl @clib.VoCodec for UserWarnMsg with vo_decode(r) {
+pub impl @clib.VoCodec for UserWarnMsg with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  UserWarnMsg::{ note: a0, cats: a1 }
+  UserWarnMsg::{ note: a0, cats: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for UserWarn with vo_encode(self, w) {
+pub impl @clib.VoCodec for UserWarn with fn vo_encode(self, w) {
   @clib.vo_encode(self.depr, w)
   @clib.vo_encode(self.warn, w)
 }
 
 ///|
-pub impl @clib.VoCodec for UserWarn with vo_decode(r) {
+pub impl @clib.VoCodec for UserWarn with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  UserWarn::{ depr: a0, warn: a1 }
+  UserWarn::{ depr: a0, warn: a1, }
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for UserWarnWithQf[A] with vo_encode(self, w) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for UserWarnWithQf[A] with fn vo_encode(
+  self,
+  w,
+) {
   @clib.vo_encode(self.depr_qf, w)
   @clib.vo_encode(self.warn_qf, w)
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for UserWarnWithQf[A] with vo_decode(r) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for UserWarnWithQf[A] with fn vo_decode(
+  r,
+) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  UserWarnWithQf::{ depr_qf: a0, warn_qf: a1 }
+  UserWarnWithQf::{ depr_qf: a0, warn_qf: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for Deprecation with vo_encode(self, w) {
+pub impl @clib.VoCodec for Deprecation with fn vo_encode(self, w) {
   @clib.vo_encode(self.since, w)
   @clib.vo_encode(self.note, w)
 }
 
 ///|
-pub impl @clib.VoCodec for Deprecation with vo_decode(r) {
+pub impl @clib.VoCodec for Deprecation with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  Deprecation::{ since: a0, note: a1 }
+  Deprecation::{ since: a0, note: a1, }
 }
 
 ///|
-pub impl[Q : @clib.VoCodec] @clib.VoCodec for DeprecationWithQf[Q] with vo_encode(self, w) {
+pub impl[Q : @clib.VoCodec] @clib.VoCodec for DeprecationWithQf[Q] with fn vo_encode(
+  self,
+  w,
+) {
   @clib.vo_encode(self.depr, w)
   @clib.vo_encode(self.use_instead, w)
 }
 
 ///|
-pub impl[Q : @clib.VoCodec] @clib.VoCodec for DeprecationWithQf[Q] with vo_decode(r) {
+pub impl[Q : @clib.VoCodec] @clib.VoCodec for DeprecationWithQf[Q] with fn vo_decode(
+  r,
+) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  DeprecationWithQf::{ depr: a0, use_instead: a1 }
+  DeprecationWithQf::{ depr: a0, use_instead: a1, }
 }

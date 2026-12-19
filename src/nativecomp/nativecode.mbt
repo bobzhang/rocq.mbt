@@ -21,7 +21,7 @@
 /// Nativecode.lname: local names (the name is for debugging only).
 pub(all) struct LName {
   lname : @kernel.Name
-  luid : Int
+  luid : Int32
 }
 
 ///|
@@ -29,14 +29,14 @@ pub(all) struct LName {
 pub(all) enum GName {
   Gind(String, @kernel.Inductive)
   Gconstant(String, @kernel.Constant)
-  Gproj(String, @kernel.Inductive, Int)
-  Gcase(String?, Int)
-  Gpred(String?, Int)
-  Gfixtype(String?, Int)
-  Gnorm(String?, Int)
-  Gnormtbl(String?, Int)
+  Gproj(String, @kernel.Inductive, Int32)
+  Gcase(String?, Int32)
+  Gpred(String?, Int32)
+  Gfixtype(String?, Int32)
+  Gnorm(String?, Int32)
+  Gnormtbl(String?, Int32)
   Ginternal(String)
-  Grel(Int)
+  Grel(Int32)
   Gnamed(String)
 }
 
@@ -44,7 +44,7 @@ pub(all) enum GName {
 /// Nativevalues.annot_sw
 pub(all) struct AnnotSw {
   asw_ind : @kernel.Inductive
-  asw_reloc : Array[(Int, Int)]
+  asw_reloc : Array[(Int32, Int32)]
   asw_prefix : String
 }
 
@@ -57,10 +57,10 @@ pub(all) enum Symbol {
   SymbConst(@kernel.Constant)
   SymbMatch(AnnotSw)
   SymbInd(@kernel.Inductive)
-  SymbEvar(Int)
+  SymbEvar(Int32)
   SymbInstance(@kernel.Instance)
-  SymbProj(@kernel.Inductive, Int)
-  SymbRecPos(Array[Int])
+  SymbProj(@kernel.Inductive, Int32)
+  SymbRecPos(Array[Int32])
 }
 
 ///|
@@ -71,9 +71,9 @@ pub(all) enum Primitive {
   Mk_ind
   Mk_const
   Mk_sw
-  Mk_fix(Array[Int], Int)
-  Mk_cofix(Int)
-  Mk_rel(Int)
+  Mk_fix(Array[Int32], Int32)
+  Mk_cofix(Int32)
+  Mk_rel(Int32)
   Mk_var(String)
   Mk_proj
   Is_int
@@ -126,8 +126,8 @@ pub(all) enum ML {
   /// argument, accu branch, branches
   MLmatch(AnnotSw, ML, ML, Array[(Array[MLPattern], ML)])
   /// prefix, inductive name, tag, arguments
-  MLconstruct(String, @kernel.Inductive, Int, Array[ML])
-  MLint(Int)
+  MLconstruct(String, @kernel.Inductive, Int32, Array[ML])
+  MLint(Int32)
   MLuint(Int64)
   MLfloat(Double)
   MLstring(Bytes)
@@ -140,8 +140,8 @@ pub(all) enum ML {
 ///|
 /// Nativecode.mllam_pattern
 pub(all) enum MLPattern {
-  ConstPattern(Int)
-  NonConstPattern(Int, Array[LName?])
+  ConstPattern(Int32)
+  NonConstPattern(Int32, Array[LName?])
 }
 
 ///|
@@ -153,7 +153,7 @@ pub(all) enum Global {
   Glet(GName, ML)
   Gletcase(GName, Array[LName], AnnotSw, ML, ML, Array[(Array[MLPattern], ML)])
   Gopen(String)
-  Gtype(@kernel.Inductive, Array[(Int, Int)])
+  Gtype(@kernel.Inductive, Array[(Int32, Int32)])
   Gcomment(String)
 }
 
@@ -284,7 +284,7 @@ fn eq_primitive(p1 : Primitive, p2 : Primitive) -> Bool {
 }
 
 ///|
-fn primitive_index(p : Primitive) -> Int {
+fn primitive_index(p : Primitive) -> Int32 {
   match p {
     Mk_prod => 0
     Mk_sort => 1
@@ -334,7 +334,11 @@ fn primitive_index(p : Primitive) -> Int {
 }
 
 ///|
-fn push_lnames(n : Int, env : @sorted_map.SortedMap[Int, Int], lns : Array[LName]) -> @sorted_map.SortedMap[Int, Int] {
+fn push_lnames(
+  n : Int32,
+  env : @sorted_map.SortedMap[Int32, Int32],
+  lns : Array[LName],
+) -> @sorted_map.SortedMap[Int32, Int32] {
   let mut env = env
   for i, x in lns {
     env = env.insert(x.luid, n + i)
@@ -344,10 +348,10 @@ fn push_lnames(n : Int, env : @sorted_map.SortedMap[Int, Int], lns : Array[LName
 
 ///|
 fn opush_lnames(
-  n : Int,
-  env : @sorted_map.SortedMap[Int, Int],
+  n : Int32,
+  env : @sorted_map.SortedMap[Int32, Int32],
   lns : Array[LName?],
-) -> @sorted_map.SortedMap[Int, Int] {
+) -> @sorted_map.SortedMap[Int32, Int32] {
   let mut env = env
   for i, x in lns {
     if x is Some(ln) {
@@ -376,9 +380,9 @@ fn[A] array_equal(a : Array[A], b : Array[A], f : (A, A) -> Bool) -> Bool {
 fn eq_ml_aux(
   gn1 : GName,
   gn2 : GName,
-  n : Int,
-  env1 : @sorted_map.SortedMap[Int, Int],
-  env2 : @sorted_map.SortedMap[Int, Int],
+  n : Int32,
+  env1 : @sorted_map.SortedMap[Int32, Int32],
+  env2 : @sorted_map.SortedMap[Int32, Int32],
   t1 : ML,
   t2 : ML,
 ) -> Bool {
@@ -442,7 +446,8 @@ fn eq_ml_aux(
         b2,
       )
     (MLapp(f1, a1), MLapp(f2, a2)) => eq(f1, f2) && array_equal(a1, a2, eq)
-    (MLif(c1, x1, y1), MLif(c2, x2, y2)) => eq(c1, c2) && eq(x1, x2) && eq(y1, y2)
+    (MLif(c1, x1, y1), MLif(c2, x2, y2)) =>
+      eq(c1, c2) && eq(x1, x2) && eq(y1, y2)
     (MLmatch(an1, c1, ac1, br1), MLmatch(an2, c2, ac2, br2)) =>
       eq_annot_sw(an1, an2) &&
       eq(c1, c2) &&
@@ -467,29 +472,30 @@ fn eq_ml_aux(
 fn eq_branches(
   gn1 : GName,
   gn2 : GName,
-  n : Int,
-  env1 : @sorted_map.SortedMap[Int, Int],
-  env2 : @sorted_map.SortedMap[Int, Int],
+  n : Int32,
+  env1 : @sorted_map.SortedMap[Int32, Int32],
+  env2 : @sorted_map.SortedMap[Int32, Int32],
   br1 : Array[(Array[MLPattern], ML)],
   br2 : Array[(Array[MLPattern], ML)],
 ) -> Bool {
-  let eq_pattern = (p1 : MLPattern, p2 : MLPattern, b1 : ML, b2 : ML) => match
-    (p1, p2) {
-    (ConstPattern(t1), ConstPattern(t2)) =>
-      t1 == t2 && eq_ml_aux(gn1, gn2, n, env1, env2, b1, b2)
-    (NonConstPattern(t1, a1), NonConstPattern(t2, a2)) =>
-      t1 == t2 &&
-      a1.length() == a2.length() &&
-      eq_ml_aux(
-        gn1,
-        gn2,
-        n + a1.length(),
-        opush_lnames(n, env1, a1),
-        opush_lnames(n, env2, a2),
-        b1,
-        b2,
-      )
-    _ => false
+  let eq_pattern = (p1 : MLPattern, p2 : MLPattern, b1 : ML, b2 : ML) => {
+    match (p1, p2) {
+      (ConstPattern(t1), ConstPattern(t2)) =>
+        t1 == t2 && eq_ml_aux(gn1, gn2, n, env1, env2, b1, b2)
+      (NonConstPattern(t1, a1), NonConstPattern(t2, a2)) =>
+        t1 == t2 &&
+        a1.length() == a2.length() &&
+        eq_ml_aux(
+          gn1,
+          gn2,
+          n + a1.length(),
+          opush_lnames(n, env1, a1),
+          opush_lnames(n, env2, a2),
+          b1,
+          b2,
+        )
+      _ => false
+    }
   }
   array_equal(br1, br2, (x, y) => {
     let (pl1, b1) = x
@@ -517,12 +523,12 @@ pub fn eq_mllambda(t1 : ML, t2 : ML) -> Bool {
 
 ///|
 /// Nativecode.fv_lam: the free local names of [l] (by uid).
-pub fn fv_lam(l : ML) -> @sorted_set.SortedSet[Int] {
+pub fn fv_lam(l : ML) -> @sorted_set.SortedSet[Int32] {
   fn aux(
     l : ML,
-    bind : @sorted_set.SortedSet[Int],
-    fv : @sorted_set.SortedSet[Int],
-  ) -> @sorted_set.SortedSet[Int] {
+    bind : @sorted_set.SortedSet[Int32],
+    fv : @sorted_set.SortedSet[Int32],
+  ) -> @sorted_set.SortedSet[Int32] {
     match l {
       MLlocal(l) => if bind.contains(l.luid) { fv } else { fv.insert(l.luid) }
       MLglobal(_) | MLint(_) | MLuint(_) | MLfloat(_) | MLstring(_) => fv
@@ -549,13 +555,17 @@ pub fn fv_lam(l : ML) -> @sorted_set.SortedSet[Int] {
         let fv = aux(a, bind, aux(p, bind, fv))
         bs.rev_fold(init=fv, (fv, br) => {
           let (cargs, body) = br
-          let bind = cargs.fold(init=bind, (bind, pat) => match pat {
-            ConstPattern(_) => bind
-            NonConstPattern(_, args) =>
-              args.fold(init=bind, (bind, o) => match o {
-                Some(l) => bind.insert(l.luid)
-                None => bind
-              })
+          let bind = cargs.fold(init=bind, (bind, pat) => {
+            match pat {
+              ConstPattern(_) => bind
+              NonConstPattern(_, args) =>
+                args.fold(init=bind, (bind, o) => {
+                  match o {
+                    Some(l) => bind.insert(l.luid)
+                    None => bind
+                  }
+                })
+            }
           })
           aux(body, bind, fv)
         })
@@ -606,15 +616,15 @@ fn decompose_ml_lam(c : ML) -> (Array[LName], ML) {
 ///|
 /// Nativecode.cenv
 pub(all) struct Cenv {
-  mut lname_ctr : Int
-  mut case_ctr : Int
-  mut pred_ctr : Int
-  mut fixtype_ctr : Int
-  mut norm_ctr : Int
-  mut normtbl_ctr : Int
+  mut lname_ctr : Int32
+  mut case_ctr : Int32
+  mut pred_ctr : Int32
+  mut fixtype_ctr : Int32
+  mut norm_ctr : Int32
+  mut normtbl_ctr : Int32
   mut global_stack : @list.List[Global]
   symb_tbl : Array[Symbol]
-  symb_keys : Map[String, Int]
+  symb_keys : Map[String, Int32]
 }
 
 ///|
@@ -635,7 +645,7 @@ pub fn make_cenv() -> Cenv {
 ///|
 fn fresh_lname(cenv : Cenv, n : @kernel.Name) -> LName {
   cenv.lname_ctr += 1
-  { lname: n, luid: cenv.lname_ctr }
+  { lname: n, luid: cenv.lname_ctr, }
 }
 
 ///|
@@ -709,7 +719,10 @@ fn symbol_key(s : Symbol) -> String? {
     SymbConst(c) => Some("C" + string_of_con(c))
     SymbMatch(sw) =>
       Some(
-        "M" + string_of_mind(sw.asw_ind.mind) + "_" + sw.asw_ind.idx.to_string() +
+        "M" +
+        string_of_mind(sw.asw_ind.mind) +
+        "_" +
+        sw.asw_ind.idx.to_string() +
         "/" +
         sw.asw_prefix,
       )
@@ -719,14 +732,19 @@ fn symbol_key(s : Symbol) -> String? {
     SymbInstance(u) => Some("U" + u.to_string())
     SymbProj(ind, k) =>
       Some(
-        "P" + string_of_mind(ind.mind) + "_" + ind.idx.to_string() + "_" + k.to_string(),
+        "P" +
+        string_of_mind(ind.mind) +
+        "_" +
+        ind.idx.to_string() +
+        "_" +
+        k.to_string(),
       )
     SymbRecPos(rp) => Some("R" + rp.map(x => x.to_string()).join(","))
   }
 }
 
 ///|
-fn push_symbol(cenv : Cenv, x : Symbol) -> Int {
+fn push_symbol(cenv : Cenv, x : Symbol) -> Int32 {
   match symbol_key(x) {
     Some(k) =>
       match cenv.symb_keys.get(k) {
@@ -757,8 +775,8 @@ priv enum UInstance {
 /// Nativecode.env
 priv struct MEnv {
   env_rel : @list.List[ML]
-  env_bound : Int
-  env_urel : Ref[@list.List[(Int, ML)]]
+  env_bound : Int32
+  env_urel : Ref[@list.List[(Int32, ML)]]
   env_named : Ref[@list.List[(String, ML)]]
   env_univ : UInstance
   env_const_prefix : (@kernel.Constant) -> String
@@ -813,7 +831,10 @@ fn push_rel(env : MEnv, id : @kernel.BinderAnnot) -> (LName, MEnv) {
 }
 
 ///|
-fn push_rels(env : MEnv, ids : Array[@kernel.BinderAnnot]) -> (Array[LName], MEnv) {
+fn push_rels(
+  env : MEnv,
+  ids : Array[@kernel.BinderAnnot],
+) -> (Array[LName], MEnv) {
   let lnames = []
   let mut env_rel = env.env_rel
   for id in ids {
@@ -821,11 +842,11 @@ fn push_rels(env : MEnv, ids : Array[@kernel.BinderAnnot]) -> (Array[LName], MEn
     lnames.push(loc)
     env_rel = env_rel.prepend(MLlocal(loc))
   }
-  (lnames, { ..env, env_rel, env_bound: env.env_bound + ids.length() })
+  (lnames, { ..env, env_rel, env_bound: env.env_bound + ids.length(), })
 }
 
 ///|
-fn get_rel(env : MEnv, id : @kernel.Name, i : Int) -> ML {
+fn get_rel(env : MEnv, id : @kernel.Name, i : Int32) -> ML {
   if i <= env.env_bound {
     env.env_rel.nth(i - 1).unwrap()
   } else {
@@ -900,7 +921,7 @@ fn generalize_fv(env : MEnv, body : ML) -> ML {
 fn fv_args(
   env : MEnv,
   fvn : @list.List[(String, ML)],
-  fvr : @list.List[(Int, ML)],
+  fvr : @list.List[(Int32, ML)],
 ) -> Array[ML] {
   let args = []
   match env.env_univ {
@@ -918,60 +939,62 @@ fn fv_args(
 }
 
 ///|
-fn get_value_code(i : Int) -> ML {
+fn get_value_code(i : Int32) -> ML {
   MLprimitive(Get_value, [MLint(i)])
 }
 
 ///|
-fn get_sort_code(i : Int) -> ML {
+fn get_sort_code(i : Int32) -> ML {
   MLprimitive(Get_sort, [MLint(i)])
 }
 
 ///|
-fn get_name_code(i : Int) -> ML {
+fn get_name_code(i : Int32) -> ML {
   MLprimitive(Get_name, [MLint(i)])
 }
 
 ///|
-fn get_const_code(i : Int) -> ML {
+fn get_const_code(i : Int32) -> ML {
   MLprimitive(Get_const, [MLint(i)])
 }
 
 ///|
-fn get_match_code(i : Int) -> ML {
+fn get_match_code(i : Int32) -> ML {
   MLprimitive(Get_match, [MLint(i)])
 }
 
 ///|
-fn get_ind_code(i : Int) -> ML {
+fn get_ind_code(i : Int32) -> ML {
   MLprimitive(Get_ind, [MLint(i)])
 }
 
 ///|
-fn get_evar_code(i : Int) -> ML {
+fn get_evar_code(i : Int32) -> ML {
   MLprimitive(Get_evar, [MLint(i)])
 }
 
 ///|
-fn get_instance_code(i : Int) -> ML {
+fn get_instance_code(i : Int32) -> ML {
   MLprimitive(Get_instance, [MLint(i)])
 }
 
 ///|
-fn get_proj_code(i : Int) -> ML {
+fn get_proj_code(i : Int32) -> ML {
   MLprimitive(Get_proj, [MLint(i)])
 }
 
 ///|
 /// Nativecode.merge_branches: shares the bodies that are alpha-equivalent.
 fn merge_branches(t : Array[(MLPattern, ML)]) -> Array[(Array[MLPattern], ML)] {
-  let out : Array[(Array[MLPattern], @sorted_set.SortedSet[Int], ML)] = []
-  let rm_params = (fv : @sorted_set.SortedSet[Int], params : Array[LName?]) => params.map(
-    l => match l {
-      Some(l) => if fv.contains(l.luid) { Some(l) } else { None }
-      None => None
-    },
-  )
+  let out : Array[(Array[MLPattern], @sorted_set.SortedSet[Int32], ML)] = []
+  let rm_params = (fv : @sorted_set.SortedSet[Int32], params : Array[LName?]) => {
+    params.map(l => {
+      match l {
+        Some(l) => if fv.contains(l.luid) { Some(l) } else { None }
+        None => None
+      }
+    })
+  }
   for pb in t {
     let (pat, body) = pb
     let mut found = false
@@ -980,7 +1003,8 @@ fn merge_branches(t : Array[(MLPattern, ML)]) -> Array[(Array[MLPattern], ML)] {
       if eq_mllambda(body, body2) {
         let p = match pat {
           ConstPattern(_) => pat
-          NonConstPattern(tag, args) => NonConstPattern(tag, rm_params(fv, args))
+          NonConstPattern(tag, args) =>
+            NonConstPattern(tag, rm_params(fv, args))
         }
         out[k] = ([p] + pats, fv, body2)
         found = true
@@ -1009,7 +1033,13 @@ let ml_empty_instance : ML = MLprimitive(Mk_empty_instance, [])
 
 ///|
 priv enum PrimAux {
-  PAprim(String, @kernel.Constant, @kernel.Instance, @kernel.CPrimitive, Array[PrimAux])
+  PAprim(
+    String,
+    @kernel.Constant,
+    @kernel.Instance,
+    @kernel.CPrimitive,
+    Array[PrimAux],
+  )
   PAml(ML)
 }
 
@@ -1044,9 +1074,13 @@ fn ml_of_instance(env : MEnv, u : @kernel.Instance) -> Array[ML] {
     let u_code = match env.env_univ {
       UGlobal => u_code
       ULocal(instance) => {
-        let has_variable = u.quals.iter().any(q => match q {
-            QVar(v) => v.var_index() is Some(_)
-            _ => false
+        let has_variable = u.quals
+          .iter()
+          .any(q => {
+            match q {
+              QVar(v) => v.var_index() is Some(_)
+              _ => false
+            }
           }) ||
           u.univs.iter().any(l => l.var_index() is Some(_))
         if has_variable {
@@ -1106,11 +1140,13 @@ fn compile_prim(
     }
   }
 
-  let check_of = (ty : @kernel.PrimType) => match ty {
-    PT_int63 => Is_int
-    PT_float64 => Is_float
-    PT_array => Is_parray
-    PT_string => Is_string
+  let check_of = (ty : @kernel.PrimType) => {
+    match ty {
+      PT_int63 => Is_int
+      PT_float64 => Is_float
+      PT_array => Is_parray
+      PT_string => Is_string
+    }
   }
   let body = if cond.is_empty() {
     opt_prim_aux(paux)
@@ -1197,15 +1233,17 @@ fn ml_of_lam(env : MEnv, l : String?, t : NLambda) -> ML raise {
       // compilation of branches
       let nbconst = bs.constant_branches.length()
       let nbtotal = nbconst + bs.nonconstant_branches.length()
-      let br = Array::makei(nbtotal, i => if i < nbconst {
-        (ConstPattern(i), ml_of_lam(env_c, l, bs.constant_branches[i]))
-      } else {
-        let (params, body) = bs.nonconstant_branches[i - nbconst]
-        let (lnames, env_c) = push_rels(env_c, params)
-        (
-          NonConstPattern(i - nbconst + 1, lnames.map(x => Some(x))),
-          ml_of_lam(env_c, l, body),
-        )
+      let br = Array::makei(nbtotal, i => {
+        if i < nbconst {
+          (ConstPattern(i), ml_of_lam(env_c, l, bs.constant_branches[i]))
+        } else {
+          let (params, body) = bs.nonconstant_branches[i - nbconst]
+          let (lnames, env_c) = push_rels(env_c, params)
+          (
+            NonConstPattern(i - nbconst + 1, lnames.map(x => Some(x))),
+            ml_of_lam(env_c, l, body),
+          )
+        }
       })
       let cn = fresh_gcase(env.env_cenv, l)
       // compilation of the accu branch
@@ -1267,16 +1305,18 @@ fn ml_of_lam(env : MEnv, l : String?, t : NLambda) -> ML raise {
       let fv_params = fv_params(env_n)
       let fv_args1 = fv_params.map(id => MLlocal(id))
       let norm_params = fv_params + lf
-      let t_norm_f = tnorm.mapi((i, body) => push_global_let(
-        env.env_cenv,
-        t_norm_f[i],
-        mk_ml_lam(norm_params, body),
-      ))
+      let t_norm_f = tnorm.mapi((i, body) => {
+        push_global_let(env.env_cenv, t_norm_f[i], mk_ml_lam(norm_params, body))
+      })
       let norm = fresh_gnormtbl(env.env_cenv, l)
       let norm = push_global(
         env.env_cenv,
         norm,
-        Gtblnorm(norm, fv_params, t_norm_f.map(g => mk_ml_app(MLglobal(g), fv_args1))),
+        Gtblnorm(
+          norm,
+          fv_params,
+          t_norm_f.map(g => mk_ml_app(MLglobal(g), fv_args1)),
+        ),
       )
       // compilation of fix
       let fv_args = fv_args(env, fvn, fvr)
@@ -1338,29 +1378,35 @@ fn ml_of_lam(env : MEnv, l : String?, t : NLambda) -> ML raise {
       let fv_params = fv_params(env_n)
       let fv_args1 = fv_params.map(id => MLlocal(id))
       let norm_params = fv_params + lf
-      let t_norm_f = tnorm.mapi((i, body) => push_global_let(
-        env.env_cenv,
-        t_norm_f[i],
-        mk_ml_lam(norm_params, body),
-      ))
+      let t_norm_f = tnorm.mapi((i, body) => {
+        push_global_let(env.env_cenv, t_norm_f[i], mk_ml_lam(norm_params, body))
+      })
       let norm = fresh_gnormtbl(env.env_cenv, l)
       let norm = push_global(
         env.env_cenv,
         norm,
-        Gtblnorm(norm, fv_params, t_norm_f.map(g => mk_ml_app(MLglobal(g), fv_args1))),
+        Gtblnorm(
+          norm,
+          fv_params,
+          t_norm_f.map(g => mk_ml_app(MLglobal(g), fv_args1)),
+        ),
       )
       // compilation of cofix
       let fv_args = fv_args(env, fvn, fvr)
       let mk_norm = MLapp(MLglobal(norm), fv_args1)
       let knot = fresh_gnormtbl(env.env_cenv, l)
-      let map = (i : Int, g : GName) => {
+      let map = (i : Int32, g : GName) => {
         // fun args -> cofix (fun () -> tb_i fv tbl args)
         let unit = fresh_lname(env.env_cenv, Anonymous)
         let args = t_params[i].map(id => MLlocal(id))
         let self_ = lf.map(id => MLlocal(id))
         let mut body = mk_ml_app(MLglobal(g), fv_args1 + self_ + args)
         for j = lf.length() - 1; j >= 0; j = j - 1 {
-          body = MLlet(lf[j], MLprimitive(Array_get, [MLglobal(knot), MLint(j)]), body)
+          body = MLlet(
+            lf[j],
+            MLprimitive(Array_get, [MLglobal(knot), MLint(j)]),
+            body,
+          )
         }
         let body = MLprimitive(MLmagic, [MLlam([unit], body)])
         mk_ml_lam(
@@ -1458,7 +1504,7 @@ fn mllambda_of_lambda(
   auxdefs : @list.List[Global],
   l : String?,
   t : NLambda,
-) -> (@list.List[Global], @list.List[(String, ML)], @list.List[(Int, ML)], ML) raise {
+) -> (@list.List[Global], @list.List[(String, ML)], @list.List[(Int32, ML)], ML) raise {
   let env = empty_menv(cenv, univ, constpref, constlazy, mindpref)
   cenv.global_stack = auxdefs
   let ml = ml_of_lam(env, l, t)
@@ -1483,7 +1529,7 @@ fn can_subst(l : ML) -> Bool {
 }
 
 ///|
-fn subst(s : @sorted_map.SortedMap[Int, ML], l : ML) -> ML {
+fn subst(s : @sorted_map.SortedMap[Int32, ML], l : ML) -> ML {
   if s.is_empty() {
     return l
   }
@@ -1517,7 +1563,11 @@ fn subst(s : @sorted_map.SortedMap[Int, ML], l : ML) -> ML {
 }
 
 ///|
-fn add_subst(id : LName, v : ML, s : @sorted_map.SortedMap[Int, ML]) -> @sorted_map.SortedMap[Int, ML] {
+fn add_subst(
+  id : LName,
+  v : ML,
+  s : @sorted_map.SortedMap[Int32, ML],
+) -> @sorted_map.SortedMap[Int32, ML] {
   match v {
     MLlocal(id2) if id.luid == id2.luid => s
     _ => s.insert(id.luid, v)
@@ -1528,8 +1578,8 @@ fn add_subst(id : LName, v : ML, s : @sorted_map.SortedMap[Int, ML]) -> @sorted_
 fn subst_norm(
   params : Array[LName],
   args : Array[ML],
-  s : @sorted_map.SortedMap[Int, ML],
-) -> @sorted_map.SortedMap[Int, ML]? {
+  s : @sorted_map.SortedMap[Int32, ML],
+) -> @sorted_map.SortedMap[Int32, ML]? {
   if params.length() != args.length() || !args.iter().all(can_subst) {
     return None
   }
@@ -1544,8 +1594,8 @@ fn subst_norm(
 fn subst_case(
   params : Array[LName],
   args : Array[ML],
-  s : @sorted_map.SortedMap[Int, ML],
-) -> (@sorted_map.SortedMap[Int, ML], LName, ML)? {
+  s : @sorted_map.SortedMap[Int32, ML],
+) -> (@sorted_map.SortedMap[Int32, ML], LName, ML)? {
   let len = params.length()
   if len == 0 || args.length() != len {
     return None
@@ -1564,15 +1614,19 @@ fn subst_case(
 
 ///|
 priv struct GDef {
-  gnorm : Map[Int, (Array[LName], ML)]
-  gcase : Map[Int, (Array[LName], ML)]
+  gnorm : Map[Int32, (Array[LName], ML)]
+  gcase : Map[Int32, (Array[LName], ML)]
 }
 
 ///|
-fn all_lam(n : Int, bs : Array[(Array[MLPattern], ML)]) -> Bool {
-  bs.iter().all(b => match b.1 {
-    MLlam(params, _) => params.length() == n
-    _ => false
+fn all_lam(n : Int32, bs : Array[(Array[MLPattern], ML)]) -> Bool {
+  bs
+  .iter()
+  .all(b => {
+    match b.1 {
+      MLlam(params, _) => params.length() == n
+      _ => false
+    }
   })
 }
 
@@ -1584,15 +1638,17 @@ fn commutative_cut(
   bs : Array[(Array[MLPattern], ML)],
   args : Array[ML],
 ) -> ML {
-  let mkb = (b : (Array[MLPattern], ML)) => match b.1 {
-    MLlam(params, body) => {
-      let mut body = body
-      for i in 0..<params.length() {
-        body = MLlet(params[i], args[i], body)
+  let mkb = (b : (Array[MLPattern], ML)) => {
+    match b.1 {
+      MLlam(params, body) => {
+        let mut body = body
+        for i in 0..<params.length() {
+          body = MLlet(params[i], args[i], body)
+        }
+        (b.0, body)
       }
-      (b.0, body)
+      _ => abort("Nativecode.commutative_cut")
     }
-    _ => abort("Nativecode.commutative_cut")
   }
   MLmatch(annot, a, mk_ml_app(accu, args), bs.map(mkb))
 }
@@ -1602,7 +1658,7 @@ fn commutative_cut(
 /// recursion on the MoonBit stack, which is large enough: the depth is the
 /// depth of the term.)
 fn optimize(gdef : GDef, l : ML) -> ML {
-  fn opt(s : @sorted_map.SortedMap[Int, ML], l : ML) -> ML {
+  fn opt(s : @sorted_map.SortedMap[Int32, ML], l : ML) -> ML {
     match l {
       MLlocal(id) =>
         match s.get(id.luid) {
@@ -1675,7 +1731,12 @@ fn optimize(gdef : GDef, l : ML) -> ML {
         }
       }
       MLmatch(annot, a, accu, bs) =>
-        MLmatch(annot, opt(s, a), subst(s, accu), bs.map(b => (b.0, opt(s, b.1))))
+        MLmatch(
+          annot,
+          opt(s, a),
+          subst(s, accu),
+          bs.map(b => (b.0, opt(s, b.1))),
+        )
       MLconstruct(prefix, c, tag, args) =>
         MLconstruct(prefix, c, tag, args.map(a => opt(s, a)))
       MLsetref(r, l) => MLsetref(r, opt(s, l))
@@ -1691,7 +1752,7 @@ fn optimize(gdef : GDef, l : ML) -> ML {
 ///|
 /// Nativecode.optimize_stk
 fn optimize_stk(stk : @list.List[Global]) -> @list.List[Global] {
-  let gdef : GDef = { gnorm: {}, gcase: {} }
+  let gdef : GDef = { gnorm: {}, gcase: {}, }
   for g in stk {
     match g {
       Glet(Gnorm(_, i), body) => gdef.gnorm[i] = decompose_ml_lam(body)
@@ -1701,10 +1762,12 @@ fn optimize_stk(stk : @list.List[Global]) -> @list.List[Global] {
       _ => ()
     }
   }
-  stk.map(g => match g {
-    Glet(Gconstant(prefix, c), body) =>
-      Glet(Gconstant(prefix, c), optimize(gdef, body))
-    _ => g
+  stk.map(g => {
+    match g {
+      Glet(Gconstant(prefix, c), body) =>
+        Glet(Gconstant(prefix, c), optimize(gdef, body))
+      _ => g
+    }
   })
 }
 
@@ -1721,7 +1784,7 @@ priv struct LinkTable {
 }
 
 ///|
-let link_table : LinkTable = { consts: {}, minds: {}, loaded: {} }
+let link_table : LinkTable = { consts: {}, minds: {}, loaded: {}, }
 
 ///|
 /// Nativecode.register_native_file
@@ -1862,7 +1925,7 @@ fn apply_fv(
   sigma : @kernel.GenlambdaEvars,
   univ : UInstance,
   fv_named : @list.List[(String, ML)],
-  fv_rel : @list.List[(Int, ML)],
+  fv_rel : @list.List[(Int32, ML)],
   auxdefs : @list.List[Global],
   ml : ML,
 ) -> (@list.List[Global], ML) raise {
@@ -1877,7 +1940,10 @@ fn apply_fv(
   let fv_rel = fv_rel.map(p => MLglobal(Grel(lvl - p.0))).to_array()
   let fv_named = fv_named.map(p => MLglobal(Gnamed(p.0))).to_array()
   let aux_name = fresh_lname(cenv, Anonymous)
-  (auxdefs, MLlet(aux_name, ml, mk_ml_app(MLlocal(aux_name), fv_rel + fv_named)))
+  (
+    auxdefs,
+    MLlet(aux_name, ml, mk_ml_app(MLlocal(aux_name), fv_rel + fv_named)),
+  )
 }
 
 ///|
@@ -1887,7 +1953,7 @@ fn compile_rel(
   sigma : @kernel.GenlambdaEvars,
   univ : UInstance,
   auxdefs : @list.List[Global],
-  n : Int,
+  n : Int32,
 ) -> @list.List[Global] raise {
   let decl = env.lookup_rel(n)
   let env1 = env.env_of_rel(n)
@@ -1900,7 +1966,13 @@ fn compile_rel(
       // constant ([univ]); its body has no bound universe
       ignore(univ)
       let (auxdefs, code) = compile_with_fv(
-        cenv, env1, sigma, UGlobal, auxdefs, None, code,
+        cenv,
+        env1,
+        sigma,
+        UGlobal,
+        auxdefs,
+        None,
+        code,
       )
       auxdefs.prepend(Glet(Grel(k), code))
     }
@@ -1923,7 +1995,13 @@ fn compile_named(
       // as in [compile_rel]
       ignore(univ)
       let (auxdefs, code) = compile_with_fv(
-        cenv, env, sigma, UGlobal, auxdefs, None, code,
+        cenv,
+        env,
+        sigma,
+        UGlobal,
+        auxdefs,
+        None,
+        code,
       )
       auxdefs.prepend(Glet(Gnamed(id), code))
     }
@@ -1948,7 +2026,16 @@ pub fn compile_constant(
       let wrap = t => if is_lazy { MLprimitive(Lazy, [t]) } else { t }
       let l = Some(con.label)
       let (auxdefs, code) = if no_univs {
-        compile_with_fv(wrap~, cenv, env, sigma, ULocal(None), @list.List([]), l, code)
+        compile_with_fv(
+          wrap~,
+          cenv,
+          env,
+          sigma,
+          ULocal(None),
+          @list.List([]),
+          l,
+          code,
+        )
       } else {
         let univ = fresh_univ(cenv)
         let (auxdefs, code) = compile_with_fv(
@@ -1988,7 +2075,7 @@ pub fn compile_mind(
   let u = @kernel.inductive_polymorphic_context(mb)
   let mut stack = stack
   for i, ob in mb.mind_packets {
-    let ind : @kernel.Inductive = { mind, idx: i }
+    let ind : @kernel.Inductive = { mind, idx: i, }
     let tbl = @kernel.mind_reloc_tbl(ob)
     let gtype = Gtype(ind, tbl)
     let j = push_symbol(cenv, SymbInd(ind))
@@ -2006,15 +2093,17 @@ pub fn compile_mind(
       PrimRecord(tys~, ..) => {
         let mut acc = @list.List([])
         for proj_arg in 0..<tys.length() {
-          let asw : AnnotSw = { asw_ind: ind, asw_prefix: "", asw_reloc: tbl }
+          let asw : AnnotSw = { asw_ind: ind, asw_prefix: "", asw_reloc: tbl, }
           let c_uid = fresh_lname(cenv, Anonymous)
           let cf_uid = fresh_lname(cenv, Anonymous)
           let (tag, arity) = tbl[0]
           let ci_uid = fresh_lname(cenv, Anonymous)
-          let cargs = Array::makei(arity, i => if i == proj_arg {
-            Some(ci_uid)
-          } else {
-            None
+          let cargs = Array::makei(arity, i => {
+            if i == proj_arg {
+              Some(ci_uid)
+            } else {
+              None
+            }
           })
           let i = push_symbol(cenv, SymbProj(ind, proj_arg))
           let accu = MLprimitive(Cast_accu, [MLlocal(cf_uid)])
@@ -2049,7 +2138,7 @@ pub(all) struct LinkUpdates {
 
 ///|
 pub fn empty_updates() -> LinkUpdates {
-  { mind_updates: {}, const_updates: {} }
+  { mind_updates: {}, const_updates: {}, }
 }
 
 ///|
@@ -2086,16 +2175,15 @@ pub fn compile_deps(
 ) -> @list.List[Global] raise {
   fn aux(
     env : @kernel.Env,
-    lvl : Int,
+    lvl : Int32,
     stack : @list.List[Global],
     t : @kernel.Constr,
   ) -> @list.List[Global] raise {
     match t {
-      Ind(ind, _) =>
-        compile_mind_deps(cenv, env, prefix, stack, upds, ind.mind)
+      Ind(ind, _) => compile_mind_deps(cenv, env, prefix, stack, upds, ind.mind)
       Const(c0, _) => {
         fn compile_const_dep(
-          lvl : Int,
+          lvl : Int32,
           stack : @list.List[Global],
           c : @kernel.Constant,
         ) -> @list.List[Global] raise {
@@ -2187,15 +2275,17 @@ pub fn compile_deps(
       // [env]), [Rel n] is the [n - lvl]-th variable of [env]
       Rel(n) if n > lvl =>
         match env.lookup_rel_opt(n - lvl) {
-          Some(LocalDef(_, t, _)) =>
-            aux(env.env_of_rel(n - lvl), 0, stack, t)
+          Some(LocalDef(_, t, _)) => aux(env.env_of_rel(n - lvl), 0, stack, t)
           _ => stack
         }
       // (not in upstream: deep applications by a loop)
       App(_) =>
         @kernel.fold_app_spine(
           c => c,
-          fn(s : @list.List[Global], c : @kernel.Constr) -> @list.List[Global] raise {
+          fn(
+            s : @list.List[Global],
+            c : @kernel.Constr,
+          ) -> @list.List[Global] raise {
             aux(env, lvl, s, c)
           },
           stack,
@@ -2203,8 +2293,12 @@ pub fn compile_deps(
         )
       _ =>
         @kernel.fold_with_binders(
-          fn(l : Int) -> Int raise { l + 1 },
-          fn(l : Int, s : @list.List[Global], c : @kernel.Constr) -> @list.List[Global] raise {
+          fn(l : Int32) -> Int32 raise { l + 1 },
+          fn(
+            l : Int32,
+            s : @list.List[Global],
+            c : @kernel.Constr,
+          ) -> @list.List[Global] raise {
             aux(env, l, s, c)
           },
           lvl,

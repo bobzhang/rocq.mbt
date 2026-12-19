@@ -170,8 +170,8 @@ fn init_mltop_1() -> Unit {
 /// [Mltop.PluginSpec.t]: a plugin, identified by its canonical library
 /// name, such as [rocq-runtime.plugins.ltac].
 #derive(Eq, Compare, Hash, Debug)
-pub struct PluginSpec {
-  priv lib : String
+struct PluginSpec {
+  lib : String
 }
 
 ///|
@@ -399,14 +399,14 @@ pub fn Mltop::add_init_function(name : String, f : () -> Unit raise) -> Unit {
 ///|
 /// [Mltop.interp_fun]: a little box to avoid getting confused with
 /// partially applied functions.
-pub struct InterpFun {
-  priv f : () -> Unit raise
+struct InterpFun {
+  f : () -> Unit raise
 }
 
 ///|
 /// [Mltop.cache_obj]: a callback with a synterp and an interp phase.
-pub struct CacheObj {
-  priv run : () -> InterpFun raise
+struct CacheObj {
+  run : () -> InterpFun raise
 }
 
 ///|

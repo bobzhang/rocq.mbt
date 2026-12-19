@@ -37,7 +37,7 @@
 /// pretyper.
 pub(all) enum AllowedEvars {
   AllowAll
-  AllowFun((Int) -> Bool, @sorted_set.SortedSet[Int])
+  AllowFun((Int32) -> Bool, @sorted_set.SortedSet[Int32])
 }
 
 ///|
@@ -51,7 +51,7 @@ pub fn AllowedEvars::all() -> AllowedEvars {
 pub fn AllowedEvars::mem(
   self : AllowedEvars,
   sigma : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
 ) -> Bool {
   match self {
     AllowAll => !sigma.is_rewrite_rule_evar(evk)
@@ -62,7 +62,7 @@ pub fn AllowedEvars::mem(
 
 ///|
 /// [AllowedEvars.remove evk allowed]
-pub fn AllowedEvars::remove(self : AllowedEvars, evk : Int) -> AllowedEvars {
+pub fn AllowedEvars::remove(self : AllowedEvars, evk : Int32) -> AllowedEvars {
   match self {
     AllowAll => AllowFun(_ => true, @sorted_set.SortedSet::singleton(evk))
     AllowFun(f, except) => AllowFun(f, except.insert(evk))
@@ -71,13 +71,15 @@ pub fn AllowedEvars::remove(self : AllowedEvars, evk : Int) -> AllowedEvars {
 
 ///|
 /// [AllowedEvars.except evars]: all evars except [evars] can be defined.
-pub fn AllowedEvars::except(evars : @sorted_set.SortedSet[Int]) -> AllowedEvars {
+pub fn AllowedEvars::except(
+  evars : @sorted_set.SortedSet[Int32],
+) -> AllowedEvars {
   AllowFun(_ => true, evars)
 }
 
 ///|
 /// [AllowedEvars.from_pred f]: evars satisfying [f] can be defined.
-pub fn AllowedEvars::from_pred(f : (Int) -> Bool) -> AllowedEvars {
+pub fn AllowedEvars::from_pred(f : (Int32) -> Bool) -> AllowedEvars {
   AllowFun(f, @sorted_set.SortedSet::empty())
 }
 
@@ -106,7 +108,7 @@ pub(all) struct UnifyFlags {
 pub fn is_evar_allowed(
   flags : UnifyFlags,
   sigma : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
 ) -> Bool {
   flags.allowed_evars.mem(sigma, evk)
 }
@@ -165,17 +167,17 @@ pub type ConversionCheck = (
 ///|
 /// [test_success unify flags b env evd c c' rhs]
 fn test_success(unify : Unifier) -> ConversionCheck {
-  (flags, b, env, evd, pb, c, c2) => is_success(
-    unify(flags, b, env, evd, pb, c, c2),
-  )
+  (flags, b, env, evd, pb, c, c2) => {
+    is_success(unify(flags, b, env, evd, pb, c, c2))
+  }
 }
 
 ///|
 /// [normalize_evar evd ev]
 fn normalize_evar(
   evd : @engine.EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
-) -> (Int, @clib.SList[@kernel.Constr]) {
+  ev : (Int32, @clib.SList[@kernel.Constr]),
+) -> (Int32, @clib.SList[@kernel.Constr]) {
   match @engine.kind(evd, @engine.mk_evar(ev)) {
     Evar(evk, args) => (evk, args)
     _ => abort("Evarsolve.normalize_evar")
@@ -208,16 +210,16 @@ fn get_polymorphic_positions(
 /// [allowed_evars]: don't refresh disallowed evars. [onlyalg]: only
 /// algebraic universes. [refreshset]: also refresh Prop and Set universes.
 pub fn refresh_universes(
-  allowed_evars? : AllowedEvars = AllowedEvars::all(),
-  status? : @engine.Rigid = @engine.univ_rigid,
-  onlyalg? : Bool = false,
-  refreshset? : Bool = false,
+  allowed_evars~ : AllowedEvars = AllowedEvars::all(),
+  status~ : @engine.Rigid = @engine.univ_rigid,
+  onlyalg~ : Bool = false,
+  refreshset~ : Bool = false,
   pbty : Bool?,
   env : @kernel.Env,
   evd : @engine.EvarMap,
   t : @kernel.Constr,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
-  let evdref : Ref[@engine.EvarMap] = { val: evd }
+  let evdref : Ref[@engine.EvarMap] = { val: evd, }
   // direction: true for fresh universes lower than the existing ones
   fn refresh_sort(
     status : @engine.Rigid,
@@ -334,8 +336,10 @@ pub fn refresh_universes(
         @kernel.map_app_spine_view(
           tv,
           c => @engine.kind(evdref.val, c),
-          u => !(u is App(f, _) &&
-            @engine.is_template_polymorphic_ref(env, evdref.val, f)),
+          u => {
+            !(u is App(f, _) &&
+            @engine.is_template_polymorphic_ref(env, evdref.val, f))
+          },
           c => refresh_term_evars(onevars, false, c),
         )
       _ =>
@@ -358,7 +362,7 @@ pub fn refresh_universes(
 ///|
 /// [get_type_of_refresh ?lax env evars t]
 pub fn get_type_of_refresh(
-  lax? : Bool = false,
+  lax~ : Bool = false,
   env : @kernel.Env,
   evars : @engine.EvarMap,
   t : @kernel.Constr,
@@ -378,7 +382,7 @@ pub fn get_type_of_refresh(
 ///|
 /// [add_conv_oriented_pb ?tail (pbty,env,t1,t2) evd]
 fn add_conv_oriented_pb(
-  tail? : Bool = true,
+  tail~ : Bool = true,
   pb : (Bool?, @kernel.Env, @kernel.Constr, @kernel.Constr),
   evd : @engine.EvarMap,
 ) -> @engine.EvarMap {
@@ -393,7 +397,12 @@ fn add_conv_oriented_pb(
 ///|
 /// [exception IllTypedInstance of env * evar_map * types option * types]
 pub(all) suberror IllTypedInstance {
-  IllTypedInstance(@kernel.Env, @engine.EvarMap, @kernel.Constr?, @kernel.Constr)
+  IllTypedInstance(
+    @kernel.Env,
+    @engine.EvarMap,
+    @kernel.Constr?,
+    @kernel.Constr,
+  )
 }
 
 ///|
@@ -403,7 +412,7 @@ pub(all) suberror IllTypedInstanceFun {
     @kernel.Env,
     @engine.EvarMap,
     @kernel.Constr,
-    @kernel.Constr
+    @kernel.Constr,
   )
 }
 
@@ -418,7 +427,7 @@ priv suberror EvarsolveExn {
   NotEnoughInformationToInvert
   EvarSolvedWhileRestricting(@engine.EvarMap, @kernel.Constr)
   DoesNotPreserveCandidateRestriction
-  CannotProject(@engine.EvarMap, (Int, @clib.SList[@kernel.Constr]))
+  CannotProject(@engine.EvarMap, (Int32, @clib.SList[@kernel.Constr]))
   EvarSolvedOnTheFly(@engine.EvarMap, @kernel.Constr)
   NoCandidates
   IncompatibleCandidates(@kernel.Constr)
@@ -478,10 +487,10 @@ fn[A] Update::is_no_update(self : Update[A]) -> Bool {
 /// [restrict_evar_key evd evk filter candidates]
 fn restrict_evar_key(
   evd : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
   filter : @engine.Filter?,
   candidates : Update[Array[@kernel.Constr]],
-) -> (@engine.EvarMap, Int) raise {
+) -> (@engine.EvarMap, Int32) raise {
   match (filter, candidates) {
     (None, NoUpdate) => (evd, evk)
     _ => {
@@ -511,10 +520,10 @@ fn restrict_evar_key(
 /// filter is assumed to be at least stronger than the original one).
 fn restrict_applied_evar(
   evd : @engine.EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
   filter : @engine.Filter?,
   candidates : Update[Array[@kernel.Constr]],
-) -> (@engine.EvarMap, (Int, @clib.SList[@kernel.Constr])) raise {
+) -> (@engine.EvarMap, (Int32, @clib.SList[@kernel.Constr])) raise {
   let (evk, argsv) = ev
   let (evd, newevk) = restrict_evar_key(evd, evk, filter, candidates)
   let newargsv = match filter {
@@ -533,7 +542,7 @@ fn restrict_applied_evar(
 /// current evar_map.
 fn evs_restrict_evar(
   evd : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
   filter : @engine.Filter?,
   candidates : Update[Array[@kernel.Constr]],
 ) -> @engine.EvarMap raise {
@@ -544,7 +553,7 @@ fn evs_restrict_evar(
 /// [restrict_instance evd evk filter argsv]
 fn restrict_instance(
   evd : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
   filter : @engine.Filter?,
   argsv : @clib.SList[@kernel.Constr],
 ) -> @clib.SList[@kernel.Constr] raise {
@@ -584,13 +593,15 @@ fn[A] evs_iter_with_full_binders(
 pub fn noccur_evar(
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
   c : @kernel.Constr,
 ) -> Bool raise {
-  let cache : Ref[@sorted_set.SortedSet[Int]] = { val: @sorted_set.SortedSet::empty() } // cache for let-ins
+  let cache : Ref[@sorted_set.SortedSet[Int32]] = {
+    val: @sorted_set.SortedSet::empty(),
+  } // cache for let-ins
   fn occur_rec(
     check_types : Bool,
-    acc : (Int, @kernel.Env),
+    acc : (Int32, @kernel.Env),
     c : @kernel.Constr,
   ) -> Unit raise {
     let (k, env) = acc
@@ -624,7 +635,7 @@ pub fn noccur_evar(
         evs_iter_with_full_binders(
           env,
           evd,
-          (rd, acc : (Int, @kernel.Env)) => (acc.0 + 1, acc.1.push_rel(rd)),
+          (rd, acc : (Int32, @kernel.Env)) => (acc.0 + 1, acc.1.push_rel(rd)),
           (acc, c) => occur_rec(check_types, acc, c),
           acc,
           c,
@@ -645,13 +656,13 @@ pub fn noccur_evar(
 /// [alias]
 #derive(Eq, Debug)
 pub(all) enum Alias {
-  RelAlias(Int)
+  RelAlias(Int32)
   VarAlias(String)
 }
 
 ///|
 /// [compare_alias] (pretyping/evarsolve.ml:332): the order of [AlsMap].
-pub impl Compare for Alias with compare(a, b) {
+pub impl Compare for Alias with fn compare(a, b) {
   match (a, b) {
     (RelAlias(n), RelAlias(m)) => n.compare(m)
     (VarAlias(id1), VarAlias(id2)) => @clib.CString::compare(id1, id2)
@@ -710,18 +721,18 @@ fn[A] push_alias(chain : AliasChain[A], a : Alias) -> AliasChain[A] {
 ///|
 /// The OCaml module [Alias]: a term with a pending lift.
 priv struct LazyAlias {
-  mut lift : Int
+  mut lift : Int32
   mut data : @kernel.Constr
 }
 
 ///|
 fn LazyAlias::make(c : @kernel.Constr) -> LazyAlias {
-  { lift: 0, data: c }
+  { lift: 0, data: c, }
 }
 
 ///|
-fn LazyAlias::lift_by(self : LazyAlias, n : Int) -> LazyAlias {
-  { lift: self.lift + n, data: self.data }
+fn LazyAlias::lift_by(self : LazyAlias, n : Int32) -> LazyAlias {
+  { lift: self.lift + n, data: self.data, }
 }
 
 ///|
@@ -743,7 +754,7 @@ fn LazyAlias::repr(self : LazyAlias, sigma : @engine.EvarMap) -> Alias? {
 
 ///|
 fn lift_alias_chain(
-  n : Int,
+  n : Int32,
   alias_chain : AliasChain[LazyAlias],
 ) -> AliasChain[LazyAlias] {
   fn map(a : Alias) -> Alias {
@@ -770,7 +781,7 @@ fn cast_alias_chain(c : AliasChain[@kernel.Constr]) -> AliasChain[LazyAlias] {
 ///|
 /// [aliases]
 priv struct Aliases {
-  rel_aliases : @sorted_map.SortedMap[Int, AliasChain[LazyAlias]]
+  rel_aliases : @sorted_map.SortedMap[Int32, AliasChain[LazyAlias]]
   /// Only contains [VarAlias]
   var_aliases : @sorted_map.SortedMap[String, AliasChain[@kernel.Constr]]
 }
@@ -782,7 +793,9 @@ fn compute_var_aliases(
   sigma : @engine.EvarMap,
 ) -> @sorted_map.SortedMap[String, AliasChain[@kernel.Constr]] {
   // push from oldest to more recent variables
-  sign.to_array().rev_fold(init=@sorted_map.SortedMap::empty(), (aliases, decl) => {
+  sign
+  .to_array()
+  .rev_fold(init=@sorted_map.SortedMap::empty(), (aliases, decl) => {
     let id = decl.id()
     match decl {
       NLocalDef(_, _, t, _) => {
@@ -807,11 +820,14 @@ fn compute_rel_aliases(
   var_aliases : @sorted_map.SortedMap[String, AliasChain[@kernel.Constr]],
   rels : @kernel.RelContext,
   sigma : @engine.EvarMap,
-) -> @sorted_map.SortedMap[Int, AliasChain[LazyAlias]] {
+) -> @sorted_map.SortedMap[Int32, AliasChain[LazyAlias]] {
   // push from oldest to more recent variables
-  let (_, aliases) = rels.decls.to_array().rev_fold(
-    init=(rels.decls.length(), @sorted_map.SortedMap::empty()),
-    (acc, decl) => {
+  let (_, aliases) = rels.decls
+    .to_array()
+    .rev_fold(init=(rels.decls.length(), @sorted_map.SortedMap::empty()), (
+      acc,
+      decl,
+    ) => {
       let (n, aliases) = acc
       (
         n - 1,
@@ -835,9 +851,7 @@ fn compute_rel_aliases(
               _ =>
                 NonVarAliasChain(
                   @list.List([]),
-                  LazyAlias::make(@engine.mk_cast(t, DEFAULTcast, u)).lift_by(
-                    n,
-                  ),
+                  LazyAlias::make(@engine.mk_cast(t, DEFAULTcast, u)).lift_by(n),
                 )
             }
             aliases.insert(n, aliases_of_n)
@@ -845,8 +859,7 @@ fn compute_rel_aliases(
           LocalAssum(_) => aliases
         },
       )
-    },
-  )
+    })
   aliases
 }
 
@@ -856,12 +869,12 @@ fn make_alias_map(env : @kernel.Env, sigma : @engine.EvarMap) -> Aliases {
   // We compute the chain of aliases for each var and rel
   let var_aliases = compute_var_aliases(env.named_context(), sigma)
   let rel_aliases = compute_rel_aliases(var_aliases, env.rel_context(), sigma)
-  { var_aliases, rel_aliases }
+  { var_aliases, rel_aliases, }
 }
 
 ///|
 /// [lift_aliases n aliases]
-fn lift_aliases(n : Int, aliases : Aliases) -> Aliases {
+fn lift_aliases(n : Int32, aliases : Aliases) -> Aliases {
   if n == 0 {
     aliases
   } else {
@@ -875,10 +888,7 @@ fn lift_aliases(n : Int, aliases : Aliases) -> Aliases {
 
 ///|
 /// [get_alias_chain_of aliases x]
-fn get_alias_chain_of(
-  aliases : Aliases,
-  x : Alias,
-) -> AliasChain[LazyAlias]? {
+fn get_alias_chain_of(aliases : Aliases, x : Alias) -> AliasChain[LazyAlias]? {
   match x {
     RelAlias(n) => aliases.rel_aliases.get(n)
     VarAlias(id) => aliases.var_aliases.get(id).map(cast_alias_chain)
@@ -903,7 +913,7 @@ fn normalize_alias_var(
   var_aliases : @sorted_map.SortedMap[String, AliasChain[@kernel.Constr]],
   id : String,
 ) -> String {
-  let aliases = { var_aliases, rel_aliases: @sorted_map.SortedMap::empty() }
+  let aliases = { var_aliases, rel_aliases: @sorted_map.SortedMap::empty(), }
   match normalize_alias(aliases, VarAlias(id)) {
     VarAlias(id) => id
     RelAlias(_) => abort("Evarsolve.normalize_alias_var") // var only aliases to variables
@@ -917,11 +927,12 @@ fn extend_alias(
   decl : @kernel.RelDecl,
   aliases : Aliases,
 ) -> Aliases {
-  let { var_aliases, rel_aliases } = aliases
-  let rel_aliases = rel_aliases.fold(
-    init=@sorted_map.SortedMap::empty(),
-    (acc, n, l) => acc.insert(n + 1, lift_alias_chain(1, l)),
-  )
+  let { var_aliases, rel_aliases, } = aliases
+  let rel_aliases = rel_aliases.fold(init=@sorted_map.SortedMap::empty(), (
+    acc,
+    n,
+    l,
+  ) => acc.insert(n + 1, lift_alias_chain(1, l)))
   let rel_aliases = match decl {
     LocalDef(_, t, _) => {
       let aliases_of_binder = match @engine.kind(sigma, t) {
@@ -945,7 +956,7 @@ fn extend_alias(
     }
     LocalAssum(_) => rel_aliases
   }
-  { var_aliases, rel_aliases }
+  { var_aliases, rel_aliases, }
 }
 
 ///|
@@ -1027,32 +1038,44 @@ fn free_vars_and_rels_up_alias_expansion(
   aliases : Aliases,
   c : @kernel.Constr,
 ) -> (
-  @sorted_set.SortedSet[Int],
+  @sorted_set.SortedSet[Int32],
   @sorted_set.SortedSet[String],
-  @sorted_set.SortedSet[Int],
+  @sorted_set.SortedSet[Int32],
   @sorted_set.SortedSet[String],
 ) {
-  let fv_rels : Ref[@sorted_set.SortedSet[Int]] = { val: @sorted_set.SortedSet::empty() }
-  let fv_ids : Ref[@sorted_set.SortedSet[String]] = { val: @sorted_set.SortedSet::empty() }
-  let let_rels : Ref[@sorted_set.SortedSet[Int]] = { val: @sorted_set.SortedSet::empty() }
-  let let_ids : Ref[@sorted_set.SortedSet[String]] = { val: @sorted_set.SortedSet::empty() }
-  let cache_rel : Ref[@sorted_set.SortedSet[Int]] = { val: @sorted_set.SortedSet::empty() }
-  let cache_var : Ref[@sorted_set.SortedSet[String]] = { val: @sorted_set.SortedSet::empty() }
-  fn is_in_cache(depth : Int, a : Alias) -> Bool {
+  let fv_rels : Ref[@sorted_set.SortedSet[Int32]] = {
+    val: @sorted_set.SortedSet::empty(),
+  }
+  let fv_ids : Ref[@sorted_set.SortedSet[String]] = {
+    val: @sorted_set.SortedSet::empty(),
+  }
+  let let_rels : Ref[@sorted_set.SortedSet[Int32]] = {
+    val: @sorted_set.SortedSet::empty(),
+  }
+  let let_ids : Ref[@sorted_set.SortedSet[String]] = {
+    val: @sorted_set.SortedSet::empty(),
+  }
+  let cache_rel : Ref[@sorted_set.SortedSet[Int32]] = {
+    val: @sorted_set.SortedSet::empty(),
+  }
+  let cache_var : Ref[@sorted_set.SortedSet[String]] = {
+    val: @sorted_set.SortedSet::empty(),
+  }
+  fn is_in_cache(depth : Int32, a : Alias) -> Bool {
     match a {
       RelAlias(n) => cache_rel.val.contains(n - depth)
       VarAlias(s) => cache_var.val.contains(s)
     }
   }
 
-  fn put_in_cache(depth : Int, a : Alias) -> Unit {
+  fn put_in_cache(depth : Int32, a : Alias) -> Unit {
     match a {
       RelAlias(n) => cache_rel.val = cache_rel.val.insert(n - depth)
       VarAlias(s) => cache_var.val = cache_var.val.insert(s)
     }
   }
 
-  fn frec(acc : (Aliases, Int), c : @kernel.Constr) -> Unit {
+  fn frec(acc : (Aliases, Int32), c : @kernel.Constr) -> Unit {
     let (aliases, depth) = acc
     match @engine.kind(sigma, c) {
       Rel(_) | Var(_) as ck => {
@@ -1068,12 +1091,14 @@ fn free_vars_and_rels_up_alias_expansion(
             // expansion, hence a let-in
             l
             .prepend(ck)
-            .each(a => match a {
-              VarAlias(id) => let_ids.val = let_ids.val.insert(id)
-              RelAlias(n) =>
-                if n >= depth + 1 {
-                  let_rels.val = let_rels.val.insert(n - depth)
-                }
+            .each(a => {
+              match a {
+                VarAlias(id) => let_ids.val = let_ids.val.insert(id)
+                RelAlias(n) =>
+                  if n >= depth + 1 {
+                    let_rels.val = let_rels.val.insert(n - depth)
+                  }
+              }
             })
           }
           match c2 {
@@ -1098,7 +1123,9 @@ fn free_vars_and_rels_up_alias_expansion(
         @engine.fold_constr_with_full_binders(
           env,
           sigma,
-          (d, acc : (Aliases, Int)) => (extend_alias(sigma, d, acc.0), acc.1 + 1),
+          (d, acc : (Aliases, Int32)) => {
+            (extend_alias(sigma, d, acc.0), acc.1 + 1)
+          },
           (acc, _, c) => frec(acc, c),
           acc,
           (),
@@ -1150,7 +1177,7 @@ fn[A, B] option_list_map(
 ///|
 /// [alias_distinct l]
 fn alias_distinct(l : @list.List[Alias]) -> Bool {
-  let mut rels : @sorted_set.SortedSet[Int] = @sorted_set.SortedSet::empty()
+  let mut rels : @sorted_set.SortedSet[Int32] = @sorted_set.SortedSet::empty()
   let mut vars : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty()
   for a in l {
     match a {
@@ -1193,9 +1220,11 @@ fn distinct_actual_deps(
       env, evd, aliases, t,
     )
     alias_distinct(
-      l.filter(a => match a {
-        VarAlias(id) => fv_ids.contains(id)
-        RelAlias(n) => fv_rels.contains(n)
+      l.filter(a => {
+        match a {
+          VarAlias(id) => fv_ids.contains(id)
+          RelAlias(n) => fv_rels.contains(n)
+        }
       }),
     )
   }
@@ -1205,7 +1234,7 @@ fn distinct_actual_deps(
 /// [remove_instance_local_defs evd evk args]
 pub fn[A] remove_instance_local_defs(
   evd : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
   args : @list.List[A],
 ) -> @list.List[A] raise {
   let evi = evd.find(evk)
@@ -1251,8 +1280,8 @@ fn find_unification_pattern_args(
 fn is_unification_pattern_meta(
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  nb : Int,
-  m : Int,
+  nb : Int32,
+  m : Int32,
   l : @list.List[@kernel.Constr],
   t : @kernel.Constr,
 ) -> @list.List[Alias]? {
@@ -1280,7 +1309,7 @@ fn is_unification_pattern_meta(
 pub fn is_unification_pattern_evar(
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
   l : @list.List[@kernel.Constr],
   t : @kernel.Constr,
 ) -> @list.List[Alias]? raise {
@@ -1310,7 +1339,7 @@ pub fn is_unification_pattern_evar(
 fn is_unification_pattern_pure_evar(
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
   t : @kernel.Constr,
 ) -> Bool raise {
   is_unification_pattern_evar(env, evd, ev, @list.List([]), t) is Some(_)
@@ -1319,7 +1348,7 @@ fn is_unification_pattern_pure_evar(
 ///|
 /// [is_unification_pattern (env,nb) evd f l t]
 pub fn is_unification_pattern(
-  envnb : (@kernel.Env, Int),
+  envnb : (@kernel.Env, Int32),
   evd : @engine.EvarMap,
   f : @kernel.Constr,
   l : @list.List[@kernel.Constr],
@@ -1344,25 +1373,27 @@ pub fn solve_pattern_eqn(
   l : @list.List[Alias],
   c : @kernel.Constr,
 ) -> @kernel.Constr raise {
-  let c2 = l.to_array().rev_fold(init=c, (c, a) => {
-    let c2 = @engine.subst_term(
-      sigma,
-      @engine.Vars::lift(1, of_alias(a)),
-      @engine.Vars::lift(1, c),
-    )
-    match a {
-      // Rem: if [a] links to a let-in, do as if it were an assumption
-      RelAlias(n) => {
-        let d = env.lookup_rel(n).map(t => @engine.Vars::lift(n, t))
-        @engine.mk_lambda_or_letin(d, c2)
-      }
-      VarAlias(id) =>
-        match env.lookup_named(id) {
-          Some(d) => @engine.mk_named_lambda_or_letin(sigma, d, c2)
-          None => raise @clib.NotFound
+  let c2 = l
+    .to_array()
+    .rev_fold(init=c, (c, a) => {
+      let c2 = @engine.subst_term(
+        sigma,
+        @engine.Vars::lift(1, of_alias(a)),
+        @engine.Vars::lift(1, c),
+      )
+      match a {
+        // Rem: if [a] links to a let-in, do as if it were an assumption
+        RelAlias(n) => {
+          let d = env.lookup_rel(n).map(t => @engine.Vars::lift(n, t))
+          @engine.mk_lambda_or_letin(d, c2)
         }
-    }
-  })
+        VarAlias(id) =>
+          match env.lookup_named(id) {
+            Some(d) => @engine.mk_named_lambda_or_letin(sigma, d, c2)
+            None => raise @clib.NotFound
+          }
+      }
+    })
   // Warning: we may miss some opportunity to eta-reduce more since c' is
   // not in normal form
   shrink_eta(sigma, c2)
@@ -1381,14 +1412,16 @@ fn init_evarsolve() -> Unit {
     env,
     sigma,
     t,
-  ) => refresh_universes(
-    allowed_evars~,
-    status~,
-    onlyalg~,
-    refreshset~,
-    pbty,
-    env,
-    sigma,
-    t,
-  )
+  ) => {
+    refresh_universes(
+      allowed_evars~,
+      status~,
+      onlyalg~,
+      refreshset~,
+      pbty,
+      env,
+      sigma,
+      t,
+    )
+  }
 }

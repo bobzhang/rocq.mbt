@@ -44,7 +44,7 @@ pub(all) enum ReductionTacticErrorKind {
     @kernel.Env,
     @engine.EvarMap,
     @kernel.Constr,
-    (@kernel.Env, @kernel.TypeErrorKind)
+    (@kernel.Env, @kernel.TypeErrorKind),
   )
 }
 
@@ -89,21 +89,25 @@ priv suberror TacredNotStepReducible
 
 ///|
 fn init_tacred() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    NotEvaluableRef(r) =>
-      try @library.Nametab::pr_global_env(@sorted_set.SortedSet::empty(), r) catch {
-        _ => None
-      } noraise {
-        pr =>
-          Some(
-            @lib.str("Cannot coerce") +
-            @lib.spc() +
-            pr +
-            @lib.spc() +
-            @lib.str("to an evaluable reference."),
-          )
-      }
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      NotEvaluableRef(r) =>
+        try
+          @library.Nametab::pr_global_env(@sorted_set.SortedSet::empty(), r)
+        catch {
+          _ => None
+        } noraise {
+          pr =>
+            Some(
+              @lib.str("Cannot coerce") +
+              @lib.spc() +
+              pr +
+              @lib.spc() +
+              @lib.str("to an evaluable reference."),
+            )
+        }
+      _ => None
+    }
   })
 }
 
@@ -232,8 +236,8 @@ pub fn global_of_evaluable_reference(
 priv enum TacredEvalRef {
   EvalConst(@kernel.Constant)
   EvalVar(String)
-  EvalRel(Int)
-  EvalEvar((Int, @clib.SList[@kernel.Constr]))
+  EvalRel(Int32)
+  EvalEvar((Int32, @clib.SList[@kernel.Constr]))
 }
 
 ///|
@@ -256,7 +260,10 @@ fn tacred_evaluable_reference_eq(
 
 ///|
 /// [mkEvalRef]
-fn tacred_mk_eval_ref(r : TacredEvalRef, u : @kernel.Instance) -> @kernel.Constr {
+fn tacred_mk_eval_ref(
+  r : TacredEvalRef,
+  u : @kernel.Instance,
+) -> @kernel.Constr {
   match r {
     EvalConst(cst) => @engine.mk_const_u(cst, u)
     EvalVar(id) => @engine.mk_var(id)
@@ -293,8 +300,7 @@ fn tacred_is_transparent_eval_ref(
       is_evaluable(env, sigma, EvalConstRef(cst)) &&
       PrimitiveProjections::is_transparent_constant(ts, cst)
     Var(id) =>
-      is_evaluable(env, sigma, EvalVarRef(id)) &&
-      ts.is_transparent_variable(id)
+      is_evaluable(env, sigma, EvalVarRef(id)) && ts.is_transparent_variable(id)
     Rel(_) => true
     Evar(_, _) => false // undefined
     _ => false
@@ -355,7 +361,7 @@ fn tacred_named_value(
 /// [env |> lookup_rel n |> RelDecl.get_value |> Option.map (Vars.lift n)]
 fn tacred_rel_value(
   env : @kernel.Env,
-  n : Int,
+  n : Int32,
 ) -> @kernel.Constr? raise @library.NotFound {
   match @engine.lookup_rel(n, env) {
     Some(d) => d.get_value().map(c => @engine.Vars::lift(n, c))
@@ -416,14 +422,14 @@ fn tacred_reference_value(
 /// [fix_refolding]
 priv struct TacredFixRefolding {
   refolding_names : Array[(TacredEvalRef, @kernel.Instance)?]
-  refolding_wrapper_data : @list.List[(Int, @kernel.Constr)]
-  expected_args : Int
+  refolding_wrapper_data : @list.List[(Int32, @kernel.Constr)]
+  expected_args : Int32
 }
 
 ///|
 /// [fix_evaluation_data]
 priv struct TacredFixEvaluationData {
-  trigger_min_args : Int
+  trigger_min_args : Int32
   refolding_target : TacredEvalRef
   refolding_data : TacredFixRefolding
 }
@@ -432,8 +438,8 @@ priv struct TacredFixEvaluationData {
 /// [constant_elimination]
 priv enum TacredConstantElimination {
   EliminationFix(TacredFixEvaluationData)
-  EliminationCases(@kernel.Constr, Int)
-  EliminationProj(@kernel.Constr, Int)
+  EliminationCases(@kernel.Constr, Int32)
+  EliminationProj(@kernel.Constr, Int32)
   NotAnElimination(@kernel.Constr)
   NotAnEliminationConstant
 }
@@ -483,7 +489,7 @@ fn tacred_compute_constant_reversibility(
   labs : @list.List[(@kernel.BinderAnnot, @kernel.Constr)],
   args : @list.List[@kernel.Constr],
   fix : @kernel.Constr,
-) -> (@list.List[(Int, @kernel.Constr)], Int, Int) raise Elimconst {
+) -> (@list.List[(Int32, @kernel.Constr)], Int32, Int32) raise Elimconst {
   let nlam = labs.length()
   let nargs = args.length()
   if nargs > nlam {
@@ -492,21 +498,23 @@ fn tacred_compute_constant_reversibility(
   }
   // Check that arguments are bound by the lambdas, up to a substitution,
   // and that they do not occur elsewhere
-  let typed_reversible_args = args.map(d => match @engine.kind(sigma, d) {
-    Rel(k) =>
-      if @engine.Vars::noccurn(sigma, k, fix) && k <= nlam {
-        // Bound in labs and occurring only in args
-        match labs.nth(k - 1) {
-          Some(p) => (k, p.1)
-          None => abort("List.nth")
+  let typed_reversible_args = args.map(d => {
+    match @engine.kind(sigma, d) {
+      Rel(k) =>
+        if @engine.Vars::noccurn(sigma, k, fix) && k <= nlam {
+          // Bound in labs and occurring only in args
+          match labs.nth(k - 1) {
+            Some(p) => (k, p.1)
+            None => abort("List.nth")
+          }
+        } else {
+          raise Elimconst
         }
-      } else {
-        raise Elimconst
-      }
-    _ => raise Elimconst
+      _ => raise Elimconst
+    }
   })
   let reversible_rels = typed_reversible_args.map(p => p.0)
-  let seen : @sorted_set.SortedSet[Int] = @sorted_set.SortedSet::from_iter(
+  let seen : @sorted_set.SortedSet[Int32] = @sorted_set.SortedSet::from_iter(
     reversible_rels.iter(),
   )
   if seen.length() != reversible_rels.length() {
@@ -535,7 +543,7 @@ fn tacred_check_fix_reversibility(
   _u : @kernel.Instance,
   labs : @list.List[(@kernel.BinderAnnot, @kernel.Constr)],
   args : @list.List[@kernel.Constr],
-  minarg : Int,
+  minarg : Int32,
   refs : Array[(TacredEvalRef, @kernel.Instance)?],
   fix : @kernel.Fixpoint,
 ) -> TacredFixEvaluationData raise Elimconst {
@@ -576,7 +584,7 @@ fn tacred_check_cofix_reversibility(
   _u : @kernel.Instance,
   labs : @list.List[(@kernel.BinderAnnot, @kernel.Constr)],
   args : @list.List[@kernel.Constr],
-  minarg : Int,
+  minarg : Int32,
   refs : Array[(TacredEvalRef, @kernel.Instance)?],
   cofix : @kernel.CoFixpoint,
 ) -> TacredFixEvaluationData raise Elimconst {
@@ -641,7 +649,7 @@ fn tacred_invert_recursive_names(
   ref_ : TacredEvalRef,
   u : @kernel.Instance,
   names : Array[@kernel.BinderAnnot],
-  i : Int,
+  i : Int32,
 ) -> (
   @list.List[(@kernel.BinderAnnot, @kernel.Constr)],
   @list.List[@kernel.Constr],
@@ -652,7 +660,7 @@ fn tacred_invert_recursive_names(
     None => abort("assert false")
     Some(x) => x
   }
-  let make_name = (j : Int) => {
+  let make_name = (j : Int32) => {
     if i == j {
       return Some((ref_, u))
     }
@@ -674,15 +682,13 @@ fn tacred_invert_recursive_names(
         match refi {
           None => None
           Some(ref_) =>
-            match
-              tacred_compute_recursive_wrapper(infos, env, sigma, ref_, u) {
+            match tacred_compute_recursive_wrapper(infos, env, sigma, ref_, u) {
               None => None
               Some((labs2, l2)) => {
                 let eq_constr = (c1, c2) => @engine.eq_constr_e(sigma, c1, c2)
-                if tacred_list_equal(labs2, labs, (p1, p2) => eq_constr(
-                    p1.1,
-                    p2.1,
-                  )) &&
+                if tacred_list_equal(labs2, labs, (p1, p2) => {
+                    eq_constr(p1.1, p2.1)
+                  }) &&
                   tacred_list_equal(l, l2, eq_constr) {
                   Some((ref_, u))
                 } else {
@@ -827,8 +833,7 @@ fn tacred_elim_srec(
         )
         try
           tacred_check_fix_reversibility(
-            env, sigma, lastref, lastu, last_labs, last_args, n_all_abs, names,
-            fix,
+            env, sigma, lastref, lastu, last_labs, last_args, n_all_abs, names, fix,
           )
         catch {
           Elimconst => NotAnEliminationConstant
@@ -1009,8 +1014,7 @@ fn tacred_coelim_srec(
         )
         try
           tacred_check_cofix_reversibility(
-            env, sigma, lastref, lastu, last_labs, last_args, n_all_abs, names,
-            cofix,
+            env, sigma, lastref, lastu, last_labs, last_args, n_all_abs, names, cofix,
           )
         catch {
           Elimconst => NotACoEliminationConstant
@@ -1072,11 +1076,7 @@ fn tacred_compute_reference_elimination(
         Some(v) => v
         None => {
           let v = tacred_compute_constant_elimination(
-            infos,
-            env,
-            sigma,
-            ref_,
-            u,
+            infos, env, sigma, ref_, u,
           )
           infos.elim_cache.set((cu.0.user, cu.1), v)
           v
@@ -1103,11 +1103,7 @@ fn tacred_compute_reference_coelimination(
         Some(v) => v
         None => {
           let v = tacred_compute_constant_coelimination(
-            infos,
-            env,
-            sigma,
-            ref_,
-            u,
+            infos, env, sigma, ref_, u,
           )
           infos.coelim_cache.set((cu.0.user, cu.1), v)
           v
@@ -1126,7 +1122,7 @@ fn tacred_substl_with_function(
   constr : @kernel.Constr,
 ) -> @kernel.Constr {
   let v = subst.to_array()
-  fn subst_total(k : Int, c : @kernel.Constr) -> @kernel.Constr {
+  fn subst_total(k : Int32, c : @kernel.Constr) -> @kernel.Constr {
     match @engine.kind(sigma, c) {
       Rel(i) if k < i =>
         if i <= k + v.length() {
@@ -1138,7 +1134,9 @@ fn tacred_substl_with_function(
         }
       // (not in upstream: deep applications by a loop)
       App(_) as tv =>
-        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, c => subst_total(k, c))
+        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, c => {
+          subst_total(k, c)
+        })
       _ => @engine.map_with_binders_e(sigma, k => k + 1, subst_total, k, c)
     }
   }
@@ -1178,7 +1176,7 @@ fn tacred_mk_lambda_with_eta(
 
 ///|
 /// [List.firstn]
-fn[A] tacred_firstn(n : Int, l : @list.List[A]) -> @list.List[A] raise {
+fn[A] tacred_firstn(n : Int32, l : @list.List[A]) -> @list.List[A] raise {
   guard n <= l.length() else { raise Failure("List.firstn") }
   l.take(n)
 }
@@ -1189,8 +1187,8 @@ fn tacred_contract_rec(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   f : (TacredFixRefolding, @list.List[@kernel.Constr])?,
-  nbodies : Int,
-  mk_rec : (Int) -> @kernel.Constr,
+  nbodies : Int32,
+  mk_rec : (Int32) -> @kernel.Constr,
   contract : () -> @kernel.Constr,
   body : @kernel.Constr,
 ) -> @kernel.Constr raise {
@@ -1210,28 +1208,29 @@ fn tacred_contract_rec(
           None => @engine.Vars::lift(p, aq)
         }
       })
-      let make_fi = (i : Int) => match refold.refolding_names[i] {
-        None => mk_rec(i)
-        Some((ref_, u)) => {
-          let body = @engine.applist(tacred_mk_eval_ref(ref_, u), la)
-          // List.fold_left_i (fun q c (ij,tij) -> ...) 1 body (List.rev lv)
-          let mut c = body
-          let mut q = 1
-          for x in lv.rev() {
-            let (ij, tij) = x
-            let subst = tacred_firstn(n - ij, la).map(a => @engine.Vars::lift(
-              -q,
-              a,
-            ))
-            let tij2 = @engine.Vars::substl(subst.rev().to_array(), tij)
-            let xa : @kernel.BinderAnnot = {
-              name: Name(@engine.default_dependent_ident),
-              relevance: @engine.ERelevance::relevant(),
-            } // TODO relevance
-            c = tacred_mk_lambda_with_eta(sigma, xa, tij2, c)
-            q = q + 1
+      let make_fi = (i : Int32) => {
+        match refold.refolding_names[i] {
+          None => mk_rec(i)
+          Some((ref_, u)) => {
+            let body = @engine.applist(tacred_mk_eval_ref(ref_, u), la)
+            // List.fold_left_i (fun q c (ij,tij) -> ...) 1 body (List.rev lv)
+            let mut c = body
+            let mut q = 1
+            for x in lv.rev() {
+              let (ij, tij) = x
+              let subst = tacred_firstn(n - ij, la).map(a => {
+                @engine.Vars::lift(-q, a)
+              })
+              let tij2 = @engine.Vars::substl(subst.rev().to_array(), tij)
+              let xa : @kernel.BinderAnnot = {
+                name: Name(@engine.default_dependent_ident),
+                relevance: @engine.ERelevance::relevant(),
+              } // TODO relevance
+              c = tacred_mk_lambda_with_eta(sigma, xa, tij2, c)
+              q = q + 1
+            }
+            c
           }
-          c
         }
       }
       let lbodies = @list.List(Array::makei(nbodies, make_fi))
@@ -1259,7 +1258,7 @@ fn tacred_contract_fix(
     sigma,
     f,
     bodies.length(),
-    i => @engine.mk_fix({ ..fixp, index: i }),
+    i => @engine.mk_fix({ ..fixp, index: i, }),
     () => contract_fix(sigma, fixp),
     bodies[fixp.index],
   )
@@ -1279,7 +1278,7 @@ fn tacred_contract_cofix(
     sigma,
     f,
     bodies.length(),
-    i => @engine.mk_cofix({ ..cofixp, index: i }),
+    i => @engine.mk_cofix({ ..cofixp, index: i, }),
     () => contract_cofix(sigma, cofixp),
     bodies[cofixp.index],
   )
@@ -1409,7 +1408,7 @@ fn tacred_recargs(
 fn tacred_fix_recarg(
   fix : @kernel.Fixpoint,
   stack : @list.List[@kernel.Constr],
-) -> (Int, @kernel.Constr)? {
+) -> (Int32, @kernel.Constr)? {
   let bodynum = fix.index
   guard 0 <= bodynum && bodynum < fix.recindxs.length() else {
     abort("assert failure")
@@ -1428,7 +1427,7 @@ fn tacred_contract_projection(
   sigma : @engine.EvarMap,
   f : (TacredFixRefolding, @list.List[@kernel.Constr])?,
   pr : (@kernel.Projection, @kernel.Relevance),
-  npars~ : Int,
+  npars~ : Int32,
   s : (@kernel.Constr, @list.List[@kernel.Constr]),
 ) -> TacredFixResult[@kernel.Constr] raise {
   let (p, r) = pr
@@ -1601,7 +1600,7 @@ fn tacred_make_hnf_reds(
 
 ///|
 /// [List.assign l n e]
-fn[A] tacred_list_assign(l : @list.List[A], n : Int, e : A) -> @list.List[A] {
+fn[A] tacred_list_assign(l : @list.List[A], n : Int32, e : A) -> @list.List[A] {
   l.mapi((i, x) => if i == n { e } else { x })
 }
 
@@ -1616,9 +1615,7 @@ fn tacred_red_elim_const(
   ref_ : TacredEvalRef,
   u : @kernel.Instance,
   largs : @list.List[@kernel.Constr],
-) -> TacredFixResult[
-  ((@kernel.Constr, @list.List[@kernel.Constr]), Bool),
-] raise {
+) -> TacredFixResult[((@kernel.Constr, @list.List[@kernel.Constr]), Bool)] raise {
   let nargs = largs.length()
   let pre : TacredFixResult[(@list.List[@kernel.Constr], Bool, Bool, Bool)] = match
     tacred_recargs(infos.red_behavior, ref_) {
@@ -1630,17 +1627,17 @@ fn tacred_red_elim_const(
     Some(UnfoldWhen({ recargs: More(x, tail=l), .. }))
     | Some(UnfoldWhenNoMatch({ recargs: More(x, tail=l), .. })) if nargs <=
       l.fold(init=x, (a, b) => tacred_max(a, b)) => NotReducible
-    Some(UnfoldWhen({ recargs, nargs: None })) =>
+    Some(UnfoldWhen({ recargs, nargs: None, })) =>
       match tacred_reduce_params(infos, env, sigma, largs, recargs) {
         NotReducible => NotReducible
         Reduced(params) => Reduced((params, false, false, false))
       }
-    Some(UnfoldWhenNoMatch({ recargs, nargs: None })) =>
+    Some(UnfoldWhenNoMatch({ recargs, nargs: None, })) =>
       match tacred_reduce_params(infos, env, sigma, largs, recargs) {
         NotReducible => NotReducible
         Reduced(params) => Reduced((params, false, false, true))
       }
-    Some(UnfoldWhen({ recargs, nargs: Some(n) })) => {
+    Some(UnfoldWhen({ recargs, nargs: Some(n), })) => {
       let is_empty = recargs.is_empty()
       match tacred_reduce_params(infos, env, sigma, largs, recargs) {
         NotReducible => NotReducible
@@ -1650,7 +1647,7 @@ fn tacred_red_elim_const(
           )
       }
     }
-    Some(UnfoldWhenNoMatch({ recargs, nargs: Some(n) })) => {
+    Some(UnfoldWhenNoMatch({ recargs, nargs: Some(n), })) => {
       let is_empty = recargs.is_empty()
       match tacred_reduce_params(infos, env, sigma, largs, recargs) {
         NotReducible => NotReducible
@@ -1671,7 +1668,8 @@ fn tacred_red_elim_const(
       let (c2, stack) = tacred_whd_nothing_for_iota(env, sigma, (c, largs))
       match @engine.dest_case(sigma, c2) {
         Case(ci, u2, pms, p, iv, d, lf) =>
-          match tacred_reduce_case(infos, env, sigma, ci, u2, pms, p, iv, d, lf) {
+          match
+            tacred_reduce_case(infos, env, sigma, ci, u2, pms, p, iv, d, lf) {
             NotReducible => NotReducible
             Reduced(ans) => Reduced(((ans, stack), nocase))
           }
@@ -1713,7 +1711,10 @@ fn tacred_red_elim_const(
     NotAnElimination(c) if unfold_nonelim =>
       Reduced(
         (
-          (whd_betaiotazeta(env, sigma, @engine.applist(c, largs)), @list.List([])),
+          (
+            whd_betaiotazeta(env, sigma, @engine.applist(c, largs)),
+            @list.List([]),
+          ),
           nocase,
         ),
       )
@@ -1730,7 +1731,10 @@ fn tacred_red_elim_const(
       )
       Reduced(
         (
-          (whd_betaiotazeta(env, sigma, @engine.applist(c, largs)), @list.List([])),
+          (
+            whd_betaiotazeta(env, sigma, @engine.applist(c, largs)),
+            @list.List([]),
+          ),
           nocase,
         ),
       )
@@ -1746,7 +1750,7 @@ fn tacred_reduce_params(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   stack : @list.List[@kernel.Constr],
-  l : @list.List[Int],
+  l : @list.List[Int32],
 ) -> TacredFixResult[@list.List[@kernel.Constr]] raise {
   let len = stack.length()
   let mut stack = stack
@@ -1763,7 +1767,11 @@ fn tacred_reduce_params(
       Reduced(rarg) =>
         match @engine.kind(sigma, rarg.0) {
           Construct(_, _) | Int(_) | Float(_) | String(_) | Array(_, _, _, _) =>
-            stack = tacred_list_assign(stack, i, @engine.applist(rarg.0, rarg.1))
+            stack = tacred_list_assign(
+              stack,
+              i,
+              @engine.applist(rarg.0, rarg.1),
+            )
           _ => return NotReducible
         }
     }
@@ -1808,10 +1816,12 @@ fn tacred_whd_simpl_stack(
           )
       }
     LetIn(_, b, _, c) =>
-      tacred_whd_simpl_stack(infos, env, sigma, (
-        @engine.Vars::substl([b], c),
-        stack,
-      ))
+      tacred_whd_simpl_stack(
+        infos,
+        env,
+        sigma,
+        (@engine.Vars::substl([b], c), stack),
+      )
     App(_, _) => abort("assert false") // see push_app above
     Cast(c, _, _) => tacred_whd_simpl_stack(infos, env, sigma, (c, stack))
     Case(ci, u, pms, p, iv, c, lf) =>
@@ -1901,7 +1911,8 @@ fn tacred_whd_simpl_stack(
             NotReducible => s2
           }
         }
-        EvSymbol => (whd_all(env, sigma, @engine.applist(x, stack)), @list.List([]))
+        EvSymbol =>
+          (whd_all(env, sigma, @engine.applist(x, stack)), @list.List([]))
         EvPrim(cst) => {
           let prim = match env.get_primitive(cst) {
             Some(p) => p
@@ -1980,7 +1991,8 @@ fn tacred_reduce_nested_projection(
       match tacred_reduce_nested_projection(infos, env, sigma, c) {
         NotReducible => NotReducible
         Reduced(c2) =>
-          match tacred_reduce_case(infos, env, sigma, n, u, pms, p, iv, c2, brs) {
+          match
+            tacred_reduce_case(infos, env, sigma, n, u, pms, p, iv, c2, brs) {
             Reduced(c) => Reduced(c)
             NotReducible => Reduced(Case(n, u, pms, p, iv, c2, brs)) // Why not NotReducible
           }
@@ -1996,7 +2008,7 @@ fn tacred_reduce_projection(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   p : (@kernel.Projection, @kernel.Relevance),
-  npars~ : Int,
+  npars~ : Int32,
   c : @kernel.Constr,
 ) -> TacredFixResult[@kernel.Constr] raise {
   match tacred_whd_construct(infos, env, sigma, (c, @list.List([]))) {
@@ -2124,7 +2136,7 @@ fn tacred_whd_construct(
 }
 
 ///|
-fn tacred_max(a : Int, b : Int) -> Int {
+fn tacred_max(a : Int32, b : Int32) -> Int32 {
   if a >= b {
     a
   } else {

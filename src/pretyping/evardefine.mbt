@@ -70,7 +70,7 @@ fn evardefine_define_pure_evar_as_product(
   env : @kernel.Env,
   evd : @engine.EvarMap,
   na : String?,
-  evk : Int,
+  evk : Int32,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
   let evi = evd.find_undefined(evk)
   let evenv = @engine.evar_env(env, evi)
@@ -132,7 +132,7 @@ pub fn define_evar_as_product(
   env : @kernel.Env,
   evd : @engine.EvarMap,
   name? : String,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
   let (evk, args) = ev
   let (evd, prod) = evardefine_define_pure_evar_as_product(env, evd, name, evk)
@@ -161,7 +161,7 @@ fn evardefine_define_pure_evar_as_lambda(
   env : @kernel.Env,
   evd : @engine.EvarMap,
   name : String?,
-  evk : Int,
+  evk : Int32,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
   let evi = evd.find_undefined(evk)
   let evenv = @engine.evar_env(env, evi)
@@ -219,7 +219,7 @@ pub fn define_evar_as_lambda(
   env : @kernel.Env,
   evd : @engine.EvarMap,
   name? : String,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
   let (evk, args) = ev
   let (evd, lam) = evardefine_define_pure_evar_as_lambda(env, evd, name, evk)
@@ -242,9 +242,9 @@ pub fn define_evar_as_lambda(
 pub fn evar_absorb_arguments(
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
   l : @list.List[@kernel.Constr],
-) -> (@engine.EvarMap, (Int, @clib.SList[@kernel.Constr])) raise {
+) -> (@engine.EvarMap, (Int32, @clib.SList[@kernel.Constr])) raise {
   match l {
     Empty => (evd, ev)
     More(a, tail=l) => {
@@ -270,16 +270,12 @@ pub fn evar_absorb_arguments(
 pub fn define_evar_as_sort(
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
 ) -> (@engine.EvarMap, @kernel.Sort) raise {
   let (ev, _) = ev
   let (evd, s) = evd.new_sort_variable(@engine.univ_flexible)
   let evi = evd.find_undefined(ev)
-  let concl = whd_all(
-    @engine.evar_env(env, evi),
-    evd,
-    @engine.evar_concl(evi),
-  )
+  let concl = whd_all(@engine.evar_env(env, evi), evd, @engine.evar_concl(evi))
   let sort = @engine.dest_sort(evd, concl)
   let evd_ = evd.define(ev, @engine.mk_sort(s))
   (evd_.set_leq_sort(@engine.ESorts::super_(evd_, s), sort), s)
@@ -292,7 +288,7 @@ pub fn define_evar_as_sort(
 fn evardefine_define_pure_evar_as_inductive(
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
   ind : @kernel.Inductive,
 ) -> (
   @engine.EvarMap,
@@ -344,7 +340,7 @@ fn evardefine_define_pure_evar_as_inductive(
 pub fn define_evar_as_inductive(
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
   ind : @kernel.Inductive,
 ) -> (
   @engine.EvarMap,
@@ -353,10 +349,7 @@ pub fn define_evar_as_inductive(
 ) raise {
   let (evk, args) = ev
   let (evd, hd, indargs) = evardefine_define_pure_evar_as_inductive(
-    env,
-    evd,
-    evk,
-    ind,
+    env, evd, evk, ind,
   )
   // Quick way to compute the instantiation of evk with args
   let res = []
@@ -397,7 +390,7 @@ pub fn presplit(
 fn evardefine_define_pure_evar_as_array(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
 ) -> @engine.EvarMap raise {
   let evi = sigma.find_undefined(evk)
   let evenv = @engine.evar_env(env, evi)
@@ -419,7 +412,7 @@ fn evardefine_define_pure_evar_as_array(
   let s = @engine.dest_sort(sigma, concl)
   // array@{u} ty : Type@{u} <= Type@{s}
   let sigma = sigma.set_leq_sort(s_, s)
-  let ar = @kernel.type_of_array(env, { quals: [], univs: [u] })
+  let ar = @kernel.type_of_array(env, { quals: [], univs: [u], })
   sigma.define(evk, @engine.mk_app_e(ar, [ty]))
 }
 
@@ -478,7 +471,7 @@ pub fn valcon_of_tycon(x : TypeConstraint) -> ValConstraint {
 
 ///|
 /// [lift_tycon n]
-pub fn lift_tycon(n : Int, tycon : TypeConstraint) -> TypeConstraint {
+pub fn lift_tycon(n : Int32, tycon : TypeConstraint) -> TypeConstraint {
   tycon.map(c => @engine.Vars::lift(n, c))
 }
 

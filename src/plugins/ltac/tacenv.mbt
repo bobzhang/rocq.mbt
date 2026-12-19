@@ -395,8 +395,8 @@ pub fn redefine_ltac(
 
 ///|
 /// [TacStore.t]
-pub struct TacStore {
-  priv map : @sorted_map.SortedMap[Int32, @clib.Dyn]
+struct TacStore {
+  map : @sorted_map.SortedMap[Int32, @clib.Dyn]
 }
 
 ///|
@@ -484,8 +484,10 @@ fn tenv_pr_tacname(t : MlTacticName) -> @lib.Pp {
 
 ///|
 /// [tac_tab]: the ML tactic table.
-let tenv_tac_tab : Map[MlTacticName, (((@lib.Loc?) -> Unit raise)?, Array[MlTactic])] = Map([],
-)
+let tenv_tac_tab : Map[
+  MlTacticName,
+  (((@lib.Loc?) -> Unit raise)?, Array[MlTactic]),
+] = Map([])
 
 ///|
 /// [register_ml_tactic ?overwrite ?warn s t]: register an external tactic.

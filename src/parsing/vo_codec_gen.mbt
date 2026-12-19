@@ -5,7 +5,10 @@
 // types: ConstrEntryKeyGen ProductionLevel ProductionPosition ConstrProdEntryKey BinderEntryKind UserSymbol OneNotationGrammar GrammarConstrProdItem TPattern TokPattern TokExact
 
 ///|
-pub impl[C : @clib.VoCodec, A : @clib.VoCodec] @clib.VoCodec for ConstrEntryKeyGen[C, A] with vo_encode(self, w) {
+pub impl[C : @clib.VoCodec, A : @clib.VoCodec] @clib.VoCodec for ConstrEntryKeyGen[
+  C,
+  A,
+] with fn vo_encode(self, w) {
   match self {
     ConstrEntryKeyGen::ETIdent => w.tag(0)
     ConstrEntryKeyGen::ETName => w.tag(1)
@@ -30,7 +33,10 @@ pub impl[C : @clib.VoCodec, A : @clib.VoCodec] @clib.VoCodec for ConstrEntryKeyG
 }
 
 ///|
-pub impl[C : @clib.VoCodec, A : @clib.VoCodec] @clib.VoCodec for ConstrEntryKeyGen[C, A] with vo_decode(r) {
+pub impl[C : @clib.VoCodec, A : @clib.VoCodec] @clib.VoCodec for ConstrEntryKeyGen[
+  C,
+  A,
+] with fn vo_decode(r) {
   match r.tag() {
     0 => ConstrEntryKeyGen::ETIdent
     1 => ConstrEntryKeyGen::ETName
@@ -56,7 +62,7 @@ pub impl[C : @clib.VoCodec, A : @clib.VoCodec] @clib.VoCodec for ConstrEntryKeyG
 }
 
 ///|
-pub impl @clib.VoCodec for ProductionLevel with vo_encode(self, w) {
+pub impl @clib.VoCodec for ProductionLevel with fn vo_encode(self, w) {
   match self {
     ProductionLevel::NextLevel => w.tag(0)
     ProductionLevel::NumLevel(a0) => {
@@ -68,7 +74,7 @@ pub impl @clib.VoCodec for ProductionLevel with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for ProductionLevel with vo_decode(r) {
+pub impl @clib.VoCodec for ProductionLevel with fn vo_decode(r) {
   match r.tag() {
     0 => ProductionLevel::NextLevel
     1 => {
@@ -81,7 +87,7 @@ pub impl @clib.VoCodec for ProductionLevel with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for ProductionPosition with vo_encode(self, w) {
+pub impl @clib.VoCodec for ProductionPosition with fn vo_encode(self, w) {
   match self {
     ProductionPosition::BorderProd(a0, a1) => {
       w.tag(0)
@@ -93,7 +99,7 @@ pub impl @clib.VoCodec for ProductionPosition with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for ProductionPosition with vo_decode(r) {
+pub impl @clib.VoCodec for ProductionPosition with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -106,7 +112,7 @@ pub impl @clib.VoCodec for ProductionPosition with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for ConstrProdEntryKey with vo_encode(self, w) {
+pub impl @clib.VoCodec for ConstrProdEntryKey with fn vo_encode(self, w) {
   match self {
     ConstrProdEntryKey::ETProdIdent => w.tag(0)
     ConstrProdEntryKey::ETProdName => w.tag(1)
@@ -139,7 +145,7 @@ pub impl @clib.VoCodec for ConstrProdEntryKey with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for ConstrProdEntryKey with vo_decode(r) {
+pub impl @clib.VoCodec for ConstrProdEntryKey with fn vo_decode(r) {
   match r.tag() {
     0 => ConstrProdEntryKey::ETProdIdent
     1 => ConstrProdEntryKey::ETProdName
@@ -173,7 +179,7 @@ pub impl @clib.VoCodec for ConstrProdEntryKey with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for BinderEntryKind with vo_encode(self, w) {
+pub impl @clib.VoCodec for BinderEntryKind with fn vo_encode(self, w) {
   match self {
     BinderEntryKind::ETBinderOpen => w.tag(0)
     BinderEntryKind::ETBinderClosed(a0, a1) => {
@@ -185,7 +191,7 @@ pub impl @clib.VoCodec for BinderEntryKind with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for BinderEntryKind with vo_decode(r) {
+pub impl @clib.VoCodec for BinderEntryKind with fn vo_decode(r) {
   match r.tag() {
     0 => BinderEntryKind::ETBinderOpen
     1 => {
@@ -198,7 +204,10 @@ pub impl @clib.VoCodec for BinderEntryKind with vo_decode(r) {
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for UserSymbol[A] with vo_encode(self, w) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for UserSymbol[A] with fn vo_encode(
+  self,
+  w,
+) {
   match self {
     UserSymbol::Ulist1(a0) => {
       w.tag(0)
@@ -235,7 +244,7 @@ pub impl[A : @clib.VoCodec] @clib.VoCodec for UserSymbol[A] with vo_encode(self,
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for UserSymbol[A] with vo_decode(r) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for UserSymbol[A] with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -273,7 +282,7 @@ pub impl[A : @clib.VoCodec] @clib.VoCodec for UserSymbol[A] with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for OneNotationGrammar with vo_encode(self, w) {
+pub impl @clib.VoCodec for OneNotationGrammar with fn vo_encode(self, w) {
   @clib.vo_encode(self.notgram_level, w)
   @clib.vo_encode(self.notgram_needs_hack, w)
   @clib.vo_encode(self.notgram_assoc, w)
@@ -283,18 +292,25 @@ pub impl @clib.VoCodec for OneNotationGrammar with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for OneNotationGrammar with vo_decode(r) {
+pub impl @clib.VoCodec for OneNotationGrammar with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
   let a3 = @clib.vo_decode(r)
   let a4 = @clib.vo_decode(r)
   let a5 = @clib.vo_decode(r)
-  OneNotationGrammar::{ notgram_level: a0, notgram_needs_hack: a1, notgram_assoc: a2, notgram_notation: a3, notgram_prods: a4, notgram_typs: a5 }
+  OneNotationGrammar::{
+    notgram_level: a0,
+    notgram_needs_hack: a1,
+    notgram_assoc: a2,
+    notgram_notation: a3,
+    notgram_prods: a4,
+    notgram_typs: a5,
+  }
 }
 
 ///|
-pub impl @clib.VoCodec for GrammarConstrProdItem with vo_encode(self, w) {
+pub impl @clib.VoCodec for GrammarConstrProdItem with fn vo_encode(self, w) {
   match self {
     GrammarConstrProdItem::GramConstrTerminal(a0) => {
       w.tag(0)
@@ -314,7 +330,7 @@ pub impl @clib.VoCodec for GrammarConstrProdItem with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for GrammarConstrProdItem with vo_decode(r) {
+pub impl @clib.VoCodec for GrammarConstrProdItem with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -335,18 +351,18 @@ pub impl @clib.VoCodec for GrammarConstrProdItem with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for TPattern with vo_encode(self, w) {
+pub impl @clib.VoCodec for TPattern with fn vo_encode(self, w) {
   @clib.vo_encode(self.pat, w)
 }
 
 ///|
-pub impl @clib.VoCodec for TPattern with vo_decode(r) {
+pub impl @clib.VoCodec for TPattern with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
-  TPattern::{ pat: a0 }
+  TPattern::{ pat: a0, }
 }
 
 ///|
-pub impl @clib.VoCodec for TokPattern with vo_encode(self, w) {
+pub impl @clib.VoCodec for TokPattern with fn vo_encode(self, w) {
   match self {
     TokPattern::PKEYWORD(a0) => {
       w.tag(0)
@@ -382,7 +398,7 @@ pub impl @clib.VoCodec for TokPattern with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for TokPattern with vo_decode(r) {
+pub impl @clib.VoCodec for TokPattern with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -419,7 +435,7 @@ pub impl @clib.VoCodec for TokPattern with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for TokExact with vo_encode(self, w) {
+pub impl @clib.VoCodec for TokExact with fn vo_encode(self, w) {
   match self {
     TokExact::Any => w.tag(0)
     TokExact::Exact(a0) => {
@@ -430,7 +446,7 @@ pub impl @clib.VoCodec for TokExact with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for TokExact with vo_decode(r) {
+pub impl @clib.VoCodec for TokExact with fn vo_decode(r) {
   match r.tag() {
     0 => TokExact::Any
     1 => {

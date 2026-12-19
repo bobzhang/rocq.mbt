@@ -34,7 +34,7 @@ fn abs_name_op_to_name(
 pub fn cache_term_by_tactic_then(
   opaque_~ : Bool,
   name_op~ : String?,
-  goal_type? : @kernel.Constr? = None,
+  goal_type~ : @kernel.Constr? = None,
   tac : @engine.Tactic[Unit],
   tac_k : (@kernel.Constr, @list.List[@kernel.Constr]) -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] {
@@ -49,26 +49,28 @@ pub fn cache_term_by_tactic_then(
       // wrong named contexts when nesting abstracts. See #5641.
       let section_sign = @library.Global::named_context_val()
       let goal_sign = gl.hyps()
-      let (sign, secsign) = goal_sign.rev().fold(
-        init=(@list.List([]), @kernel.empty_named_context_val),
-        (acc, d) => {
+      let (sign, secsign) = goal_sign
+        .rev()
+        .fold(init=(@list.List([]), @kernel.empty_named_context_val), (acc, d) => {
           let (s1, s2) = acc
           match env.var_status(d.id()) {
             SecVar => (s1, s2.push(SecVar, d))
             ProofVar => (s1.prepend(d), s2)
           }
-        },
-      )
-      let bad = (id : String) => match section_sign.env_named_map.get(id) {
-        Some(_) => true
-        None =>
-          @engine.seff_mem_label(id, sigma.eval_side_effects()) || {
-            // The local environment is OK when it comes to constants
-            // though, including those defined by [tclABSTRACT].
-            let kn = @library.Lib::make_kn(id)
-            let kn = @kernel.KerPair::make1(kn)
-            env.mem_constant(kn)
-          }
+        })
+      let bad = (id : String) => {
+        match section_sign.env_named_map.get(id) {
+          Some(_) => true
+          None =>
+            @engine.seff_mem_label(id, sigma.eval_side_effects()) ||
+            ({
+              // The local environment is OK when it comes to constants
+              // though, including those defined by [tclABSTRACT].
+              let kn = @library.Lib::make_kn(id)
+              let kn = @kernel.KerPair::make1(kn)
+              env.mem_constant(kn)
+            })
+        }
       }
       let name = @engine.next_ident_away_from(name, bad)
       let concl = match goal_type {
@@ -118,16 +120,16 @@ fn abs_abstract_subproof(
   name_op~ : String?,
   tac : @engine.Tactic[Unit],
 ) -> @engine.Tactic[Unit] {
-  cache_term_by_tactic_then(opaque_~, name_op~, tac, (lem, args) => exact_no_check(
-    @engine.applist(lem, args),
-  ))
+  cache_term_by_tactic_then(opaque_~, name_op~, tac, (lem, args) => {
+    exact_no_check(@engine.applist(lem, args))
+  })
 }
 
 ///|
 /// [tclABSTRACT ?opaque name_op tac]: [abstract tac] (opaque by default),
 /// naming the auxiliary lemma [name_op] if given.
 pub fn tcl_abstract(
-  opaque_? : Bool = true,
+  opaque_~ : Bool = true,
   name_op : String?,
   tac : @engine.Tactic[Unit],
 ) -> @engine.Tactic[Unit] {
@@ -156,7 +158,7 @@ pub fn get_inline_abstract_subproof() -> Bool {
 ///|
 fn init_abstract() -> Unit {
   @proofs.set_abstract_hook((args, tac) => {
-    let { transparent, using_ } = args
+    let { transparent, using_, } = args
     tcl_abstract(opaque_=!transparent, using_, tac)
   })
 }

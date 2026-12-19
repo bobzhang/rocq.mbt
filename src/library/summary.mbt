@@ -246,9 +246,9 @@ fn[A] project_gen(
 
 ///|
 /// Summary.Synterp.frozen
-pub struct SynterpFrozen {
-  priv summaries : @sorted_map.SortedMap[Int32, @clib.Dyn]
-  priv ml_module : Array[String]?
+struct SynterpFrozen {
+  summaries : @sorted_map.SortedMap[Int32, @clib.Dyn]
+  ml_module : Array[String]?
 }
 
 ///|
@@ -311,8 +311,8 @@ pub fn[A] SynterpFrozen::project_from_summary(
 
 ///|
 /// Summary.Interp.frozen
-pub struct InterpFrozen {
-  priv summaries : @sorted_map.SortedMap[Int32, @clib.Dyn]
+struct InterpFrozen {
+  summaries : @sorted_map.SortedMap[Int32, @clib.Dyn]
 }
 
 ///|
@@ -461,10 +461,10 @@ priv enum ObserverStore {
 ///|
 /// Summary.MakeObservable: backtrackable activation state of registered
 /// values. Tokens are the registered names.
-pub struct Observable[V] {
-  priv obs_name : String
-  priv observers : Map[String, V]
-  priv active_observers : ObserverStore
+struct Observable[V] {
+  obs_name : String
+  observers : Map[String, V]
+  active_observers : ObserverStore
 }
 
 ///|

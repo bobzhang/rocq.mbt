@@ -12,7 +12,7 @@
 /// wf_rel_expr wf_arg using_lemmas args ret_type body pre_hook]
 fn register_wf(
   interactive_proof : Bool,
-  is_mes? : Bool = false,
+  is_mes~ : Bool = false,
   fname : String,
   rec_impls : @interp.InternalizationEnv,
   wf_rel_expr : @interp.ConstrExpr,
@@ -23,7 +23,7 @@ fn register_wf(
   body : @interp.ConstrExpr,
   pre_hook : (
     @list.List[(@kernel.KerPair, @kernel.Instance)],
-    (Int, Array[@kernel.KerPair], Array[@kernel.Constr], Int) -> @engine.Tactic[
+    (Int32, Array[@kernel.KerPair], Array[@kernel.Constr], Int32) -> @engine.Tactic[
       Unit,
     ] raise,
   ) -> Unit raise,
@@ -37,9 +37,11 @@ fn register_wf(
     let f_app_args = @lib.CAst::make(
       @interp.ConstrExprR::CAppExpl(
         (@library.qualid_of_ident(fname), None),
-        @interp.names_of_local_assums(args).map(n => match n.v {
-          Anonymous => abort("Gen_principle.register_wf: assert false")
-          Name(e) => @interp.mk_ident_c(e)
+        @interp.names_of_local_assums(args).map(n => {
+          match n.v {
+            Anonymous => abort("Gen_principle.register_wf: assert false")
+            Name(e) => @interp.mk_ident_c(e)
+          }
         }),
       ),
     )
@@ -56,19 +58,21 @@ fn register_wf(
     tcc_lemma_ref : Ref[TccLemmaValue],
     functional : (@kernel.KerPair, @kernel.Instance),
     eq_c : (@kernel.KerPair, @kernel.Instance),
-    rec_arg_num : Int,
+    rec_arg_num : Int32,
     rec_arg_type : @kernel.Constr,
-    _nb_args : Int,
+    _nb_args : Int32,
     relation : @kernel.Constr,
   ) => {
     let (f_ref, _) = fconst
     let (functional_ref, _) = functional
     let (eq_ref, _) = eq_c
     try {
-      pre_hook(@list.List([fconst]), (a, b, c, d) => generate_correction_proof_wf(
-        f_ref, tcc_lemma_ref, is_mes, functional_ref, eq_ref, rec_arg_num, rec_arg_type,
-        relation, a, b, c, d,
-      ))
+      pre_hook(@list.List([fconst]), (a, b, c, d) => {
+        generate_correction_proof_wf(
+          f_ref, tcc_lemma_ref, is_mes, functional_ref, eq_ref, rec_arg_num, rec_arg_type,
+          relation, a, b, c, d,
+        )
+      })
       derive_inversion(@library.Global::env(), @list.List([fname]))
     } catch {
       e if @lib.CErrors::noncritical(e) => () // No proof done
@@ -105,7 +109,7 @@ fn register_mes(
   body : @interp.ConstrExpr,
   pre_hook : (
     @list.List[(@kernel.KerPair, @kernel.Instance)],
-    (Int, Array[@kernel.KerPair], Array[@kernel.Constr], Int) -> @engine.Tactic[
+    (Int32, Array[@kernel.KerPair], Array[@kernel.Constr], Int32) -> @engine.Tactic[
       Unit,
     ] raise,
   ) -> Unit raise,
@@ -113,19 +117,24 @@ fn register_mes(
   let (wf_arg_type, wf_arg) = match wf_arg {
     None =>
       match args {
-        More(CLocalAssum(More({ v: Name(x), .. }, tail=Empty), _, _k, t), tail=Empty) =>
-          (t, x)
-        _ =>
-          @lib.user_err(@lib.str("Recursive argument must be specified"))
+        More(
+          CLocalAssum(More({ v: Name(x), .. }, tail=Empty), _, _k, t),
+          tail=Empty,
+        ) => (t, x)
+        _ => @lib.user_err(@lib.str("Recursive argument must be specified"))
       }
     Some(wf_args) => {
-      let found = args.find(b => match b {
-        CLocalAssum(l, _, _k, _t) =>
-          l.any(n => match n.v {
-            Name(id) => id == wf_args
-            _ => false
-          })
-        _ => false
+      let found = args.find(b => {
+        match b {
+          CLocalAssum(l, _, _k, _t) =>
+            l.any(n => {
+              match n.v {
+                Name(id) => id == wf_args
+                _ => false
+              }
+            })
+          _ => false
+        }
       })
       match found {
         Some(CLocalAssum(_, _, _k, t)) => (t, wf_args)
@@ -209,8 +218,10 @@ fn do_generate_principle_aux(
   fix : @vernac.FixpointsExpr,
 ) -> @vernac.DeclareProof? raise {
   let (rec_order, fixpoint_exprl) = fix
-  fixpoint_exprl.each(fe => if !fe.notations.is_empty() {
-    @lib.user_err(@lib.str("Function does not support notations for now"))
+  fixpoint_exprl.each(fe => {
+    if !fe.notations.is_empty() {
+      @lib.user_err(@lib.str("Function does not support notations for now"))
+    }
   })
   let (lemma, _is_struct) = match rec_order {
     More(Some({ v: CWfRec(wf_x, wf_rel), .. }), tail=Empty) => {
@@ -225,16 +236,18 @@ fn do_generate_principle_aux(
       }
       let (recdefs, rec_impls) = build_newrecursive(fixpoint_exprl)
       let using_lemmas = @list.List([])
-      let pre_hook = (pconstants, continue_proof) => generate_principle(
-        Ref(@engine.EvarMap::from_env(@library.Global::env())),
-        pconstants,
-        on_error,
-        true,
-        register_built,
-        fixpoint_exprl,
-        recdefs,
-        continue_proof,
-      )
+      let pre_hook = (pconstants, continue_proof) => {
+        generate_principle(
+          Ref(@engine.EvarMap::from_env(@library.Global::env())),
+          pconstants,
+          on_error,
+          true,
+          register_built,
+          fixpoint_exprl,
+          recdefs,
+          continue_proof,
+        )
+      }
       if register_built {
         (
           register_wf(
@@ -273,16 +286,18 @@ fn do_generate_principle_aux(
         Some(body) => body
         None => @lib.user_err(@lib.str("Body of Function must be given."))
       }
-      let pre_hook = (pconstants, continue_proof) => generate_principle(
-        Ref(@engine.EvarMap::from_env(@library.Global::env())),
-        pconstants,
-        on_error,
-        true,
-        register_built,
-        fixpoint_exprl,
-        recdefs,
-        continue_proof,
-      )
+      let pre_hook = (pconstants, continue_proof) => {
+        generate_principle(
+          Ref(@engine.EvarMap::from_env(@library.Global::env())),
+          pconstants,
+          on_error,
+          true,
+          register_built,
+          fixpoint_exprl,
+          recdefs,
+          continue_proof,
+        )
+      }
       if register_built {
         (
           register_mes(
@@ -305,14 +320,16 @@ fn do_generate_principle_aux(
       }
     }
     _ => {
-      rec_order.each(o => match o {
-        Some({ v: CMeasureRec(_) | CWfRec(_), .. }) =>
-          @lib.user_err(
-            @lib.str(
-              "Cannot use mutual definition with well-founded recursion or measure",
-            ),
-          )
-        _ => ()
+      rec_order.each(o => {
+        match o {
+          Some({ v: CMeasureRec(_) | CWfRec(_), .. }) =>
+            @lib.user_err(
+              @lib.str(
+                "Cannot use mutual definition with well-founded recursion or measure",
+              ),
+            )
+          _ => ()
+        }
       })
       let fixpoint_exprl = recompute_binder_list(fix)
       let fix_names = fixpoint_exprl.map(fe => fe.fname.v)
@@ -333,9 +350,11 @@ fn do_generate_principle_aux(
         register_built,
         fixpoint_exprl,
         recdefs,
-        (fun_num, fnames, all_funs, nparams) => prove_princ_for_struct(
-          evd, interactive_proof, fun_num, fnames, all_funs, nparams,
-        ),
+        (fun_num, fnames, all_funs, nparams) => {
+          prove_princ_for_struct(
+            evd, interactive_proof, fun_num, fnames, all_funs, nparams,
+          )
+        },
       )
       if register_built {
         derive_inversion(@library.Global::env(), fix_names)
@@ -429,7 +448,7 @@ priv suberror GpStop {
 ///|
 /// [chop_n_arrow n t]: chops the [n] first arrows in [t] (acts on
 /// [Constrexpr.constr_expr]).
-fn chop_n_arrow(n : Int, t : @interp.ConstrExpr) -> @interp.ConstrExpr raise {
+fn chop_n_arrow(n : Int32, t : @interp.ConstrExpr) -> @interp.ConstrExpr raise {
   if n <= 0 {
     t
     // If we have already removed all the arrows then return the type
@@ -444,9 +463,9 @@ fn chop_n_arrow(n : Int, t : @interp.ConstrExpr) -> @interp.ConstrExpr raise {
         // [chop_n_arrow], either this product contains more arrows than the
         // number we need to chop and then we return the new type
         fn aux(
-          n : Int,
+          n : Int32,
           l : @list.List[@interp.LocalBinderExpr],
-        ) -> Int raise {
+        ) -> Int32 raise {
           match l {
             Empty => n
             More(CLocalAssum(nal, _, k, t2), tail=nal_ta1) => {
@@ -515,92 +534,96 @@ fn add_args(
   c : @interp.ConstrExpr,
 ) -> @interp.ConstrExpr raise {
   let add = (c : @interp.ConstrExpr) => add_args(id, new_args, c)
-  let add_opt = (c : @interp.ConstrExpr?) => match c {
-    Some(c) => Some(add(c))
-    None => None
+  let add_opt = (c : @interp.ConstrExpr?) => {
+    match c {
+      Some(c) => Some(add(c))
+      None => None
+    }
   }
-  c.map(v => match v {
-    CRef(qid, _) as b =>
-      if @library.qualid_is_ident(qid) && @library.qualid_basename(qid) == id {
-        CAppExpl((qid, None), new_args)
-      } else {
-        b
+  c.map(v => {
+    match v {
+      CRef(qid, _) as b =>
+        if @library.qualid_is_ident(qid) && @library.qualid_basename(qid) == id {
+          CAppExpl((qid, None), new_args)
+        } else {
+          b
+        }
+      CFix(_) | CCoFix(_) => @lib.anomaly(label="add_args ", @lib.str("todo."))
+      CProdN(nal, b1) => {
+        let b1 = add(b1)
+        let nal = nal.map(b => add_args_binder(id, new_args, b))
+        CProdN(nal, b1)
       }
-    CFix(_) | CCoFix(_) => @lib.anomaly(label="add_args ", @lib.str("todo."))
-    CProdN(nal, b1) => {
-      let b1 = add(b1)
-      let nal = nal.map(b => add_args_binder(id, new_args, b))
-      CProdN(nal, b1)
-    }
-    CLambdaN(nal, b1) => {
-      let b1 = add(b1)
-      let nal = nal.map(b => add_args_binder(id, new_args, b))
-      CLambdaN(nal, b1)
-    }
-    CLetIn(na, b1, t, b2) => {
-      let b2 = add(b2)
-      let t = add_opt(t)
-      let b1 = add(b1)
-      CLetIn(na, b1, t, b2)
-    }
-    CAppExpl((qid, us), exprl) =>
-      if @library.qualid_is_ident(qid) && @library.qualid_basename(qid) == id {
-        CAppExpl((qid, us), new_args.concat(exprl.map(add)))
-      } else {
-        CAppExpl((qid, us), exprl.map(add))
+      CLambdaN(nal, b1) => {
+        let b1 = add(b1)
+        let nal = nal.map(b => add_args_binder(id, new_args, b))
+        CLambdaN(nal, b1)
       }
-    CApp(b, bl) => {
-      let bl = bl.map(eo => (add(eo.0), eo.1))
-      let b = add(b)
-      CApp(b, bl)
+      CLetIn(na, b1, t, b2) => {
+        let b2 = add(b2)
+        let t = add_opt(t)
+        let b1 = add(b1)
+        CLetIn(na, b1, t, b2)
+      }
+      CAppExpl((qid, us), exprl) =>
+        if @library.qualid_is_ident(qid) && @library.qualid_basename(qid) == id {
+          CAppExpl((qid, us), new_args.concat(exprl.map(add)))
+        } else {
+          CAppExpl((qid, us), exprl.map(add))
+        }
+      CApp(b, bl) => {
+        let bl = bl.map(eo => (add(eo.0), eo.1))
+        let b = add(b)
+        CApp(b, bl)
+      }
+      CProj(expl, f, bl, b) => {
+        let b = add(b)
+        let bl = bl.map(eo => (add(eo.0), eo.1))
+        CProj(expl, f, bl, b)
+      }
+      CCases(sty, b_option, cel, cal) => {
+        let cal = cal.map(br => br.map(p => (p.0, add(p.1))))
+        let cel = cel.map(x => (add(x.0), x.1, x.2))
+        let b_option = add_opt(b_option)
+        CCases(sty, b_option, cel, cal)
+      }
+      CLetTuple(nal, (na, b_option), b1, b2) => {
+        let b2 = add(b2)
+        let b1 = add(b1)
+        let b_option = add_opt(b_option)
+        CLetTuple(nal, (na, b_option), b1, b2)
+      }
+      CIf(b1, (na, b_option), b2, b3) => {
+        let b3 = add(b3)
+        let b2 = add(b2)
+        let b_option = add_opt(b_option)
+        let b1 = add(b1)
+        CIf(b1, (na, b_option), b2, b3)
+      }
+      CHole(_)
+      | CGenarg(_)
+      | CGenargGlob(_)
+      | CPatVar(_)
+      | CEvar(_)
+      | CPrim(_)
+      | CSort(_) as b => b
+      CCast(b1, k, b2) => {
+        let b2 = add(b2)
+        let b1 = add(b1)
+        CCast(b1, k, b2)
+      }
+      CRecord(def, pars) => {
+        let pars = pars.map(p => (p.0, add(p.1)))
+        let def = add_opt(def)
+        CRecord(def, pars)
+      }
+      CNotation(_) => @lib.anomaly(label="add_args ", @lib.str("CNotation."))
+      CGeneralization(_) =>
+        @lib.anomaly(label="add_args ", @lib.str("CGeneralization."))
+      CDelimiters(_) =>
+        @lib.anomaly(label="add_args ", @lib.str("CDelimiters."))
+      CArray(_) => @lib.anomaly(label="add_args ", @lib.str("CArray."))
     }
-    CProj(expl, f, bl, b) => {
-      let b = add(b)
-      let bl = bl.map(eo => (add(eo.0), eo.1))
-      CProj(expl, f, bl, b)
-    }
-    CCases(sty, b_option, cel, cal) => {
-      let cal = cal.map(br => br.map(p => (p.0, add(p.1))))
-      let cel = cel.map(x => (add(x.0), x.1, x.2))
-      let b_option = add_opt(b_option)
-      CCases(sty, b_option, cel, cal)
-    }
-    CLetTuple(nal, (na, b_option), b1, b2) => {
-      let b2 = add(b2)
-      let b1 = add(b1)
-      let b_option = add_opt(b_option)
-      CLetTuple(nal, (na, b_option), b1, b2)
-    }
-    CIf(b1, (na, b_option), b2, b3) => {
-      let b3 = add(b3)
-      let b2 = add(b2)
-      let b_option = add_opt(b_option)
-      let b1 = add(b1)
-      CIf(b1, (na, b_option), b2, b3)
-    }
-    (CHole(_)
-    | CGenarg(_)
-    | CGenargGlob(_)
-    | CPatVar(_)
-    | CEvar(_)
-    | CPrim(_)
-    | CSort(_)) as b => b
-    CCast(b1, k, b2) => {
-      let b2 = add(b2)
-      let b1 = add(b1)
-      CCast(b1, k, b2)
-    }
-    CRecord(def, pars) => {
-      let pars = pars.map(p => (p.0, add(p.1)))
-      let def = add_opt(def)
-      CRecord(def, pars)
-    }
-    CNotation(_) => @lib.anomaly(label="add_args ", @lib.str("CNotation."))
-    CGeneralization(_) =>
-      @lib.anomaly(label="add_args ", @lib.str("CGeneralization."))
-    CDelimiters(_) =>
-      @lib.anomaly(label="add_args ", @lib.str("CDelimiters."))
-    CArray(_) => @lib.anomaly(label="add_args ", @lib.str("CArray."))
   })
 }
 
@@ -673,27 +696,31 @@ pub fn make_graph(f_ref : @kernel.GlobRef) -> Unit raise {
         CFix(_l_id, fixexprl) => {
           let l = fixexprl.map(fe => {
             let (id, _, recexp, bl, t, b) = fe
-            let { loc: _, v: rec_id } = match gp_option_get(recexp).v {
+            let { loc: _, v: rec_id, } = match gp_option_get(recexp).v {
               CStructRec(id) => id
               CWfRec(id, _) => id
               CMeasureRec(oid, _, _) => gp_option_get(oid)
             }
             let new_args = nal_tas
-              .map(b => match b {
-                CLocalDef(_) => @list.List([])
-                CLocalAssum(nal, _, _, _) =>
-                  nal.map(n => @lib.CAst::make(
-                    @interp.ConstrExprR::CRef(
-                      @library.qualid_of_ident(
+              .map(b => {
+                match b {
+                  CLocalDef(_) => @list.List([])
+                  CLocalAssum(nal, _, _, _) =>
+                    nal.map(n => {
+                      @lib.CAst::make(
+                        @interp.ConstrExprR::CRef(
+                          @library.qualid_of_ident(
+                            loc?=n.loc,
+                            @engine.name_get_id(n.v),
+                          ),
+                          None,
+                        ),
                         loc?=n.loc,
-                        @engine.name_get_id(n.v),
-                      ),
-                      None,
-                    ),
-                    loc?=n.loc,
-                  ))
-                CLocalPattern(_) =>
-                  abort("Gen_principle.make_graph: assert false")
+                      )
+                    })
+                  CLocalPattern(_) =>
+                    abort("Gen_principle.make_graph: assert false")
+                }
               })
               .flatten()
             let b1 = add_args(id.v, new_args, b)
@@ -747,10 +774,9 @@ pub fn make_graph(f_ref : @kernel.GlobRef) -> Unit raise {
         abort("Gen_principle.make_graph: assertion failed")
       }
       // We register the infos
-      expr_list.1.each(fe => add_function(
-        false,
-        @kernel.KerPair::make2(mp, fe.fname.v),
-      ))
+      expr_list.1.each(fe => {
+        add_function(false, @kernel.KerPair::make2(mp, fe.fname.v))
+      })
     }
   }
 }
@@ -762,7 +788,8 @@ pub fn make_graph(f_ref : @kernel.GlobRef) -> Unit raise {
 pub fn do_generate_principle_interactive(
   fixl : @vernac.FixpointsExpr,
 ) -> @vernac.DeclareProof raise {
-  match do_generate_principle_aux(@list.List([]), warning_error, true, true, fixl) {
+  match
+    do_generate_principle_aux(@list.List([]), warning_error, true, true, fixl) {
     Some(lemma) => lemma
     None =>
       @lib.anomaly(
@@ -841,11 +868,13 @@ pub fn build_case_scheme(
   let sigma = @engine.EvarMap::from_env(env)
   let funs = {
     let (_, f, _) = fa
-    (match @interp.global_with_alias(f) {
-      ConstRef(c) => c
-      IndRef(_) | ConstructRef(_) | VarRef(_) =>
-        abort("Gen_principle.build_case_scheme: assert false")
-    }) catch {
+    try {
+      match @interp.global_with_alias(f) {
+        ConstRef(c) => c
+        IndRef(_) | ConstructRef(_) | VarRef(_) =>
+          abort("Gen_principle.build_case_scheme: assert false")
+      }
+    } catch {
       e if @lib.Loc::strip(e) is @clib.NotFound =>
         @lib.user_err(
           @lib.str("Cannot find ") + @library.pr_qualid(f) + @lib.str("."),
@@ -868,7 +897,7 @@ pub fn build_case_scheme(
     gp_assoc_f(eq, funs, this_block_funs_indexes)
   }
   let (ind, sf) = {
-    let ind = @kernel.Inductive::{ mind: first_fun_kn, idx: funs_indexes }
+    let ind = @kernel.Inductive::{ mind: first_fun_kn, idx: funs_indexes, }
     ((ind, @engine.EInstance::empty()), @engine.ESorts::prop()) // FIXME
   }
   let dep = @tactics.default_case_analysis_dependence(env, ind.0)
@@ -889,13 +918,8 @@ pub fn build_case_scheme(
     Some(princ_name),
     this_block_funs,
     0,
-    (all_funs, nparams) => prove_princ_for_struct(
-      proof_evd,
-      false,
-      0,
-      [funs],
-      all_funs,
-      nparams,
-    ),
+    (all_funs, nparams) => {
+      prove_princ_for_struct(proof_evd, false, 0, [funs], all_funs, nparams)
+    },
   )
 }

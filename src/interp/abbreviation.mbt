@@ -106,7 +106,7 @@ fn abbr_toggle_aux(
   if data.abbrev_activated != on {
     abbr_table.val = abbr_table.val.insert(k, {
       path: sp,
-      abbrev: { ..data, abbrev_activated: on },
+      abbrev: { ..data, abbrev_activated: on, },
     })
     match use_ {
       OnlyPrinting => ()
@@ -147,9 +147,10 @@ pub fn Abbreviation::toggle_if(
   filter : (@kernel.KerName, AbbreviationData) -> Bool raise,
 ) -> Unit raise {
   Abbreviation::fold(
-    (k, abbr : AbbreviationData, _) => if abbr.abbrev.abbrev_activated != on &&
-      filter(k, abbr) {
-      abbr_toggle_aux(on, use_, k, abbr)
+    (k, abbr : AbbreviationData, _) => {
+      if abbr.abbrev.abbrev_activated != on && filter(k, abbr) {
+        abbr_toggle_aux(on, use_, k, abbr)
+      }
     },
     (),
   )
@@ -177,14 +178,14 @@ fn abbr_is_alias_of_already_visible_name(
 
 ///|
 fn abbr_load_abbreviation(
-  i : Int,
+  i : Int32,
   o : ((@library.FullPath, @kernel.KerName), AbbrAbbreviation),
 ) -> Unit raise {
   let ((sp, kn), abbrev) = o
   if @library.Nametab::exists_cci(sp) {
     @lib.user_err(@lib.str(sp.basename()) + @lib.str(" already exists."))
   }
-  abbr_add(kn, { path: sp, abbrev })
+  abbr_add(kn, { path: sp, abbrev, })
   @library.Nametab::push_abbreviation(
     user_warns?=abbrev.abbrev_user_warns,
     Until(i),
@@ -205,7 +206,7 @@ fn abbr_load_abbreviation(
 
 ///|
 fn abbr_open_abbreviation(
-  i : Int,
+  i : Int32,
   o : ((@library.FullPath, @kernel.KerName), AbbrAbbreviation),
 ) -> Unit raise {
   let ((sp, kn), abbrev) = o
@@ -223,7 +224,7 @@ fn abbr_open_abbreviation(
 ///|
 /// [import i sp kn]
 pub fn Abbreviation::import_(
-  i : Int,
+  i : Int32,
   sp : @library.FullPath,
   kn : @kernel.KerName,
 ) -> Unit raise {
@@ -264,13 +265,14 @@ fn abbr_classify_abbreviation(
 
 ///|
 let abbr_in_abbreviation : (String, AbbrAbbreviation) -> @clib.Dyn = @library.declare_named_object({
-  ..@library.default_object("ABBREVIATION"),
-  cache_function: abbr_cache_abbreviation,
-  load_function: abbr_load_abbreviation,
-  open_function: @library.filtered_open((i, o) => abbr_open_abbreviation(i, o)),
-  subst_function: abbr_subst_abbreviation,
-  classify_function: abbr_classify_abbreviation,
-})
+    ..@library.default_object("ABBREVIATION"),
+    cache_function: abbr_cache_abbreviation,
+    load_function: abbr_load_abbreviation,
+    open_function: @library.filtered_open((i, o) => abbr_open_abbreviation(i, o)),
+    subst_function: abbr_subst_abbreviation,
+    classify_function: abbr_classify_abbreviation,
+  },
+)
 
 ///|
 /// [declare ~local user_warns id ~onlyparsing pat]

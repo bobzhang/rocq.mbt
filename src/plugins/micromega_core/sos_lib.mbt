@@ -51,51 +51,51 @@
 pub(all) enum SosRepr {
   Imm(Int64)
   Str(String)
-  Block(Int, Array[&SosHash])
+  Block(Int32, Array[&SosHash])
 }
 
 ///|
 /// Not in upstream: the values that can be hashed as OCaml's
 /// [Hashtbl.hash] does.
 pub(open) trait SosHash {
-  sos_repr(Self) -> SosRepr
+  fn sos_repr(Self) -> SosRepr
 }
 
 ///|
 /// Not in upstream: the keys of [Func] (and the values compared by OCaml's
 /// polymorphic comparisons): [sos_compare] is OCaml's [compare].
 pub(open) trait SosKey: SosHash {
-  sos_compare(Self, Self) -> Int
+  fn sos_compare(Self, Self) -> Int32
 }
 
 ///|
-pub impl SosHash for Int with sos_repr(self) {
+pub impl SosHash for Int32 with fn sos_repr(self) {
   Imm(self.to_int64())
 }
 
 ///|
-pub impl SosKey for Int with sos_compare(x, y) {
+pub impl SosKey for Int32 with fn sos_compare(x, y) {
   x.compare(y)
 }
 
 ///|
-pub impl SosHash for String with sos_repr(self) {
+pub impl SosHash for String with fn sos_repr(self) {
   Str(self)
 }
 
 ///|
-pub impl SosKey for String with sos_compare(x, y) {
+pub impl SosKey for String with fn sos_compare(x, y) {
   @clib.CString::compare(x, y)
 }
 
 ///|
-pub impl[A : SosHash, B : SosHash] SosHash for (A, B) with sos_repr(self) {
+pub impl[A : SosHash, B : SosHash] SosHash for (A, B) with fn sos_repr(self) {
   let (a, b) = self
   Block(0, [a, b])
 }
 
 ///|
-pub impl[A : SosKey, B : SosKey] SosKey for (A, B) with sos_compare(x, y) {
+pub impl[A : SosKey, B : SosKey] SosKey for (A, B) with fn sos_compare(x, y) {
   let c = SosKey::sos_compare(x.0, y.0)
   if c != 0 {
     c
@@ -105,7 +105,7 @@ pub impl[A : SosKey, B : SosKey] SosKey for (A, B) with sos_compare(x, y) {
 }
 
 ///|
-pub impl[A : SosHash, B : SosHash, C : SosHash] SosHash for (A, B, C) with sos_repr(
+pub impl[A : SosHash, B : SosHash, C : SosHash] SosHash for (A, B, C) with fn sos_repr(
   self,
 ) {
   let (a, b, c) = self
@@ -113,7 +113,7 @@ pub impl[A : SosHash, B : SosHash, C : SosHash] SosHash for (A, B, C) with sos_r
 }
 
 ///|
-pub impl[A : SosKey, B : SosKey, C : SosKey] SosKey for (A, B, C) with sos_compare(
+pub impl[A : SosKey, B : SosKey, C : SosKey] SosKey for (A, B, C) with fn sos_compare(
   x,
   y,
 ) {
@@ -129,7 +129,7 @@ pub impl[A : SosKey, B : SosKey, C : SosKey] SosKey for (A, B, C) with sos_compa
 }
 
 ///|
-pub impl[A : SosHash] SosHash for @list.List[A] with sos_repr(self) {
+pub impl[A : SosHash] SosHash for @list.List[A] with fn sos_repr(self) {
   match self {
     Empty => Imm(0L)
     More(h, tail~) => Block(0, [h, tail])
@@ -137,7 +137,7 @@ pub impl[A : SosHash] SosHash for @list.List[A] with sos_repr(self) {
 }
 
 ///|
-pub impl[A : SosKey] SosKey for @list.List[A] with sos_compare(x, y) {
+pub impl[A : SosKey] SosKey for @list.List[A] with fn sos_compare(x, y) {
   let mut x = x
   let mut y = y
   while true {
@@ -160,7 +160,7 @@ pub impl[A : SosKey] SosKey for @list.List[A] with sos_compare(x, y) {
 
 ///|
 /// MurmurHash3's mixing step ([MIX] of runtime/hash.c)
-fn sos_hash_mix(h : UInt, d : UInt) -> UInt {
+fn sos_hash_mix(h : UInt32, d : UInt32) -> UInt32 {
   let mut d = d * 0xcc9e2d51U
   d = (d << 15) | (d >> 17)
   d = d * 0x1b873593U
@@ -171,14 +171,14 @@ fn sos_hash_mix(h : UInt, d : UInt) -> UInt {
 
 ///|
 /// [caml_hash_mix_intnat] (64-bit)
-fn sos_hash_mix_intnat(h : UInt, d : Int64) -> UInt {
+fn sos_hash_mix_intnat(h : UInt32, d : Int64) -> UInt32 {
   let n = ((d >> 32) ^ (d >> 63) ^ d).to_int().reinterpret_as_uint()
   sos_hash_mix(h, n)
 }
 
 ///|
 /// The UTF-8 bytes of a string (OCaml's representation of [s]).
-fn sos_utf8_bytes(s : String) -> Array[Int] {
+fn sos_utf8_bytes(s : String) -> Array[Int32] {
   let bytes = []
   for c in s {
     let k = c.to_int()
@@ -203,7 +203,7 @@ fn sos_utf8_bytes(s : String) -> Array[Int] {
 
 ///|
 /// [caml_hash_mix_string]
-fn sos_hash_mix_string(h : UInt, s : String) -> UInt {
+fn sos_hash_mix_string(h : UInt32, s : String) -> UInt32 {
   let b = sos_utf8_bytes(s)
   let len = b.length()
   let mut h = h
@@ -237,7 +237,7 @@ fn sos_hash_mix_string(h : UInt, s : String) -> UInt {
 
 ///|
 /// OCaml's [Hashtbl.hash] ([caml_hash(10, 100, 0, x)], 64-bit runtime).
-fn[K : SosHash] sos_hash(x : K) -> Int {
+fn[K : SosHash] sos_hash(x : K) -> Int32 {
   let queue : Array[&SosHash] = [x]
   let sz = 100
   let mut rd = 0
@@ -257,7 +257,10 @@ fn[K : SosHash] sos_hash(x : K) -> Int {
       }
       Block(tag, fields) => {
         // Cleanhd_hd(Hd_val(v)): size and tag
-        h = sos_hash_mix(h, ((fields.length() << 10) | tag).reinterpret_as_uint())
+        h = sos_hash_mix(
+          h,
+          ((fields.length() << 10) | tag).reinterpret_as_uint(),
+        )
         for f in fields {
           if queue.length() >= sz {
             break
@@ -412,7 +415,7 @@ fn[A, B] lsplit(l : @list.List[(A, B)]) -> (@list.List[A], @list.List[B]) {
 ///|
 /// [List.nth] ([Failure "nth"] if the list is too short,
 /// [Invalid_argument "List.nth"] on a negative index)
-fn[A] lnth(l : @list.List[A], n : Int) -> A raise {
+fn[A] lnth(l : @list.List[A], n : Int32) -> A raise {
   if n < 0 {
     raise @clib.InvalidArgument("List.nth")
   }
@@ -462,7 +465,10 @@ fn[A] lpartition(
 
 ///|
 /// [List.filter]
-fn[A] lfilter(p : (A) -> Bool raise?, l : @list.List[A]) -> @list.List[A] raise? {
+fn[A] lfilter(
+  p : (A) -> Bool raise?,
+  l : @list.List[A],
+) -> @list.List[A] raise? {
   let yes = []
   let mut l = l
   while l is More(h, tail~) {
@@ -482,7 +488,10 @@ fn[A] lappend(l1 : @list.List[A], l2 : @list.List[A]) -> @list.List[A] {
 
 ///|
 /// [List.assoc] (with OCaml's structural equality)
-fn[A : SosKey, B] lassoc(x : A, l : @list.List[(A, B)]) -> B raise @clib.NotFound {
+fn[A : SosKey, B] lassoc(
+  x : A,
+  l : @list.List[(A, B)],
+) -> B raise @clib.NotFound {
   let mut l = l
   while l is More((a, b), tail~) {
     if sos_eq(a, x) {
@@ -495,7 +504,7 @@ fn[A : SosKey, B] lassoc(x : A, l : @list.List[(A, B)]) -> B raise @clib.NotFoun
 
 ///|
 /// [List.length]
-fn[A] llength(l : @list.List[A]) -> Int {
+fn[A] llength(l : @list.List[A]) -> Int32 {
   l.length()
 }
 
@@ -587,7 +596,7 @@ pub fn explode(s : String) -> @list.List[String] {
 
 ///|
 /// [Sos_lib.funpow]
-pub fn[A] funpow(n : Int, f : (A) -> A raise?, x : A) -> A raise? {
+pub fn[A] funpow(n : Int32, f : (A) -> A raise?, x : A) -> A raise? {
   let mut n = n
   let mut x = x
   while n >= 1 {
@@ -603,7 +612,7 @@ pub fn[A] funpow(n : Int, f : (A) -> A raise?, x : A) -> A raise? {
 
 ///|
 /// [Sos_lib.( -- )]: [m; m + 1; ...; n]
-pub fn int_range(m : Int, n : Int) -> @list.List[Int] {
+pub fn int_range(m : Int32, n : Int32) -> @list.List[Int32] {
   let mut l = @list.List([])
   if m > n {
     return l
@@ -667,7 +676,10 @@ fn[A : SosKey] sos_insert(x : A, l : @list.List[A]) -> @list.List[A] {
 
 ///|
 /// [Sos_lib.union]
-pub fn[A : SosKey] union(l1 : @list.List[A], l2 : @list.List[A]) -> @list.List[A] {
+pub fn[A : SosKey] union(
+  l1 : @list.List[A],
+  l2 : @list.List[A],
+) -> @list.List[A] {
   lfold_right(sos_insert, l1, l2)
 }
 
@@ -686,7 +698,11 @@ pub fn[A : SosKey] subtract(
 
 ///|
 /// [Sos_lib.increasing]
-pub fn[A, B : SosKey] increasing(f : (A) -> B raise?, x : A, y : A) -> Bool raise? {
+pub fn[A, B : SosKey] increasing(
+  f : (A) -> B raise?,
+  x : A,
+  y : A,
+) -> Bool raise? {
   // [f x <? f y]: OCaml evaluates [f y] first
   let fy = f(y)
   let fx = f(x)
@@ -700,7 +716,10 @@ pub fn[A, B : SosKey] increasing(f : (A) -> B raise?, x : A, y : A) -> Bool rais
 ///|
 /// [Sos_lib.sort]: the quicksort of HOL Light ([cmp piv x] puts [x] after
 /// the pivot)
-pub fn[A] sort(cmp : (A, A) -> Bool raise?, lis : @list.List[A]) -> @list.List[A] raise? {
+pub fn[A] sort(
+  cmp : (A, A) -> Bool raise?,
+  lis : @list.List[A],
+) -> @list.List[A] raise? {
   match lis {
     Empty => @list.List([])
     More(piv, tail=rest) => {
@@ -755,12 +774,12 @@ pub fn[A : SosKey] setify(s : @list.List[A]) -> @list.List[A] {
 /// [Sos_lib.func]
 pub(all) enum Func[A, B] {
   Empty
-  Leaf(Int, @list.List[(A, B)])
-  Branch(Int, Int, Func[A, B], Func[A, B])
+  Leaf(Int32, @list.List[(A, B)])
+  Branch(Int32, Int32, Func[A, B], Func[A, B])
 }
 
 ///|
-pub impl[A : SosHash, B : SosHash] SosHash for Func[A, B] with sos_repr(self) {
+pub impl[A : SosHash, B : SosHash] SosHash for Func[A, B] with fn sos_repr(self) {
   match self {
     Empty => Imm(0L)
     Leaf(h, l) => Block(0, [h, l])
@@ -769,7 +788,7 @@ pub impl[A : SosHash, B : SosHash] SosHash for Func[A, B] with sos_repr(self) {
 }
 
 ///|
-pub impl[A : SosKey, B : SosKey] SosKey for Func[A, B] with sos_compare(x, y) {
+pub impl[A : SosKey, B : SosKey] SosKey for Func[A, B] with fn sos_compare(x, y) {
   match (x, y) {
     (Empty, Empty) => 0
     (Empty, _) => -1
@@ -861,7 +880,11 @@ pub fn[A, B, C] mapf(f : (B) -> C raise?, t : Func[A, B]) -> Func[A, C] raise? {
 
 ///|
 /// [Sos_lib.foldl]
-pub fn[A, B, C] foldl(f : (A, B, C) -> A raise?, a : A, t : Func[B, C]) -> A raise? {
+pub fn[A, B, C] foldl(
+  f : (A, B, C) -> A raise?,
+  a : A,
+  t : Func[B, C],
+) -> A raise? {
   match t {
     Empty => a
     Leaf(_, l) => {
@@ -879,10 +902,15 @@ pub fn[A, B, C] foldl(f : (A, B, C) -> A raise?, a : A, t : Func[B, C]) -> A rai
 
 ///|
 /// [Sos_lib.foldr]
-pub fn[A, B, C] foldr(f : (A, B, C) -> C raise?, t : Func[A, B], a : C) -> C raise? {
+pub fn[A, B, C] foldr(
+  f : (A, B, C) -> C raise?,
+  t : Func[A, B],
+  a : C,
+) -> C raise? {
   match t {
     Empty => a
-    Leaf(_, l) => lfold_right((xy : (A, B), acc : C) => f(xy.0, xy.1, acc), l, a)
+    Leaf(_, l) =>
+      lfold_right((xy : (A, B), acc : C) => f(xy.0, xy.1, acc), l, a)
     Branch(_, _, l, r) => foldr(f, l, foldr(f, r, a))
   }
 }
@@ -893,7 +921,7 @@ pub fn[A, B, C] foldr(f : (A, B, C) -> C raise?, t : Func[A, B], a : C) -> C rai
 
 ///|
 /// [ldb]: the lowest bit where [x] and [y] differ
-fn sos_ldb(x : Int, y : Int) -> Int {
+fn sos_ldb(x : Int32, y : Int32) -> Int32 {
   let z = x ^ y
   z & -z
 }
@@ -901,9 +929,9 @@ fn sos_ldb(x : Int, y : Int) -> Int {
 ///|
 /// [newbranch]
 fn[A, B] sos_newbranch(
-  p1 : Int,
+  p1 : Int32,
   t1 : Func[A, B],
-  p2 : Int,
+  p2 : Int32,
   t2 : Func[A, B],
 ) -> Func[A, B] {
   let b = sos_ldb(p1, p2)
@@ -1122,7 +1150,11 @@ pub fn[A, B] choose(t : Func[A, B]) -> (A, B) raise {
 
 ///|
 /// [applyd]
-fn[A : SosKey, B] applyd(f : Func[A, B], d : (A) -> B raise?, x : A) -> B raise? {
+fn[A : SosKey, B] applyd(
+  f : Func[A, B],
+  d : (A) -> B raise?,
+  x : A,
+) -> B raise? {
   let k = sos_hash(x)
   let mut t = f
   while true {
@@ -1190,7 +1222,11 @@ fn[A : SosKey, B] sos_undefine_list(
 
 ///|
 /// [und] ([None]: unchanged, i.e. upstream's physical equality)
-fn[A : SosKey, B] sos_undefine_tree(x : A, k : Int, t : Func[A, B]) -> Func[A, B]? {
+fn[A : SosKey, B] sos_undefine_tree(
+  x : A,
+  k : Int32,
+  t : Func[A, B],
+) -> Func[A, B]? {
   match t {
     Leaf(h, l) if h == k =>
       match sos_undefine_list(x, l) {
@@ -1202,12 +1238,22 @@ fn[A : SosKey, B] sos_undefine_tree(x : A, k : Int, t : Func[A, B]) -> Func[A, B
       if (k & b) == 0 {
         match sos_undefine_tree(x, k, l) {
           None => None
-          Some(l2) => if is_undefined(l2) { Some(r) } else { Some(Branch(p, b, l2, r)) }
+          Some(l2) =>
+            if is_undefined(l2) {
+              Some(r)
+            } else {
+              Some(Branch(p, b, l2, r))
+            }
         }
       } else {
         match sos_undefine_tree(x, k, r) {
           None => None
-          Some(r2) => if is_undefined(r2) { Some(l) } else { Some(Branch(p, b, l, r2)) }
+          Some(r2) =>
+            if is_undefined(r2) {
+              Some(l)
+            } else {
+              Some(Branch(p, b, l, r2))
+            }
         }
       }
     _ => None
@@ -1232,10 +1278,10 @@ pub fn[A : SosKey, B] undefine(x : A, t : Func[A, B]) -> Func[A, B] {
 /// [Sos_lib.graph]: the bindings sorted by keys (see the header)
 pub fn[A : SosKey, B] graph(f : Func[A, B]) -> @list.List[(A, B)] {
   let l = foldl((a, x, y) => @list.List::cons((x, y), a), @list.List([]), f)
-  sos_uniq((xy1, xy2) => sos_eq(xy1.0, xy2.0), sort(
-    (xy1, xy2) => sos_le(xy1.0, xy2.0),
-    l,
-  ))
+  sos_uniq(
+    (xy1, xy2) => sos_eq(xy1.0, xy2.0),
+    sort((xy1, xy2) => sos_le(xy1.0, xy2.0), l),
+  )
 }
 
 ///|
@@ -1254,7 +1300,7 @@ priv suberror Noparse
 
 ///|
 /// The character classes of [isspace] and [isnum] ([ctable]).
-let sos_ctable : Array[Int] = {
+let sos_ctable : Array[Int32] = {
   let spaces = " \t\n\r"
   let separators = ",;"
   let brackets = "()[]{}"
@@ -1285,7 +1331,7 @@ let sos_ctable : Array[Int] = {
 
 ///|
 /// [charcode]: the code of the first byte of [s]
-fn sos_charcode(s : String) -> Int raise @clib.InvalidArgument {
+fn sos_charcode(s : String) -> Int32 raise @clib.InvalidArgument {
   match s.iter().next() {
     None => raise @clib.InvalidArgument("index out of bounds")
     Some(c) => {
@@ -1314,9 +1360,12 @@ pub fn isnum(c : String) -> Bool raise @clib.InvalidArgument {
 
 ///|
 /// [Sos_lib.parser_or]
-pub fn[I, A] parser_or(p1 : (I) -> A raise, p2 : (I) -> A raise) -> (I) -> A raise {
+pub fn[I, A] parser_or(
+  p1 : (I) -> A raise,
+  p2 : (I) -> A raise,
+) -> (I) -> A raise {
   fn(input) raise {
-    try p1(input) catch {
+    p1(input) catch {
       Noparse => p2(input)
       e => raise e
     }
@@ -1370,7 +1419,7 @@ pub fn[I, A, R, B] parser_map(
 /// [fix]
 fn[I, A] sos_fix(err : String, prs : (I) -> A raise) -> (I) -> A raise {
   fn(input) raise {
-    try prs(input) catch {
+    prs(input) catch {
       Noparse => raise Failure(err + " expected")
       e => raise e
     }
@@ -1395,7 +1444,9 @@ pub fn[I, A, R, B] listof(
 
 ///|
 /// [Sos_lib.possibly]
-pub fn[I, A] possibly(prs : (I) -> (A, I) raise) -> (I) -> (@list.List[A], I) raise {
+pub fn[I, A] possibly(
+  prs : (I) -> (A, I) raise,
+) -> (I) -> (@list.List[A], I) raise {
   fn(input) raise {
     try prs(input) catch {
       Noparse => (@list.List([]), input)
@@ -1428,17 +1479,16 @@ pub fn[A : Eq] a(tok : A) -> (@list.List[A]) -> (A, @list.List[A]) raise {
 ///|
 /// [Sos_lib.atleast]: at least [n] times [prs]
 pub fn[I, A] atleast(
-  n : Int,
+  n : Int32,
   prs : (I) -> (A, I) raise,
 ) -> (I) -> (@list.List[A], I) raise {
   fn(i) raise {
     let p = if n <= 0 {
       many(prs)
     } else {
-      parser_map(parser_seq(prs, atleast(n - 1, prs)), ht => @list.List::cons(
-        ht.0,
-        ht.1,
-      ))
+      parser_map(parser_seq(prs, atleast(n - 1, prs)), ht => {
+        @list.List::cons(ht.0, ht.1)
+      })
     }
     p(i)
   }
@@ -1487,7 +1537,12 @@ fn sos_filename_concat(dir : String, file : String) -> String {
 ///|
 /// The name of the [n]-th temporary file ([Filename.temp_file]'s format
 /// [prefix ^ "%06x" ^ suffix], the counter replacing OCaml's random number).
-fn sos_temp_file_name(dir : String, prefix : String, n : Int, suffix : String) -> String {
+fn sos_temp_file_name(
+  dir : String,
+  prefix : String,
+  n : Int32,
+  suffix : String,
+) -> String {
   let mut hex = (n & 0xFFFFFF).to_string(radix=16)
   while hex.length() < 6 {
     hex = "0" + hex
@@ -1498,14 +1553,14 @@ fn sos_temp_file_name(dir : String, prefix : String, n : Int, suffix : String) -
 ///|
 /// The default file system: no file can be opened.
 fn sos_no_file_system() -> SosFileSystem {
-  let no_such_file = (name : String) => SosSysError(
-    name + ": No such file or directory",
-  )
+  let no_such_file = (name : String) => {
+    SosSysError(name + ": No such file or directory")
+  }
   {
     get_temp_dir_name: () => "/tmp",
-    temp_file: (prefix, suffix) => raise no_such_file(
-      sos_temp_file_name("/tmp", prefix, 0, suffix),
-    ),
+    temp_file: (prefix, suffix) => {
+      raise no_such_file(sos_temp_file_name("/tmp", prefix, 0, suffix))
+    },
     read_file: name => raise no_such_file(name),
     write_file: (name, _) => raise no_such_file(name),
     remove: name => raise no_such_file(name),
@@ -1519,9 +1574,9 @@ fn sos_no_file_system() -> SosFileSystem {
 pub fn sos_memory_file_system() -> SosFileSystem {
   let files : Map[String, String] = Map([])
   let counter = Ref(0)
-  let no_such_file = (name : String) => SosSysError(
-    name + ": No such file or directory",
-  )
+  let no_such_file = (name : String) => {
+    SosSysError(name + ": No such file or directory")
+  }
   {
     get_temp_dir_name: () => "/tmp",
     temp_file: (prefix, suffix) => {
@@ -1535,15 +1590,19 @@ pub fn sos_memory_file_system() -> SosFileSystem {
       }
       abort("unreachable")
     },
-    read_file: name => match files.get(name) {
-      Some(s) => s
-      None => raise no_such_file(name)
+    read_file: name => {
+      match files.get(name) {
+        Some(s) => s
+        None => raise no_such_file(name)
+      }
     },
     write_file: (name, s) => files[name] = s,
-    remove: name => if files.contains(name) {
-      files.remove(name)
-    } else {
-      raise no_such_file(name)
+    remove: name => {
+      if files.contains(name) {
+        files.remove(name)
+      } else {
+        raise no_such_file(name)
+      }
     },
   }
 }
@@ -1629,7 +1688,7 @@ pub fn file_of_string(filename : String, s : String) -> Unit raise SosSysError {
 
 ///|
 /// [deepen]
-fn[A] deepen(f : (Int) -> A raise, n : Int) -> A raise {
+fn[A] deepen(f : (Int32) -> A raise, n : Int32) -> A raise {
   let mut n = n
   while true {
     try f(n) catch {
@@ -1650,24 +1709,26 @@ pub(all) suberror TooDeep
 ///|
 /// [Sos_lib.deepen_until]: [f(n)], [f(n + 1)], ... up to [f(limit)] (no
 /// limit if [limit] is negative) until one does not raise [Failure]
-pub fn[A] deepen_until(limit : Int, f : (Int) -> A raise, n : Int) -> A raise {
+pub fn[A] deepen_until(
+  limit : Int32,
+  f : (Int32) -> A raise,
+  n : Int32,
+) -> A raise {
   let c = limit.compare(0)
   if c == 0 {
     raise TooDeep
   } else if c < 0 {
     deepen(f, n)
   } else {
-    {
-      let mut n = n
-      while true {
-        try f(n) catch {
-          Failure(_) => if n == limit { raise TooDeep } else { n = n + 1 }
-          e => raise e
-        } noraise {
-          r => return r
-        }
+    let mut n = n
+    while true {
+      try f(n) catch {
+        Failure(_) => if n == limit { raise TooDeep } else { n = n + 1 }
+        e => raise e
+      } noraise {
+        r => return r
       }
-      abort("unreachable")
     }
+    abort("unreachable")
   }
 }

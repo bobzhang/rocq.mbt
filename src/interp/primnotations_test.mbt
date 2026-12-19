@@ -8,7 +8,7 @@ let pnt_started : Ref[Bool] = Ref(false)
 
 ///|
 fn pnt_ind(name : String) -> @kernel.Inductive {
-  { mind: it_kn(name), idx: 0 }
+  { mind: it_kn(name), idx: 0, }
 }
 
 ///|
@@ -17,8 +17,8 @@ fn pnt_ty(name : String) -> @kernel.Constr {
 }
 
 ///|
-fn pnt_cstr(name : String, idx : Int) -> @kernel.Constr {
-  @kernel.mk_construct({ ind: pnt_ind(name), idx })
+fn pnt_cstr(name : String, idx : Int32) -> @kernel.Constr {
+  @kernel.mk_construct({ ind: pnt_ind(name), idx, })
 }
 
 ///|
@@ -75,7 +75,7 @@ fn pnt_case(
   ind : String,
   ret : @kernel.Constr,
   scrut : @kernel.Constr,
-  branches : Array[(Int, @kernel.Constr)],
+  branches : Array[(Int32, @kernel.Constr)],
 ) -> @kernel.Constr {
   Case(
     {
@@ -87,12 +87,12 @@ fn pnt_case(
     },
     @kernel.empty_instance,
     [],
-    { names: [@kernel.anon_relevant()], body: ret, relevance: Relevant },
+    { names: [@kernel.anon_relevant()], body: ret, relevance: Relevant, },
     NoInvert,
     scrut,
     branches.map(b => {
       let names : Array[@kernel.BinderAnnot] = Array::make(b.0, it_na("y"))
-      { names, body: b.1 }
+      { names, body: b.1, }
     }),
   )
 }
@@ -114,7 +114,7 @@ fn pnt_fix(
   Fix({
     recindxs: [0],
     index: 0,
-    decl: { names: [it_na("f")], types: [ty], bodies: [b] },
+    decl: { names: [it_na("f")], types: [ty], bodies: [b], },
   })
 }
 
@@ -124,7 +124,7 @@ fn pnt_app(f : @kernel.Constr, args : Array[@kernel.Constr]) -> @kernel.Constr {
 }
 
 ///|
-fn pnt_succ_n(k : Int, c : @kernel.Constr) -> @kernel.Constr {
+fn pnt_succ_n(k : Int32, c : @kernel.Constr) -> @kernel.Constr {
   let mut c = c
   for _ in 0..<k {
     c = pnt_app(@kernel.mk_construct(it_s_c()), [c])
@@ -222,12 +222,12 @@ fn pnt_setup() -> @kernel.Env raise {
   ignore(
     @library.Global::add_mind(
       "pnt_option",
-      it_simple_ind("pnt_option", [LocalAssum(it_na("A"), @kernel.mk_set)], [
-          "PntSome", "PntNone",
-        ], [
-          Prod(it_na("a"), Rel(1), App(Rel(3), [Rel(2)])),
-          App(Rel(2), [Rel(1)]),
-        ]),
+      it_simple_ind(
+        "pnt_option",
+        [LocalAssum(it_na("A"), @kernel.mk_set)],
+        ["PntSome", "PntNone"],
+        [Prod(it_na("a"), Rel(1), App(Rel(3), [Rel(2)])), App(Rel(2), [Rel(1)])],
+      ),
     ),
   )
   it_push("pnt_option", IndRef(pnt_ind("pnt_option")))
@@ -283,7 +283,11 @@ fn pnt_setup() -> @kernel.Env raise {
   }
   pnt_add_def(
     "pnt_dacc",
-    pnt_fix([duint, nat], nat, pnt_case("pnt_duint", nat, Rel(2), dacc_branches)),
+    pnt_fix(
+      [duint, nat],
+      nat,
+      pnt_case("pnt_duint", nat, Rel(2), dacc_branches),
+    ),
   )
   // nat_of_uint_opt : uint -> option nat (None for hexadecimal numbers)
   let opt_nat = pnt_app(pnt_ty("pnt_option"), [nat])
@@ -308,7 +312,9 @@ fn pnt_setup() -> @kernel.Env raise {
     ),
   )
   // little-endian successor
-  let succ_branches = [(0, pnt_app(pnt_cstr("pnt_duint", 3), [pnt_cstr("pnt_duint", 1)]))]
+  let succ_branches = [
+    (0, pnt_app(pnt_cstr("pnt_duint", 3), [pnt_cstr("pnt_duint", 1)])),
+  ]
   for k in 0..<9 {
     succ_branches.push((1, pnt_app(pnt_cstr("pnt_duint", k + 3), [Rel(1)])))
   }
@@ -327,7 +333,10 @@ fn pnt_setup() -> @kernel.Env raise {
       duint,
       pnt_case("nat", duint, Rel(2), [
         (0, Rel(1)),
-        (1, pnt_app(Rel(4), [Rel(1), pnt_app(pnt_const("pnt_lsucc"), [Rel(2)])])),
+        (
+          1,
+          pnt_app(Rel(4), [Rel(1), pnt_app(pnt_const("pnt_lsucc"), [Rel(2)])]),
+        ),
       ]),
     ),
   )
@@ -335,7 +344,13 @@ fn pnt_setup() -> @kernel.Env raise {
   let rev_branches = [(0, @kernel.Constr::Rel(1))]
   for k in 0..<10 {
     rev_branches.push(
-      (1, pnt_app(Rel(4), [Rel(1), pnt_app(pnt_cstr("pnt_duint", k + 2), [Rel(2)])])),
+      (
+        1,
+        pnt_app(Rel(4), [
+          Rel(1),
+          pnt_app(pnt_cstr("pnt_duint", k + 2), [Rel(2)]),
+        ]),
+      ),
     )
   }
   pnt_add_def(
@@ -372,8 +387,8 @@ fn pnt_numobj(
   kind : @interp.TargetKind,
   to_ty : String,
   of_ty : String,
-  to_opt? : @interp.OptionKind = OptDirect,
-  warning? : @interp.NumnotOption = Nop,
+  to_opt~ : @interp.OptionKind = OptDirect,
+  warning~ : @interp.NumnotOption = Nop,
 ) -> @interp.PrimTokenInterpInfo {
   NumberNotation({
     to_kind: (kind, to_opt),
@@ -422,7 +437,10 @@ fn pnt_interp(info : @interp.PrimTokenInterpInfo, s : String) -> String raise {
 
 ///|
 /// [do_interp] then [do_uninterp], as a string.
-fn pnt_roundtrip(info : @interp.PrimTokenInterpInfo, s : String) -> String raise {
+fn pnt_roundtrip(
+  info : @interp.PrimTokenInterpInfo,
+  s : String,
+) -> String raise {
   let g = @interp.do_interp(info, pnt_num(s))
   match @interp.do_uninterp(print_float=false, info, g) {
     Some(Number(n)) => @interp.signed_to_string(n)
@@ -463,9 +481,13 @@ test "primnotations: decimal and hexadecimal uint" {
   // Nil alone is not printed as "0"
   let nil = @lib.DAst::make(
     @pretyping.GlobConstrR::GApp(
-      @lib.DAst::make(GRef(ConstructRef({ ind: pnt_ind("pnt_uint"), idx: 1 }), None)),
+      @lib.DAst::make(
+        GRef(ConstructRef({ ind: pnt_ind("pnt_uint"), idx: 1, }), None),
+      ),
       @list.List([
-        @lib.DAst::make(GRef(ConstructRef({ ind: pnt_ind("pnt_duint"), idx: 1 }), None)),
+        @lib.DAst::make(
+          GRef(ConstructRef({ ind: pnt_ind("pnt_duint"), idx: 1, }), None),
+        ),
       ]),
     ),
   )
@@ -497,7 +519,7 @@ test "primnotations: decimal and hexadecimal int" {
 test "primnotations: Z and positive" {
   ignore(pnt_setup())
   let info = pnt_numobj(
-    TargetZ({ z_ty: pnt_ind("pnt_Z"), pos_ty: pnt_ind("pnt_positive") }),
+    TargetZ({ z_ty: pnt_ind("pnt_Z"), pos_ty: pnt_ind("pnt_positive"), }),
     "pnt_Z_id",
     "pnt_Z_id",
   )
@@ -547,10 +569,7 @@ test "primnotations: option kind and nat" {
     "pnt_uint_id",
     to_opt=OptOption,
   )
-  assert_eq(
-    pnt_interp(info, "9"),
-    "(pnt_uint#1 (pnt_duint#11 pnt_duint#1))",
-  )
+  assert_eq(pnt_interp(info, "9"), "(pnt_uint#1 (pnt_duint#11 pnt_duint#1))")
   // A number notation for nat: of_uint (with None for hexadecimal numbers)
   // and to_uint are computed by Tacred.compute.
   let nat_info = @interp.PrimTokenInterpInfo::NumberNotation({
@@ -616,7 +635,10 @@ fn pnt_strobj(
 }
 
 ///|
-fn pnt_str_roundtrip(info : @interp.PrimTokenInterpInfo, s : String) -> String raise {
+fn pnt_str_roundtrip(
+  info : @interp.PrimTokenInterpInfo,
+  s : String,
+) -> String raise {
   let g = @interp.do_interp(info, String(s))
   match @interp.do_uninterp(print_float=false, info, g) {
     Some(String(s)) => s
@@ -638,15 +660,22 @@ test "primnotations: string notations" {
   // non-ASCII characters are encoded in UTF-8
   assert_eq(pnt_str_roundtrip(info, "\u{e9}t\u{e9}"), "\u{e9}t\u{e9}")
   // a list of bytes that is not UTF-8 is not printed as a string
-  let byte_g = (k : Int) => @lib.DAst::make(
-    @pretyping.GlobConstrR::GRef(
-      ConstructRef({ ind: pnt_ind("pnt_byte"), idx: k + 1 }),
-      None,
-    ),
-  )
-  let list_g = (k : Int) => @lib.DAst::make(
-    @pretyping.GlobConstrR::GRef(ConstructRef({ ind: it_list_ind(), idx: k }), None),
-  )
+  let byte_g = (k : Int32) => {
+    @lib.DAst::make(
+      @pretyping.GlobConstrR::GRef(
+        ConstructRef({ ind: pnt_ind("pnt_byte"), idx: k + 1, }),
+        None,
+      ),
+    )
+  }
+  let list_g = (k : Int32) => {
+    @lib.DAst::make(
+      @pretyping.GlobConstrR::GRef(
+        ConstructRef({ ind: it_list_ind(), idx: k, }),
+        None,
+      ),
+    )
+  }
   let byte_ty = @lib.DAst::make(
     @pretyping.GlobConstrR::GRef(IndRef(pnt_ind("pnt_byte")), None),
   )
@@ -680,31 +709,40 @@ test "primnotations: string notations" {
 ///|
 test "primnotations: registered interpreters" {
   ignore(pnt_setup())
-  let interp : @interp.PrimTokenInterpreter[@bigint.BigInt] = (loc, n) => @lib.DAst::make(
-    loc?,
-    @pretyping.GlobConstrR::GInt(@interp.int63_of_pos_bigint(n)),
-  )
-  let uninterp : @interp.PrimTokenUninterpreter[@bigint.BigInt] = g => match
-    g.get() {
-    GInt(i) => Some(@bigint.BigInt::from_int64(i))
-    _ => None
+  let interp : @interp.PrimTokenInterpreter[@bigint.BigInt] = (loc, n) => {
+    @lib.DAst::make(
+      loc?,
+      @pretyping.GlobConstrR::GInt(@interp.int63_of_pos_bigint(n)),
+    )
   }
-  let uid = @interp.register_bignumeral_interpretation("pnt_big", (
-    interp, uninterp,
-  ))
+  let uninterp : @interp.PrimTokenUninterpreter[@bigint.BigInt] = g => {
+    match g.get() {
+      GInt(i) => Some(@bigint.BigInt::from_int64(i))
+      _ => None
+    }
+  }
+  let uid = @interp.register_bignumeral_interpretation(
+    "pnt_big",
+    (interp, uninterp),
+  )
   assert_eq(uid.to_string(), "pnt_big")
   // registering the same functions again is allowed
   ignore(
     @interp.register_bignumeral_interpretation("pnt_big", (interp, uninterp)),
   )
   // other functions with the same uid are rejected
-  let interp2 : @interp.PrimTokenInterpreter[@bigint.BigInt] = (loc, n) => interp(
-    loc, n,
-  )
+  let interp2 : @interp.PrimTokenInterpreter[@bigint.BigInt] = (loc, n) => {
+    interp(loc, n)
+  }
   assert_true(
-    pnt_is_user_error(() => ignore(
-      @interp.register_bignumeral_interpretation("pnt_big", (interp2, uninterp)),
-    )),
+    pnt_is_user_error(() => {
+      ignore(
+        @interp.register_bignumeral_interpretation(
+          "pnt_big",
+          (interp2, uninterp),
+        ),
+      )
+    }),
   )
   ignore(
     @interp.register_bignumeral_interpretation(
@@ -729,13 +767,18 @@ test "primnotations: registered interpreters" {
   assert_true(@interp.can_interp(info, pnt_num("1")))
   assert_false(@interp.can_interp(info, String("a")))
   // string interpreters
-  let sid = @interp.register_string_interpretation("pnt_str", (
-    (loc, s) => @lib.DAst::make(loc?, @pretyping.GlobConstrR::GVar(s)),
-    g => match g.get() {
-      GVar(s) => Some(s)
-      _ => None
-    },
-  ))
+  let sid = @interp.register_string_interpretation(
+    "pnt_str",
+    (
+      (loc, s) => @lib.DAst::make(loc?, @pretyping.GlobConstrR::GVar(s)),
+      g => {
+        match g.get() {
+          GVar(s) => Some(s)
+          _ => None
+        }
+      },
+    ),
+  )
   let sinfo = @interp.PrimTokenInterpInfo::Uid(sid)
   assert_eq(pnt_show(@interp.do_interp(sinfo, String("abc"))), "var:abc")
   assert_eq(
@@ -764,5 +807,8 @@ test "primnotations: int63_of_pos_bigint" {
     4611686018427387905L,
   )
   // Uint63.of_int64 keeps the low 63 bits
-  assert_eq(@interp.int63_of_pos_bigint(9223372036854775807N), 0x7FFFFFFFFFFFFFFFL)
+  assert_eq(
+    @interp.int63_of_pos_bigint(9223372036854775807N),
+    0x7FFFFFFFFFFFFFFFL,
+  )
 }

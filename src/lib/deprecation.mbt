@@ -85,13 +85,13 @@ fn since_name(since : String?) -> String? {
 
 ///|
 /// A deprecation warning emitter: [emit(x, info, loc?)].
-pub struct DeprecationWarning[B, Q] {
-  priv main_cat : WarnCategory
-  priv main_w : WarnMsg[(B, DeprecationWithQf[Q])]
-  priv warnings : Map[String, WarnMsg[(B, DeprecationWithQf[Q])]]
-  priv default : WarnStatus
-  priv name : String
-  priv pp : ((B, DeprecationWithQf[Q])) -> Pp
+struct DeprecationWarning[B, Q] {
+  main_cat : WarnCategory
+  main_w : WarnMsg[(B, DeprecationWithQf[Q])]
+  warnings : Map[String, WarnMsg[(B, DeprecationWithQf[Q])]]
+  default : WarnStatus
+  name : String
+  pp : ((B, DeprecationWithQf[Q])) -> Pp
 }
 
 ///|

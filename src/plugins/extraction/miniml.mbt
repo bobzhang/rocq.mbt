@@ -58,19 +58,19 @@
 /// [InfvInst.t]: informativity data for sort polymorphism ([true] if
 /// informative), one entry per bound sort variable.
 #derive(Debug)
-pub struct InfvInst {
-  priv inst : Array[Bool]
+struct InfvInst {
+  inst : Array[Bool]
 }
 
 ///|
 /// [InfvInst.empty]: no bound sort variables.
 pub fn InfvInst::empty() -> InfvInst {
-  { inst: [] }
+  { inst: [], }
 }
 
 ///|
 /// [InfvInst.compare] ([CArray.compare Bool.compare]).
-pub fn InfvInst::compare(i1 : InfvInst, i2 : InfvInst) -> Int {
+pub fn InfvInst::compare(i1 : InfvInst, i2 : InfvInst) -> Int32 {
   if physical_equal(i1.inst, i2.inst) {
     return 0
   }
@@ -96,21 +96,23 @@ pub fn InfvInst::equal(i1 : InfvInst, i2 : InfvInst) -> Bool {
 }
 
 ///|
-pub impl Eq for InfvInst with equal(i1, i2) {
+pub impl Eq for InfvInst with fn equal(i1, i2) {
   InfvInst::equal(i1, i2)
 }
 
 ///|
-pub impl Compare for InfvInst with compare(i1, i2) {
+pub impl Compare for InfvInst with fn compare(i1, i2) {
   InfvInst::compare(i1, i2)
 }
 
 ///|
 /// [InfvInst.generate actx]: the 2^n possible instances for this context.
-pub fn InfvInst::generate(actx : @kernel.AbstractContext) -> @list.List[InfvInst] {
+pub fn InfvInst::generate(
+  actx : @kernel.AbstractContext,
+) -> @list.List[InfvInst] {
   let names = actx.names
   let quals = names.quals.length()
-  let init = (n : Int) => {
+  let init = (n : Int32) => {
     let ans = Array::make(quals, true)
     let mut n = n
     for i in 0..<quals {
@@ -118,7 +120,7 @@ pub fn InfvInst::generate(actx : @kernel.AbstractContext) -> @list.List[InfvInst
       ans[i] = b
       n = n / 2
     }
-    { inst: ans }
+    { inst: ans, }
   }
   @list.List(Array::makei(1 << quals, init))
 }
@@ -128,7 +130,7 @@ pub fn InfvInst::generate(actx : @kernel.AbstractContext) -> @list.List[InfvInst
 pub fn InfvInst::default(actx : @kernel.AbstractContext) -> InfvInst {
   let names = actx.names
   let quals = names.quals.length()
-  { inst: Array::make(quals, true) }
+  { inst: Array::make(quals, true), }
 }
 
 ///|
@@ -136,17 +138,19 @@ pub fn InfvInst::default(actx : @kernel.AbstractContext) -> InfvInst {
 /// instance.
 pub fn InfvInst::ground(inst : @kernel.Instance) -> InfvInst {
   let qvars = inst.quals
-  let map = (q : @kernel.Quality) => match q {
-    QConstant(QProp | QSProp) => false
-    QConstant(QType) => true
-    QGlobal(_) => true
-    QVar(qv) =>
-      match qv {
-        QV(_) => abort("Anomaly: Non-ground instance")
-        QUnif(_, _) | QSecvar(_) => true // informative by default
-      }
+  let map = (q : @kernel.Quality) => {
+    match q {
+      QConstant(QProp | QSProp) => false
+      QConstant(QType) => true
+      QGlobal(_) => true
+      QVar(qv) =>
+        match qv {
+          QV(_) => abort("Anomaly: Non-ground instance")
+          QUnif(_, _) | QSecvar(_) => true // informative by default
+        }
+    }
   }
-  { inst: qvars.map(map) }
+  { inst: qvars.map(map), }
 }
 
 ///|
@@ -157,9 +161,11 @@ pub fn InfvInst::instantiate(
 ) -> @kernel.Instance {
   let u = @kernel.make_abstract_instance(actx)
   let fl = (l : @kernel.Level) => l
-  let fq = (q : @kernel.QVar) => match q.var_index() {
-    None => abort("InfvInst.instantiate: assert false")
-    Some(i) => if inst.inst[i] { @kernel.qtype } else { @kernel.qsprop }
+  let fq = (q : @kernel.QVar) => {
+    match q.var_index() {
+      None => abort("InfvInst.instantiate: assert false")
+      Some(i) => if inst.inst[i] { @kernel.qtype } else { @kernel.qsprop }
+    }
   }
   u.subst_fn(fq, fl)
 }
@@ -190,7 +196,7 @@ pub(all) struct Global {
 ///|
 /// [Table.GlobOrd.compare]: the order of [Refset'] and [Refmap'] (the
 /// "user" order of global references, then the informativity instance).
-pub fn Global::compare(g1 : Global, g2 : Global) -> Int {
+pub fn Global::compare(g1 : Global, g2 : Global) -> Int32 {
   let c = @kernel.GlobRef::raw_compare(g1.glob, g2.glob)
   if c == 0 {
     InfvInst::compare(g1.inst, g2.inst)
@@ -200,12 +206,12 @@ pub fn Global::compare(g1 : Global, g2 : Global) -> Int {
 }
 
 ///|
-pub impl Eq for Global with equal(g1, g2) {
+pub impl Eq for Global with fn equal(g1, g2) {
   Global::compare(g1, g2) == 0
 }
 
 ///|
-pub impl Compare for Global with compare(g1, g2) {
+pub impl Compare for Global with fn compare(g1, g2) {
   Global::compare(g1, g2)
 }
 
@@ -223,7 +229,7 @@ pub impl Compare for Global with compare(g1, g2) {
 pub(all) enum KillReason {
   Ktype
   Kprop
-  Kimplicit(Global, Int) // n-th arg of a cst or construct
+  Kimplicit(Global, Int32) // n-th arg of a cst or construct
 }
 
 ///|
@@ -245,8 +251,8 @@ pub type Signature = @list.List[Sign]
 pub(all) enum MlType {
   Tarr(MlType, MlType)
   Tglob(Global, @list.List[MlType])
-  Tvar(Int)
-  TvarPrime(Int) // [Tvar']: same as Tvar, used to avoid clash
+  Tvar(Int32)
+  TvarPrime(Int32) // [Tvar']: same as Tvar, used to avoid clash
   Tmeta(MlMeta) // used during ML type reconstruction
   Tdummy(KillReason)
   Tunknown
@@ -257,14 +263,14 @@ pub(all) enum MlType {
 /// [ml_meta]
 #derive(Debug)
 pub(all) struct MlMeta {
-  id : Int
+  id : Int32
   mut contents : MlType?
 }
 
 ///|
 /// [ml_schema]: ML type schema. The integer is the number of variable in
 /// the schema.
-pub type MlSchema = (Int, MlType)
+pub type MlSchema = (Int32, MlType)
 
 ///|
 /// [inductive_kind]
@@ -309,7 +315,7 @@ pub(all) enum Equiv {
 #derive(Debug)
 pub(all) struct MlInd {
   ind_kind : InductiveKind
-  ind_nparams : Int
+  ind_nparams : Int32
   ind_packets : Array[MlIndPacket]
   ind_equiv : Equiv
 }
@@ -338,7 +344,7 @@ pub type MlBranch = (@list.List[MlIdent], MlPattern, MlAst)
 /// extraction, as well as deep patterns.
 #derive(Debug)
 pub(all) enum MlAst {
-  MLrel(Int)
+  MLrel(Int32)
   MLapp(MlAst, @list.List[MlAst])
   MLlam(MlIdent, MlAst)
   MLletin(MlIdent, MlAst, MlAst)
@@ -346,7 +352,7 @@ pub(all) enum MlAst {
   MLcons(MlType, Global, @list.List[MlAst])
   MLtuple(@list.List[MlAst])
   MLcase(MlType, MlAst, Array[MlBranch])
-  MLfix(Int, Array[String], Array[MlAst])
+  MLfix(Int32, Array[String], Array[MlAst])
   MLexn(String)
   MLdummy(KillReason)
   MLaxiom(String)
@@ -363,7 +369,7 @@ pub(all) enum MlAst {
 pub(all) enum MlPattern {
   Pcons(Global, @list.List[MlPattern])
   Ptuple(@list.List[MlPattern])
-  Prel(Int) // Cf. the idents in the branch. [Prel 1] is the last one.
+  Prel(Int32) // Cf. the idents in the branch. [Prel 1] is the last one.
   Pwild
   Pusual(Global) // Shortcut for Pcons (r,[Prel n;...;Prel 1])
 }

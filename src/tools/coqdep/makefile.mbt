@@ -17,9 +17,9 @@
 /// it as escaping character). Moreover (even if not crucial) it is
 /// apparently not possible to directly escape ';' and leading '\t'.
 fn escape(s : String) -> String {
-  let s2 = StringBuilder::new()
+  let s2 = StringBuilder::StringBuilder()
   let n = s.length()
-  let is_alpha = (c : Int) => (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+  let is_alpha = (c : Int32) => (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
   for i in 0..<n {
     let c = s[i]
     if c == ' ' ||
@@ -30,9 +30,7 @@ fn escape(s : String) -> String {
       c == '[' ||
       c == ']' ||
       c == '*' || // expansion in filenames
-      (i == 0 &&
-      c == '~' &&
-      (n == 1 || s[1] == '/' || is_alpha(s[1].to_int()))) { // homedir expansion
+      (i == 0 && c == '~' && (n == 1 || s[1] == '/' || is_alpha(s[1].to_int()))) { // homedir expansion
       let mut j = i - 1
       while j >= 0 && s[j] == '\\' {
         s2.write_char('\\') // escape all preceding '\'
@@ -131,7 +129,7 @@ fn declare_ml_to_file(
   file : String,
   decl : String,
 ) -> (Array[String], Array[String]) raise {
-  let legacy_decl = decl.split(":").map(s => s.to_string()).to_array()
+  let legacy_decl = decl.split(":").map(s => s.to_owned()).to_array()
   match legacy_decl {
     [package] => findlib_deep_resolve(file~, package~)
     [_cmxs, package] =>
@@ -153,7 +151,7 @@ fn print_dep(info : DepInfo) -> Unit raise {
     for str in strs {
       let plugin_file = @boot.Filename::chop_extension(str)
       if !visited_ml.contains(plugin_file) {
-        visited_ml.add(plugin_file)
+        visited_ml.insert(plugin_file)
         res.push(Ml(plugin_file))
       }
     }

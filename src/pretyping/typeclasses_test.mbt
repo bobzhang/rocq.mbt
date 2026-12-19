@@ -34,9 +34,7 @@ test "typeclasses: classes and instances" {
     None => fail("expected a class")
   }
   assert_true(@pretyping.class_info(env, nat_ref) is None)
-  assert_true(
-    @pretyping.typeclasses().iter().any(cl => cl.cl_impl == opt_ref),
-  )
+  assert_true(@pretyping.typeclasses().iter().any(cl => cl.cl_impl == opt_ref))
   // class_info_exn on a non-class raises NotAClass
   let r = try {
     ignore(@pretyping.class_info_exn(env, sigma, nat_ref))
@@ -56,7 +54,7 @@ test "typeclasses: classes and instances" {
   let inst_ref : @kernel.GlobRef = ConstRef(pt_kn("opt_nat_inst"))
   let inst : @pretyping.Instance = {
     is_class: opt_ref,
-    is_info: { hint_priority: Some(1), hint_pattern: None },
+    is_info: { hint_priority: Some(1), hint_pattern: None, },
     is_impl: inst_ref,
   }
   @pretyping.load_instance(env, inst)
@@ -68,9 +66,7 @@ test "typeclasses: classes and instances" {
     _ => fail("expected exactly one instance")
   }
   assert_eq(@pretyping.instances_exn(env, sigma, opt_ref).length(), 1)
-  assert_true(
-    @pretyping.all_instances().iter().any(i => i.is_impl == inst_ref),
-  )
+  assert_true(@pretyping.all_instances().iter().any(i => i.is_impl == inst_ref))
   // instances_exn on a non-class raises
   let r = try {
     ignore(@pretyping.instances_exn(env, sigma, nat_ref))

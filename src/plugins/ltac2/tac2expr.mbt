@@ -85,7 +85,7 @@ pub(all) struct MlTacticName {
 /// ['a or_tuple]
 #derive(Eq, Debug)
 pub(all) enum OrTuple[A] {
-  Tuple(Int)
+  Tuple(Int32)
   Other(A)
 }
 
@@ -107,7 +107,9 @@ pub type RawTypexpr = @lib.CAst[RawTypexprR]
 /// [raw_typedef]
 pub(all) enum RawTypedef {
   CTydDef(RawTypexpr?)
-  CTydAlg(@list.List[(@vernac.VernacFlags, @vernac.Lident, @list.List[RawTypexpr])])
+  CTydAlg(
+    @list.List[(@vernac.VernacFlags, @vernac.Lident, @list.List[RawTypexpr])],
+  )
   CTydRec(@list.List[(String, Bool, RawTypexpr)])
   CTydOpn
 }
@@ -125,25 +127,27 @@ pub(all) enum GlbTypexpr[A] {
 /// [glb_alg_type]
 pub(all) struct GlbAlgType {
   /// Constructors of the algebraic type
-  galg_constructors : @list.List[(@lib.UserWarn?, String, @list.List[GlbTypexpr[Int]])]
+  galg_constructors : @list.List[
+    (@lib.UserWarn?, String, @list.List[GlbTypexpr[Int32]]),
+  ]
   /// Number of constant constructors
-  galg_nconst : Int
+  galg_nconst : Int32
   /// Number of non-constant constructors
-  galg_nnonconst : Int
+  galg_nnonconst : Int32
 }
 
 ///|
 /// [glb_typedef]
 pub(all) enum GlbTypedef {
-  GTydDef(GlbTypexpr[Int]?)
+  GTydDef(GlbTypexpr[Int32]?)
   GTydAlg(GlbAlgType)
-  GTydRec(@list.List[(String, Bool, GlbTypexpr[Int])])
+  GTydRec(@list.List[(String, Bool, GlbTypexpr[Int32])])
   GTydOpn
 }
 
 ///|
 /// [type_scheme]
-pub type TypeScheme = (Int, GlbTypexpr[Int])
+pub type TypeScheme = (Int32, GlbTypexpr[Int32])
 
 ///|
 /// [raw_quant_typedef]
@@ -151,7 +155,7 @@ pub type RawQuantTypedef = (@list.List[@vernac.Lident], RawTypedef)
 
 ///|
 /// [glb_quant_typedef]
-pub type GlbQuantTypedef = (Int, GlbTypedef)
+pub type GlbQuantTypedef = (Int32, GlbTypedef)
 
 // Term syntax ---------------------------------------------------------------
 
@@ -159,7 +163,7 @@ pub type GlbQuantTypedef = (Int, GlbTypedef)
 /// [atom]
 #derive(Eq, Compare, Debug)
 pub(all) enum Atom {
-  AtmInt(Int)
+  AtmInt(Int32)
   AtmStr(String)
 }
 
@@ -167,7 +171,7 @@ pub(all) enum Atom {
 /// [ctor_indx]
 #derive(Eq, Debug)
 pub(all) enum CtorIndx {
-  Closed(Int)
+  Closed(Int32)
   Open(@kernel.KerName)
 }
 
@@ -177,7 +181,7 @@ pub(all) enum CtorIndx {
 pub(all) struct CtorDataForPatterns {
   /// [None] means [Tuple cnargs] and [cindx = Closed 0]
   ctyp : @kernel.KerName?
-  cnargs : Int
+  cnargs : Int32
   cindx : CtorIndx
 }
 
@@ -231,15 +235,15 @@ pub(all) enum GlbTacexpr {
   GTacFun(@list.List[@kernel.Name], GlbTacexpr)
   GTacApp(GlbTacexpr, @list.List[GlbTacexpr])
   GTacLet(Bool, @list.List[(@kernel.Name, GlbTacexpr)], GlbTacexpr)
-  GTacCst(CaseInfo, Int, @list.List[GlbTacexpr])
+  GTacCst(CaseInfo, Int32, @list.List[GlbTacexpr])
   GTacCse(
     GlbTacexpr,
     CaseInfo,
     Array[GlbTacexpr],
-    Array[(Array[@kernel.Name], GlbTacexpr)]
+    Array[(Array[@kernel.Name], GlbTacexpr)],
   )
-  GTacPrj(@kernel.KerName, GlbTacexpr, Int)
-  GTacSet(@kernel.KerName, GlbTacexpr, Int, GlbTacexpr)
+  GTacPrj(@kernel.KerName, GlbTacexpr, Int32)
+  GTacSet(@kernel.KerName, GlbTacexpr, Int32, GlbTacexpr)
   GTacOpn(@kernel.KerName, @list.List[GlbTacexpr])
   GTacWth(OpenMatch[GlbTacexpr])
   GTacFullMatch(GlbTacexpr, @list.List[(GlbPat, GlbTacexpr)])
@@ -284,10 +288,10 @@ pub(all) enum RawTacexprR {
   /// [CTacGlb] is essentially an expanded typed notation. Arguments bound
   /// with Anonymous have no type constraint.
   CTacGlb(
-    Int,
-    @list.List[(@kernel.Name, RawTacexpr, GlbTypexpr[Int]?)],
+    Int32,
+    @list.List[(@kernel.Name, RawTacexpr, GlbTypexpr[Int32]?)],
     GlbTacexpr,
-    GlbTypexpr[Int]
+    GlbTypexpr[Int32],
   )
 }
 
@@ -321,7 +325,7 @@ pub(all) enum ExpLevel {
 /// [sexpr]
 pub(all) enum Sexpr {
   SexprStr(@lib.CAst[String])
-  SexprInt(@lib.CAst[Int])
+  SexprInt(@lib.CAst[Int32])
   SexprRec(@lib.Loc?, @lib.CAst[@library.Qualid?], @list.List[Sexpr])
 }
 

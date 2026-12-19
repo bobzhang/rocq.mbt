@@ -86,13 +86,13 @@
 
 ///|
 /// [notation_cat]
-pub let notation_cat : @library.Category = @library.create_category(
-  "notations",
-)
+pub let notation_cat : @library.Category = @library.create_category("notations")
 
 ///|
 /// Printing of a custom entry name ([Nametab.CustomEntries.pr]).
-fn ntn_pr_custom_entry(s : @library.CustomName) -> @lib.Pp raise @library.NotFound {
+fn ntn_pr_custom_entry(
+  s : @library.CustomName,
+) -> @lib.Pp raise @library.NotFound {
   @library.custom_entries.pr(s)
 }
 
@@ -170,12 +170,12 @@ priv enum NtnParsingNotationData {
 
 ///|
 /// [scope]
-pub struct Scope {
-  priv notations : @sorted_map.SortedMap[
+struct Scope {
+  notations : @sorted_map.SortedMap[
     Notation,
     (NtnParsingNotationData, @list.List[(Bool, NtnNotationData)]),
   ]
-  priv delimiters : String?
+  delimiters : String?
 }
 
 ///|
@@ -203,8 +203,7 @@ let ntn_default_scope : String = ""
 ///|
 fn ntn_init_scope_map() -> Unit {
   ntn_scope_map.val = ntn_scope_map.val.insert(
-    ntn_default_scope,
-    ntn_empty_scope,
+    ntn_default_scope, ntn_empty_scope,
   )
 }
 
@@ -222,12 +221,14 @@ let ntn_warn_scope_start_ : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
 let ntn_warn_undeclared_scope : @lib.WarnMsg[String] = @lib.CWarnings::create(
   name="undeclared-scope",
   category=@lib.Deprecation::get_generic_cat("8.10"),
-  scope => @lib.strbrk(
+  scope => {
+    @lib.strbrk(
       "Declaring a scope implicitly is deprecated; use in advance an explicit ",
     ) +
     @lib.str("\"Declare Scope ") +
     @lib.str(scope) +
-    @lib.str(".\"."),
+    @lib.str(".\".")
+  },
 )
 
 ///|
@@ -243,7 +244,9 @@ pub fn declare_scope(scope : String) -> Unit raise {
 
 ///|
 fn[A] ntn_error_unknown_scope(sc : String) -> A raise @lib.UserError {
-  @lib.user_err(@lib.str("Scope ") + @lib.str(sc) + @lib.str(" is not declared."))
+  @lib.user_err(
+    @lib.str("Scope ") + @lib.str(sc) + @lib.str(" is not declared."),
+  )
 }
 
 ///|
@@ -352,9 +355,9 @@ pub fn open_scope(sc : String) -> Unit {
 /// [close_scope]: [List.remove] removes all the occurrences.
 pub fn close_scope(sc : String) -> Unit {
   let it = OpenScopeItem(sc)
-  ntn_scope_stack.val = ntn_scope_stack.val.filter(x => !ntn_scope_item_eq(
-    it, x,
-  ))
+  ntn_scope_stack.val = ntn_scope_stack.val.filter(x => {
+    !ntn_scope_item_eq(it, x)
+  })
 }
 
 ///|
@@ -404,7 +407,7 @@ pub fn declare_delimiters(scope : String, key : String) -> Unit raise {
     ntn_warn_scope_delimiter_start_.warn(())
   }
   let sc = find_scope(scope)
-  let newsc = { ..sc, delimiters: Some(key) }
+  let newsc = { ..sc, delimiters: Some(key), }
   match sc.delimiters {
     None => ntn_scope_map.val = ntn_scope_map.val.insert(scope, newsc)
     Some(oldkey) if oldkey == key => ()
@@ -424,7 +427,7 @@ pub fn declare_delimiters(scope : String, key : String) -> Unit raise {
 /// [remove_delimiters]
 pub fn remove_delimiters(scope : String) -> Unit raise {
   let sc = find_scope(scope)
-  let newsc = { ..sc, delimiters: None }
+  let newsc = { ..sc, delimiters: None, }
   match sc.delimiters {
     None =>
       @lib.user_err(
@@ -461,7 +464,7 @@ pub fn find_delimiters_scope(
 // Dealing with precedences
 
 ///|
-fn ntn_entry_relative_level_le(child : Int, l : EntryRelativeLevel) -> Bool {
+fn ntn_entry_relative_level_le(child : Int32, l : EntryRelativeLevel) -> Bool {
   match l {
     LevelLt(parent) => child < parent
     LevelLe(parent) => child <= parent
@@ -540,9 +543,9 @@ fn ntn_cache_prim_token_interpretation(infos : PrimTokenInfos) -> Unit raise {
     (infos.pt_required, ptii),
   )
   infos.pt_refs.each(r => {
-    let l = ntn_prim_token_uninterp_infos.val.get(r.canonize()).unwrap_or(
-      @list.List([]),
-    )
+    let l = ntn_prim_token_uninterp_infos.val
+      .get(r.canonize())
+      .unwrap_or(@list.List([]))
     ntn_prim_token_uninterp_infos.val = ntn_prim_token_uninterp_infos.val.insert(
       r.canonize(),
       l.prepend((sc, (ptii, infos.pt_in_match))),
@@ -575,14 +578,15 @@ fn ntn_classify_prim_token_interpretation(
 
 ///|
 let ntn_in_prim_token_interp : (PrimTokenInfos) -> @clib.Dyn = @library.declare_object({
-  ..@library.default_object("PRIM-TOKEN-INTERP"),
-  open_function: @library.simple_open(cat=notation_cat, infos => ntn_cache_prim_token_interpretation(
-    infos,
-  )),
-  cache_function: ntn_cache_prim_token_interpretation,
-  subst_function: ntn_subst_prim_token_interpretation,
-  classify_function: ntn_classify_prim_token_interpretation,
-})
+    ..@library.default_object("PRIM-TOKEN-INTERP"),
+    open_function: @library.simple_open(cat=notation_cat, infos => {
+      ntn_cache_prim_token_interpretation(infos)
+    }),
+    cache_function: ntn_cache_prim_token_interpretation,
+    subst_function: ntn_subst_prim_token_interpretation,
+    classify_function: ntn_classify_prim_token_interpretation,
+  },
+)
 
 ///|
 /// [enable_prim_token_interpretation]: activate a prim token interpretation
@@ -875,7 +879,10 @@ fn ntn_update_notation_data(
     ParsingAndPrinting => {
       let printing_update = ntn_check_parsing_override(sn, data, parsingdata)
       (
-        table.insert(ntn, (ParsingAndPrintingData(true, true, data), printingdata)),
+        table.insert(
+          ntn,
+          (ParsingAndPrintingData(true, true, data), printingdata),
+        ),
         printing_update,
       )
     }
@@ -956,7 +963,7 @@ fn ntn_notation_of_prim_token(p : PrimToken) -> Notation {
     Number((SMinus, n)) => "- " + n.sprint()
     String(s) => @clib.CString::quote_coq_string(s)
   }
-  { ntn_entry: InConstrEntry, ntn_key: k }
+  { ntn_entry: InConstrEntry, ntn_key: k, }
 }
 
 ///|
@@ -1068,36 +1075,44 @@ fn ntn_explain_unknown_interp(ntn : Notation, scopes : Scopes) -> @lib.Pp raise 
     }
   }
   let inactive_in_scope = @list.List([])
-  let inactive_in_scope = scopes.fold(init=inactive_in_scope, (acc, sc) => match
-    ntn_find_one_interpretation(ntn, find_inactive, sc) {
-    Some((_, s)) => acc.prepend(s)
-    None => acc
-  }).rev()
-  let unused_scope_map = scopes.fold(init=ntn_scope_map.val, (scope_map, item) => match
-    item {
-    OpenScopeItem(sc) => scope_map.remove(sc)
-    LonelyNotationItem(ntn1) =>
-      if notation_eq(ntn, ntn1) {
-        scope_map.remove(ntn_default_scope)
-      } else {
-        scope_map
+  let inactive_in_scope = scopes
+    .fold(init=inactive_in_scope, (acc, sc) => {
+      match ntn_find_one_interpretation(ntn, find_inactive, sc) {
+        Some((_, s)) => acc.prepend(s)
+        None => acc
       }
+    })
+    .rev()
+  let unused_scope_map = scopes.fold(init=ntn_scope_map.val, (scope_map, item) => {
+    match item {
+      OpenScopeItem(sc) => scope_map.remove(sc)
+      LonelyNotationItem(ntn1) =>
+        if notation_eq(ntn, ntn1) {
+          scope_map.remove(ntn_default_scope)
+        } else {
+          scope_map
+        }
+    }
   })
   // [String.Map.fold]: in [String.compare] order
-  let out_of_scope = @kernel.id_map_bindings(unused_scope_map).fold(init=@list.List([]), (
-    acc,
-    b,
-  ) => match b.1.notations.get(ntn) {
-    Some((OnlyParsingData(_), _)) | Some((ParsingAndPrintingData(_), _)) => {
-      let sc = b.0
-      let sc = if sc == ntn_default_scope { None } else { Some(sc) }
-      acc.prepend(sc)
+  let out_of_scope = @kernel.id_map_bindings(unused_scope_map).fold(
+    init=@list.List([]),
+    (acc, b) => {
+      match b.1.notations.get(ntn) {
+        Some((OnlyParsingData(_), _)) | Some((ParsingAndPrintingData(_), _)) => {
+          let sc = b.0
+          let sc = if sc == ntn_default_scope { None } else { Some(sc) }
+          acc.prepend(sc)
+        }
+        Some((NoParsingData, _)) | None => acc
+      }
+    },
+  )
+  let pr_scope = (s : String?) => {
+    match s {
+      None => @lib.str("the default scope")
+      Some(sc) => @lib.str(sc)
     }
-    Some((NoParsingData, _)) | None => acc
-  })
-  let pr_scope = (s : String?) => match s {
-    None => @lib.str("the default scope")
-    Some(sc) => @lib.str(sc)
   }
   let out_of_scope = if out_of_scope.is_empty() {
     @lib.mt()
@@ -1124,19 +1139,21 @@ fn ntn_explain_unknown_interp(ntn : Notation, scopes : Scopes) -> @lib.Pp raise 
 
 ///|
 fn init_notation() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    NtnUnknownInterp(ntn, scopes) => {
-      let pp = ntn_explain_unknown_interp(ntn, scopes) catch {
-        e2 =>
-          return Some(
-            @lib.str("<in exception printer>:") +
-            @lib.spc() +
-            @lib.CErrors::print(e2),
-          )
+  @lib.CErrors::register_handler(e => {
+    match e {
+      NtnUnknownInterp(ntn, scopes) => {
+        let pp = ntn_explain_unknown_interp(ntn, scopes) catch {
+          e2 =>
+            return Some(
+              @lib.str("<in exception printer>:") +
+              @lib.spc() +
+              @lib.CErrors::print(e2),
+            )
+        }
+        Some(pp)
       }
-      Some(pp)
+      _ => None
     }
-    _ => None
   })
 }
 
@@ -1188,10 +1205,11 @@ fn ntn_is_printing_active_in_scope(
     NotationInScope(sc) => sc
     LastLonelyNotation => ntn_default_scope
   }
-  let is_active = (extra : @list.List[(Bool, NtnNotationData)]) => match
-    extra.find(p => interpretation_eq(p.1.not_interp, pat)) {
-    Some((active, _)) => active
-    None => false
+  let is_active = (extra : @list.List[(Bool, NtnNotationData)]) => {
+    match extra.find(p => interpretation_eq(p.1.not_interp, pat)) {
+      Some((active, _)) => active
+      None => false
+    }
   }
   match ntn_scope_map.val.get(sc) {
     None => false
@@ -1259,7 +1277,7 @@ pub type EntryCoercion = @list.List[SpecificNotation]
 let ntn_entry_coercion_map : Ref[
   @sorted_map.SortedMap[
     (NotationEntry, NotationEntry),
-    @list.List[((Int, EntryRelativeLevel), EntryCoercion)],
+    @list.List[((Int32, EntryRelativeLevel), EntryCoercion)],
   ],
 ] = Ref(
   // Hard-wired coercion in constr corresponding to "( x )"
@@ -1270,7 +1288,10 @@ let ntn_entry_coercion_map : Ref[
 )
 
 ///|
-fn ntn_sublevel_ord(lev : EntryRelativeLevel, lev1 : EntryRelativeLevel) -> Bool {
+fn ntn_sublevel_ord(
+  lev : EntryRelativeLevel,
+  lev1 : EntryRelativeLevel,
+) -> Bool {
   match (lev, lev1) {
     (_, LevelSome) => true
     (LevelSome, _) => false
@@ -1298,10 +1319,7 @@ pub fn is_coercion(
 }
 
 ///|
-fn ntn_included(
-  e : NotationEntryLevel,
-  r : NotationEntryRelativeLevel,
-) -> Bool {
+fn ntn_included(e : NotationEntryLevel, r : NotationEntryRelativeLevel) -> Bool {
   notation_entry_eq(e.notation_entry, r.notation_subentry) &&
   ntn_entry_relative_level_le(e.notation_level, r.notation_relative_level)
 }
@@ -1309,8 +1327,8 @@ fn ntn_included(
 ///|
 fn ntn_search(
   nfrom : EntryRelativeLevel,
-  nto : Int,
-  l : @list.List[((Int, EntryRelativeLevel), EntryCoercion)],
+  nto : Int32,
+  l : @list.List[((Int32, EntryRelativeLevel), EntryCoercion)],
 ) -> EntryCoercion? {
   for item in l {
     let ((pfrom, pto), coe) = item
@@ -1351,8 +1369,8 @@ pub fn availability_of_entry_coercion(
 
 ///|
 fn ntn_better_path(
-  p : ((Int, EntryRelativeLevel), EntryCoercion),
-  p1 : ((Int, EntryRelativeLevel), EntryCoercion),
+  p : ((Int32, EntryRelativeLevel), EntryCoercion),
+  p1 : ((Int32, EntryRelativeLevel), EntryCoercion),
 ) -> Bool {
   let ((lev1, sublev2), path) = p
   let ((lev1_, sublev2_), path_) = p1
@@ -1364,9 +1382,9 @@ fn ntn_better_path(
 
 ///|
 fn ntn_insert_coercion_path(
-  path : ((Int, EntryRelativeLevel), EntryCoercion),
-  allpaths : @list.List[((Int, EntryRelativeLevel), EntryCoercion)],
-) -> @list.List[((Int, EntryRelativeLevel), EntryCoercion)] {
+  path : ((Int32, EntryRelativeLevel), EntryCoercion),
+  allpaths : @list.List[((Int32, EntryRelativeLevel), EntryCoercion)],
+) -> @list.List[((Int32, EntryRelativeLevel), EntryCoercion)] {
   match allpaths {
     Empty => @list.List([path])
     More(path1, tail=paths) =>
@@ -1408,10 +1426,12 @@ pub fn declare_entry_coercion(
           notation_position: None,
         }) &&
         !ntn_included(
-          { notation_entry: entry2, notation_level: lev2 },
+          { notation_entry: entry2, notation_level: lev2, },
           entry_relative_level_,
         ) {
-        Some(((entry2, entry_), ((lev2, sublev_), path.concat(@list.List([ntn])))))
+        Some(
+          ((entry2, entry_), ((lev2, sublev_), path.concat(@list.List([ntn])))),
+        )
       } else {
         None
       }
@@ -1420,7 +1440,7 @@ pub fn declare_entry_coercion(
     let right = paths.filter_map(p => {
       let ((lev2, sublev3), path) = p
       if ntn_included(
-          { notation_entry: entry2, notation_level: lev2 },
+          { notation_entry: entry2, notation_level: lev2, },
           entry_relative_level_,
         ) &&
         !ntn_included(entry_level, {
@@ -1452,15 +1472,15 @@ pub fn declare_entry_coercion(
 }
 
 ///|
-let ntn_entry_has_global_map : Ref[@sorted_map.SortedMap[@kernel.KerName, Int]] = Ref(
-  @sorted_map.SortedMap::empty(),
-)
+let ntn_entry_has_global_map : Ref[
+  @sorted_map.SortedMap[@kernel.KerName, Int32],
+] = Ref(@sorted_map.SortedMap::empty())
 
 ///|
 /// [declare_custom_entry_has_global]
 pub fn declare_custom_entry_has_global(
   s : @library.CustomName,
-  n : Int,
+  n : Int32,
 ) -> Unit raise {
   match ntn_entry_has_global_map.val.get(s) {
     Some(p) =>
@@ -1490,7 +1510,7 @@ pub fn entry_has_global(r : NotationEntryRelativeLevel) -> Bool {
 }
 
 ///|
-let ntn_entry_has_ident_map : Ref[@sorted_map.SortedMap[@kernel.KerName, Int]] = Ref(
+let ntn_entry_has_ident_map : Ref[@sorted_map.SortedMap[@kernel.KerName, Int32]] = Ref(
   @sorted_map.SortedMap::empty(),
 )
 
@@ -1498,7 +1518,7 @@ let ntn_entry_has_ident_map : Ref[@sorted_map.SortedMap[@kernel.KerName, Int]] =
 /// [declare_custom_entry_has_ident]
 pub fn declare_custom_entry_has_ident(
   s : @library.CustomName,
-  n : Int,
+  n : Int32,
 ) -> Unit raise {
   match ntn_entry_has_ident_map.val.get(s) {
     Some(p) =>
@@ -1529,11 +1549,11 @@ pub fn entry_has_ident(r : NotationEntryRelativeLevel) -> Bool {
 
 ///|
 /// [app_level]
-pub let app_level : Int = 10
+pub let app_level : Int32 = 10
 
 ///|
 /// [prec_less]
-pub fn prec_less(child : Int, l : EntryRelativeLevel) -> Bool {
+pub fn prec_less(child : Int32, l : EntryRelativeLevel) -> Bool {
   match l {
     LevelLt(parent) => child < parent
     LevelLe(parent) => child <= parent
@@ -1543,7 +1563,10 @@ pub fn prec_less(child : Int, l : EntryRelativeLevel) -> Bool {
 
 ///|
 /// [may_capture_cont_after]
-pub fn may_capture_cont_after(child : Int?, parent : EntryRelativeLevel) -> Bool {
+pub fn may_capture_cont_after(
+  child : Int32?,
+  parent : EntryRelativeLevel,
+) -> Bool {
   match child {
     None => false
     Some(lev_after) => prec_less(lev_after, parent)
@@ -1554,8 +1577,8 @@ pub fn may_capture_cont_after(child : Int?, parent : EntryRelativeLevel) -> Bool
 /// [entry_coercion_kind]
 pub(all) enum EntryCoercionKind {
   IsEntryCoercion(NotationEntryLevel, NotationEntryRelativeLevel)
-  IsEntryGlobal(@library.CustomName, Int)
-  IsEntryIdent(@library.CustomName, Int)
+  IsEntryGlobal(@library.CustomName, Int32)
+  IsEntryIdent(@library.CustomName, Int32)
 }
 
 ///|
@@ -1586,7 +1609,7 @@ pub fn declare_notation(
     notdata,
     sc.notations,
   )
-  let sc = { ..sc, notations: notation_update }
+  let sc = { ..sc, notations: notation_update, }
   ntn_scope_map.val = ntn_scope_map.val.insert(scope, sc)
   // Register visibility of lonely notations
   match scopt {
@@ -1629,13 +1652,16 @@ pub fn availability_of_prim_token(
   printer_scope : String,
   local_scopes : Subscopes,
 ) -> String?? {
-  let f = (scope : String) => match ntn_prim_token_interp_infos.val.get(scope) {
-    None => false
-    Some((_, uid)) => can_interp(uid, n)
+  let f = (scope : String) => {
+    match ntn_prim_token_interp_infos.val.get(scope) {
+      None => false
+      Some((_, uid)) => can_interp(uid, n)
+    }
   }
   let scopes = ntn_make_current_scopes(local_scopes)
-  ntn_find_without_delimiters(f, NotationInScope(printer_scope), None, scopes).map(
-    p => p.1,
+  ntn_find_without_delimiters(f, NotationInScope(printer_scope), None, scopes).map(p => {
+      p.1
+    },
   )
 }
 
@@ -1703,10 +1729,9 @@ pub fn uninterp_prim_token(
     if k is Some(_) {
       return Some((n, k))
     }
-    let hidden = need_delim.any(n1 => notation_eq(
-      n1,
-      ntn_notation_of_prim_token(n),
-    ))
+    let hidden = need_delim.any(n1 => {
+      notation_eq(n1, ntn_notation_of_prim_token(n))
+    })
     if !hidden {
       return Some((n, k))
     }

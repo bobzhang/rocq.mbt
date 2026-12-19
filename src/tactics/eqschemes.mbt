@@ -72,7 +72,11 @@ fn eqsch_enforce_leq(
   u : @kernel.Universe,
   v : @kernel.Universe,
 ) -> @engine.UState raise {
-  let csts = @engine.univ_subst_enforce_leq(u, v, @sorted_set.SortedSet::empty())
+  let csts = @engine.univ_subst_enforce_leq(
+    u,
+    v,
+    @sorted_set.SortedSet::empty(),
+  )
   uctx.merge_universe_context_set(sideff=false, UnivRigid, {
     levels: @sorted_set.SortedSet::empty(),
     constraints: csts,
@@ -91,7 +95,7 @@ fn eqsch_fresh_inductive(
 ///|
 /// [List.chop n ctx] on a rel context (most recent declarations first).
 fn eqsch_chop_ctx(
-  n : Int,
+  n : Int32,
   ctx : @kernel.RelContext,
 ) -> (@kernel.RelContext, @kernel.RelContext) {
   if n < 0 || ctx.length() < n {
@@ -101,7 +105,7 @@ fn eqsch_chop_ctx(
 }
 
 ///|
-fn[A] eqsch_chop_array(n : Int, l : Array[A]) -> (Array[A], Array[A]) {
+fn[A] eqsch_chop_array(n : Int32, l : Array[A]) -> (Array[A], Array[A]) {
   if n < 0 || l.length() < n {
     abort("Eqschemes: List.chop")
   }
@@ -109,7 +113,9 @@ fn[A] eqsch_chop_array(n : Int, l : Array[A]) -> (Array[A], Array[A]) {
 }
 
 ///|
-fn eqsch_mk_ind_u(indu : (@kernel.Inductive, @kernel.Instance)) -> @kernel.Constr {
+fn eqsch_mk_ind_u(
+  indu : (@kernel.Inductive, @kernel.Instance),
+) -> @kernel.Constr {
   Ind(indu.0, indu.1)
 }
 
@@ -117,9 +123,9 @@ fn eqsch_mk_ind_u(indu : (@kernel.Inductive, @kernel.Instance)) -> @kernel.Const
 /// [mkConstructUi (indu, 1)]
 fn eqsch_mk_construct_ui(
   indu : (@kernel.Inductive, @kernel.Instance),
-  i : Int,
+  i : Int32,
 ) -> @kernel.Constr {
-  Construct({ ind: indu.0, idx: i }, indu.1)
+  Construct({ ind: indu.0, idx: i, }, indu.1)
 }
 
 ///|
@@ -141,7 +147,7 @@ fn eqsch_mk_named_lambda(
   t : @kernel.Constr,
   c : @kernel.Constr,
 ) -> @kernel.Constr {
-  Lambda({ name: Name(id), relevance: r }, t, @kernel.subst_vars([id], c))
+  Lambda({ name: Name(id), relevance: r, }, t, @kernel.subst_vars([id], c))
 }
 
 ///|
@@ -152,7 +158,7 @@ fn eqsch_mk_named_prod(
   t : @kernel.Constr,
   c : @kernel.Constr,
 ) -> @kernel.Constr {
-  Prod({ name: Name(id), relevance: r }, t, @kernel.subst_vars([id], c))
+  Prod({ name: Name(id), relevance: r, }, t, @kernel.subst_vars([id], c))
 }
 
 ///|
@@ -224,19 +230,12 @@ fn eqsch_maybe_template_instance(
           s = s1
           uinst.push(l)
         }
-        let inst : @kernel.Instance = { quals: qdefaults, univs: uinst }
+        let inst : @kernel.Instance = { quals: qdefaults, univs: uinst, }
         let us = @sorted_set.SortedSet::from_iter(uinst.iter())
         let csts = templ.template_context.instantiate(inst)
         (
           s,
-          (
-            inst,
-            {
-              qvars: @sorted_set.SortedSet::empty(),
-              levels: us,
-              csts,
-            },
-          ),
+          (inst, { qvars: @sorted_set.SortedSet::empty(), levels: us, csts, }),
         )
       })
     }
@@ -259,9 +258,9 @@ fn eqsch_name_assumption(
 ) -> @kernel.RelDecl raise {
   match d {
     LocalAssum(na, t) =>
-      LocalAssum({ ..na, name: eqsch_named_hd(env, t, na.name) }, t)
+      LocalAssum({ ..na, name: eqsch_named_hd(env, t, na.name), }, t)
     LocalDef(na, c, t) =>
-      LocalDef({ ..na, name: eqsch_named_hd(env, c, na.name) }, c, t)
+      LocalDef({ ..na, name: eqsch_named_hd(env, c, na.name), }, c, t)
   }
 }
 
@@ -277,7 +276,7 @@ fn eqsch_name_context(
     env = env.push_rel(d2)
     acc = acc.prepend(d2)
   }
-  { decls: acc }
+  { decls: acc, }
 }
 
 ///|
@@ -358,7 +357,7 @@ fn eqsch_error(msg : String) -> Unit raise {
 /// The data of [get_sym_eq_data].
 priv struct EqschSymEqData {
   specif : @kernel.MindSpecif
-  nrealargs : Int
+  nrealargs : Int32
   realsign : @kernel.RelContext
   paramsctxt : @kernel.RelContext
   paramsctxt1 : @kernel.RelContext
@@ -432,7 +431,7 @@ priv struct EqschNonSymEqData {
   constrargs : Array[@kernel.Constr]
   realsign : @kernel.RelContext
   paramsctxt : @kernel.RelContext
-  nrealargs : Int
+  nrealargs : Int32
   uctx : @engine.UState
 }
 
@@ -498,13 +497,15 @@ fn eqsch_build_sym_scheme(
   )
   let (ind, u) = indu
   let data = eqsch_get_sym_eq_data(env, uctx, indu)
-  let { specif, nrealargs, realsign, paramsctxt, paramsctxt1, uctx } = data
+  let { specif, nrealargs, realsign, paramsctxt, paramsctxt1, uctx, } = data
   ignore(paramsctxt)
   let (mib, mip) = specif
-  let cstr = (n : Int) => @kernel.mk_app(
-    eqsch_mk_construct_ui(indu, 1),
-    mib.mind_params_ctxt.instance(n),
-  )
+  let cstr = (n : Int32) => {
+    @kernel.mk_app(
+      eqsch_mk_construct_ui(indu, 1),
+      mib.mind_params_ctxt.instance(n),
+    )
+  }
   let (var_h, _) = eqsch_fresh(
     env,
     eqsch_default_id_of_ind(ind, mip),
@@ -514,7 +515,9 @@ fn eqsch_build_sym_scheme(
   let indr = @kernel.subst_instance_relevance(u, mip.mind_relevance)
   let realsign_ind = eqsch_name_context(
     env,
-    realsign.push(LocalAssum({ name: Name(var_h), relevance: indr }, applied_ind)),
+    realsign.push(
+      LocalAssum({ name: Name(var_h), relevance: indr, }, applied_ind),
+    ),
   )
   let rci : @kernel.Relevance = Relevant // TODO relevance
   let ci = @pretyping.make_case_info(env, ind, MatchStyle)
@@ -654,21 +657,15 @@ fn eqsch_build_sym_involutive_scheme(
   )
   let (ind, u) = indu
   let data = eqsch_get_sym_eq_data(env, uctx, indu)
-  let { specif, nrealargs, realsign, paramsctxt, paramsctxt1, uctx } = data
+  let { specif, nrealargs, realsign, paramsctxt, paramsctxt1, uctx, } = data
   let (mib, mip) = specif
   let (eq, eqrefl, uctx) = eqsch_get_rocq_eq(env, uctx)
   let (sym, uctx) = eqsch_const_of_scheme(
-    sym_scheme_kind,
-    env,
-    handle,
-    ind,
-    paramsctxt,
-    uctx,
+    sym_scheme_kind, env, handle, ind, paramsctxt, uctx,
   )
-  let cstr = (n : Int) => @kernel.mk_app(
-    eqsch_mk_construct_ui(indu, 1),
-    paramsctxt.instance(n),
-  )
+  let cstr = (n : Int32) => {
+    @kernel.mk_app(eqsch_mk_construct_ui(indu, 1), paramsctxt.instance(n))
+  }
   let indr = @kernel.subst_instance_relevance(u, mip.mind_relevance)
   let (var_h, _) = eqsch_fresh(
     env,
@@ -683,7 +680,9 @@ fn eqsch_build_sym_involutive_scheme(
   )
   let realsign_ind = eqsch_name_context(
     env,
-    realsign.push(LocalAssum({ name: Name(var_h), relevance: indr }, applied_ind)),
+    realsign.push(
+      LocalAssum({ name: Name(var_h), relevance: indr, }, applied_ind),
+    ),
   )
   let rci : @kernel.Relevance = Relevant // TODO relevance
   let ci = @pretyping.make_case_info(env, ind, MatchStyle)
@@ -794,30 +793,22 @@ fn eqsch_build_l2r_rew_scheme(
   )
   let (ind, u) = indu
   let data = eqsch_get_sym_eq_data(env, uctx, indu)
-  let { specif, nrealargs, realsign, paramsctxt, paramsctxt1, uctx } = data
+  let { specif, nrealargs, realsign, paramsctxt, paramsctxt1, uctx, } = data
   let (_, mip) = specif
   let (sym, uctx) = eqsch_const_of_scheme(
-    sym_scheme_kind,
-    env,
-    handle,
-    ind,
-    paramsctxt,
-    uctx,
+    sym_scheme_kind, env, handle, ind, paramsctxt, uctx,
   )
   let (sym_involutive, uctx) = eqsch_const_of_scheme(
-    sym_involutive_scheme_kind,
-    env,
-    handle,
-    ind,
-    paramsctxt,
-    uctx,
+    sym_involutive_scheme_kind, env, handle, ind, paramsctxt, uctx,
   )
   let (eq, eqrefl, uctx) = eqsch_get_rocq_eq(env, uctx)
   ignore(eqrefl)
-  let cstr = (n : Int, p : Int) => @kernel.mk_app(
-    eqsch_mk_construct_ui(indu, 1),
-    paramsctxt1.instance(n) + @engine.rel_vect(p, nrealargs),
-  )
+  let cstr = (n : Int32, p : Int32) => {
+    @kernel.mk_app(
+      eqsch_mk_construct_ui(indu, 1),
+      paramsctxt1.instance(n) + @engine.rel_vect(p, nrealargs),
+    )
+  }
   let indr = @kernel.subst_instance_relevance(u, mip.mind_relevance)
   let (var_h, avoid) = eqsch_fresh(
     env,
@@ -843,19 +834,18 @@ fn eqsch_build_l2r_rew_scheme(
   let realsign_ind_p = eqsch_name_context(
     env,
     realsign_p.push(
-      LocalAssum({ name: Name(var_h), relevance: indr }, applied_ind_p),
+      LocalAssum({ name: Name(var_h), relevance: indr, }, applied_ind_p),
     ),
   )
   let realsign_ind_g = eqsch_name_context(
     env,
     @kernel.lift_rel_context(nrealargs + 3, realsign).push(
-      LocalAssum({ name: Name(var_h), relevance: indr }, applied_ind_g),
+      LocalAssum({ name: Name(var_h), relevance: indr, }, applied_ind_g),
     ),
   )
-  let applied_sym_c = (n : Int) => @kernel.mk_app(
-    sym,
-    mip.mind_arity_ctxt.instance(n) + [Var(var_h)],
-  )
+  let applied_sym_c = (n : Int32) => {
+    @kernel.mk_app(sym, mip.mind_arity_ctxt.instance(n) + [Var(var_h)])
+  }
   let applied_sym_g = @kernel.mk_app(
     sym,
     paramsctxt1.instance(nrealargs * 3 + 4) +
@@ -879,8 +869,7 @@ fn eqsch_build_l2r_rew_scheme(
   )
   let applied_pc = @kernel.mk_app(
     Var(var_p),
-    realsign.instance(1) +
-    (if dep { [cstr(2 * nrealargs + 1, 1)] } else { [] }),
+    realsign.instance(1) + (if dep { [cstr(2 * nrealargs + 1, 1)] } else { [] }),
   )
   let applied_pg = @kernel.mk_app(
     Var(var_p),
@@ -921,10 +910,10 @@ fn eqsch_build_l2r_rew_scheme(
       env,
       cieq,
       Lambda(
-        { name: Name(var_h), relevance: indr },
+        { name: Name(var_h), relevance: indr, },
         @kernel.lift(3, applied_ind),
         Lambda(
-          { name: Anonymous, relevance: indr },
+          { name: Anonymous, relevance: indr, },
           @kernel.mk_app(eq, [
             @kernel.lift(4, applied_ind),
             applied_sym_sym,
@@ -964,7 +953,12 @@ fn eqsch_build_l2r_rew_scheme(
           var_hc,
           indr,
           applied_pc,
-          eqsch_mk_named_lambda(var_h, indr, @kernel.lift(2, applied_ind), inner),
+          eqsch_mk_named_lambda(
+            var_h,
+            indr,
+            @kernel.lift(2, applied_ind),
+            inner,
+          ),
         ),
       ),
     ),
@@ -1010,12 +1004,14 @@ fn eqsch_build_l2r_forward_rew_scheme(
   )
   let (ind, u) = indu
   let data = eqsch_get_sym_eq_data(env, uctx, indu)
-  let { specif, nrealargs, realsign, paramsctxt, paramsctxt1, uctx } = data
+  let { specif, nrealargs, realsign, paramsctxt, paramsctxt1, uctx, } = data
   let (_, mip) = specif
-  let cstr = (n : Int, p : Int) => @kernel.mk_app(
-    eqsch_mk_construct_ui(indu, 1),
-    paramsctxt1.instance(n) + @engine.rel_vect(p, nrealargs),
-  )
+  let cstr = (n : Int32, p : Int32) => {
+    @kernel.mk_app(
+      eqsch_mk_construct_ui(indu, 1),
+      paramsctxt1.instance(n) + @engine.rel_vect(p, nrealargs),
+    )
+  }
   let indr = @kernel.subst_instance_relevance(u, mip.mind_relevance)
   let (var_h, avoid) = eqsch_fresh(
     env,
@@ -1037,18 +1033,23 @@ fn eqsch_build_l2r_forward_rew_scheme(
     @engine.rel_vect(0, nrealargs) +
     @engine.rel_vect(2 * nrealargs + 1, nrealargs),
   )
-  let realsign_p = (n : Int) => @kernel.lift_rel_context(
-    nrealargs * n + n,
-    realsign,
-  )
+  let realsign_p = (n : Int32) => {
+    @kernel.lift_rel_context(nrealargs * n + n, realsign)
+  }
   let realsign_ind = eqsch_name_context(
     env,
-    realsign.push(LocalAssum({ name: Name(var_h), relevance: indr }, applied_ind)),
+    realsign.push(
+      LocalAssum({ name: Name(var_h), relevance: indr, }, applied_ind),
+    ),
   )
-  let realsign_ind_p = (n : Int, a_p : @kernel.Constr) => eqsch_name_context(
-    env,
-    realsign_p(n).push(LocalAssum({ name: Name(var_h), relevance: indr }, a_p)),
-  )
+  let realsign_ind_p = (n : Int32, a_p : @kernel.Constr) => {
+    eqsch_name_context(
+      env,
+      realsign_p(n).push(
+        LocalAssum({ name: Name(var_h), relevance: indr, }, a_p),
+      ),
+    )
+  }
   let (uctx, s) = eqsch_fresh_in(uctx, s => {
     @engine.fresh_sort_in_quality(s, kind)
   })
@@ -1167,12 +1168,14 @@ fn eqsch_build_r2l_forward_rew_scheme(
   )
   let (ind, u) = indu
   let data = eqsch_get_non_sym_eq_data(env, uctx, indu)
-  let { specif, constrargs, realsign, paramsctxt, nrealargs, uctx } = data
+  let { specif, constrargs, realsign, paramsctxt, nrealargs, uctx, } = data
   let (mib, mip) = specif
-  let cstr = (n : Int) => @kernel.mk_app(
-    eqsch_mk_construct_ui(indu, 1),
-    mib.mind_params_ctxt.instance(n),
-  )
+  let cstr = (n : Int32) => {
+    @kernel.mk_app(
+      eqsch_mk_construct_ui(indu, 1),
+      mib.mind_params_ctxt.instance(n),
+    )
+  }
   let constrargs_cstr = constrargs + [cstr(0)]
   let indr = @kernel.relevance_of_ind_body(mip, u)
   let (var_h, avoid) = eqsch_fresh(
@@ -1185,7 +1188,9 @@ fn eqsch_build_r2l_forward_rew_scheme(
   let applied_ind = eqsch_build_dependent_inductive(indu, specif)
   let realsign_ind = eqsch_name_context(
     env,
-    realsign.push(LocalAssum({ name: Name(var_h), relevance: indr }, applied_ind)),
+    realsign.push(
+      LocalAssum({ name: Name(var_h), relevance: indr, }, applied_ind),
+    ),
   )
   let (uctx, s) = eqsch_fresh_in(uctx, s => {
     @engine.fresh_sort_in_quality(s, kind)
@@ -1263,7 +1268,7 @@ fn eqsch_build_r2l_forward_rew_scheme(
               Rel(3), // varH
               [
                 Lambda(
-                  { name: Name(var_hc), relevance: sr },
+                  { name: Name(var_hc), relevance: sr, },
                   @kernel.lift(nrealargs + 3, applied_pc),
                   Rel(1),
                 ),
@@ -1302,7 +1307,7 @@ fn eqsch_fix_r2l_forward_rew_scheme(
   let (ctx, _) = @kernel.decompose_prod_decls(t)
   match ctx.decls {
     More(hp, tail=More(p, tail=More(ind, tail=indargs))) => {
-      let indargs : @kernel.RelContext = { decls: indargs }
+      let indargs : @kernel.RelContext = { decls: indargs, }
       let c2 = eqsch_my_it_mk_lambda_or_letin(
         indargs,
         eqsch_mk_lambda_or_letin(
@@ -1323,9 +1328,7 @@ fn eqsch_fix_r2l_forward_rew_scheme(
       (c2, uctx)
     }
     _ =>
-      abort(
-        "Anomaly: Ill-formed non-dependent left-to-right rewriting scheme.",
-      )
+      abort("Anomaly: Ill-formed non-dependent left-to-right rewriting scheme.")
   }
 }
 
@@ -1373,17 +1376,17 @@ fn eqsch_build_r2l_rew_scheme(
 /// with [H:I p1..pn a1..an] in Gamma.
 pub let rew_l2r_dep_scheme_kind : SchemeKind[Individual] = eqsch_declare(
   "rew_r_dep",
-  Some((_, ind) => @list.List([
-    SchemeIndividualDep(ind, sym_scheme_kind),
-    SchemeIndividualDep(ind, sym_involutive_scheme_kind),
-  ])),
-  (env, handle, ind) => eqsch_build_l2r_rew_scheme(
-    true,
-    env,
-    handle,
-    ind,
-    @engine.quality_or_set_qtype,
-  ),
+  Some((_, ind) => {
+    @list.List([
+      SchemeIndividualDep(ind, sym_scheme_kind),
+      SchemeIndividualDep(ind, sym_involutive_scheme_kind),
+    ])
+  }),
+  (env, handle, ind) => {
+    eqsch_build_l2r_rew_scheme(
+      true, env, handle, ind, @engine.quality_or_set_qtype,
+    )
+  },
 )
 
 ///|
@@ -1394,12 +1397,9 @@ pub let rew_l2r_dep_scheme_kind : SchemeKind[Individual] = eqsch_declare(
 pub let rew_r2l_dep_scheme_kind : SchemeKind[Individual] = eqsch_declare(
   "rew_dep",
   None,
-  (env, _, ind) => eqsch_build_r2l_rew_scheme(
-    true,
-    env,
-    ind,
-    @engine.quality_or_set_qtype,
-  ),
+  (env, _, ind) => {
+    eqsch_build_r2l_rew_scheme(true, env, ind, @engine.quality_or_set_qtype)
+  },
 )
 
 ///|
@@ -1410,12 +1410,11 @@ pub let rew_r2l_dep_scheme_kind : SchemeKind[Individual] = eqsch_declare(
 pub let rew_r2l_forward_dep_scheme_kind : SchemeKind[Individual] = eqsch_declare(
   "rew_fwd_dep",
   None,
-  (env, _, ind) => eqsch_build_r2l_forward_rew_scheme(
-    true,
-    env,
-    ind,
-    @engine.quality_or_set_qtype,
-  ),
+  (env, _, ind) => {
+    eqsch_build_r2l_forward_rew_scheme(
+      true, env, ind, @engine.quality_or_set_qtype,
+    )
+  },
 )
 
 ///|
@@ -1426,12 +1425,11 @@ pub let rew_r2l_forward_dep_scheme_kind : SchemeKind[Individual] = eqsch_declare
 pub let rew_l2r_forward_dep_scheme_kind : SchemeKind[Individual] = eqsch_declare(
   "rew_fwd_r_dep",
   None,
-  (env, _, ind) => eqsch_build_l2r_forward_rew_scheme(
-    true,
-    env,
-    ind,
-    @engine.quality_or_set_qtype,
-  ),
+  (env, _, ind) => {
+    eqsch_build_l2r_forward_rew_scheme(
+      true, env, ind, @engine.quality_or_set_qtype,
+    )
+  },
 )
 
 ///|
@@ -1445,15 +1443,14 @@ pub let rew_l2r_forward_dep_scheme_kind : SchemeKind[Individual] = eqsch_declare
 pub let rew_l2r_scheme_kind : SchemeKind[Individual] = eqsch_declare(
   "rew_r",
   None,
-  (env, _, ind) => eqsch_fix_r2l_forward_rew_scheme(
-    env,
-    eqsch_build_r2l_forward_rew_scheme(
-      false,
+  (env, _, ind) => {
+    eqsch_fix_r2l_forward_rew_scheme(
       env,
-      ind,
-      @engine.quality_or_set_qtype,
-    ),
-  ),
+      eqsch_build_r2l_forward_rew_scheme(
+        false, env, ind, @engine.quality_or_set_qtype,
+      ),
+    )
+  },
 )
 
 ///|
@@ -1464,12 +1461,9 @@ pub let rew_l2r_scheme_kind : SchemeKind[Individual] = eqsch_declare(
 pub let rew_r2l_scheme_kind : SchemeKind[Individual] = eqsch_declare(
   "rew",
   None,
-  (env, _, ind) => eqsch_build_r2l_rew_scheme(
-    false,
-    env,
-    ind,
-    @engine.quality_or_set_qtype,
-  ),
+  (env, _, ind) => {
+    eqsch_build_r2l_rew_scheme(false, env, ind, @engine.quality_or_set_qtype)
+  },
 )
 
 // End of rewriting schemes
@@ -1569,7 +1563,7 @@ fn eqsch_build_congr(
                 env,
                 @kernel.lift_rel_context(nrealargs + 3, realsign),
                 Lambda(
-                  { name: Anonymous, relevance: Relevant },
+                  { name: Anonymous, relevance: Relevant, },
                   eqsch_applist(
                     eqsch_mk_ind_u(indu),
                     paramsctxt.instance(2 * nrealdecls + 3) +

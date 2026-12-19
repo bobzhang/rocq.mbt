@@ -3,8 +3,8 @@
 
 ///|
 #derive(Eq, Compare, Hash, Debug)
-pub struct Stateid {
-  priv id : Int32
+struct Stateid {
+  id : Int32
 }
 
 ///|

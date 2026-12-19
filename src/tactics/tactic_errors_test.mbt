@@ -16,14 +16,20 @@ test "tactic_errors: simple messages" {
     terr_msg(() => @tactics.intro_already_declared("H")),
     content="H is already declared.",
   )
-  inspect(terr_msg(() => @tactics.already_used("f")), content="f is already used.")
+  inspect(
+    terr_msg(() => @tactics.already_used("f")),
+    content="f is already used.",
+  )
   inspect(terr_msg(() => @tactics.used_twice("x")), content="x is used twice.")
   inspect(
     terr_msg(() => @tactics.variable_has_no_value("y")),
     content="y is not a defined hypothesis.",
   )
   inspect(terr_msg(() => @tactics.convert_not_a_type()), content="Not a type.")
-  inspect(terr_msg(() => @tactics.not_convertible()), content="Not convertible.")
+  inspect(
+    terr_msg(() => @tactics.not_convertible()),
+    content="Not convertible.",
+  )
   inspect(
     terr_msg(() => @tactics.not_unfoldable()),
     content="Cannot unfold a non-constant.",
@@ -101,10 +107,9 @@ test "tactic_errors: messages with arguments" {
     content="No 2nd non dependent hypothesis in current goal even after head-reduction.",
   )
   inspect(
-    terr_msg(() => @tactics.no_quantified_hypothesis(
-      NamedHyp(@lib.CAst::make("n")),
-      false,
-    )),
+    terr_msg(() => {
+      @tactics.no_quantified_hypothesis(NamedHyp(@lib.CAst::make("n")), false)
+    }),
     content="No quantified hypothesis named n in current goal.",
   )
   let ids = @sorted_set.SortedSet(["a", "c"])
@@ -113,38 +118,39 @@ test "tactic_errors: messages with arguments" {
     content="Conclusion depends on the body of a",
   )
   inspect(
-    terr_msg(() => @tactics.depends_on_body(
-      @list.List(["a", "b", "c"]),
-      ids,
-      Some("H"),
-    )),
+    terr_msg(() => {
+      @tactics.depends_on_body(@list.List(["a", "b", "c"]), ids, Some("H"))
+    }),
     content="Hypothesis H depends on the bodies of a c",
   )
   inspect(
-    terr_msg(() => @tactics.unexpected_extra_pattern(
-      Some(0),
-      IntroNaming(IntroIdentifier("x")),
-    )),
+    terr_msg(() => {
+      @tactics.unexpected_extra_pattern(
+        Some(0),
+        IntroNaming(IntroIdentifier("x")),
+      )
+    }),
     content="Unexpected name (no introduction patterns were expected in the branch).",
   )
   inspect(
-    terr_msg(() => @tactics.unexpected_extra_pattern(
-      Some(1),
-      IntroNaming(IntroIdentifier("x")),
-    )),
+    terr_msg(() => {
+      @tactics.unexpected_extra_pattern(
+        Some(1),
+        IntroNaming(IntroIdentifier("x")),
+      )
+    }),
     content="Unexpected name (at most 1 introduction pattern was expected in the branch).",
   )
   inspect(
-    terr_msg(() => @tactics.unexpected_extra_pattern(
-      Some(2),
-      IntroForthcoming(true),
-    )),
+    terr_msg(() => {
+      @tactics.unexpected_extra_pattern(Some(2), IntroForthcoming(true))
+    }),
     content="Unexpected introduction pattern (at most 2 were expected in the branch).",
   )
   inspect(
-    terr_msg(() => @tactics.replacement_ill_typed(
-      @lib.UserError(None, @lib.str("inner")),
-    )),
+    terr_msg(() => {
+      @tactics.replacement_ill_typed(@lib.UserError(None, @lib.str("inner")))
+    }),
     content="Replacement would lead to an ill-typed term: inner",
   )
 }
@@ -152,7 +158,9 @@ test "tactic_errors: messages with arguments" {
 ///|
 test "tactic_errors: errors carry the location" {
   let loc = @lib.Loc::make_loc(0, 3)
-  let r : Result[Unit, Error] = try (@tactics.already_used("f", loc~) : Unit) catch {
+  let r : Result[Unit, Error] = try
+    (@tactics.already_used("f", loc~) : Unit)
+  catch {
     e => Err(e)
   } noraise {
     _ => Ok(())
@@ -167,71 +175,79 @@ test "tactic_errors: clear dependency messages" {
   let env = @kernel.env_of_safe_env(@kernel.empty_environment())
   let sigma = @engine.EvarMap::from_env(env)
   inspect(
-    terr_msg(() => @tactics.clear_dependency(
-      env,
-      sigma,
-      Some("x"),
-      OccurHypInSimpleClause(None),
-      None,
-    )),
+    terr_msg(() => {
+      @tactics.clear_dependency(
+        env,
+        sigma,
+        Some("x"),
+        OccurHypInSimpleClause(None),
+        None,
+      )
+    }),
     content="x is used in conclusion.",
   )
   inspect(
-    terr_msg(() => @tactics.clear_dependency(
-      env,
-      sigma,
-      None,
-      OccurHypInSimpleClause(Some("H")),
-      None,
-    )),
+    terr_msg(() => {
+      @tactics.clear_dependency(
+        env,
+        sigma,
+        None,
+        OccurHypInSimpleClause(Some("H")),
+        None,
+      )
+    }),
     content="This variable is used in hypothesis H.",
   )
   inspect(
-    terr_msg(() => @tactics.replacing_dependency(
-      env,
-      sigma,
-      "x",
-      OccurHypInSimpleClause(None),
-      None,
-    )),
+    terr_msg(() => {
+      @tactics.replacing_dependency(
+        env,
+        sigma,
+        "x",
+        OccurHypInSimpleClause(None),
+        None,
+      )
+    }),
     content="Cannot change x, it is used in conclusion.",
   )
   inspect(
-    terr_msg(() => @tactics.replacing_dependency(
-      env,
-      sigma,
-      "x",
-      OccurHypInSimpleClause(Some("H")),
-      None,
-    )),
+    terr_msg(() => {
+      @tactics.replacing_dependency(
+        env,
+        sigma,
+        "x",
+        OccurHypInSimpleClause(Some("H")),
+        None,
+      )
+    }),
     content="Cannot change x, it is used in hypothesis H.",
   )
   inspect(
-    terr_msg(() => raise @proofs.ProofUsingClearDependency(
-      env,
-      sigma,
-      "x",
-      OccurHypInSimpleClause(None),
-      None,
-    )),
+    terr_msg(() => {
+      raise @proofs.ProofUsingClearDependency(
+        env,
+        sigma,
+        "x",
+        OccurHypInSimpleClause(None),
+        None,
+      )
+    }),
     content="Invalid \"Proof using\": x is used in the proof.",
   )
   inspect(
-    terr_msg(() => @tactics.not_convertible_terms(
-      env,
-      sigma,
-      @kernel.mk_prop,
-      @kernel.mk_set,
-    )),
+    terr_msg(() => {
+      @tactics.not_convertible_terms(
+        env, sigma, @kernel.mk_prop, @kernel.mk_set,
+      )
+    }),
     content="Not convertible: \"Prop\" with \"Set\".",
   )
   inspect(
-    terr_msg(() => @tactics.convert_incompatible_types(
-      env,
-      sigma,
-      @kernel.mk_prop,
-      @kernel.mk_set,
-    )),
+    terr_msg(() => {
+      @tactics.convert_incompatible_types(
+        env, sigma, @kernel.mk_prop, @kernel.mk_set,
+      )
+    }),
     content=(
       #|The first term has type "Prop" while the second term has incompatible type
       #|"Set".

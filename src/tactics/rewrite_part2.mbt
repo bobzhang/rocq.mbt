@@ -205,18 +205,20 @@ fn rew_solve_remaining_by(
   match by {
     None => sigma
     Some(tac) => {
-      let map = (h : EClauseHole) => if h.hole_deps {
-        None
-      } else {
-        match @engine.kind(sigma, h.hole_evar) {
-          Evar(evk, _) => Some(evk)
-          _ => None
+      let map = (h : EClauseHole) => {
+        if h.hole_deps {
+          None
+        } else {
+          match @engine.kind(sigma, h.hole_evar) {
+            Evar(evk, _) => Some(evk)
+            _ => None
+          }
         }
       }
       // Only solve independent holes
       let indep = holes.filter_map(map)
       let solve_tac = tcl_complete(Gentactic::interp(tac))
-      let solve = (sigma : @engine.EvarMap, evk : Int) => {
+      let solve = (sigma : @engine.EvarMap, evk : Int32) => {
         let evi = sigma.find_undefined_opt(evk)
         match evi {
           None => sigma
@@ -246,7 +248,7 @@ fn rew_solve_remaining_by(
 ///|
 /// [no_constraints cstrs]
 fn rew_no_constraints(
-  cstrs : @sorted_set.SortedSet[Int],
+  cstrs : @sorted_set.SortedSet[Int32],
 ) -> @pretyping.EvarFilter {
   (ev, _) => !cstrs.contains(ev)
 }
@@ -294,7 +296,7 @@ fn rew_result_apply_subst(
   vars : (String) -> @kernel.Constr?,
   x : @kernel.Constr,
 ) -> @kernel.Constr {
-  fn substrec(n : Int, c : @kernel.Constr) -> @kernel.Constr {
+  fn substrec(n : Int32, c : @kernel.Constr) -> @kernel.Constr {
     match @engine.kind(sigma, c) {
       Var(x) =>
         match vars(x) {
@@ -303,7 +305,9 @@ fn rew_result_apply_subst(
         }
       // (not in upstream: deep applications by a loop)
       App(_) as tv =>
-        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, c => substrec(n, c))
+        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, c => {
+          substrec(n, c)
+        })
       _ => @engine.map_with_binders_e(sigma, k => k + 1, substrec, n, c)
     }
   }
@@ -320,11 +324,11 @@ pub fn RewriteResult::subst(
 ) -> RewriteResult {
   match r {
     Fail | Identity => r
-    Success({ rew_rel, rew_to, rew_prf }) => {
+    Success({ rew_rel, rew_to, rew_prf, }) => {
       let rew_rel = rew_result_apply_subst(sigma, subst, rew_rel)
       let rew_to = rew_result_apply_subst(sigma, subst, rew_to)
       let rew_prf = rew_result_apply_subst(sigma, subst, rew_prf)
-      Success({ rew_rel, rew_to, rew_prf })
+      Success({ rew_rel, rew_to, rew_prf, })
     }
   }
 }
@@ -476,13 +480,7 @@ fn rew_eval_proof(
         match a {
           AppPrfProper(car~, rel~, trm~) => {
             let (evars1, proof) = rew_gb_proper_proof(
-              sort,
-              env,
-              ext,
-              evars,
-              car,
-              rel,
-              trm,
+              sort, env, ext, evars, car, rel, trm,
             )
             evars = evars1
             args.push(trm)
@@ -535,7 +533,9 @@ fn rew_symmetry(
     RewCast(_) => (rew.rew_evars, rew.rew_prf)
     RewPrf(rel, prf) =>
       try {
-        let (evars, symprf) = rew_get_symmetric_proof(sort, env, evars, car, rel)
+        let (evars, symprf) = rew_get_symmetric_proof(
+          sort, env, evars, car, rel,
+        )
         let prf = PrfSym(
           car~,
           rel~,
@@ -553,7 +553,7 @@ fn rew_symmetry(
         e => raise e
       }
   }
-  { ..rew, rew_from: rew.rew_to, rew_to: rew.rew_from, rew_prf, rew_evars }
+  { ..rew, rew_from: rew.rew_to, rew_to: rew.rew_from, rew_prf, rew_evars, }
 }
 
 ///|
@@ -568,7 +568,7 @@ fn rew_unify_eqn(
   by : GlobGenericTactic?,
   t : @kernel.Constr,
 ) -> RewriteResultInfo? raise {
-  let { car, rel, prf, c1, c2, holes, sort } = hypinfo
+  let { car, rel, prf, c1, c2, holes, sort, } = hypinfo
   let (sigma, cstrs) = evars
   try {
     let left = if l2r { c1 } else { c2 }
@@ -592,7 +592,7 @@ fn rew_unify_eqn(
       Some(sigma) => {
         let rew_evars = (sigma, cstrs)
         let rew_prf = RewPrf(rel, prf)
-        let rew = { rew_evars, rew_prf, rew_car, rew_from: c1, rew_to: c2 }
+        let rew = { rew_evars, rew_prf, rew_car, rew_from: c1, rew_to: c2, }
         let rew = if l2r { rew } else { rew_symmetry(env, sort, rew) }
         Some(rew)
       }
@@ -630,7 +630,7 @@ fn rew_unify_abs(
     )
     let rew_evars = (sigma, cstrs)
     let rew_prf = RewPrf(rel, PrfRel1)
-    let rew = { rew_car: car, rew_from: c1, rew_to: c2, rew_prf, rew_evars }
+    let rew = { rew_car: car, rew_from: c1, rew_to: c2, rew_prf, rew_evars, }
     let rew = if l2r { rew } else { rew_symmetry(env, sort, rew) }
     Some(rew)
   } catch {
@@ -692,7 +692,7 @@ fn rew_resolve_subrelation(
       rto=res.rew_to,
       car~,
     )
-    { ..res, rew_prf: RewPrf(rel1, appsub), rew_evars: res.rew_evars }
+    { ..res, rew_prf: RewPrf(rel1, appsub), rew_evars: res.rew_evars, }
   }
 }
 
@@ -725,17 +725,13 @@ fn rew_resolve_morphism(
     let appmtype = @pretyping.get_type_of(env, evd, appm)
     let evars = (evd, evars.1)
     let cstrs = @list.List(
-      morphobjs1.map(o => o.map(r => (r.rew_car, rew_get_opt_rew_rel(r.rew_prf)))),
+      morphobjs1.map(o => {
+        o.map(r => (r.rew_car, rew_get_opt_rew_rel(r.rew_prf)))
+      }),
     )
     // Desired signature
     let (evars, appmtype1, signature, sigargs) = rew_gb_build_signature(
-      b,
-      evars,
-      env,
-      ext,
-      appmtype,
-      cstrs,
-      cstr,
+      b, evars, env, ext, appmtype, cstrs, cstr,
     )
     // Actual signature found
     let (evars1, appmtype1) = @pretyping.refresh_universes(
@@ -834,7 +830,7 @@ fn rew_coerce(
   res : RewriteResultInfo,
 ) -> RewriteResultInfo raise {
   let (evars, (rel, prf)) = rew_get_rew_prf(env, res.rew_evars, res)
-  let res = { ..res, rew_evars: evars }
+  let res = { ..res, rew_evars: evars, }
   rew_apply_constraint(env, res.rew_car, rel, prf, cstr, res)
 }
 
@@ -860,7 +856,7 @@ fn rew_apply_rule(
           } else if @engine.eq_constr(env, rew.rew_evars.0, t, rew.rew_to) {
             (occs, Identity)
           } else {
-            let res = { ..rew, rew_car: ty }
+            let res = { ..rew, rew_car: ty, }
             let res = RewResult::Success(rew_coerce(env, cstr, res))
             (occs, res)
           }
@@ -974,7 +970,7 @@ fn rew_make_leibniz_proof(
 /// [fold_match ?force env sigma c]: raises [@library.NotFound] (OCaml
 /// [Not_found]).
 fn rew_fold_match(
-  force? : Bool = false,
+  force~ : Bool = false,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
@@ -1000,29 +996,29 @@ fn rew_fold_match(
         More(_, tail=tl) => tl
         Empty => abort("Failure: tl")
       }
-      @engine.it_mk_prod_or_letin_e(@engine.Vars::subst1(@engine.mk_prop, body), {
-        decls: ctx_tl,
-      })
-    }
-    let sk = // not sure how correct this is
-      if rew_quality_is_qprop(sortp) {
-        if rew_quality_is_qprop(sortc) {
-          if dep {
-            case_dep
-          } else {
-            case_nodep
-          }
-        } else if dep {
-          casep_dep
+      @engine.it_mk_prod_or_letin_e(
+        @engine.Vars::subst1(@engine.mk_prop, body),
+        { decls: ctx_tl, },
+      )
+    } // not sure how correct this is
+    let sk = if rew_quality_is_qprop(sortp) {
+      if rew_quality_is_qprop(sortc) {
+        if dep {
+          case_dep
         } else {
-          case_nodep // should this be casep_nodep?
+          case_nodep
         }
       } else if dep {
-        // sortc <> InProp by typing
-        case_dep
+        casep_dep
       } else {
-        case_nodep
+        case_nodep // should this be casep_nodep?
       }
+    } else if dep {
+      // sortc <> InProp by typing
+      case_dep
+    } else {
+      case_nodep
+    }
     match lookup_scheme(sk, ci.ind) {
       Some(ConstRef(cst)) => (dep, pred, cst)
       None | Some(_) => raise @library.NotFound
@@ -1077,7 +1073,7 @@ fn rew_quality_is_qprop(q : @kernel.Quality) -> Bool {
 ///|
 /// [List.chop n l]
 fn[A] rew_list_chop(
-  n : Int,
+  n : Int32,
   l : @list.List[A],
 ) -> (@list.List[A], @list.List[A]) raise {
   let pre : Array[A] = []
@@ -1146,11 +1142,13 @@ fn rew_dependent_arguments(
 
 ///|
 fn init_rewrite_part2() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    RewriteFailure(env, sigma, e) => {
-      let e = @lib.CErrors::print(@pretyping.PretypeError(env, sigma, e))
-      Some(@lib.str("setoid rewrite failed: ") + e)
+  @lib.CErrors::register_handler(e => {
+    match e {
+      RewriteFailure(env, sigma, e) => {
+        let e = @lib.CErrors::print(@pretyping.PretypeError(env, sigma, e))
+        Some(@lib.str("setoid rewrite failed: ") + e)
+      }
+      _ => None
     }
-    _ => None
   })
 }

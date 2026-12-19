@@ -15,8 +15,8 @@
 ///|
 /// [map_predicate f k ccl tms]
 fn[B] map_predicate(
-  f : (Int, @kernel.Constr) -> B,
-  k : Int,
+  f : (Int32, @kernel.Constr) -> B,
+  k : Int32,
   ccl : @kernel.Constr,
   tms : @list.List[TomatchStatus],
 ) -> B {
@@ -35,8 +35,8 @@ fn[B] map_predicate(
 /// [noccur_predicate_between sigma n]
 fn noccur_predicate_between(
   sigma : @engine.EvarMap,
-  n : Int,
-  k : Int,
+  n : Int32,
+  k : Int32,
   ccl : @kernel.Constr,
   tms : @list.List[TomatchStatus],
 ) -> Bool {
@@ -51,8 +51,8 @@ fn noccur_predicate_between(
 ///|
 /// [liftn_predicate n]
 fn liftn_predicate(
-  n : Int,
-  k : Int,
+  n : Int32,
+  k : Int32,
   ccl : @kernel.Constr,
   tms : @list.List[TomatchStatus],
 ) -> @kernel.Constr {
@@ -62,7 +62,7 @@ fn liftn_predicate(
 ///|
 /// [lift_predicate n]
 fn lift_predicate(
-  n : Int,
+  n : Int32,
   ccl : @kernel.Constr,
   tms : @list.List[TomatchStatus],
 ) -> @kernel.Constr {
@@ -73,7 +73,7 @@ fn lift_predicate(
 /// [regeneralize_index_predicate sigma n]
 fn regeneralize_index_predicate(
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   ccl : @kernel.Constr,
   tms : @list.List[TomatchStatus],
 ) -> @kernel.Constr {
@@ -84,7 +84,7 @@ fn regeneralize_index_predicate(
 /// [substnl_predicate sigma] (here [sigma] is a substitution)
 fn substnl_predicate(
   subst : Array[@kernel.Constr],
-  k : Int,
+  k : Int32,
   ccl : @kernel.Constr,
   tms : @list.List[TomatchStatus],
 ) -> @kernel.Constr {
@@ -136,7 +136,7 @@ fn specialize_predicate_var(
 fn generalize_predicate(
   sigma : @engine.EvarMap,
   names_na : (@list.List[@kernel.Name], @kernel.Name),
-  ny : Int,
+  ny : Int32,
   tms : @list.List[TomatchStatus],
   ccl : @kernel.Constr,
 ) -> @kernel.Constr {
@@ -236,9 +236,9 @@ fn abstract_predicate(
 /// [expand_arg tms (p, ccl) ((_, t), _, na)]
 fn expand_arg(
   tms : @list.List[TomatchStatus],
-  acc : (Int, @kernel.Constr),
-  x : ((@kernel.Constr, TomatchType), @list.List[Int], @kernel.Name),
-) -> (Int, @kernel.Constr) {
+  acc : (Int32, @kernel.Constr),
+  x : ((@kernel.Constr, TomatchType), @list.List[Int32], @kernel.Name),
+) -> (Int32, @kernel.Constr) {
   let (p, ccl) = acc
   let ((_, t), _, na) = x
   let k = length_of_tomatch_type_sign(na, t)
@@ -252,10 +252,11 @@ fn[A] add_assert_false_case(
   tomatch : @list.List[TomatchStatus],
 ) -> @list.List[Equation[A]] {
   let pats = tomatch.map(_ => @lib.DAst::make(PatVar(Anonymous)))
-  let aliasnames : @list.List[@kernel.Name] = tomatch.filter_map(t => match
-    t {
-    Alias(_) | NonDepAlias => Some(Anonymous)
-    _ => None
+  let aliasnames : @list.List[@kernel.Name] = tomatch.filter_map(t => {
+    match t {
+      Alias(_) | NonDepAlias => Some(Anonymous)
+      _ => None
+    }
   })
   @list.List::singleton({
     patterns: pats,
@@ -305,8 +306,7 @@ fn[A] adjust_impossible_cases(
         Evar(evk, _) => {
           let evi = sigma.find_undefined(evk)
           if @engine.evar_source(evi).1 is ImpossibleCase {
-            let sort = match
-              @engine.kind(sigma, @engine.evar_concl(evi)) {
+            let sort = match @engine.kind(sigma, @engine.evar_concl(evi)) {
               Sort(s) => Some(s)
               _ => None
             }
@@ -337,7 +337,7 @@ fn specialize_predicate(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   newtomatchs : @list.List[
-    ((@kernel.Constr, TomatchType), @list.List[Int], @kernel.Name),
+    ((@kernel.Constr, TomatchType), @list.List[Int32], @kernel.Name),
   ],
   names_depna : (@list.List[@kernel.Name], @kernel.Name),
   arsign : @kernel.RelContext,
@@ -393,7 +393,9 @@ fn find_predicate(
   tms : @list.List[TomatchStatus],
 ) -> (@kernel.Constr, @kernel.Constr) raise {
   let IndType(indf, realargs) = indt
-  let pred = abstract_predicate(env, sigma, indf, current, realargs, dep, tms, p)
+  let pred = abstract_predicate(
+    env, sigma, indf, current, realargs, dep, tms, p,
+  )
   (
     pred,
     whd_betaiota(
@@ -409,12 +411,12 @@ fn find_predicate(
 /// account that a type has been discovered to be inductive, leading to more
 /// dependencies in the predicate if the type has indices.
 fn[A] adjust_predicate_from_tomatch(
-  tomatch : ((@kernel.Constr, TomatchType), @list.List[Int], @kernel.Name),
+  tomatch : ((@kernel.Constr, TomatchType), @list.List[Int32], @kernel.Name),
   ct : (@kernel.Constr, TomatchType),
   pb : PatternMatchingProblem[A],
 ) -> (
   PatternMatchingProblem[A],
-  ((@kernel.Constr, TomatchType), @list.List[Int], @kernel.Name),
+  ((@kernel.Constr, TomatchType), @list.List[Int32], @kernel.Name),
 ) {
   let ((_, oldtyp), deps, na) = tomatch
   match (ct.1, oldtyp) {
@@ -425,7 +427,7 @@ fn[A] adjust_predicate_from_tomatch(
       }
       let n = names.length()
       (
-        { ..pb, pred: liftn_predicate(n, k, pb.pred, pb.tomatch) },
+        { ..pb, pred: liftn_predicate(n, k, pb.pred, pb.tomatch), },
         (ct, deps.map(i => if i >= k { i + n } else { i }), na),
       )
     }
@@ -440,8 +442,8 @@ fn[A] adjust_predicate_from_tomatch(
 /// [ungeneralize sigma n ng body]
 fn ungeneralize(
   sigma : @engine.EvarMap,
-  n : Int,
-  ng : Int,
+  n : Int32,
+  ng : Int32,
   body : @kernel.Constr,
 ) -> @kernel.Constr {
   match @engine.kind(sigma, body) {
@@ -460,7 +462,7 @@ fn ungeneralize(
         let p2 = @engine.prod_applist(sigma, p2, [
           @engine.mk_rel(n + nas.length() + ng),
         ])
-        { ..p, body: @engine.it_mk_prod_or_letin_e(p2, sign2) }
+        { ..p, body: @engine.it_mk_prod_or_letin_e(p2, sign2), }
       }
       let brs = brs.map(br => {
         ..br,
@@ -483,8 +485,8 @@ fn ungeneralize(
 /// [ungeneralize_branch sigma n k (sign, body) cs]
 fn ungeneralize_branch(
   sigma : @engine.EvarMap,
-  n : Int,
-  k : Int,
+  n : Int32,
+  k : Int32,
   br : (@kernel.RelContext, @kernel.Constr),
   cs : ConstructorSummary,
 ) -> (@kernel.RelContext, @kernel.Constr) {
@@ -496,7 +498,7 @@ fn ungeneralize_branch(
 /// [is_dependent_generalization sigma ng body]
 fn is_dependent_generalization(
   sigma : @engine.EvarMap,
-  ng : Int,
+  ng : Int32,
   body : @kernel.Constr,
 ) -> Bool {
   match @engine.kind(sigma, body) {
@@ -525,7 +527,7 @@ fn is_dependent_generalization(
 /// [is_dependent_branch sigma k (_, br)]
 fn is_dependent_branch(
   sigma : @engine.EvarMap,
-  k : Int,
+  k : Int32,
   br : (@kernel.RelContext, @kernel.Constr),
 ) -> Bool {
   is_dependent_generalization(sigma, k, br.1)
@@ -539,7 +541,7 @@ fn postprocess_dependencies(
   brs : Array[(@kernel.RelContext, @kernel.Constr)],
   tomatch : @list.List[TomatchStatus],
   pred : @kernel.Constr,
-  deps : @list.List[Int],
+  deps : @list.List[Int32],
   cs : Array[ConstructorSummary],
 ) -> (
   Array[(@kernel.RelContext, @kernel.Constr)],
@@ -548,12 +550,12 @@ fn postprocess_dependencies(
   @list.List[@kernel.Constr],
 ) raise {
   fn aux(
-    k : Int,
+    k : Int32,
     brs : Array[(@kernel.RelContext, @kernel.Constr)],
     tomatch : @list.List[TomatchStatus],
     pred : @kernel.Constr,
     tocheck : @list.List[@kernel.Constr],
-    deps : @list.List[Int],
+    deps : @list.List[Int32],
   ) -> (
     Array[(@kernel.RelContext, @kernel.Constr)],
     @list.List[TomatchStatus],
@@ -658,10 +660,9 @@ fn[A] group_equations(
   } else {
     mat
   }
-  let brs : Array[@list.List[(@list.List[CasesPattern], @kernel.Name, Equation[A])]] = Array::make(
-    cstrs.length(),
-    @list.List([]),
-  )
+  let brs : Array[
+    @list.List[(@list.List[CasesPattern], @kernel.Name, Equation[A])],
+  ] = Array::make(cstrs.length(), @list.List([]))
   let mut only_default : Bool? = None
   // To be sure it's from bottom to top
   let ma = mat.to_array()
@@ -673,7 +674,7 @@ fn[A] group_equations(
       PatVar(name) => {
         // This is a default clause that we expand
         let rest = set_pattern_catch_all_var(pat.loc, rest, name)
-        for i in 1..=cstrs.length() {
+        for i in 1..<=cstrs.length() {
           let args = make_anonymous_patvars(cstrs[i - 1].cs_nargs)
           brs[i - 1] = brs[i - 1].prepend((args, name, rest))
         }
@@ -700,8 +701,8 @@ fn[A] generalize_problem(
   names : (@list.List[@kernel.Name], @kernel.Name),
   sigma : @engine.EvarMap,
   pb : PatternMatchingProblem[A],
-  deps : @list.List[Int],
-) -> (PatternMatchingProblem[A], @list.List[Int]) raise {
+  deps : @list.List[Int32],
+) -> (PatternMatchingProblem[A], @list.List[Int32]) raise {
   match deps {
     Empty => (pb, @list.List([]))
     More(i, tail=l) => {
@@ -714,10 +715,7 @@ fn[A] generalize_problem(
         LocalDef({ name: Anonymous, .. }, _, _) => (pb2, deps)
         _ => {
           // for better rendering
-          let d = cases_map_type(
-            c => whd_betaiota(pb.env.env(), sigma, c),
-            d,
-          )
+          let d = cases_map_type(c => whd_betaiota(pb.env.env(), sigma, c), d)
           let tomatch = lift_tomatch_stack(1, pb2.tomatch)
           let tomatch = relocate_index_tomatch(sigma, i + 1, 1, tomatch)
           (
@@ -741,7 +739,7 @@ fn[A] build_leaf(
   sigma : @engine.EvarMap,
   pb : PatternMatchingProblem[A],
 ) -> (
-  @list.List[(Int?, @list.List[@lib.CAst[String]])],
+  @list.List[(Int32?, @list.List[@lib.CAst[String]])],
   @engine.EvarMap,
   @kernel.Judgment,
 ) raise {
@@ -765,7 +763,7 @@ fn[A] build_branch(
   initial : Bool,
   current : @kernel.Constr,
   realargs : @list.List[@kernel.Constr],
-  _deps : @list.List[Int],
+  _deps : @list.List[Int32],
   names : (@list.List[@kernel.Name], @kernel.Name),
   sigma : @engine.EvarMap,
   pb : PatternMatchingProblem[A],
@@ -802,10 +800,9 @@ fn[A] build_branch(
   let submat = eqns.map(e => prepend_pattern(e.0, e.2))
   // We adjust the terms to match in the context they will be once the
   // context [x1:T1,..,xn:Tn] will have been pushed on the current env
-  let typs1 = typs.mapi((i, d) => (
-    @engine.mk_rel(i + 1),
-    cases_map_constr(c => @kernel.lift(i + 1, c), d),
-  ))
+  let typs1 = typs.mapi((i, d) => {
+    (@engine.mk_rel(i + 1), cases_map_constr(c => @kernel.lift(i + 1, c), d))
+  })
   let (typs_rc, extenv) = pb.env.push_rel_context(sigma, cases_rc(typs))
   let typs2 = typs1.map(cd => {
     let (c, d) = cd
@@ -854,8 +851,10 @@ fn[A] build_branch(
     pb.tomatch,
     eqns,
   )
-  let deps_in_rhs = deps_in_rhs.mapi((j, b) => b ||
-    pred_substs.iter().any(c => !@engine.Vars::noccurn(sigma, nargs - j, c)))
+  let deps_in_rhs = deps_in_rhs.mapi((j, b) => {
+    b ||
+    pred_substs.iter().any(c => !@engine.Vars::noccurn(sigma, nargs - j, c))
+  })
   let dep_sign = find_dependencies_signature(sigma, deps_in_rhs, typs2.rev())
   // Current context Gamma has the form Gamma1;cur:I(realargs);Gamma2. We go
   // from Gamma |- PI tms. pred to Gamma;x1..xn;curalias:I(x1..xn) |- PI
@@ -889,7 +888,7 @@ fn[A] build_branch(
     tomatch,
   )
   let typs3 = cases_map2(
-    (x : CasesTypedTm, deps : @list.List[Int]) => {
+    (x : CasesTypedTm, deps : @list.List[Int32]) => {
       let (tm, (tmtyp, _), decl) = x
       let na = decl.name()
       let na : @kernel.Name = match (curname, na) {
@@ -934,7 +933,9 @@ fn[A] build_branch(
     }
   }
   let tomatch = currents.prepend(alias).rev_concat(tomatch)
-  let (sigma, submat) = adjust_impossible_cases(sigma, pb, pred, tomatch, submat)
+  let (sigma, submat) = adjust_impossible_cases(
+    sigma, pb, pred, tomatch, submat,
+  )
   if submat.is_empty() {
     raise_pattern_matching_error(
       env,
@@ -943,7 +944,7 @@ fn[A] build_branch(
     )
   }
   let mat = submat.map(e => push_rels_eqn_with_names(sigma, typs_rc.decls, e))
-  (sigma, typs_rc, { ..pb, env: extenv, tomatch, pred, history, mat })
+  (sigma, typs_rc, { ..pb, env: extenv, tomatch, pred, history, mat, })
 }
 
 // Main compiling descent --------------------------------------------------------
@@ -959,7 +960,7 @@ fn[A] build_branch(
 /// The result of a compilation step: the used clauses (with their unused
 /// catch-all variables), the evar map and the judgment.
 type CasesCompileResult = (
-  @list.List[(Int?, @list.List[@lib.CAst[String]])],
+  @list.List[(Int32?, @list.List[@lib.CAst[String]])],
   @engine.EvarMap,
   @kernel.Judgment,
 )
@@ -971,7 +972,7 @@ pub fn[A] compile(
   sigma : @engine.EvarMap,
   pb : PatternMatchingProblem[A],
 ) -> (
-  @list.List[(Int?, @list.List[@lib.CAst[String]])],
+  @list.List[(Int32?, @list.List[@lib.CAst[String]])],
   @engine.EvarMap,
   @kernel.Judgment,
 ) raise {
@@ -986,7 +987,13 @@ fn[A] cases_compile(
 ) -> CasesCompileResult raise {
   match pb.tomatch {
     More(Pushed(initial, cur), tail=rest) =>
-      cases_match_current(program_mode, sigma, { ..pb, tomatch: rest }, initial, cur)
+      cases_match_current(
+        program_mode,
+        sigma,
+        { ..pb, tomatch: rest, },
+        initial,
+        cur,
+      )
     More(Alias(initial, x), tail=rest) =>
       cases_compile_alias(program_mode, initial, sigma, pb, x, rest)
     More(NonDepAlias, tail=rest) =>
@@ -1004,14 +1011,9 @@ fn[A] cases_match_current(
   sigma : @engine.EvarMap,
   pb : PatternMatchingProblem[A],
   initial : Bool,
-  tomatch : ((@kernel.Constr, TomatchType), @list.List[Int], @kernel.Name),
+  tomatch : ((@kernel.Constr, TomatchType), @list.List[Int32], @kernel.Name),
 ) -> CasesCompileResult raise {
-  let (sigma, tm) = adjust_tomatch_to_pattern(
-    program_mode~,
-    sigma,
-    pb,
-    tomatch,
-  )
+  let (sigma, tm) = adjust_tomatch_to_pattern(program_mode~, sigma, pb, tomatch)
   let (pb, tomatch) = adjust_predicate_from_tomatch(tomatch, tm, pb)
   let ((current, typ), deps, dep) = tomatch
   match typ {
@@ -1115,7 +1117,7 @@ fn[A] cases_match_current(
 /// patterns are variables, [current] being an initially pushed term.
 fn[A] cases_shift_problem(
   program_mode : Bool,
-  tm : ((@kernel.Constr, TomatchType), @list.List[Int], @kernel.Name),
+  tm : ((@kernel.Constr, TomatchType), @list.List[Int32], @kernel.Name),
   sigma : @engine.EvarMap,
   pb : PatternMatchingProblem[A],
 ) -> CasesCompileResult raise {
@@ -1158,7 +1160,7 @@ fn[A] cases_shift_problem(
 /// patterns are variables, non-initial case.
 fn[A] cases_pop_problem(
   program_mode : Bool,
-  tm : ((@kernel.Constr, TomatchType), @list.List[Int], @kernel.Name),
+  tm : ((@kernel.Constr, TomatchType), @list.List[Int32], @kernel.Name),
   sigma : @engine.EvarMap,
   pb : PatternMatchingProblem[A],
 ) -> CasesCompileResult raise {
@@ -1185,7 +1187,7 @@ fn[A] cases_pop_problem(
 fn[A] cases_compile_all_variables(
   program_mode : Bool,
   initial : Bool,
-  cur : ((@kernel.Constr, TomatchType), @list.List[Int], @kernel.Name),
+  cur : ((@kernel.Constr, TomatchType), @list.List[Int32], @kernel.Name),
   sigma : @engine.EvarMap,
   pb : PatternMatchingProblem[A],
 ) -> CasesCompileResult raise {
@@ -1205,14 +1207,14 @@ fn[A] cases_compile_branch(
   current : @kernel.Constr,
   realargs : @list.List[@kernel.Constr],
   names : (@list.List[@kernel.Name], @kernel.Name),
-  deps : @list.List[Int],
+  deps : @list.List[Int32],
   sigma : @engine.EvarMap,
   pb : PatternMatchingProblem[A],
   arsign : @kernel.RelContext,
   eqns : @list.List[(@list.List[CasesPattern], @kernel.Name, Equation[A])],
   cstr : ConstructorSummary,
 ) -> (
-  @list.List[(Int?, @list.List[@lib.CAst[String]])],
+  @list.List[(Int32?, @list.List[@lib.CAst[String]])],
   @engine.EvarMap,
   (@kernel.RelContext, @kernel.Constr),
 ) raise {
@@ -1240,7 +1242,7 @@ fn[A] cases_compile_generalization(
   program_mode : Bool,
   sigma : @engine.EvarMap,
   pb : PatternMatchingProblem[A],
-  i : Int,
+  i : Int32,
   d : @kernel.RelDecl,
   rest : @list.List[TomatchStatus],
 ) -> CasesCompileResult raise {
@@ -1332,7 +1334,7 @@ fn[A] cases_compile_alias(
     }
   } else {
     // Try to compile first using expanded alias
-    try f(expanded, expanded_typ) catch {
+    f(expanded, expanded_typ) catch {
       e if precatchable_exception(e) =>
         // Try then to compile using non expanded alias. Could be needed in
         // case of a recursive call which requires to be on a variable for
@@ -1407,7 +1409,7 @@ fn adjust_to_extended_env_and_remove_deps(
   sigma : @engine.EvarMap,
   subst : @list.List[(String, @kernel.Constr)],
   t : @kernel.Constr,
-) -> (@list.List[(Int, @kernel.Constr, @kernel.Constr)], @kernel.Constr) raise {
+) -> (@list.List[(Int32, @kernel.Constr, @kernel.Constr)], @kernel.Constr) raise {
   let n = env.env().rel_context().length()
   let n2 = extenv.env().rel_context().length()
   // We first remove the bindings that are dependently typed (they are
@@ -1419,11 +1421,13 @@ fn adjust_to_extended_env_and_remove_deps(
     // \--env-/          (= x:ty)
     // \--------------extenv------------/
     let (p, _, _) = @engine.lookup_rel_id(x, extenv.env().rel_context())
-    fn traverse_local_defs(p : Int) -> Int raise {
+    fn traverse_local_defs(p : Int32) -> Int32 raise {
       match extenv.env().lookup_rel(p) {
         LocalDef(_, c, _) => {
           if !@engine.is_rel(sigma, c) {
-            abort("Assert_failure: Cases.adjust_to_extended_env_and_remove_deps")
+            abort(
+              "Assert_failure: Cases.adjust_to_extended_env_and_remove_deps",
+            )
           }
           traverse_local_defs(p + @engine.dest_rel(sigma, c))
         }
@@ -1446,8 +1450,8 @@ fn adjust_to_extended_env_and_remove_deps(
 fn push_binder(
   sigma : @engine.EvarMap,
   d : @kernel.RelDecl,
-  x : (Int, GlobEnv, @list.List[(Int, @kernel.Constr, @kernel.Constr)]),
-) -> (Int, GlobEnv, @list.List[(Int, @kernel.Constr, @kernel.Constr)]) raise {
+  x : (Int32, GlobEnv, @list.List[(Int32, @kernel.Constr, @kernel.Constr)]),
+) -> (Int32, GlobEnv, @list.List[(Int32, @kernel.Constr, @kernel.Constr)]) raise {
   let (k, env, subst) = x
   (
     k + 1,
@@ -1459,8 +1463,8 @@ fn push_binder(
 ///|
 /// [list_assoc_in_triple x l]; [None] stands for [Not_found].
 fn list_assoc_in_triple(
-  x : Int,
-  l : @list.List[(Int, @kernel.Constr, @kernel.Constr)],
+  x : Int32,
+  l : @list.List[(Int32, @kernel.Constr, @kernel.Constr)],
 ) -> @kernel.Constr? {
   for t in l {
     if t.0 == x {
@@ -1495,7 +1499,7 @@ fn abstract_tycon(
   // convertible subterms of the substitution
   let evdref : Ref[@engine.EvarMap] = Ref(sigma)
   fn aux(
-    x : (Int, GlobEnv, @list.List[(Int, @kernel.Constr, @kernel.Constr)]),
+    x : (Int32, GlobEnv, @list.List[(Int32, @kernel.Constr, @kernel.Constr)]),
     t : @kernel.Constr,
   ) -> @kernel.Constr raise {
     // Use a reference because the [map_constr_with_full_binders] does not
@@ -1510,7 +1514,7 @@ fn abstract_tycon(
         let (sigma, ty) = refresh_universes(Some(false), genv, sigma, ty)
         let inst = []
         let nrel = genv.rel_context().length()
-        for i in 1..=nrel {
+        for i in 1..<=nrel {
           inst.push(
             match list_assoc_in_triple(i, subst0) {
               Some(c) => c
@@ -1527,19 +1531,18 @@ fn abstract_tycon(
         )
         let flags = default_flags_of(@kernel.transparent_state_full)
         match
-          solve_simple_eqn(evar_unify, flags, genv, sigma, (
-            None,
-            (evk, evargs),
-            @kernel.substl(inst, ev2),
-          )) {
+          solve_simple_eqn(
+            evar_unify,
+            flags,
+            genv,
+            sigma,
+            (None, (evk, evargs), @kernel.substl(inst, ev2)),
+          ) {
           Success(evd) => evdref.val = evd
           UnifFailure(_) =>
-            evdref.val = sigma.add_conv_pb((
-              CONV,
-              genv,
-              @kernel.substl(inst, ev2),
-              t,
-            ))
+            evdref.val = sigma.add_conv_pb(
+              (CONV, genv, @kernel.substl(inst, ev2), t),
+            )
         }
         return ev2
       }
@@ -1576,25 +1579,25 @@ fn abstract_tycon(
         let depvl = @engine.free_rels(sigma, ty)
         let ext = extenv.env()
         let inst = []
-        for i in 1..=ext.rel_context().length() {
-          inst.push(
-            if cases_int_mem(i, vl) {
-              u
-            } else {
-              @engine.mk_rel(i)
-            },
-          )
+        for i in 1..<=ext.rel_context().length() {
+          inst.push(if cases_int_mem(i, vl) { u } else { @engine.mk_rel(i) })
         }
-        let rel_filter = inst.map(a => match @engine.kind(sigma, a) {
-          Rel(n) => !@engine.Vars::noccurn(sigma, n, u) || depvl.contains(n)
-          _ => true
+        let rel_filter = inst.map(a => {
+          match @engine.kind(sigma, a) {
+            Rel(n) => !@engine.Vars::noccurn(sigma, n, u) || depvl.contains(n)
+            _ => true
+          }
         })
         let named_filter = ext
           .named_context()
           .map(d => @engine.local_occur_var(sigma, d.id(), u))
           .to_array()
         let filter = @engine.Filter::make([..rel_filter, ..named_filter])
-        let candidates = vl.map(i => @engine.mk_rel(i)).prepend(u).rev().to_array()
+        let candidates = vl
+          .map(i => @engine.mk_rel(i))
+          .prepend(u)
+          .rev()
+          .to_array()
         let (sigma, ev) = @engine.new_evar(
           ext,
           src~,
@@ -1641,7 +1644,10 @@ fn build_tycon(
         typeclass_candidate=false,
         s,
       )
-      (sigma, { uj_val: @kernel.lift(n2 - n, impossible_case_type), uj_type: s })
+      (
+        sigma,
+        { uj_val: @kernel.lift(n2 - n, impossible_case_type), uj_type: s, },
+      )
     }
     Some(t) => {
       let (sigma, t) = abstract_tycon(loc, tycon_env, sigma, subst, extenv, t)
@@ -1650,7 +1656,7 @@ fn build_tycon(
         UnableToUnify(_) => abort("Anomaly: Build_tycon: should be a type.")
         e => raise e
       }
-      (sigma, { uj_val: t, uj_type: tt })
+      (sigma, { uj_val: t, uj_type: tt, })
     }
   }
 }
@@ -1713,7 +1719,7 @@ fn build_inversion_problem(
   }
 
   fn aux(
-    n : Int,
+    n : Int32,
     env : GlobEnv,
     acc_sign : @list.List[@kernel.RelDecl],
     tms : @list.List[(@kernel.Constr, TomatchType)],
@@ -1784,16 +1790,13 @@ fn build_inversion_problem(
     (@list.List([]), avoid0),
   )
   let n = sign.length()
-  let decls = sign.mapi((i, d) => (
-    @engine.mk_rel(i + 1),
-    cases_map_constr(c => @kernel.lift(i + 1, c), d),
-  ))
+  let decls = sign.mapi((i, d) => {
+    (@engine.mk_rel(i + 1), cases_map_constr(c => @kernel.lift(i + 1, c), d))
+  })
   let (_, pb_env) = env.push_rel_context(sigma, cases_rc(sign))
-  let decls = decls.map(cd => (
-    cd.0,
-    extract_inductive_data(pb_env.env(), sigma, cd.1),
-    cd.1,
-  ))
+  let decls = decls.map(cd => {
+    (cd.0, extract_inductive_data(pb_env.env(), sigma, cd.1), cd.1)
+  })
   let decls = decls.rev()
   let dep_sign = find_dependencies_signature(
     sigma,
@@ -1801,7 +1804,7 @@ fn build_inversion_problem(
     decls,
   )
   let sub_tms = cases_map2(
-    (deps : @list.List[Int], x : CasesTypedTm) => {
+    (deps : @list.List[Int32], x : CasesTypedTm) => {
       let (tm, (tmtyp, _), decl) = x
       let na = if deps.is_empty() {
         @kernel.Name::Anonymous
@@ -1826,18 +1829,18 @@ fn build_inversion_problem(
       rhs_env: pb_env,
       // we assume all vars are used; in practice we discard dependent vars
       // so that the field rhs_vars is normally not used
-      rhs_vars: subst.fold(init=@sorted_set.SortedSet::empty(), (acc, x) => acc.insert(
-        x.0,
-      )),
+      rhs_vars: subst.fold(init=@sorted_set.SortedSet::empty(), (acc, x) => {
+        acc.insert(x.0)
+      }),
       avoid_ids: avoid,
       it: Some(@kernel.lift(n, t)),
     },
   }
   // [catch_all] is a catch-all default clause of the auxiliary
   // pattern-matching, if needed
-  let catch_all_eqn : @list.List[Equation[@kernel.Constr]] = if patl.all(p => irrefutable(
-      genv, p,
-    )) {
+  let catch_all_eqn : @list.List[Equation[@kernel.Constr]] = if patl.all(p => {
+      irrefutable(genv, p)
+    }) {
     // No need for a catch all clause
     @list.List([])
   } else {
@@ -1880,9 +1883,9 @@ fn build_inversion_problem(
     mat: catch_all_eqn.prepend(main_eqn),
     caseloc: loc,
     casestyle: MatchStyle,
-    typing_function: (_tycon, extenv, sigma, t) => build_tycon(
-      loc, env, pb_env, s, subst, extenv, sigma, t,
-    ),
+    typing_function: (_tycon, extenv, sigma, t) => {
+      build_tycon(loc, env, pb_env, s, subst, extenv, sigma, t)
+    },
   }
   let (_, sigma, j) = cases_compile(program_mode, sigma, pb)
   (sigma, j.uj_val)
@@ -1912,17 +1915,19 @@ fn build_initial_predicate(
 ///|
 /// [extract_arity_signature ?dolift env0 tomatchl tmsign]
 fn extract_arity_signature(
-  dolift? : Bool = true,
+  dolift~ : Bool = true,
   env0 : @kernel.Env,
   tomatchl : @list.List[(@kernel.Constr, TomatchType)],
   tmsign : @list.List[TomatchTuple],
 ) -> @list.List[@list.List[@kernel.RelDecl]] raise {
-  let lift = (n : Int, t : @kernel.Constr) => if dolift {
-    @kernel.lift(n, t)
-  } else {
-    t
+  let lift = (n : Int32, t : @kernel.Constr) => {
+    if dolift {
+      @kernel.lift(n, t)
+    } else {
+      t
+    }
   }
-  let get_one_sign = (n : Int, tm : TomatchType, x : PredicatePattern) => {
+  let get_one_sign = (n : Int32, tm : TomatchType, x : PredicatePattern) => {
     let (na, t) = x
     match tm {
       NotInd(bo, typ) =>
@@ -1949,7 +1954,7 @@ fn extract_arity_signature(
         let nrealargs_ctxt = inductive_nrealdecls(env0, ind)
         let arsign = get_arity(env0, indf2)
         let realnal = match t {
-          Some({ loc, v: (ind2, realnal) }) => {
+          Some({ loc, v: (ind2, realnal), }) => {
             if ind != ind2 {
               @lib.user_err(loc?, @lib.str("Wrong inductive type."))
             }
@@ -2017,9 +2022,9 @@ fn cases_inh_conv_coerce_to_tycon(
 fn add_subst(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-  len : Int,
-  subst : (@list.List[(Int, Int)], @list.List[(String, Int)]),
-) -> (@list.List[(Int, Int)], @list.List[(String, Int)]) {
+  len : Int32,
+  subst : (@list.List[(Int32, Int32)], @list.List[(String, Int32)]),
+) -> (@list.List[(Int32, Int32)], @list.List[(String, Int32)]) {
   let (rel_subst, var_subst) = subst
   match @engine.kind(sigma, c) {
     Rel(n) => (rel_subst.prepend((n, len)), var_subst)
@@ -2059,7 +2064,7 @@ fn prepare_predicate_from_arsign_tycon(
   if tma.length() != asa.length() {
     raise @clib.InvalidArgument("List.fold_right2")
   }
-  let mut subst : (@list.List[(Int, Int)], @list.List[(String, Int)]) = (
+  let mut subst : (@list.List[(Int32, Int32)], @list.List[(String, Int32)]) = (
     @list.List([]),
     @list.List([]),
   )
@@ -2089,8 +2094,9 @@ fn prepare_predicate_from_arsign_tycon(
               }
             }
             if dependent_rel_or_var(sigma, tm, c) &&
-              realargs.all(c => @engine.is_rel(sigma, c) ||
-                @engine.is_var(sigma, c)) {
+              realargs.all(c => {
+                @engine.is_rel(sigma, c) || @engine.is_var(sigma, c)
+              }) {
               subst = add_subst(sigma, tm, len, subst)
             }
             len = len - 1
@@ -2100,7 +2106,7 @@ fn prepare_predicate_from_arsign_tycon(
     }
   }
   let (rel_subst, var_subst) = subst
-  fn predicate(lift : Int, c : @kernel.Constr) -> @kernel.Constr {
+  fn predicate(lift : Int32, c : @kernel.Constr) -> @kernel.Constr {
     match @engine.kind(sigma, c) {
       Rel(n) if n > lift =>
         match rel_subst.lookup(n - lift) {
@@ -2118,7 +2124,9 @@ fn prepare_predicate_from_arsign_tycon(
         }
       // (not in upstream: deep applications by a loop)
       App(_) as tv =>
-        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, c => predicate(lift, c))
+        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, c => {
+          predicate(lift, c)
+        })
       _ => @engine.map_with_binders_e(sigma, k => k + 1, predicate, lift, c)
     }
   }
@@ -2151,11 +2159,13 @@ fn expected_elimination_sorts(
   sigma : @engine.EvarMap,
   tomatchl : @list.List[(@kernel.Constr, TomatchType)],
 ) -> @list.List[@kernel.Squash] {
-  tomatchl.filter_map(x => match x.1 {
-    NotInd(_) => None
-    IsInd(_, IndType(indf, _), _) => {
-      let ((ind, u), _) = dest_ind_family(indf)
-      is_squashed(sigma, @kernel.lookup_mind_specif(env, ind), u)
+  tomatchl.filter_map(x => {
+    match x.1 {
+      NotInd(_) => None
+      IsInd(_, IndType(indf, _), _) => {
+        let ((ind, u), _) = dest_ind_family(indf)
+        is_squashed(sigma, @kernel.lookup_mind_specif(env, ind), u)
+      }
     }
   })
 }
@@ -2256,8 +2266,7 @@ pub fn prepare_predicate(
             (sigma2, pred2, arsign),
             (sigma, pred3, arsign),
           ])
-        _ =>
-          @list.List([(sigma1, pred1, arsign_rc), (sigma, pred3, arsign_rc)])
+        _ => @list.List([(sigma1, pred1, arsign_rc), (sigma, pred3, arsign_rc)])
       }
     }
     // Some type annotation
@@ -2278,14 +2287,14 @@ pub fn prepare_predicate(
         sigma,
         rtntyp,
       )
-      let check_elim_sort = (sigma : @engine.EvarMap, squash : @kernel.Squash) => squash_elim_sort(
-        sigma, squash, rtnsort,
-      ) catch {
-        // Incompatible constraints are ignored and handled later when
-        // typing the pattern-matching.
-        @kernel.EliminationErrorExn(_) | @kernel.UniverseInconsistency(_) =>
-          sigma
-        e => raise e
+      let check_elim_sort = (sigma : @engine.EvarMap, squash : @kernel.Squash) => {
+        squash_elim_sort(sigma, squash, rtnsort) catch {
+          // Incompatible constraints are ignored and handled later when
+          // typing the pattern-matching.
+          @kernel.EliminationErrorExn(_) | @kernel.UniverseInconsistency(_) =>
+            sigma
+          e => raise e
+        }
       }
       let mut sigma = sigma
       for sq in expected_elimination_sorts(env.env(), sigma, tomatchs) {

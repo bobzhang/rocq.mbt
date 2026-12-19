@@ -68,11 +68,7 @@ test "evarconv: ?F a =?= g a by Miller pattern unification" {
   let sigma = @engine.EvarMap::from_env(env)
   let nat = cbvt_nat()
   // ?F does not depend on a: [?F a] is a Miller pattern
-  let (sigma, ev) = @engine.new_evar(
-    env0,
-    sigma,
-    Prod(cbvt_na("n"), nat, nat),
-  )
+  let (sigma, ev) = @engine.new_evar(env0, sigma, Prod(cbvt_na("n"), nat, nat))
   let lhs = @kernel.mk_app(ev, [evct_var("a")])
   let rhs = @kernel.mk_app(evct_var("g"), [evct_var("a")])
   let sigma = @pretyping.unify_delay(env, sigma, lhs, rhs)
@@ -81,14 +77,13 @@ test "evarconv: ?F a =?= g a by Miller pattern unification" {
   // solved without postponing.
   assert_true(sigma.extract_all_conv_pbs().1.is_empty())
   assert_true(@kernel.eq_constr(sol, evct_var("g")))
-  let applied = @pretyping.whd_all(env, sigma, @kernel.mk_app(sol, [
-    evct_var("b"),
-  ]))
+  let applied = @pretyping.whd_all(
+    env,
+    sigma,
+    @kernel.mk_app(sol, [evct_var("b")]),
+  )
   assert_true(
-    @kernel.eq_constr(
-      applied,
-      @kernel.mk_app(evct_var("g"), [evct_var("b")]),
-    ),
+    @kernel.eq_constr(applied, @kernel.mk_app(evct_var("g"), [evct_var("b")])),
   )
 }
 
@@ -99,11 +94,7 @@ test "evarconv: ?F a =?= g a by first-order unification (heuristics)" {
   let env = evct_env_vars(evct_env())
   let sigma = @engine.EvarMap::from_env(env)
   let nat = cbvt_nat()
-  let (sigma, ev) = @engine.new_evar(
-    env,
-    sigma,
-    Prod(cbvt_na("n"), nat, nat),
-  )
+  let (sigma, ev) = @engine.new_evar(env, sigma, Prod(cbvt_na("n"), nat, nat))
   let lhs = @kernel.mk_app(ev, [evct_var("a")])
   let rhs = @kernel.mk_app(evct_var("g"), [evct_var("a")])
   // Not a pattern: [unify_delay] postpones the problem...
@@ -131,10 +122,11 @@ test "evarconv: ?X x y =?= f y x" {
   let sigma = @pretyping.unify_delay(env, sigma, lhs, rhs)
   let sol = @engine.nf_evar(sigma, ev)
   // ?X := fun n m => f m n
-  let applied = @pretyping.whd_all(env, sigma, @kernel.mk_app(sol, [
-    cbvt_o(),
-    cbvt_num(1),
-  ]))
+  let applied = @pretyping.whd_all(
+    env,
+    sigma,
+    @kernel.mk_app(sol, [cbvt_o(), cbvt_num(1)]),
+  )
   assert_true(
     @kernel.eq_constr(
       applied,
@@ -156,21 +148,16 @@ test "evarconv: occurs-check failure ?X =?= S ?X" {
   let sigma = @engine.EvarMap::from_env(env)
   let (sigma, ev) = @engine.new_evar(env, sigma, cbvt_nat())
   let flags = @pretyping.default_flags_of(@kernel.transparent_state_full)
-  match
-    @pretyping.evar_conv_x(flags, env, sigma, CONV, ev, cbvt_s(ev)) {
+  match @pretyping.evar_conv_x(flags, env, sigma, CONV, ev, cbvt_s(ev)) {
     Success(_) => fail("occurs check not detected")
     UnifFailure(sigma2, _) =>
       assert_true(sigma2.is_undefined(@engine.dest_evar(sigma2, ev).0))
   }
   assert_true(
-    evct_fails(() => ignore(
-      @pretyping.unify_delay(env, sigma, ev, cbvt_s(ev)),
-    )),
+    evct_fails(() => ignore(@pretyping.unify_delay(env, sigma, ev, cbvt_s(ev)))),
   )
   assert_true(
-    evct_fails(() => ignore(
-      @pretyping.unify(env, sigma, CONV, cbvt_s(ev), ev),
-    )),
+    evct_fails(() => ignore(@pretyping.unify(env, sigma, CONV, cbvt_s(ev), ev))),
   )
 }
 
@@ -179,9 +166,9 @@ test "evarconv: rigid mismatch fails" {
   let env = evct_env()
   let sigma = @engine.EvarMap::from_env(env)
   assert_true(
-    evct_fails(() => ignore(
-      @pretyping.unify_delay(env, sigma, cbvt_o(), cbvt_num(1)),
-    )),
+    evct_fails(() => {
+      ignore(@pretyping.unify_delay(env, sigma, cbvt_o(), cbvt_num(1)))
+    }),
   )
   // Conversion through delta: plus O (S O) == S O
   let _ = @pretyping.unify_delay(
@@ -190,7 +177,6 @@ test "evarconv: rigid mismatch fails" {
     cbvt_app(cbvt_plus(), [cbvt_o(), cbvt_num(1)]),
     cbvt_num(1),
   )
-
 }
 
 ///|
@@ -200,7 +186,7 @@ fn evct_kn(l : String) -> @kernel.Constant {
 
 ///|
 fn evct_ind(l : String) -> @kernel.Inductive {
-  { mind: evct_kn(l), idx: 0 }
+  { mind: evct_kn(l), idx: 0, }
 }
 
 ///|
@@ -234,18 +220,18 @@ fn evct_nat() -> @kernel.Constr {
 
 ///|
 fn evct_o() -> @kernel.Constr {
-  @kernel.mk_construct({ ind: evct_ind("nat"), idx: 1 })
+  @kernel.mk_construct({ ind: evct_ind("nat"), idx: 1, })
 }
 
 ///|
 fn evct_s(c : @kernel.Constr) -> @kernel.Constr {
-  @kernel.mk_app(@kernel.mk_construct({ ind: evct_ind("nat"), idx: 2 }), [c])
+  @kernel.mk_app(@kernel.mk_construct({ ind: evct_ind("nat"), idx: 2, }), [c])
 }
 
 ///|
 /// [fun r : R => match r with mkR x y => (Rel k) end] ([k] = 2 for x,
 /// 1 for y).
-fn evct_proj_body(k : Int) -> @kernel.Constr {
+fn evct_proj_body(k : Int32) -> @kernel.Constr {
   Lambda(
     cbvt_na("r"),
     @kernel.mk_ind(evct_ind("R")),
@@ -266,7 +252,7 @@ fn evct_proj_body(k : Int) -> @kernel.Constr {
       },
       NoInvert,
       Rel(1),
-      [{ names: [cbvt_na("x"), cbvt_na("y")], body: Rel(k) }],
+      [{ names: [cbvt_na("x"), cbvt_na("y")], body: Rel(k), }],
     ),
   )
 }
@@ -296,7 +282,7 @@ fn evct_cs_env() -> @kernel.Env raise {
   )
   let (_, senv) = @kernel.add_constant("px", cbvt_def(evct_proj_body(2)), senv)
   let (_, senv) = @kernel.add_constant("py", cbvt_def(evct_proj_body(1)), senv)
-  let mk_r = @kernel.mk_construct({ ind: evct_ind("R"), idx: 1 })
+  let mk_r = @kernel.mk_construct({ ind: evct_ind("R"), idx: 1, })
   let (_, senv) = @kernel.add_constant(
     "inst",
     cbvt_def(@kernel.mk_app(mk_r, [evct_s(evct_o()), evct_o()])),
@@ -314,10 +300,11 @@ fn evct_cs_env() -> @kernel.Env raise {
       }
       p
     }
-    let s = @pretyping.Structure::make(env, evct_ind("R"), @list.List([
-      proj("x"),
-      proj("y"),
-    ]))
+    let s = @pretyping.Structure::make(
+      env,
+      evct_ind("R"),
+      @list.List([proj("x"), proj("y")]),
+    )
     @pretyping.Structure::register(s)
     let sigma = @engine.EvarMap::from_env(env)
     let o = @pretyping.StructureInstance::make(
@@ -362,9 +349,7 @@ test "evarconv: canonical structure resolution px ?r =?= S O" {
   )
   // No canonical solution for [px ?r =?= O]
   assert_true(
-    evct_fails(() => ignore(
-      @pretyping.unify(env, sigma, CONV, lhs, evct_o()),
-    )),
+    evct_fails(() => ignore(@pretyping.unify(env, sigma, CONV, lhs, evct_o()))),
   )
 }
 
@@ -389,9 +374,9 @@ test "evarconv: unify_leq_delay with universe constraints" {
   // Set <= Type@{u} holds; Type@{u} <= Prop does not
   let _ = @pretyping.unify_leq_delay(env, sigma, @kernel.mk_set, tu)
   assert_true(
-    evct_fails(() => ignore(
-      @pretyping.unify_leq_delay(env, sigma, tu, @kernel.mk_prop),
-    )),
+    evct_fails(() => {
+      ignore(@pretyping.unify_leq_delay(env, sigma, tu, @kernel.mk_prop))
+    }),
   )
   // Type@{u+1} <= Type@{u} is inconsistent
   let tu1 = @kernel.mk_type(u.super_())

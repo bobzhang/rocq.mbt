@@ -55,7 +55,10 @@ pub type UnboundLtacVarMap = @sorted_map.SortedMap[String, Val]
 /// [ltac_var_map]: Ltac variable maps.
 pub(all) struct LtacVarMap {
   /// Ltac variables bound to constrs.
-  ltac_constrs : @sorted_map.SortedMap[String, (@list.List[String], @kernel.Constr)]
+  ltac_constrs : @sorted_map.SortedMap[
+    String,
+    (@list.List[String], @kernel.Constr),
+  ]
   /// Ltac variables bound to untyped constrs.
   ltac_uconstrs : @sorted_map.SortedMap[String, ClosedGlobConstr]
   /// Ltac variables bound to identifiers.

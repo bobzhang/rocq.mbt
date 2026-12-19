@@ -25,7 +25,7 @@
 fn next_notation_with_optional_scope_compare(
   inscope1 : NotationWithOptionalScope,
   inscope2 : NotationWithOptionalScope,
-) -> Int {
+) -> Int32 {
   match (inscope1, inscope2) {
     (LastLonelyNotation, LastLonelyNotation) => 0
     (LastLonelyNotation, _) => -1
@@ -36,13 +36,13 @@ fn next_notation_with_optional_scope_compare(
 
 ///|
 /// [notation_with_optional_scope_compare] (interp/notationextern.ml:28).
-pub impl Compare for NotationWithOptionalScope with compare(a, b) {
+pub impl Compare for NotationWithOptionalScope with fn compare(a, b) {
   next_notation_with_optional_scope_compare(a, b)
 }
 
 ///|
 /// [notation_compare] (interp/notationextern.ml:65): [NotationOrd].
-pub impl Compare for Notation with compare(a, b) {
+pub impl Compare for Notation with fn compare(a, b) {
   notation_compare(a, b)
 }
 
@@ -85,13 +85,14 @@ pub fn notation_entry_eq(s1 : NotationEntry, s2 : NotationEntry) -> Bool {
 
 ///|
 /// [notation_entry_compare]
-pub fn notation_entry_compare(s1 : NotationEntry, s2 : NotationEntry) -> Int {
+pub fn notation_entry_compare(s1 : NotationEntry, s2 : NotationEntry) -> Int32 {
   match (s1, s2) {
     (InConstrEntry, InConstrEntry) => 0
     (InConstrEntry, _) => -1
     (_, InConstrEntry) => 1
     // [CustomName.compare] = [KerName.compare]
-    (InCustomEntry(s1), InCustomEntry(s2)) => @kernel.KerName::raw_compare(s1, s2)
+    (InCustomEntry(s1), InCustomEntry(s2)) =>
+      @kernel.KerName::raw_compare(s1, s2)
   }
 }
 
@@ -128,7 +129,7 @@ pub fn notation_eq(ntn1 : Notation, ntn2 : Notation) -> Bool {
 
 ///|
 /// [notation_compare]
-pub fn notation_compare(ntn1 : Notation, ntn2 : Notation) -> Int {
+pub fn notation_compare(ntn1 : Notation, ntn2 : Notation) -> Int32 {
   let c = notation_entry_compare(ntn1.ntn_entry, ntn2.ntn_entry)
   if c != 0 {
     c
@@ -139,7 +140,7 @@ pub fn notation_compare(ntn1 : Notation, ntn2 : Notation) -> Int {
 
 ///|
 /// OCaml's [String.compare] (see [@clib.CString::compare]).
-fn next_string_compare(s1 : String, s2 : String) -> Int {
+fn next_string_compare(s1 : String, s2 : String) -> Int32 {
   @clib.CString::compare(s1, s2)
 }
 
@@ -148,7 +149,7 @@ fn next_string_compare(s1 : String, s2 : String) -> Int {
 pub fn specific_notation_compare(
   n1 : SpecificNotation,
   n2 : SpecificNotation,
-) -> Int {
+) -> Int32 {
   let (scope1, ntn1) = n1
   let (scope2, ntn2) = n2
   let c = next_notation_with_optional_scope_compare(scope1, scope2)
@@ -180,10 +181,8 @@ fn next_notation_binder_source_eq(
   s2 : NotationBinderSource,
 ) -> Bool {
   match (s1, s2) {
-    (
-      NtnBinderParsedAsSomeBinderKind(bk1),
-      NtnBinderParsedAsSomeBinderKind(bk2),
-    ) => notation_binder_kind_eq(bk1, bk2)
+    (NtnBinderParsedAsSomeBinderKind(bk1), NtnBinderParsedAsSomeBinderKind(bk2)) =>
+      notation_binder_kind_eq(bk1, bk2)
     (NtnBinderParsedAsBinder, NtnBinderParsedAsBinder) => true
     (NtnBinderParsedAsConstr(bk1), NtnBinderParsedAsConstr(bk2)) =>
       notation_binder_kind_eq(bk1, bk2)
@@ -252,7 +251,10 @@ fn next_var_attributes_eq(
 }
 
 ///|
-fn next_notation_var_kind_eq(t1 : NotationVarType, t2 : NotationVarType) -> Bool {
+fn next_notation_var_kind_eq(
+  t1 : NotationVarType,
+  t2 : NotationVarType,
+) -> Bool {
   match (t1, t2) {
     (NtnTypeVar(attr1, t1), NtnTypeVar(attr2, t2)) =>
       next_var_attributes_eq(attr1, attr2) && next_ntpe_eq(t1, t2)
@@ -346,7 +348,7 @@ priv enum NextKey {
 }
 
 ///|
-impl Compare for NextKey with compare(k1, k2) {
+impl Compare for NextKey with fn compare(k1, k2) {
   match (k1, k2) {
     // [GlobRef.UserOrd.compare], not the HMap key order
     (RefKey(gr1), RefKey(gr2)) => @kernel.GlobRef::raw_compare(gr1, gr2)
@@ -369,7 +371,7 @@ fn NextKey::canonize(k : NextKey) -> NextKey {
 /// [notation_applicative_status]
 #derive(Eq, Debug)
 pub(all) enum NotationApplicativeStatus {
-  AppBoundedNotation(Int)
+  AppBoundedNotation(Int32)
   AppUnboundedNotation
   NotAppNotation
 }
@@ -416,10 +418,14 @@ fn next_set_push(
   s : NextNotationSet,
 ) -> NextNotationSet {
   match s {
-    None => Some(Ref({ ntn_done: @list.List([]), ntn_todo: @list.List([(k, r)]) }))
+    None =>
+      Some(Ref({ ntn_done: @list.List([]), ntn_todo: @list.List([(k, r)]), }))
     Some(s) =>
       Some(
-        Ref({ ntn_done: s.val.ntn_done, ntn_todo: s.val.ntn_todo.prepend((k, r)) }),
+        Ref({
+          ntn_done: s.val.ntn_done,
+          ntn_todo: s.val.ntn_todo.prepend((k, r)),
+        }),
       )
   }
 }
@@ -455,10 +461,9 @@ fn next_set_force(s : NextNotationSetData) -> @list.List[NotationRule]? raise {
   if s.ntn_todo.is_empty() {
     None
   } else {
-    let cmp = (r1 : NotationRule, r2 : NotationRule) => strictly_finer_interpretation_than(
-      r1.not_patt,
-      r2.not_patt,
-    )
+    let cmp = (r1 : NotationRule, r2 : NotationRule) => {
+      strictly_finer_interpretation_than(r1.not_patt, r2.not_patt)
+    }
     // strictly finer interpretation are kept in front
     let fold = fn(
       accu : @list.List[NotationRule],
@@ -471,7 +476,8 @@ fn next_set_force(s : NextNotationSetData) -> @list.List[NotationRule]? raise {
           let rest = accu.filter(c => !cmp(c, ntn))
           finer.concat(rest.prepend(ntn))
         }
-        Sub => next_list_remove_first(rule => next_notation_rule_eq(ntn, rule), accu)
+        Sub =>
+          next_list_remove_first(rule => next_notation_rule_eq(ntn, rule), accu)
       }
     }
     Some(s.ntn_todo.rev().fold(init=s.ntn_done, fold))
@@ -486,7 +492,7 @@ fn next_set_repr(s : NextNotationSet) -> @list.List[NotationRule] raise {
       match next_set_force(r.val) {
         None => r.val.ntn_done
         Some(ans) => {
-          r.val = { ntn_done: ans, ntn_todo: @list.List([]) }
+          r.val = { ntn_done: ans, ntn_todo: @list.List([]), }
           ans
         }
       }
@@ -554,8 +560,7 @@ fn next_glob_constr_keys(c : @pretyping.GlobConstr) -> @list.List[NextKey] {
   match c.get() {
     GApp(c, _) =>
       match c.get() {
-        GRef(ref_, _) =>
-          @list.List([RefKey(@library.canonical_gr(ref_)), Oth])
+        GRef(ref_, _) => @list.List([RefKey(@library.canonical_gr(ref_)), Oth])
         _ => @list.List([Oth])
       }
     GProj((cst, _), _, _) =>
@@ -612,11 +617,9 @@ pub fn uninterp_notations(
   env : @kernel.Env,
   c : @pretyping.GlobConstr,
 ) -> @list.List[NotationRule] raise {
-  next_glob_constr_keys(c).flat_map(key => next_keymap_find(
-    env,
-    key,
-    next_notations_key_table.val,
-  ))
+  next_glob_constr_keys(c).flat_map(key => {
+    next_keymap_find(env, key, next_notations_key_table.val)
+  })
 }
 
 ///|
@@ -652,7 +655,7 @@ pub fn remove_uninterpretation(
   next_notations_key_table.val = next_keymap_remove(
     env,
     key,
-    { not_rule: rule, not_patt: pat, not_status: n },
+    { not_rule: rule, not_patt: pat, not_status: n, },
     next_notations_key_table.val,
   )
 }
@@ -668,7 +671,7 @@ pub fn declare_uninterpretation(
   next_notations_key_table.val = next_keymap_add(
     env,
     key,
-    { not_rule: rule, not_patt: pat, not_status: n },
+    { not_rule: rule, not_patt: pat, not_status: n, },
     next_notations_key_table.val,
   )
 }

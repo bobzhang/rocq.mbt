@@ -6,22 +6,22 @@
 // checkers of micromega_core.
 
 ///|
-fn prv_zx(i : Int) -> @micromega_core.PExpr[@micromega_core.Z] {
+fn prv_zx(i : Int32) -> @micromega_core.PExpr[@micromega_core.Z] {
   @micromega_core.PEX(@micromega_core.CamlToCoq::positive(i))
 }
 
 ///|
-fn prv_zc(n : Int) -> @micromega_core.PExpr[@micromega_core.Z] {
+fn prv_zc(n : Int32) -> @micromega_core.PExpr[@micromega_core.Z] {
   @micromega_core.PEc(@micromega_core.CamlToCoq::z(n))
 }
 
 ///|
-fn prv_qx(i : Int) -> @micromega_core.PExpr[@micromega_core.Q] {
+fn prv_qx(i : Int32) -> @micromega_core.PExpr[@micromega_core.Q] {
   @micromega_core.PEX(@micromega_core.CamlToCoq::positive(i))
 }
 
 ///|
-fn prv_qc(n : Int, d : Int) -> @micromega_core.PExpr[@micromega_core.Q] {
+fn prv_qc(n : Int32, d : Int32) -> @micromega_core.PExpr[@micromega_core.Q] {
   @micromega_core.PEc(@micromega_core.CamlToCoq::q(prv_q(n, d)))
 }
 
@@ -38,7 +38,7 @@ fn prv_pp_q(o : StringBuilder, q : @micromega_core.Q) -> Unit {
 /// outcome
 fn prv_run_z(
   prover : (
-    Int,
+    Int32,
     @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)],
   ) -> ZRes raise,
   l : Array[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)],
@@ -60,7 +60,7 @@ fn prv_run_z(
 /// As [prv_run_z] over Q, with [q_weak_checker]
 fn prv_run_q(
   prover : (
-    Int,
+    Int32,
     @list.List[(@micromega_core.PExpr[@micromega_core.Q], @micromega_core.Op1)],
   ) -> QRes raise,
   l : Array[(@micromega_core.PExpr[@micromega_core.Q], @micromega_core.Op1)],
@@ -70,7 +70,10 @@ fn prv_run_q(
   match prover(10, input) {
     Prf(prf) => {
       let ok = @micromega_core.q_weak_checker(nl, prf)
-      prv_str((o, e) => @micromega_core.McPrinter::pp_psatz(prv_pp_q, o, e), prf) +
+      prv_str(
+        (o, e) => @micromega_core.McPrinter::pp_psatz(prv_pp_q, o, e),
+        prf,
+      ) +
       (if ok { " (checked)" } else { " (INVALID)" })
     }
     Model(_) => "Model"
@@ -84,7 +87,10 @@ test "certificate: lia, x >= 0 /\\ -x - 1 >= 0" {
   inspect(
     prv_run_z(Certificate::lia, [
       (x, @micromega_core.NonStrict),
-      (@micromega_core.PEsub(@micromega_core.PEopp(x), prv_zc(1)), @micromega_core.NonStrict),
+      (
+        @micromega_core.PEsub(@micromega_core.PEopp(x), prv_zc(1)),
+        @micromega_core.NonStrict,
+      ),
     ]),
     content=(
       #|R[((In 1)%nat [+] (In 0)%nat),D] (checked)
@@ -97,7 +103,10 @@ test "certificate: lia, 2x = 1 (cutting plane)" {
   let x = prv_zx(1)
   inspect(
     prv_run_z(Certificate::lia, [
-      (@micromega_core.PEsub(@micromega_core.PEmul(prv_zc(2), x), prv_zc(1)), @micromega_core.Equal),
+      (
+        @micromega_core.PEsub(@micromega_core.PEmul(prv_zc(2), x), prv_zc(1)),
+        @micromega_core.Equal,
+      ),
     ]),
     content=(
       #|C[(In 0)%nat,D] (checked)
@@ -106,8 +115,14 @@ test "certificate: lia, 2x = 1 (cutting plane)" {
   // 3x - 1 >= 0 /\ 2 - 3x >= 0
   inspect(
     prv_run_z(Certificate::lia, [
-      (@micromega_core.PEsub(@micromega_core.PEmul(prv_zc(3), x), prv_zc(1)), @micromega_core.NonStrict),
-      (@micromega_core.PEsub(prv_zc(2), @micromega_core.PEmul(prv_zc(3), x)), @micromega_core.NonStrict),
+      (
+        @micromega_core.PEsub(@micromega_core.PEmul(prv_zc(3), x), prv_zc(1)),
+        @micromega_core.NonStrict,
+      ),
+      (
+        @micromega_core.PEsub(prv_zc(2), @micromega_core.PEmul(prv_zc(3), x)),
+        @micromega_core.NonStrict,
+      ),
     ]),
     content=(
       #|C[(In 1)%nat,C[(In 1)%nat,R[((In 1)%nat [+] (In 0)%nat),D]]] (checked)
@@ -125,7 +140,10 @@ test "certificate: lia, x <= y /\\ y <= z /\\ z < x" {
     prv_run_z(Certificate::lia, [
       (@micromega_core.PEsub(y, x), @micromega_core.NonStrict),
       (@micromega_core.PEsub(z, y), @micromega_core.NonStrict),
-      (@micromega_core.PEsub(@micromega_core.PEsub(x, z), prv_zc(1)), @micromega_core.NonStrict),
+      (
+        @micromega_core.PEsub(@micromega_core.PEsub(x, z), prv_zc(1)),
+        @micromega_core.NonStrict,
+      ),
     ]),
     content=(
       #|R[((In 2)%nat [+] ((In 1)%nat [+] (In 0)%nat)),D] (checked)
@@ -146,19 +164,28 @@ test "certificate: nlia, x * x < 0" {
   let x = prv_zx(1)
   // -x*x > 0 is -x*x - 1 >= 0 over Z
   let h = (
-    @micromega_core.PEsub(@micromega_core.PEopp(@micromega_core.PEmul(x, x)), prv_zc(1)),
+    @micromega_core.PEsub(
+      @micromega_core.PEopp(@micromega_core.PEmul(x, x)),
+      prv_zc(1),
+    ),
     @micromega_core.NonStrict,
   )
-  inspect(prv_run_z(Certificate::nlia, [h]), content=(
-    #|R[(((Pc 1^2) [*] (In 0)%nat) [+] (PX(Pc 1,1,Pc 0)^2)),D] (checked)
-  ))
+  inspect(
+    prv_run_z(Certificate::nlia, [h]),
+    content=(
+      #|R[(((Pc 1^2) [*] (In 0)%nat) [+] (PX(Pc 1,1,Pc 0)^2)),D] (checked)
+    ),
+  )
   // lia does not know squares
   inspect(prv_run_z(Certificate::lia, [h]), content="Unknown")
   // nlia on a linear goal
   inspect(
     prv_run_z(Certificate::nlia, [
       (x, @micromega_core.NonStrict),
-      (@micromega_core.PEsub(@micromega_core.PEopp(x), prv_zc(1)), @micromega_core.NonStrict),
+      (
+        @micromega_core.PEsub(@micromega_core.PEopp(x), prv_zc(1)),
+        @micromega_core.NonStrict,
+      ),
     ]),
     content=(
       #|R[((In 1)%nat [+] (In 0)%nat),D] (checked)
@@ -168,7 +195,10 @@ test "certificate: nlia, x * x < 0" {
   let y = prv_zx(2)
   inspect(
     prv_run_z(Certificate::nlia, [
-      (@micromega_core.PEsub(@micromega_core.PEmul(x, y), prv_zc(1)), @micromega_core.NonStrict),
+      (
+        @micromega_core.PEsub(@micromega_core.PEmul(x, y), prv_zc(1)),
+        @micromega_core.NonStrict,
+      ),
       (x, @micromega_core.Equal),
     ]),
     content=(
@@ -194,7 +224,13 @@ test "certificate: lra over Q" {
   // 2x - 1 = 0 is satisfiable over Q
   inspect(
     prv_run_q(Certificate::linear_prover_with_cert, [
-      (@micromega_core.PEsub(@micromega_core.PEmul(prv_qc(2, 1), x), prv_qc(1, 1)), @micromega_core.Equal),
+      (
+        @micromega_core.PEsub(
+          @micromega_core.PEmul(prv_qc(2, 1), x),
+          prv_qc(1, 1),
+        ),
+        @micromega_core.Equal,
+      ),
     ]),
     content="Unknown",
   )
@@ -212,7 +248,10 @@ test "certificate: lra over Q" {
   // nra: x * x < 0
   inspect(
     prv_run_q(Certificate::nlinear_prover, [
-      (@micromega_core.PEopp(@micromega_core.PEmul(x, x)), @micromega_core.Strict),
+      (
+        @micromega_core.PEopp(@micromega_core.PEmul(x, x)),
+        @micromega_core.Strict,
+      ),
     ]),
     content=(
       #|((In 0)%nat [+] (PX(Pc 1/1,1,Pc 0/1)^2)) (checked)
@@ -239,19 +278,37 @@ test "certificate: q_cert_of_pos and z_cert_of_pos" {
   )
   let zc = Certificate::z_cert_of_pos(pos)
   inspect(
-    prv_str((o, e) => @micromega_core.McPrinter::pp_psatz(@micromega_core.McPrinter::pp_z, o, e), zc),
+    prv_str(
+      (o, e) => {
+        @micromega_core.McPrinter::pp_psatz(
+          @micromega_core.McPrinter::pp_z,
+          o,
+          e,
+        )
+      },
+      zc,
+    ),
     content=(
       #|(((2)%positive [*] (In 0)%nat) [+] (PX(Pc 1,1,Pc 0)^2))
     ),
   )
   // the constant 1 of an Eqmul is dropped by z_cert_of_pos; 0 is PsatzZ
   let pos = @micromega_core.Sum(
-    @micromega_core.Eqmul(@micromega_core.Const(prv_qi(1)), @micromega_core.Axiom_eq(1)),
+    @micromega_core.Eqmul(
+      @micromega_core.Const(prv_qi(1)),
+      @micromega_core.Axiom_eq(1),
+    ),
     @micromega_core.Rational_lt(prv_qi(0)),
   )
   inspect(
     prv_str(
-      (o, e) => @micromega_core.McPrinter::pp_psatz(@micromega_core.McPrinter::pp_z, o, e),
+      (o, e) => {
+        @micromega_core.McPrinter::pp_psatz(
+          @micromega_core.McPrinter::pp_z,
+          o,
+          e,
+        )
+      },
       Certificate::z_cert_of_pos(pos),
     ),
     content=(
@@ -259,7 +316,10 @@ test "certificate: q_cert_of_pos and z_cert_of_pos" {
     ),
   )
   inspect(
-    prv_str((o, e) => @micromega_core.McPrinter::pp_psatz(prv_pp_q, o, e), Certificate::q_cert_of_pos(pos)),
+    prv_str(
+      (o, e) => @micromega_core.McPrinter::pp_psatz(prv_pp_q, o, e),
+      Certificate::q_cert_of_pos(pos),
+    ),
     content=(
       #|( Pc 1/1 [*] (In 1)%nat)
     ),
@@ -280,7 +340,13 @@ test "certificate: q_cert_of_pos and z_cert_of_pos" {
       @micromega_core.Square(@micromega_core.Var(v)),
     )
     prv_str(
-      (o, e) => @micromega_core.McPrinter::pp_psatz(@micromega_core.McPrinter::pp_z, o, e),
+      (o, e) => {
+        @micromega_core.McPrinter::pp_psatz(
+          @micromega_core.McPrinter::pp_z,
+          o,
+          e,
+        )
+      },
       c,
     )
   }

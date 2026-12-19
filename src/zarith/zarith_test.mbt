@@ -4,7 +4,7 @@
 // the special values 1/0, -1/0 and 0/0).
 
 ///|
-fn zt(i : Int) -> @bigint.BigInt {
+fn zt(i : Int32) -> @bigint.BigInt {
   @zarith.z_of_int(i)
 }
 
@@ -25,12 +25,15 @@ test "Z: divisions" {
       "\{a}/\{b}: div \{zs(q)} rem \{zs(r)} ediv \{zs(eq)} erem \{zs(er)} fdiv \{zs(@zarith.z_fdiv(zt(a), zt(b)))} cdiv \{zs(@zarith.z_cdiv(zt(a), zt(b)))}",
     )
   }
-  inspect(out.join("\n"), content=(
-    #|7/2: div 3 rem 1 ediv 3 erem 1 fdiv 3 cdiv 4
-    #|-7/2: div -3 rem -1 ediv -4 erem 1 fdiv -4 cdiv -3
-    #|7/-2: div -3 rem 1 ediv -3 erem 1 fdiv -4 cdiv -3
-    #|-7/-2: div 3 rem -1 ediv 4 erem 1 fdiv 3 cdiv 4
-  ))
+  inspect(
+    out.join("\n"),
+    content=(
+      #|7/2: div 3 rem 1 ediv 3 erem 1 fdiv 3 cdiv 4
+      #|-7/2: div -3 rem -1 ediv -4 erem 1 fdiv -4 cdiv -3
+      #|7/-2: div -3 rem 1 ediv -3 erem 1 fdiv -4 cdiv -3
+      #|-7/-2: div 3 rem -1 ediv 4 erem 1 fdiv 3 cdiv 4
+    ),
+  )
 }
 
 ///|
@@ -48,11 +51,11 @@ test "Z: gcd, lcm, pow, printing" {
       #|[6, 5, 12, 0, -27, -123]
     ),
   )
-  let r : Result[@bigint.BigInt, Error] = try Ok(@zarith.z_pow(zt(2), -1)) catch {
+  let r : Result[@bigint.BigInt, Error] = Ok(@zarith.z_pow(zt(2), -1)) catch {
     e => Err(e)
   }
   inspect(r is Err(_), content="true")
-  let o : Result[Int, Error] = try Ok(@zarith.z_to_int(@zarith.z_pow(zt(2), 40))) catch {
+  let o : Result[Int32, Error] = Ok(@zarith.z_to_int(@zarith.z_pow(zt(2), 40))) catch {
     e => Err(e)
   }
   inspect(o is Err(_), content="true")

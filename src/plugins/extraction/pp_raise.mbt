@@ -47,7 +47,7 @@ fn[A] bk_prlist_with_sep(
 /// [Pp.prvecti_with_sep sep elem v]
 fn[A] bk_prvecti_with_sep(
   sep : () -> @lib.Pp,
-  elem : (Int, A) -> @lib.Pp raise?,
+  elem : (Int32, A) -> @lib.Pp raise?,
   v : Array[A],
 ) -> @lib.Pp raise? {
   let res = []
@@ -60,7 +60,10 @@ fn[A] bk_prvecti_with_sep(
 
 ///|
 /// [Pp.prvecti elem v]
-fn[A] bk_prvecti(elem : (Int, A) -> @lib.Pp raise?, v : Array[A]) -> @lib.Pp raise? {
+fn[A] bk_prvecti(
+  elem : (Int32, A) -> @lib.Pp raise?,
+  v : Array[A],
+) -> @lib.Pp raise? {
   bk_prvecti_with_sep(@lib.mt, elem, v)
 }
 

@@ -18,8 +18,7 @@ pub let funind_plugin_name : String = "rocq-runtime.plugins.funind"
 /// The declaration of the plugin to Mltop ([DECLARE PLUGIN]; called from
 /// init_order.mbt).
 fn funind_plugin_declare() -> Unit {
-  @vernac.Mltop::declare_static_plugin(
-    funind_plugin_name,
-    deps=["rocq-runtime.plugins.ltac", "rocq-runtime.plugins.extraction"],
-  )
+  @vernac.Mltop::declare_static_plugin(funind_plugin_name, deps=[
+    "rocq-runtime.plugins.ltac", "rocq-runtime.plugins.extraction",
+  ])
 }

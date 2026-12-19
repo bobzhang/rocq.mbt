@@ -78,7 +78,9 @@ pub fn Env::push_subgraph(self : Env, ctx : ContextSet) -> Env raise {
   if !ctx.constraints.is_empty() {
     let restricted = restrict_subgraph(ctx.levels, ctx.constraints)
     if !g.check_constraints(restricted) {
-      @lib.anomaly(@lib.str("Local constraints imply new transitive constraints."))
+      @lib.anomaly(
+        @lib.str("Local constraints imply new transitive constraints."),
+      )
     }
   }
   self.set_universes(newg)
@@ -111,7 +113,7 @@ fn check_section_variables(
     Some(body) => {
       let ids_def = env.global_vars_set(body)
       let inferred_vars = env.really_needed(type_vars.union(ids_def))
-      if !inferred_vars.subset(declared_vars) {
+      if !inferred_vars.is_subset(declared_vars) {
         raise TypeError(
           env,
           UndeclaredUsedVariables(
@@ -520,10 +522,7 @@ pub fn[A] check_delayed(
   let uctx = uctx.union(uctx2)
   let (env, univs) = match univs {
     Monomorphic =>
-      (
-        env.push_context_set_declared(uctx),
-        PrivateMonomorphic(uctx),
-      )
+      (env.push_context_set_declared(uctx), PrivateMonomorphic(uctx))
     Polymorphic(_) => {
       guard! valid_signatures == 0
       (env.push_subgraph(uctx), PrivatePolymorphic(uctx))
@@ -537,7 +536,7 @@ pub fn[A] check_delayed(
     guard physical_equal(eff_body.self_(), j.uj_val) else {
       abort("check_delayed")
     }
-    let j = { uj_val: hbody.self_(), uj_type: j.uj_type }
+    let j = { uj_val: hbody.self_(), uj_type: j.uj_type, }
     check_cast(eff_env, j, DEFAULTcast, tyj)
   }
   let declared = if env.named_context().is_empty() {
@@ -591,7 +590,7 @@ pub fn infer_local_def(
 pub fn Env::push_context_set_declared(
   self : Env,
   ctx : ContextSet,
-  strict? : Bool = false,
+  strict~ : Bool = false,
 ) -> Env raise {
   let mut g = self.universes()
   for v in ctx.levels {

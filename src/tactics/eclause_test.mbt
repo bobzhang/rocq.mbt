@@ -3,7 +3,7 @@
 
 ///|
 fn eclause_test_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -17,17 +17,20 @@ fn eclause_test_nat() -> (@kernel.Inductive, @kernel.Constr) raise {
 ///|
 fn eclause_test_o() -> @kernel.Constr raise {
   let (ind, _) = eclause_test_nat()
-  @kernel.mk_construct({ ind, idx: 1 })
+  @kernel.mk_construct({ ind, idx: 1, })
 }
 
 ///|
 fn eclause_test_s(c : @kernel.Constr) -> @kernel.Constr raise {
   let (ind, _) = eclause_test_nat()
-  @kernel.mk_app(@kernel.mk_construct({ ind, idx: 2 }), [c])
+  @kernel.mk_app(@kernel.mk_construct({ ind, idx: 2, }), [c])
 }
 
 ///|
-fn eclause_test_eq(x : @kernel.Constr, y : @kernel.Constr) -> @kernel.Constr raise {
+fn eclause_test_eq(
+  x : @kernel.Constr,
+  y : @kernel.Constr,
+) -> @kernel.Constr raise {
   let (_, nat) = eclause_test_nat()
   match @library.lib_ref("core.eq.type") {
     IndRef(ind) => @kernel.mk_app(@kernel.mk_ind(ind), [nat, x, y])
@@ -39,7 +42,8 @@ fn eclause_test_eq(x : @kernel.Constr, y : @kernel.Constr) -> @kernel.Constr rai
 fn eclause_test_eq_refl(x : @kernel.Constr) -> @kernel.Constr raise {
   let (_, nat) = eclause_test_nat()
   match @library.lib_ref("core.eq.type") {
-    IndRef(ind) => @kernel.mk_app(@kernel.mk_construct({ ind, idx: 1 }), [nat, x])
+    IndRef(ind) =>
+      @kernel.mk_app(@kernel.mk_construct({ ind, idx: 1, }), [nat, x])
     _ => fail("eq")
   }
 }
@@ -70,9 +74,11 @@ fn eclause_test_type() -> @kernel.Constr raise {
 ///|
 fn eclause_test_names(cl : @tactics.EClause) -> String {
   cl.cl_holes
-  .map(h => match h.hole_name {
-    Name(id) => id + (if h.hole_deps { "(dep)" } else { "" })
-    Anonymous => "_"
+  .map(h => {
+    match h.hole_name {
+      Name(id) => id + (if h.hole_deps { "(dep)" } else { "" })
+      Anonymous => "_"
+    }
   })
   .to_array()
   .join(" ")
@@ -132,7 +138,10 @@ test "eclause: make_evar_clause" {
       inspect(
         @kernel.eq_constr(
           a,
-          eclause_test_eq(cl1.cl_holes.nth(0).unwrap().hole_evar, eclause_test_o()),
+          eclause_test_eq(
+            cl1.cl_holes.nth(0).unwrap().hole_evar,
+            eclause_test_o(),
+          ),
         ),
         content="true",
       )
@@ -171,10 +180,9 @@ test "eclause: solve_evar_clause" {
   let sigma = @engine.EvarMap::from_env(env)
   let (sigma1, cl) = @tactics.make_evar_clause(env, sigma, eclause_test_type())
   let holes = cl.cl_holes.to_array()
-  let value = (sigma : @engine.EvarMap, h : @tactics.EClauseHole) => @engine.nf_evar(
-    sigma,
-    h.hole_evar,
-  )
+  let value = (sigma : @engine.EvarMap, h : @tactics.EClauseHole) => {
+    @engine.nf_evar(sigma, h.hole_evar)
+  }
   // NoBindings
   let s0 = @tactics.solve_evar_clause(env, sigma1, false, cl, NoBindings)
   inspect(s0.is_undefined(holes[0].hole_evar_key), content="true")
@@ -191,9 +199,15 @@ test "eclause: solve_evar_clause" {
       ]),
     ),
   )
-  inspect(@kernel.eq_constr(value(s1, holes[0]), eclause_test_o()), content="true")
   inspect(
-    @kernel.eq_constr(value(s1, holes[1]), eclause_test_eq_refl(eclause_test_o())),
+    @kernel.eq_constr(value(s1, holes[0]), eclause_test_o()),
+    content="true",
+  )
+  inspect(
+    @kernel.eq_constr(
+      value(s1, holes[1]),
+      eclause_test_eq_refl(eclause_test_o()),
+    ),
     content="true",
   )
   // implicit: only the dependent holes ([n])
@@ -229,15 +243,17 @@ test "eclause: solve_evar_clause" {
     content="true",
   )
   inspect(
-    eclause_test_msg(() => ignore(
-      @tactics.solve_evar_clause(
-        env,
-        sigma3,
-        true,
-        cl3,
-        ImplicitBindings(@list.List([eclause_test_o()])),
-      ),
-    )),
+    eclause_test_msg(() => {
+      ignore(
+        @tactics.solve_evar_clause(
+          env,
+          sigma3,
+          true,
+          cl3,
+          ImplicitBindings(@list.List([eclause_test_o()])),
+        ),
+      )
+    }),
     content="Not the right number of missing arguments (expected 0).",
   )
 }
@@ -247,13 +263,21 @@ test "eclause: binding errors" {
   let env = tt_setup()
   let sigma = @engine.EvarMap::from_env(env)
   let (sigma1, cl) = @tactics.make_evar_clause(env, sigma, eclause_test_type())
-  let solve = (bl : @list.List[
-    @lib.CAst[(@proofs.QuantifiedHypothesis, @kernel.Constr)],
-  ]) => eclause_test_msg(() => ignore(
-    @tactics.solve_evar_clause(env, sigma1, false, cl, ExplicitBindings(bl)),
-  ))
+  let solve = (
+    bl : @list.List[@lib.CAst[(@proofs.QuantifiedHypothesis, @kernel.Constr)]],
+  ) => {
+    eclause_test_msg(() => {
+      ignore(
+        @tactics.solve_evar_clause(env, sigma1, false, cl, ExplicitBindings(bl)),
+      )
+    })
+  }
   inspect(
-    solve(@list.List([eclause_test_binding(eclause_test_named("m"), eclause_test_o())])),
+    solve(
+      @list.List([
+        eclause_test_binding(eclause_test_named("m"), eclause_test_o()),
+      ]),
+    ),
     content="No such bound variable m (possible names are: n and H).",
   )
   inspect(
@@ -283,17 +307,21 @@ test "eclause: binding errors" {
     content="The position 1 occurs more than once in binding list.",
   )
   inspect(
-    eclause_test_msg(() => @tactics.explain_no_such_bound_variable(
-      @list.List([]),
-      @lib.CAst::make("x"),
-    )),
+    eclause_test_msg(() => {
+      @tactics.explain_no_such_bound_variable(
+        @list.List([]),
+        @lib.CAst::make("x"),
+      )
+    }),
     content="No such bound variable x (no bound variables at all in the expression).",
   )
   inspect(
-    eclause_test_msg(() => @tactics.explain_no_such_bound_variable(
-      @list.List(["y"]),
-      @lib.CAst::make("x"),
-    )),
+    eclause_test_msg(() => {
+      @tactics.explain_no_such_bound_variable(
+        @list.List(["y"]),
+        @lib.CAst::make("x"),
+      )
+    }),
     content="No such bound variable x (possible name is: y).",
   )
   // a binder already defined with another value
@@ -303,25 +331,29 @@ test "eclause: binding errors" {
     false,
     cl,
     ExplicitBindings(
-      @list.List([eclause_test_binding(eclause_test_named("n"), eclause_test_o())]),
+      @list.List([
+        eclause_test_binding(eclause_test_named("n"), eclause_test_o()),
+      ]),
     ),
   )
-  let msg = eclause_test_msg(() => ignore(
-    @tactics.solve_evar_clause(
-      env,
-      s1,
-      false,
-      cl,
-      ExplicitBindings(
-        @list.List([
-          eclause_test_binding(
-            eclause_test_named("n"),
-            eclause_test_s(eclause_test_o()),
-          ),
-        ]),
+  let msg = eclause_test_msg(() => {
+    ignore(
+      @tactics.solve_evar_clause(
+        env,
+        s1,
+        false,
+        cl,
+        ExplicitBindings(
+          @list.List([
+            eclause_test_binding(
+              eclause_test_named("n"),
+              eclause_test_s(eclause_test_o()),
+            ),
+          ]),
+        ),
       ),
-    ),
-  ))
+    )
+  })
   inspect(
     msg.has_prefix("Binder already defined with incompatible value:"),
     content="true",
@@ -340,9 +372,11 @@ test "eclause: check_evar_clause" {
   } catch {
     @proofs.RefinerError(_, _, UnresolvedBindings(names)) =>
       names
-      .map(n => match n {
-        Name(id) => id
-        Anonymous => "_"
+      .map(n => {
+        match n {
+          Name(id) => id
+          Anonymous => "_"
+        }
       })
       .to_array()
       .join(",")

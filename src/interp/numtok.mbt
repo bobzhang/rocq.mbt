@@ -41,12 +41,12 @@ pub(all) enum Exp[A] {
 }
 
 ///|
-fn string_del_head(n : Int, s : String) -> String {
+fn string_del_head(n : Int32, s : String) -> String {
   s.unsafe_substring(start=n, end=s.length())
 }
 
 ///|
-fn char_at(s : String, i : Int) -> Char {
+fn char_at(s : String, i : Int32) -> Char {
   s.get_char(i).unwrap()
 }
 
@@ -54,8 +54,8 @@ fn char_at(s : String, i : Int) -> Char {
 /// [UnsignedNat.t]: a non-empty sequence of digits (which may contain "_"),
 /// or hexdigits when starting with "0x" or "0X".
 #derive(Eq, Compare, Hash, Debug)
-pub struct UnsignedNat {
-  priv s : String
+struct UnsignedNat {
+  s : String
 }
 
 ///|
@@ -63,7 +63,9 @@ pub struct UnsignedNat {
 pub fn UnsignedNat::of_string(s : String) -> UnsignedNat {
   guard s.length() > 0 else { abort("UnsignedNat.of_string: empty") }
   let c = char_at(s, 0)
-  guard c >= '0' && c <= '9' else { abort("UnsignedNat.of_string: not a digit") }
+  guard c >= '0' && c <= '9' else {
+    abort("UnsignedNat.of_string: not a digit")
+  }
   { s, }
 }
 
@@ -78,7 +80,13 @@ fn unsigned_nat_to_string(s : String) -> String {
   let buf = StringBuilder()
   for c in s {
     if c != '_' {
-      buf.write_char(if c >= 'A' && c <= 'Z' { (c.to_int() + 32).unsafe_to_char() } else { c })
+      buf.write_char(
+        if c >= 'A' && c <= 'Z' {
+          (c.to_int() + 32).unsafe_to_char()
+        } else {
+          c
+        },
+      )
     }
   }
   buf.to_string()
@@ -113,7 +121,7 @@ pub fn UnsignedNat::classify(self : UnsignedNat) -> NumClass {
 
 ///|
 /// Comparing two raw numbers (base 10 or 16, big-endian, non-negative).
-fn raw_compare(s : String, s2 : String) -> Int {
+fn raw_compare(s : String, s2 : String) -> Int32 {
   let l = s.length()
   let l2 = s2.length()
   if l < l2 {
@@ -136,7 +144,7 @@ fn raw_compare(s : String, s2 : String) -> Int {
 }
 
 ///|
-fn unsigned_nat_compare_raw(n : String, d : String) -> Int {
+fn unsigned_nat_compare_raw(n : String, d : String) -> Int32 {
   guard classify_string(d) == CDec else {
     abort("UnsignedNat.compare: second argument must be decimal")
   }
@@ -152,7 +160,7 @@ fn unsigned_nat_compare_raw(n : String, d : String) -> Int {
 
 ///|
 /// [UnsignedNat.compare] (the second argument must be decimal).
-pub fn UnsignedNat::compare(self : UnsignedNat, d : UnsignedNat) -> Int {
+pub fn UnsignedNat::compare(self : UnsignedNat, d : UnsignedNat) -> Int32 {
   unsigned_nat_compare_raw(self.s, d.s)
 }
 
@@ -253,7 +261,7 @@ fn string_of_nonneg_bigint(c : NumClass, n : @bigint.BigInt) -> String {
 pub fn signed_nat_of_bigint(c : NumClass, n : @bigint.BigInt) -> SignedNat {
   let zero = @bigint.BigInt::from_int(0)
   let (sign, n) = if n < zero { (SMinus, -n) } else { (SPlus, n) }
-  (sign, { s: string_of_nonneg_bigint(c, n) })
+  (sign, { s: string_of_nonneg_bigint(c, n), })
 }
 
 ///|
@@ -279,13 +287,13 @@ pub fn NumUnsigned::equal(self : NumUnsigned, n2 : NumUnsigned) -> Bool {
 }
 
 ///|
-pub impl Eq for NumUnsigned with equal(self, other) {
+pub impl Eq for NumUnsigned with fn equal(self, other) {
   NumUnsigned::equal(self, other)
 }
 
 ///|
 /// [Unsigned.compare]
-pub fn NumUnsigned::compare(self : NumUnsigned, n2 : NumUnsigned) -> Int {
+pub fn NumUnsigned::compare(self : NumUnsigned, n2 : NumUnsigned) -> Int32 {
   let c = self.int.compare(n2.int)
   if c != 0 {
     c
@@ -300,7 +308,7 @@ pub fn NumUnsigned::compare(self : NumUnsigned, n2 : NumUnsigned) -> Int {
 }
 
 ///|
-pub impl Compare for NumUnsigned with compare(self, other) {
+pub impl Compare for NumUnsigned with fn compare(self, other) {
   NumUnsigned::compare(self, other)
 }
 
@@ -409,7 +417,7 @@ pub fn NumUnsigned::parse(s : @gramlib.Stream[Unit, Char]) -> NumUnsigned {
       }
     _ => ""
   }
-  { int: i, frac: f, exp: e }
+  { int: i, frac: f, exp: e, }
 }
 
 ///|
@@ -529,7 +537,7 @@ pub fn signed_of_int_frac_and_exponent(
       }
     }
   }
-  (sign, { int: int.s, frac, exp })
+  (sign, { int: int.s, frac, exp, })
 }
 
 ///|
@@ -537,15 +545,15 @@ pub fn signed_of_int_frac_and_exponent(
 pub fn signed_to_int_frac_and_exponent(
   n : Signed,
 ) -> (SignedNat, UnsignedNat?, SignedNat?) {
-  let (sign, { int, frac, exp }) = n
+  let (sign, { int, frac, exp, }) = n
   let e = if exp == "" {
     None
   } else {
     Some(
       match char_at(exp, 1) {
-        '-' => (SMinus, { s: string_del_head(2, exp) })
-        '+' => (SPlus, { s: string_del_head(2, exp) })
-        _ => (SPlus, { s: string_del_head(1, exp) })
+        '-' => (SMinus, { s: string_del_head(2, exp), })
+        '+' => (SPlus, { s: string_del_head(2, exp), })
+        _ => (SPlus, { s: string_del_head(1, exp), })
       },
     )
   }
@@ -554,24 +562,24 @@ pub fn signed_to_int_frac_and_exponent(
   } else {
     Some(
       match classify_string(int) {
-        CDec => { s: frac }
-        CHex => { s: "0x" + frac }
+        CDec => { s: frac, }
+        CHex => { s: "0x" + frac, }
       },
     )
   }
-  ((sign, { s: int }), f, e)
+  ((sign, { s: int, }), f, e)
 }
 
 ///|
 /// [Signed.of_nat]
 pub fn signed_of_nat(i : UnsignedNat) -> Signed {
-  (SPlus, { int: i.s, frac: "", exp: "" })
+  (SPlus, { int: i.s, frac: "", exp: "", })
 }
 
 ///|
 /// [Signed.of_int]
 pub fn signed_of_int(n : SignedNat) -> Signed {
-  (n.0, { int: n.1.s, frac: "", exp: "" })
+  (n.0, { int: n.1.s, frac: "", exp: "", })
 }
 
 ///|
@@ -585,7 +593,7 @@ pub fn signed_of_int_string(s : String) -> Signed {
 /// [Signed.to_int]
 pub fn signed_to_int(n : Signed) -> SignedNat? {
   match n {
-    (s, { int: i, frac: "", exp: "" }) => Some((s, { s: i }))
+    (s, { int: i, frac: "", exp: "", }) => Some((s, { s: i, }))
     _ => None
   }
 }
@@ -668,8 +676,8 @@ pub fn signed_to_string(n : Signed) -> String {
 /// [Signed.to_bigint]: when the number denotes an integer.
 pub fn signed_to_bigint(n : Signed) -> @bigint.BigInt? {
   match n {
-    (sign, { int: i, frac: "", exp: "" }) =>
-      Some(signed_nat_to_bigint((sign, { s: unsigned_nat_to_string(i) })))
+    (sign, { int: i, frac: "", exp: "", }) =>
+      Some(signed_nat_to_bigint((sign, { s: unsigned_nat_to_string(i), })))
     _ => None
   }
 }
@@ -686,19 +694,23 @@ pub fn signed_of_bigint(c : NumClass, n : @bigint.BigInt) -> Signed {
 pub fn signed_to_bigint_and_exponent(
   n : Signed,
 ) -> (@bigint.BigInt, Exp[@bigint.BigInt]) {
-  let (s, { int, frac, exp }) = n
+  let (s, { int, frac, exp, }) = n
   let c = classify_string(int)
   let int = unsigned_nat_to_string(int)
   let frac = unsigned_nat_to_string(frac)
-  let i = signed_nat_to_bigint((s, { s: int + frac }))
+  let i = signed_nat_to_bigint((s, { s: int + frac, }))
   let e = if exp == "" {
     @bigint.BigInt::from_int(0)
   } else {
     match char_at(exp, 1) {
-      '+' => bigint_of_zarith_string(unsigned_nat_to_string(string_del_head(2, exp)))
+      '+' =>
+        bigint_of_zarith_string(unsigned_nat_to_string(string_del_head(2, exp)))
       '-' =>
-        -bigint_of_zarith_string(unsigned_nat_to_string(string_del_head(2, exp)))
-      _ => bigint_of_zarith_string(unsigned_nat_to_string(string_del_head(1, exp)))
+        -bigint_of_zarith_string(
+          unsigned_nat_to_string(string_del_head(2, exp)),
+        )
+      _ =>
+        bigint_of_zarith_string(unsigned_nat_to_string(string_del_head(1, exp)))
     }
   }
   let l = frac.length()
@@ -736,7 +748,7 @@ pub fn signed_of_bigint_and_exponent(
 /// [Signed.is_bigger_int_than]: test if an integer whose absolute value is
 /// bounded.
 pub fn signed_is_bigger_int_than(n : Signed, i : UnsignedNat) -> Bool {
-  let (_, { int, frac, exp }) = n
+  let (_, { int, frac, exp, }) = n
   frac == "" && exp == "" && unsigned_nat_compare_raw(int, i.s) > 0
 }
 

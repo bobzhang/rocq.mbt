@@ -32,13 +32,19 @@ fn target_full_name(f : String) -> String {
 
 ///|
 fn gen_one_file(l : Array[FileT]) -> Unit raise {
-  let file = (f : FileT) => match f {
-    VernacFile(f, m) => {
-      let sub = if prefs.val.lib_subtitles { detect_subtitle(f, m) } else { None }
-      set_module(m, sub)
-      coq_file(f, m)
+  let file = (f : FileT) => {
+    match f {
+      VernacFile(f, m) => {
+        let sub = if prefs.val.lib_subtitles {
+          detect_subtitle(f, m)
+        } else {
+          None
+        }
+        set_module(m, sub)
+        coq_file(f, m)
+      }
+      LatexFile(_) => ()
     }
-    LatexFile(_) => ()
   }
   if prefs.val.header_trailer {
     out_header()
@@ -59,22 +65,28 @@ fn gen_one_file(l : Array[FileT]) -> Unit raise {
 
 ///|
 fn gen_mult_files(l : Array[FileT]) -> Unit raise {
-  let file = (f : FileT) => match f {
-    VernacFile(f, m) => {
-      let sub = if prefs.val.lib_subtitles { detect_subtitle(f, m) } else { None }
-      let hf = target_full_name(m)
-      set_module(m, sub)
-      open_out_file(hf)
-      if prefs.val.header_trailer {
-        out_header()
+  let file = (f : FileT) => {
+    match f {
+      VernacFile(f, m) => {
+        let sub = if prefs.val.lib_subtitles {
+          detect_subtitle(f, m)
+        } else {
+          None
+        }
+        let hf = target_full_name(m)
+        set_module(m, sub)
+        open_out_file(hf)
+        if prefs.val.header_trailer {
+          out_header()
+        }
+        coq_file(f, m)
+        if prefs.val.header_trailer {
+          out_trailer()
+        }
+        close_out_file()
       }
-      coq_file(f, m)
-      if prefs.val.header_trailer {
-        out_trailer()
-      }
-      close_out_file()
+      LatexFile(_) => ()
     }
-    LatexFile(_) => ()
   }
   for f in l {
     file(f)
@@ -84,7 +96,11 @@ fn gen_mult_files(l : Array[FileT]) -> Unit raise {
       out_make_multi_index()
     }
     open_out_file(prefs.val.index_name + ".html")
-    page_title.val = if prefs.val.title != "" { prefs.val.title } else { "Index" }
+    page_title.val = if prefs.val.title != "" {
+      prefs.val.title
+    } else {
+      "Index"
+    }
     if prefs.val.header_trailer {
       out_header()
     }
@@ -188,7 +204,10 @@ fn produce_document(l : Array[FileT]) -> Unit raise {
   }
   match prefs.val.glob_source {
     NoGlob => ()
-    DotGlob => for f in l { read_glob_file_of(f) }
+    DotGlob =>
+      for f in l {
+        read_glob_file_of(f)
+      }
     GlobFile(f) => read_glob_file(None, f)
   }
   for f in l {

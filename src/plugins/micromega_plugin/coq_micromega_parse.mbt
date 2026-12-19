@@ -15,7 +15,11 @@ fn is_parse_error(e : Error) -> Bool {
 
 ///|
 /// [EConstr.eq_constr sigma]
-fn mm_eq(sigma : @engine.EvarMap, c1 : @kernel.Constr, c2 : @kernel.Constr) -> Bool {
+fn mm_eq(
+  sigma : @engine.EvarMap,
+  c1 : @kernel.Constr,
+  c2 : @kernel.Constr,
+) -> Bool {
   @engine.eq_constr_e(sigma, c1, c2)
 }
 
@@ -34,7 +38,7 @@ fn mm_app(
 fn get_left_construct(
   sigma : @engine.EvarMap,
   term : @kernel.Constr,
-) -> (Int, Array[@kernel.Constr]) raise {
+) -> (Int32, Array[@kernel.Constr]) raise {
   match @engine.kind(sigma, term) {
     Construct(c, _) => (c.idx, [])
     App(l, rst) =>
@@ -62,7 +66,7 @@ fn parse_nat(
 
 ///|
 /// [c.(i)] ([Invalid_argument "index out of bounds"] as OCaml).
-fn mm_arg(c : Array[@kernel.Constr], i : Int) -> @kernel.Constr raise {
+fn mm_arg(c : Array[@kernel.Constr], i : Int32) -> @kernel.Constr raise {
   if i < 0 || i >= c.length() {
     raise @clib.InvalidArgument("index out of bounds")
   }
@@ -114,7 +118,10 @@ fn dump_positive(x : @micromega_core.Positive) -> @kernel.Constr raise {
 
 ///|
 /// [parse_n]
-fn parse_n(sigma : @engine.EvarMap, term : @kernel.Constr) -> @micromega_core.N raise {
+fn parse_n(
+  sigma : @engine.EvarMap,
+  term : @kernel.Constr,
+) -> @micromega_core.N raise {
   let (i, c) = get_left_construct(sigma, term)
   match i {
     1 => N0
@@ -184,7 +191,10 @@ fn is_ground_term(
 
 ///|
 /// [parse_z]
-fn parse_z(sigma : @engine.EvarMap, term : @kernel.Constr) -> @micromega_core.Z raise {
+fn parse_z(
+  sigma : @engine.EvarMap,
+  term : @kernel.Constr,
+) -> @micromega_core.Z raise {
   let (i, c) = get_left_construct(sigma, term)
   match i {
     1 => Z0
@@ -220,14 +230,17 @@ fn dump_q(q : @micromega_core.Q) -> @kernel.Constr raise {
 
 ///|
 /// [parse_q]
-fn parse_q(sigma : @engine.EvarMap, term : @kernel.Constr) -> @micromega_core.Q raise {
+fn parse_q(
+  sigma : @engine.EvarMap,
+  term : @kernel.Constr,
+) -> @micromega_core.Q raise {
   match @engine.kind(sigma, term) {
     App(c, args) =>
       if mm_eq(sigma, c, rocq_Qmake()) {
         // record fields are evaluated right to left
         let qden = parse_positive(sigma, mm_arg(args, 1))
         let qnum = parse_z(sigma, mm_arg(args, 0))
-        { qnum, qden }
+        { qnum, qden, }
       } else {
         raise ParseError
       }
@@ -392,7 +405,8 @@ fn[C] undump_expr(
   let xundump = e => undump_expr(undump_constant, sigma, e)
   match @engine.kind(sigma, e) {
     App(c, [_, n]) if mm_is(sigma, c, rocq_PEX) => PEX(undump_var(sigma, n))
-    App(c, [_, z]) if mm_is(sigma, c, rocq_PEc) => PEc(undump_constant(sigma, z))
+    App(c, [_, z]) if mm_is(sigma, c, rocq_PEc) =>
+      PEc(undump_constant(sigma, z))
     App(c, [_, e1, e2]) if mm_is(sigma, c, rocq_PEadd) => {
       let b = xundump(e2)
       PEadd(xundump(e1), b)
@@ -563,7 +577,10 @@ fn[C] dump_cone(
 
 ///|
 /// [undump_op]
-fn undump_op(sigma : @engine.EvarMap, c : @kernel.Constr) -> @micromega_core.Op2 raise {
+fn undump_op(
+  sigma : @engine.EvarMap,
+  c : @kernel.Constr,
+) -> @micromega_core.Op2 raise {
   let (i, _) = get_left_construct(sigma, c)
   match i {
     1 => OpEq
@@ -602,7 +619,7 @@ fn[C] undump_cstr(
       let frhs = undump_expr(undump_constant, sigma, e2)
       let fop = undump_op(sigma, o)
       let flhs = undump_expr(undump_constant, sigma, e1)
-      { flhs, fop, frhs }
+      { flhs, fop, frhs, }
     }
     _ => raise ParseError
   }
@@ -638,7 +655,9 @@ fn[A] assoc_const(
 
 ///|
 /// [zop_table_prop]
-fn zop_table_prop() -> @list.List[(() -> @kernel.Constr raise, @micromega_core.Op2)] {
+fn zop_table_prop() -> @list.List[
+  (() -> @kernel.Constr raise, @micromega_core.Op2),
+] {
   @list.List([
     (rocq_Zgt, OpGt),
     (rocq_Zge, OpGe),
@@ -649,7 +668,9 @@ fn zop_table_prop() -> @list.List[(() -> @kernel.Constr raise, @micromega_core.O
 
 ///|
 /// [zop_table_bool]
-fn zop_table_bool() -> @list.List[(() -> @kernel.Constr raise, @micromega_core.Op2)] {
+fn zop_table_bool() -> @list.List[
+  (() -> @kernel.Constr raise, @micromega_core.Op2),
+] {
   @list.List([
     (rocq_Zgtb, OpGt),
     (rocq_Zgeb, OpGe),
@@ -661,7 +682,9 @@ fn zop_table_bool() -> @list.List[(() -> @kernel.Constr raise, @micromega_core.O
 
 ///|
 /// [rop_table_prop]
-fn rop_table_prop() -> @list.List[(() -> @kernel.Constr raise, @micromega_core.Op2)] {
+fn rop_table_prop() -> @list.List[
+  (() -> @kernel.Constr raise, @micromega_core.Op2),
+] {
   @list.List([
     (rocq_Rgt, OpGt),
     (rocq_Rge, OpGe),
@@ -672,19 +695,25 @@ fn rop_table_prop() -> @list.List[(() -> @kernel.Constr raise, @micromega_core.O
 
 ///|
 /// [rop_table_bool]
-fn rop_table_bool() -> @list.List[(() -> @kernel.Constr raise, @micromega_core.Op2)] {
+fn rop_table_bool() -> @list.List[
+  (() -> @kernel.Constr raise, @micromega_core.Op2),
+] {
   @list.List([])
 }
 
 ///|
 /// [qop_table_prop]
-fn qop_table_prop() -> @list.List[(() -> @kernel.Constr raise, @micromega_core.Op2)] {
+fn qop_table_prop() -> @list.List[
+  (() -> @kernel.Constr raise, @micromega_core.Op2),
+] {
   @list.List([(rocq_Qlt, OpLt), (rocq_Qle, OpLe), (rocq_Qeq, OpEq)])
 }
 
 ///|
 /// [qop_table_bool]
-fn qop_table_bool() -> @list.List[(() -> @kernel.Constr raise, @micromega_core.Op2)] {
+fn qop_table_bool() -> @list.List[
+  (() -> @kernel.Constr raise, @micromega_core.Op2),
+] {
   @list.List([])
 }
 
@@ -721,10 +750,14 @@ fn parse_operator(
   let sigma = gl.sigma
   match args {
     [a1, a2] => {
-      let o = assoc_const(sigma, op, match k {
-        IsProp => table_prop
-        IsBool => table_bool
-      })
+      let o = assoc_const(
+        sigma,
+        op,
+        match k {
+          IsProp => table_prop
+          IsBool => table_bool
+        },
+      )
       (o, a1, a2)
     }
     [ty, _, _] =>
@@ -747,7 +780,16 @@ fn parse_zop(
   op : @kernel.Constr,
   args : Array[@kernel.Constr],
 ) -> (@micromega_core.Op2, @kernel.Constr, @kernel.Constr) raise {
-  parse_operator(zop_table_prop(), zop_table_bool(), true, rocq_Z, gl, k, op, args)
+  parse_operator(
+    zop_table_prop(),
+    zop_table_bool(),
+    true,
+    rocq_Z,
+    gl,
+    k,
+    op,
+    args,
+  )
 }
 
 ///|
@@ -758,7 +800,16 @@ fn parse_rop(
   op : @kernel.Constr,
   args : Array[@kernel.Constr],
 ) -> (@micromega_core.Op2, @kernel.Constr, @kernel.Constr) raise {
-  parse_operator(rop_table_prop(), @list.List([]), true, rocq_R, gl, k, op, args)
+  parse_operator(
+    rop_table_prop(),
+    @list.List([]),
+    true,
+    rocq_R,
+    gl,
+    k,
+    op,
+    args,
+  )
 }
 
 ///|
@@ -770,13 +821,26 @@ fn parse_qop(
   op : @kernel.Constr,
   args : Array[@kernel.Constr],
 ) -> (@micromega_core.Op2, @kernel.Constr, @kernel.Constr) raise {
-  parse_operator(qop_table_prop(), @list.List([]), false, rocq_R, gl, k, op, args)
+  parse_operator(
+    qop_table_prop(),
+    @list.List([]),
+    false,
+    rocq_R,
+    gl,
+    k,
+    op,
+    args,
+  )
 }
 
 ///|
 /// ['a op]
 priv enum McOp[A] {
-  Binop((@micromega_core.PExpr[A], @micromega_core.PExpr[A]) -> @micromega_core.PExpr[A])
+  Binop(
+    (@micromega_core.PExpr[A], @micromega_core.PExpr[A]) -> @micromega_core.PExpr[
+      A,
+    ],
+  )
   Opp
   Power
   Ukn(String)
@@ -818,7 +882,7 @@ priv struct McEnv {
 ///|
 /// [Env.empty]
 fn McEnv::empty(gl : McGl) -> McEnv {
-  { vars: @list.List([]), gl }
+  { vars: @list.List([]), gl, }
 }
 
 ///|
@@ -832,10 +896,11 @@ fn McEnv::eq_constr(
     Some(csts) => {
       let csts = csts.force()
       let sigma = evd_add_constraints(gl.sigma, csts) catch {
-        e if @lib.Loc::strip(e) is @kernel.UniverseInconsistency(_) => return None
+        e if @lib.Loc::strip(e) is @kernel.UniverseInconsistency(_) =>
+          return None
         e => raise e
       }
-      Some({ env: gl.env, sigma })
+      Some({ env: gl.env, sigma, })
     }
     None => None
   }
@@ -846,10 +911,10 @@ fn McEnv::eq_constr(
 fn mm_env_add(
   gl : McGl,
   vars : @list.List[(@kernel.Constr, @micromega_core.Kind)],
-  n : Int,
+  n : Int32,
   v : @kernel.Constr,
   is_prop : @micromega_core.Kind,
-) -> (McGl, @list.List[(@kernel.Constr, @micromega_core.Kind)], Int) raise {
+) -> (McGl, @list.List[(@kernel.Constr, @micromega_core.Kind)], Int32) raise {
   match vars {
     Empty => (gl, @list.List([(v, is_prop)]), n)
     More((e, b), tail=l) =>
@@ -871,12 +936,12 @@ fn McEnv::compute_rank_add(
   is_prop : @micromega_core.Kind,
 ) -> (McEnv, @micromega_core.Positive) raise {
   let (glp, varsp, n) = mm_env_add(env.gl, env.vars, 1, v, is_prop)
-  ({ vars: varsp, gl: glp }, @micromega_core.CamlToCoq::positive(n))
+  ({ vars: varsp, gl: glp, }, @micromega_core.CamlToCoq::positive(n))
 }
 
 ///|
 /// [Env.get_rank env v]
-fn McEnv::get_rank(env : McEnv, v : @kernel.Constr) -> Int raise {
+fn McEnv::get_rank(env : McEnv, v : @kernel.Constr) -> Int32 raise {
   let gl = env.gl
   let mut n = 1
   for e in env.vars {
@@ -890,7 +955,9 @@ fn McEnv::get_rank(env : McEnv, v : @kernel.Constr) -> Int raise {
 
 ///|
 /// [Env.elements]
-fn McEnv::elements(env : McEnv) -> @list.List[(@kernel.Constr, @micromega_core.Kind)] {
+fn McEnv::elements(
+  env : McEnv,
+) -> @list.List[(@kernel.Constr, @micromega_core.Kind)] {
   env.vars
 }
 
@@ -917,7 +984,9 @@ fn McEnv::pp(
 fn[C] parse_expr(
   gl : McGl,
   parse_constant : (McGl, @kernel.Constr) -> C raise,
-  parse_exp : (@micromega_core.PExpr[C], @kernel.Constr) -> @micromega_core.PExpr[C] raise,
+  parse_exp : (@micromega_core.PExpr[C], @kernel.Constr) -> @micromega_core.PExpr[
+    C,
+  ] raise,
   ops_spec : @list.List[(() -> @kernel.Constr raise, McOp[C])],
   env : McEnv,
   term : @kernel.Constr,
@@ -946,14 +1015,25 @@ fn[C] mm_parse_variable(
 fn[C] mm_parse_expr(
   gl : McGl,
   parse_constant : (McGl, @kernel.Constr) -> C raise,
-  parse_exp : (@micromega_core.PExpr[C], @kernel.Constr) -> @micromega_core.PExpr[C] raise,
+  parse_exp : (@micromega_core.PExpr[C], @kernel.Constr) -> @micromega_core.PExpr[
+    C,
+  ] raise,
   ops_spec : @list.List[(() -> @kernel.Constr raise, McOp[C])],
   env : McEnv,
   term : @kernel.Constr,
 ) -> (@micromega_core.PExpr[C], McEnv) raise {
   let sigma = gl.sigma
-  let rec_ = (env, t) => mm_parse_expr(gl, parse_constant, parse_exp, ops_spec, env, t)
-  let combine = (env, op : (@micromega_core.PExpr[C], @micromega_core.PExpr[C]) -> @micromega_core.PExpr[C], t1, t2) => {
+  let rec_ = (env, t) => {
+    mm_parse_expr(gl, parse_constant, parse_exp, ops_spec, env, t)
+  }
+  let combine = (
+    env,
+    op : (@micromega_core.PExpr[C], @micromega_core.PExpr[C]) -> @micromega_core.PExpr[
+      C,
+    ],
+    t1,
+    t2,
+  ) => {
     let (expr1, env) = rec_(env, t1)
     let (expr2, env) = rec_(env, t2)
     (op(expr1, expr2), env)
@@ -1004,7 +1084,9 @@ fn[C] mm_parse_expr(
 
 ///|
 /// [zop_spec]
-fn zop_spec() -> @list.List[(() -> @kernel.Constr raise, McOp[@micromega_core.Z])] {
+fn zop_spec() -> @list.List[
+  (() -> @kernel.Constr raise, McOp[@micromega_core.Z]),
+] {
   @list.List([
     (rocq_Zplus, Binop((x, y) => PEadd(x, y))),
     (rocq_Zminus, Binop((x, y) => PEsub(x, y))),
@@ -1016,7 +1098,9 @@ fn zop_spec() -> @list.List[(() -> @kernel.Constr raise, McOp[@micromega_core.Z]
 
 ///|
 /// [qop_spec]
-fn qop_spec() -> @list.List[(() -> @kernel.Constr raise, McOp[@micromega_core.Q])] {
+fn qop_spec() -> @list.List[
+  (() -> @kernel.Constr raise, McOp[@micromega_core.Q]),
+] {
   @list.List([
     (rocq_Qplus, Binop((x, y) => PEadd(x, y))),
     (rocq_Qminus, Binop((x, y) => PEsub(x, y))),
@@ -1028,7 +1112,9 @@ fn qop_spec() -> @list.List[(() -> @kernel.Constr raise, McOp[@micromega_core.Q]
 
 ///|
 /// [rop_spec]
-fn rop_spec() -> @list.List[(() -> @kernel.Constr raise, McOp[@micromega_core.Rcst])] {
+fn rop_spec() -> @list.List[
+  (() -> @kernel.Constr raise, McOp[@micromega_core.Rcst]),
+] {
   @list.List([
     (rocq_Rplus, Binop((x, y) => PEadd(x, y))),
     (rocq_Rminus, Binop((x, y) => PEsub(x, y))),
@@ -1115,7 +1201,10 @@ fn parse_zconstant(gl : McGl, e : @kernel.Constr) -> @micromega_core.Z raise {
 ///|
 /// [rconst_assoc]
 fn rconst_assoc() -> @list.List[
-  (() -> @kernel.Constr raise, (@micromega_core.Rcst, @micromega_core.Rcst) -> @micromega_core.Rcst),
+  (
+    () -> @kernel.Constr raise,
+    (@micromega_core.Rcst, @micromega_core.Rcst) -> @micromega_core.Rcst,
+  ),
 ] {
   @list.List([
     (rocq_Rplus, (x, y) => CPlus(x, y)),
@@ -1249,7 +1338,10 @@ fn[C] parse_arith(
     @kernel.Constr,
     @kernel.Constr,
   ) raise,
-  parse_expr : (McGl, McEnv, @kernel.Constr) -> (@micromega_core.PExpr[C], McEnv) raise,
+  parse_expr : (McGl, McEnv, @kernel.Constr) -> (
+    @micromega_core.PExpr[C],
+    McEnv,
+  ) raise,
   k : @micromega_core.Kind,
   env : McEnv,
   cstr : @kernel.Constr,
@@ -1267,7 +1359,7 @@ fn[C] parse_arith(
       let (op, lhs, rhs) = parse_op(gl, k, op, args)
       let (e1, env) = parse_expr(gl, env, lhs)
       let (e2, env) = parse_expr(gl, env, rhs)
-      ({ flhs: e1, fop: op, frhs: e2 }, env)
+      ({ flhs: e1, fop: op, frhs: e2, }, env)
     }
     _ => raise Failure("error : parse_arith(2)")
   }

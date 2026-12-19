@@ -37,15 +37,17 @@ priv enum EqDiscriminator {
 ///|
 /// [exception DiscrFound of (constructor * int) list * discriminator]
 priv suberror EqDiscrFound {
-  EqDiscrFound(@list.List[(@kernel.Constructor, Int)], EqDiscriminator)
+  EqDiscrFound(@list.List[(@kernel.Constructor, Int32)], EqDiscriminator)
 }
 
 ///|
 /// Result of [find_positions] ([Inl] / [Inr]).
 priv enum EqPositions {
-  EqDiscr(@list.List[(@kernel.Constructor, Int)], EqDiscriminator)
+  EqDiscr(@list.List[(@kernel.Constructor, Int32)], EqDiscriminator)
   EqInj(
-    @list.List[(@list.List[(@kernel.Constructor, Int)], @kernel.Constr, @kernel.Constr)],
+    @list.List[
+      (@list.List[(@kernel.Constructor, Int32)], @kernel.Constr, @kernel.Constr),
+    ],
   )
 }
 
@@ -87,22 +89,23 @@ fn eq_keep_equalities_printer(ind : @kernel.Inductive) -> @lib.Pp {
 ///|
 /// [KeepEqualitiesTable = Goptions.MakeRefTable(KeepEqualities)]
 let eq_keep_equalities_table : @library.Table[@kernel.Inductive] = @library.make_ref_table({
-  encode: (_env, r) => @library.Nametab::global_inductive(r),
-  subst: (subst, obj) => @kernel.subst_ind(subst, obj),
-  check_local: (_, _) => (),
-  discharge: i => i,
-  printer: eq_keep_equalities_printer,
-  key: ["Keep", "Equalities"],
-  title: "Prop-valued inductive types for which injection keeps equality proofs",
-  member_message: (ind, b) => {
-    let b = if b { @lib.mt() } else { @lib.str("not ") }
-    @lib.str("Equality proofs over ") +
-    eq_keep_equalities_printer(ind) +
-    @lib.str(" are ") +
-    b +
-    @lib.str("kept by injection")
+    encode: (_env, r) => @library.Nametab::global_inductive(r),
+    subst: (subst, obj) => @kernel.subst_ind(subst, obj),
+    check_local: (_, _) => (),
+    discharge: i => i,
+    printer: eq_keep_equalities_printer,
+    key: ["Keep", "Equalities"],
+    title: "Prop-valued inductive types for which injection keeps equality proofs",
+    member_message: (ind, b) => {
+      let b = if b { @lib.mt() } else { @lib.str("not ") }
+      @lib.str("Equality proofs over ") +
+      eq_keep_equalities_printer(ind) +
+      @lib.str(" are ") +
+      b +
+      @lib.str("kept by injection")
+    },
   },
-})
+)
 
 ///|
 /// [set_keep_equality locality ind b]
@@ -117,7 +120,7 @@ pub fn set_keep_equality(
 ///|
 /// Take an index in an instance of a context and returns its index wrt to
 /// the full context (e.g. 2 in [x:A;y:=b;z:C] is 3, i.e. a reference to z)
-fn eq_adjust_rel_to_rel_context(sign : @kernel.RelContext, n : Int) -> Int {
+fn eq_adjust_rel_to_rel_context(sign : @kernel.RelContext, n : Int32) -> Int32 {
   // [aux] recurses to the oldest declaration first
   let mut n1 = 0
   let mut p = n
@@ -173,7 +176,7 @@ fn eq_find_positions(
 ) -> EqPositions raise {
   let project = (
     env : @kernel.Env,
-    posn : @list.List[(@kernel.Constructor, Int)],
+    posn : @list.List[(@kernel.Constructor, Int32)],
     allowed_elim : Bool,
     t1 : @kernel.Constr,
     t2 : @kernel.Constr,
@@ -196,16 +199,18 @@ fn eq_find_positions(
   let false_ref = @library.dest_ind_ref(@library.lib_ref("core.False.type"))
   let eqqual = @engine.ESorts::kind(sigma, eqsort).quality()
   let goalsort = @engine.ESorts::kind(sigma, goalsort)
-  let false_inst : @kernel.Instance = { quals: [eqqual], univs: [] }
+  let false_inst : @kernel.Instance = { quals: [eqqual], univs: [], }
   // the steps of [findrec] (see there), given [findrec]
   fn findrec_step(
     findrec : (
-      @list.List[(@kernel.Constructor, Int)],
+      @list.List[(@kernel.Constructor, Int32)],
       @kernel.Quality,
       @kernel.Constr,
       @kernel.Constr,
-    ) -> @list.List[(@list.List[(@kernel.Constructor, Int)], @kernel.Constr, @kernel.Constr)] raise,
-    posn : @list.List[(@kernel.Constructor, Int)],
+    ) -> @list.List[
+      (@list.List[(@kernel.Constructor, Int32)], @kernel.Constr, @kernel.Constr),
+    ] raise,
+    posn : @list.List[(@kernel.Constructor, Int32)],
     s : @kernel.Quality,
     t1 : @kernel.Constr,
     t2 : @kernel.Constr,
@@ -248,9 +253,16 @@ fn eq_find_positions(
           guard rargs1.length() == rargs2.length() else {
             raise @clib.InvalidArgument("List.map2_i")
           }
-          let ctxt = @pretyping.get_constructor((ind1, u1), mib, mip, params1, i1).cs_args
-          let adjust = (i : Int) => eq_adjust_rel_to_rel_context(ctxt, i + 1) -
-            1
+          let ctxt = @pretyping.get_constructor(
+              (ind1, u1),
+              mib,
+              mip,
+              params1,
+              i1,
+            ).cs_args
+          let adjust = (i : Int32) => {
+            eq_adjust_rel_to_rel_context(ctxt, i + 1) - 1
+          }
           let n = rargs1.length()
           if n == 0 {
             return EqFindDone(@list.List([]))
@@ -324,12 +336,22 @@ fn eq_find_positions(
   // deep terms do not exhaust a small stack (a browser's); the steps are the
   // same, in the same order, and so are the positions found.
   fn findrec(
-    posn : @list.List[(@kernel.Constructor, Int)],
+    posn : @list.List[(@kernel.Constructor, Int32)],
     s : @kernel.Quality,
     t1 : @kernel.Constr,
     t2 : @kernel.Constr,
-  ) -> @list.List[(@list.List[(@kernel.Constructor, Int)], @kernel.Constr, @kernel.Constr)] raise {
-    let prefixes : Array[@list.List[(@list.List[(@kernel.Constructor, Int)], @kernel.Constr, @kernel.Constr)]] = []
+  ) -> @list.List[
+    (@list.List[(@kernel.Constructor, Int32)], @kernel.Constr, @kernel.Constr),
+  ] raise {
+    let prefixes : Array[
+      @list.List[
+        (
+          @list.List[(@kernel.Constructor, Int32)],
+          @kernel.Constr,
+          @kernel.Constr,
+        ),
+      ],
+    ] = []
     let last = for posn = posn, s = s, t1 = t1, t2 = t2 {
       match findrec_step(findrec, posn, s, t1, t2) {
         EqFindDone(l) => break l
@@ -361,10 +383,16 @@ fn eq_find_positions(
 /// constructor, the positions of the arguments but the last one and the
 /// last ones to compare (with their position and sort).
 priv enum EqFindStep {
-  EqFindDone(@list.List[(@list.List[(@kernel.Constructor, Int)], @kernel.Constr, @kernel.Constr)])
+  EqFindDone(
+    @list.List[
+      (@list.List[(@kernel.Constructor, Int32)], @kernel.Constr, @kernel.Constr),
+    ],
+  )
   EqFindLast(
-    @list.List[(@list.List[(@kernel.Constructor, Int)], @kernel.Constr, @kernel.Constr)],
-    @list.List[(@kernel.Constructor, Int)],
+    @list.List[
+      (@list.List[(@kernel.Constructor, Int32)], @kernel.Constr, @kernel.Constr),
+    ],
+    @list.List[(@kernel.Constructor, Int32)],
     @kernel.Quality,
     @kernel.Constr,
     @kernel.Constr,
@@ -401,9 +429,9 @@ fn eq_descend_then(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   head : @kernel.Constr,
-  dirn : Int,
+  dirn : Int32,
 ) -> (
-  Int,
+  Int32,
   @kernel.Env,
   (@engine.EvarMap, @kernel.Constr, (@kernel.Constr, @kernel.Constr)) -> @kernel.Constr raise,
 ) raise {
@@ -416,7 +444,9 @@ fn eq_descend_then(
     Some(indt) => indt
     None =>
       @lib.user_err(
-        @lib.str("Cannot project on an inductive type derived from a dependency."),
+        @lib.str(
+          "Cannot project on an inductive type derived from a dependency.",
+        ),
       )
   }
   let IndType(indf, _) = indt
@@ -436,15 +466,15 @@ fn eq_descend_then(
         @kernel.lift(mip.mind_nrealargs + 1, resty),
         deparsign,
       )
-      let build_branch = (i : Int) => {
+      let build_branch = (i : Int32) => {
         let result = if i == dirn { dirnval } else { dfltval }
         let cs_args = cstr[i - 1].cs_args
         let args = @engine.name_context(env, sigma, cs_args)
         @engine.it_mk_lambda_or_letin_e(result, args)
       }
-      let brl = Array::makei(mip.mind_consnames.length(), i => build_branch(
-        i + 1,
-      ))
+      let brl = Array::makei(mip.mind_consnames.length(), i => {
+        build_branch(i + 1)
+      })
       let rci = @engine.ERelevance::relevant() // TODO relevance
       let ci = @pretyping.make_case_info(env, ind, MatchStyle)
       @pretyping.make_case_or_project(env, sigma, indt, ci, (p, rci), head, brl)
@@ -486,7 +516,7 @@ fn eq_build_discriminator(
   false_0 : (@kernel.Constr, @kernel.Constr),
   pos : EqDiscriminator,
   c : @kernel.Constr,
-  path : @list.List[(@kernel.Constructor, Int)],
+  path : @list.List[(@kernel.Constructor, Int32)],
 ) -> @kernel.Constr raise {
   // Not as upstream, which recurses once per constructor of the path: a
   // loop descends along it and the continuations are applied afterwards,
@@ -508,7 +538,7 @@ fn eq_build_discriminator(
   }
   let mut r = base
   for i = konts.length() - 1; i >= 0; i = i - 1 {
-    r = (konts[i])(sigma, r, false_0)
+    r = konts[i](sigma, r, false_0)
   }
   r
 }
@@ -522,7 +552,7 @@ fn eq_build_discriminator_node(
   false_0 : (@kernel.Constr, @kernel.Constr),
   pos : EqDiscriminator,
   c : @kernel.Constr,
-  path : @list.List[(@kernel.Constructor, Int)],
+  path : @list.List[(@kernel.Constructor, Int32)],
 ) -> @kernel.Constr raise {
   match path {
     Empty =>
@@ -635,9 +665,9 @@ fn eq_ind_scheme_of_eq(
   // use ind rather than case by compatibility
   let kind = elim_scheme(dep=false, to_kind~)
   let ind = @library.dest_ind_ref(lbeq.eq)
-  @engine.tcl_bind(eq_find_scheme(Minimality(to_kind), kind, ind), c => @engine.tcl_unit(
-    c,
-  ))
+  @engine.tcl_bind(eq_find_scheme(Minimality(to_kind), kind, ind), c => {
+    @engine.tcl_unit(c)
+  })
 }
 
 ///|
@@ -653,46 +683,53 @@ fn eq_discrimination_pf(
   p_sort : @kernel.Sort,
 ) -> @engine.Tactic[@kernel.Constr] raise {
   let (eq, _, s, (t, t1, t2)) = eq_data
-  @engine.tcl_bind(eq_build_rocq_I(), i => @engine.Goal::enter_one(gl => {
-    let env = gl.env()
-    let sigma = gl.sigma()
-    let ((sigma, c), _) = lookup_eq_eliminator_with_error(
-      env,
-      sigma,
-      eq,
-      dep=false,
-      inccl=true,
-      l2r=false,
-      e_sort=s,
-      c_sort=@pretyping.get_sort_of(env, sigma, t),
-      p_sort~,
-    )
-    @engine.tcl_bind(
-      @engine.tcl_then(@engine.PvUnsafe::tcl_evars(sigma), @engine.tcl_unit(c)),
-      eq_elim => @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
-        let term = @engine.applist(
-          eq_elim,
-          @list.List([
-            t,
-            t1,
-            @engine.mk_named_lambda(
-              sigma,
-              e,
-              @engine.ERelevance::relevant(),
-              t,
-              discriminator,
-            ),
-            i,
-            t2,
-          ]),
-        )
-        let (sigma, _) = @pretyping.solve_evars(env, sigma, term)
-        @engine.tcl_bind(@engine.PvUnsafe::tcl_evars(sigma), _ => @engine.tcl_unit(
-          term,
-        ))
-      }),
-    )
-  }))
+  @engine.tcl_bind(eq_build_rocq_I(), i => {
+    @engine.Goal::enter_one(gl => {
+      let env = gl.env()
+      let sigma = gl.sigma()
+      let ((sigma, c), _) = lookup_eq_eliminator_with_error(
+        env,
+        sigma,
+        eq,
+        dep=false,
+        inccl=true,
+        l2r=false,
+        e_sort=s,
+        c_sort=@pretyping.get_sort_of(env, sigma, t),
+        p_sort~,
+      )
+      @engine.tcl_bind(
+        @engine.tcl_then(
+          @engine.PvUnsafe::tcl_evars(sigma),
+          @engine.tcl_unit(c),
+        ),
+        eq_elim => {
+          @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+            let term = @engine.applist(
+              eq_elim,
+              @list.List([
+                t,
+                t1,
+                @engine.mk_named_lambda(
+                  sigma,
+                  e,
+                  @engine.ERelevance::relevant(),
+                  t,
+                  discriminator,
+                ),
+                i,
+                t2,
+              ]),
+            )
+            let (sigma, _) = @pretyping.solve_evars(env, sigma, term)
+            @engine.tcl_bind(@engine.PvUnsafe::tcl_evars(sigma), _ => {
+              @engine.tcl_unit(term)
+            })
+          })
+        },
+      )
+    })
+  })
 }
 
 ///|
@@ -708,7 +745,7 @@ priv struct EqEquality {
   /// term [M : R A t1 t2] where [R] is the equality from above
   eq_term : @kernel.Constr
   /// List of implicit hypotheses on which the data above depends.
-  eq_evar : @list.List[(Int, @engine.Store)]
+  eq_evar : @list.List[(Int32, @engine.Store)]
 }
 
 ///|
@@ -719,16 +756,15 @@ fn eq_discr_positions(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   eq : EqEquality,
-  cpath : @list.List[(@kernel.Constructor, Int)],
+  cpath : @list.List[(@kernel.Constructor, Int32)],
   dirn : EqDiscriminator,
 ) -> @engine.Tactic[Unit] raise {
   let eq_data = eq.eq_data
   let (_, _, _, (t, _, _)) = eq_data
   let v = eq.eq_term
   let evs = eq.eq_evar
-  @engine.tcl_bind(eq_build_rocq_true(), true_0 => @engine.tcl_bind(
-    eq_build_rocq_false(),
-    false_0 => {
+  @engine.tcl_bind(eq_build_rocq_true(), true_0 => {
+    @engine.tcl_bind(eq_build_rocq_false(), false_0 => {
       let false_ty = @pretyping.get_type_of(env, sigma, false_0)
       let false_kind = @pretyping.get_sort_of(env, sigma, false_0)
       let e = @engine.next_ident_away(eq_baseid, @engine.vars_of_env(env))
@@ -737,37 +773,40 @@ fn eq_discr_positions(
         NLocalAssum(e, @engine.ERelevance::relevant(), t),
         env,
       )
-      let discriminator = try {
-        @engine.tcl_unit(
-          eq_build_discriminator(
-            e_env,
-            sigma,
-            true_0,
-            (false_0, false_ty),
-            dirn,
-            @engine.mk_var(e),
-            cpath,
-          ),
-        )
-      } catch {
+      let discriminator = @engine.tcl_unit(
+        eq_build_discriminator(
+          e_env,
+          sigma,
+          true_0,
+          (false_0, false_ty),
+          dirn,
+          @engine.mk_var(e),
+          cpath,
+        ),
+      ) catch {
         @lib.UserError(_, _) as ex => @engine.tcl_zero(ex)
         ex => raise ex
       }
-      @engine.tcl_bind(discriminator, discriminator => @engine.tcl_bind(
-        eq_discrimination_pf(e, eq_data, discriminator, false_kind),
-        pf => {
-          let pf = @kernel.mk_app(pf, [v])
-          tcl_thens(
-            assert_after(Anonymous, false_0),
-            @list.List([
-              on_last_hyp_id(id => eq_gen_absurdity(id)),
-              @engine.tcl_then(exact_check(pf), @engine.PvUnsafe::tcl_newgoals(evs)),
-            ]),
-          )
-        },
-      ))
-    },
-  ))
+      @engine.tcl_bind(discriminator, discriminator => {
+        @engine.tcl_bind(
+          eq_discrimination_pf(e, eq_data, discriminator, false_kind),
+          pf => {
+            let pf = @kernel.mk_app(pf, [v])
+            tcl_thens(
+              assert_after(Anonymous, false_0),
+              @list.List([
+                on_last_hyp_id(id => eq_gen_absurdity(id)),
+                @engine.tcl_then(
+                  exact_check(pf),
+                  @engine.PvUnsafe::tcl_newgoals(evs),
+                ),
+              ]),
+            )
+          },
+        )
+      })
+    })
+  })
 }
 
 ///|
@@ -824,18 +863,20 @@ fn eq_on_equality(
     let t = @pretyping.get_type_of(env, sigma, c)
     let s = @pretyping.get_sort_of(env, sigma, t)
     let t1 = @pretyping.reduce_to_quantified_ind(env, sigma, t).1 catch {
-      @lib.UserError(_, _) => t
-      e => raise e
-    }
+        @lib.UserError(_, _) => t
+        e => raise e
+      }
     let (sigma, eq_clause) = eq_make_clause(with_evars, env, sigma, t1, lbindc)
-    let filter = (h : EClauseHole) => if h.hole_deps {
-      None
-    } else {
-      try {
-        let (ev, _) = @engine.dest_evar(sigma, h.hole_evar)
-        Some(@engine.goal_with_state(ev, state))
-      } catch {
-        _ => None
+    let filter = (h : EClauseHole) => {
+      if h.hole_deps {
+        None
+      } else {
+        try {
+          let (ev, _) = @engine.dest_evar(sigma, h.hole_evar)
+          Some(@engine.goal_with_state(ev, state))
+        } catch {
+          _ => None
+        }
       }
     }
     let goals = @list.List(
@@ -868,14 +909,17 @@ fn eq_on_negated_equality(
     let env = gl.env()
     match @engine.kind(sigma, @pretyping.hnf_constr0(env, sigma, ccl)) {
       Prod(na, t, u) => {
-        let u = @pretyping.nf_betaiota(@engine.push_rel_assum((na, t), env), sigma, u)
+        let u = @pretyping.nf_betaiota(
+          @engine.push_rel_assum((na, t), env),
+          sigma,
+          u,
+        )
         if is_empty_type(env, sigma, u) {
           tcl_then(
             introf(),
-            on_last_hyp_id(id => eq_on_equality(with_evars, tac, (
-              @engine.mk_var(id),
-              NoBindings,
-            ))),
+            on_last_hyp_id(id => {
+              eq_on_equality(with_evars, tac, (@engine.mk_var(id), NoBindings))
+            }),
           )
         } else {
           tcl_zeromsg(@lib.str("Not a negated primitive equality."))
@@ -894,7 +938,11 @@ fn eq_discr_simple_clause(
   match cls {
     None => eq_on_negated_equality(with_evars, eq => eq_discr_eq(eq))
     Some(id) =>
-      eq_on_equality(with_evars, eq => eq_discr_eq(eq), (@engine.mk_var(id), NoBindings))
+      eq_on_equality(
+        with_evars,
+        eq => eq_discr_eq(eq),
+        (@engine.mk_var(id), NoBindings),
+      )
   }
 }
 
@@ -923,9 +971,9 @@ pub fn discr_everywhere(with_evars : Bool) -> @engine.Tactic[Unit] {
     // Delay the interpretation of side-effect
     tcl_then(
       tcl_repeat(introf()),
-      try_all_hyps(id => tcl_complete(
-        discr(with_evars, (@engine.mk_var(id), NoBindings)),
-      )),
+      try_all_hyps(id => {
+        tcl_complete(discr(with_evars, (@engine.mk_var(id), NoBindings)))
+      }),
     ),
   )
 }
@@ -967,7 +1015,7 @@ fn eq_build_injrec(
   sigma : @engine.EvarMap,
   default_ : @kernel.Constr,
   c : @kernel.Constr,
-  path : @list.List[(@kernel.Constructor, Int)],
+  path : @list.List[(@kernel.Constructor, Int32)],
 ) -> (@engine.EvarMap, (@kernel.Constr, @kernel.Constr, @kernel.Constr)) raise {
   // Not as upstream, which recurses once per constructor of the path: a
   // loop descends along it and the continuations are applied afterwards,
@@ -993,7 +1041,7 @@ fn eq_build_injrec(
     }
     let mut res = subval
     for i = konts.length() - 1; i >= 0; i = i - 1 {
-      res = (konts[i])(sigma, res, (dfltval, tuplety))
+      res = konts[i](sigma, res, (dfltval, tuplety))
     }
     (sigma, (res, tuplety, dfltval))
   } catch {
@@ -1009,7 +1057,7 @@ fn eq_build_injrec_node(
   sigma : @engine.EvarMap,
   default_ : @kernel.Constr,
   c : @kernel.Constr,
-  path : @list.List[(@kernel.Constructor, Int)],
+  path : @list.List[(@kernel.Constructor, Int32)],
 ) -> (@engine.EvarMap, (@kernel.Constr, @kernel.Constr, @kernel.Constr)) raise {
   match path {
     Empty => {
@@ -1045,16 +1093,16 @@ fn eq_build_injector(
   sigma : @engine.EvarMap,
   dflt : @kernel.Constr,
   c : @kernel.Constr,
-  cpath : @list.List[(@kernel.Constructor, Int)],
+  cpath : @list.List[(@kernel.Constructor, Int32)],
 ) -> (@engine.EvarMap, (@kernel.Constr, @kernel.Constr)) raise {
   let (sigma, (injcode, resty, _)) = eq_build_injrec(env, sigma, dflt, c, cpath)
   (sigma, (injcode, resty))
 }
 
 ///|
-let eq_dec_scheme_kind_name : Ref[() -> SchemeKind[Mutual] raise] = Ref(() => raise Failure(
-  "eq_dec_scheme undefined",
-))
+let eq_dec_scheme_kind_name : Ref[() -> SchemeKind[Mutual] raise] = Ref(() => {
+  raise Failure("eq_dec_scheme undefined")
+})
 
 ///|
 /// [set_eq_dec_scheme_kind k]
@@ -1063,9 +1111,7 @@ pub fn set_eq_dec_scheme_kind(k : SchemeKind[Mutual]) -> Unit {
 }
 
 ///|
-let eq_warn_inject_no_eqdep_dec : @lib.WarnMsg[
-  (@kernel.Env, @kernel.Inductive),
-] = @lib.CWarnings::create(
+let eq_warn_inject_no_eqdep_dec : @lib.WarnMsg[(@kernel.Env, @kernel.Inductive)] = @lib.CWarnings::create(
   name="injection-missing-eqdep-dec",
   category=@lib.CoreCategories::tactics(),
   x => {
@@ -1077,7 +1123,9 @@ let eq_warn_inject_no_eqdep_dec : @lib.WarnMsg[
     @lib.spc() +
     pr_ind +
     @lib.spc() +
-    @lib.str("could not be used as Stdlib.Logic.Eqdep_dec has not been required.")
+    @lib.str(
+      "could not be used as Stdlib.Logic.Eqdep_dec has not been required.",
+    )
   },
 )
 
@@ -1142,26 +1190,32 @@ fn eq_inject_if_homogenous_dependent_pair(
           tcl_thenlist(
             @list.List([
               intro(),
-              on_last_hyp(hyp => @engine.tcl_bind(
-                pf_constr_of_global(@library.lib_ref("core.eq.type")),
-                ceq => tcl_thens(
-                  cut(@kernel.mk_app(ceq, new_eq_args)),
-                  @list.List([
-                    clear(@list.List([@engine.dest_var(sigma, hyp)])),
-                    @engine.tcl_bind(pf_constr_of_global(inj2), inj2 => exact_check(
-                      @kernel.mk_app(inj2, [
-                        ar1[0],
-                        c,
-                        ar1[1],
-                        ar1[2],
-                        ar1[3],
-                        ar2[3],
-                        hyp,
+              on_last_hyp(hyp => {
+                @engine.tcl_bind(
+                  pf_constr_of_global(@library.lib_ref("core.eq.type")),
+                  ceq => {
+                    tcl_thens(
+                      cut(@kernel.mk_app(ceq, new_eq_args)),
+                      @list.List([
+                        clear(@list.List([@engine.dest_var(sigma, hyp)])),
+                        @engine.tcl_bind(pf_constr_of_global(inj2), inj2 => {
+                          exact_check(
+                            @kernel.mk_app(inj2, [
+                              ar1[0],
+                              c,
+                              ar1[1],
+                              ar1[2],
+                              ar1[3],
+                              ar2[3],
+                              hyp,
+                            ]),
+                          )
+                        }),
                       ]),
-                    )),
-                  ]),
-                ),
-              )),
+                    )
+                  },
+                )
+              }),
             ]),
           )
         },
@@ -1205,9 +1259,9 @@ fn eq_inject_at_positions(
   l2r : Bool,
   eq : EqEquality,
   posns : @list.List[
-    (@list.List[(@kernel.Constructor, Int)], @kernel.Constr, @kernel.Constr),
+    (@list.List[(@kernel.Constructor, Int32)], @kernel.Constr, @kernel.Constr),
   ],
-  tac : (Int) -> @engine.Tactic[Unit] raise,
+  tac : (Int32) -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] raise {
   let (_, congr, _, (t, t1, t2)) = eq.eq_data
   let v = eq.eq_term
@@ -1220,7 +1274,11 @@ fn eq_inject_at_positions(
   )
   let evdref = Ref(sigma)
   let filter = (
-    p : (@list.List[(@kernel.Constructor, Int)], @kernel.Constr, @kernel.Constr),
+    p : (
+      @list.List[(@kernel.Constructor, Int32)],
+      @kernel.Constr,
+      @kernel.Constr,
+    ),
   ) => {
     let (cpath, t1_, _) = p
     try {
@@ -1296,16 +1354,18 @@ pub(all) suberror NothingToInject
 
 ///|
 fn init_equality_part2_2() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    NothingToInject => Some(@lib.str("Nothing to inject."))
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      NothingToInject => Some(@lib.str("Nothing to inject."))
+      _ => None
+    }
   })
 }
 
 ///|
 fn eq_inj_eq_then(
   keep_proofs : Bool,
-  tac : (String?) -> (Int) -> @engine.Tactic[Unit] raise,
+  tac : (String?) -> (Int32) -> @engine.Tactic[Unit] raise,
   l2r : Bool,
   eql : EqEquality,
 ) -> @engine.Tactic[Unit] {
@@ -1340,8 +1400,10 @@ fn eq_inj_eq_then(
           ),
         )
       }
-      EqInj(More((Empty, _, _), tail=Empty)) => @engine.tcl_zero(NothingToInject)
-      EqInj(posns) => eq_inject_at_positions(env, sigma, l2r, eql, posns, tac(id))
+      EqInj(More((Empty, _, _), tail=Empty)) =>
+        @engine.tcl_zero(NothingToInject)
+      EqInj(posns) =>
+        eq_inject_at_positions(env, sigma, l2r, eql, posns, tac(id))
     }
   })
 }
@@ -1391,25 +1453,29 @@ fn eq_inj_eq(
     }
   }
   // Built the post tactic depending on compatibility mode
-  let post_tac = (id : String?) => (n : Int) => match ipats_style {
-    Some(ipats) =>
-      @engine.Goal::enter(gl => {
-        let destopt : @proofs.MoveLocation[String] = match id {
-          Some(id) => eq_get_previous_hyp_position(id, gl)
-          None => MoveLast
-        }
-        let clear_tac = tcl_try(
-          apply_clear_request(clear_flag, dft_clear_flag, id),
-        )
-        // Try should be removal if dependency were treated
-        let intro_tac = if bounded_intro {
-          intro_patterns_bound_to(with_evars, n, destopt, ipats)
-        } else {
-          intro_patterns_to(with_evars, destopt, ipats)
-        }
-        tcl_then(clear_tac, intro_tac)
-      })
-    None => tcl_idtac()
+  let post_tac = (id : String?) => {
+    (n : Int32) => {
+      match ipats_style {
+        Some(ipats) =>
+          @engine.Goal::enter(gl => {
+            let destopt : @proofs.MoveLocation[String] = match id {
+              Some(id) => eq_get_previous_hyp_position(id, gl)
+              None => MoveLast
+            }
+            let clear_tac = tcl_try(
+              apply_clear_request(clear_flag, dft_clear_flag, id),
+            )
+            // Try should be removal if dependency were treated
+            let intro_tac = if bounded_intro {
+              intro_patterns_bound_to(with_evars, n, destopt, ipats)
+            } else {
+              intro_patterns_to(with_evars, destopt, ipats)
+            }
+            tcl_then(clear_tac, intro_tac)
+          })
+        None => tcl_idtac()
+      }
+    }
   }
   let keep = eq_keep_proof_equalities(flags)
   eql => eq_inj_eq_then(keep, id => n => post_tac(id)(n), l2r, eql)
@@ -1449,14 +1515,9 @@ pub fn inj_clause(
       )
     Some(c) =>
       on_induction_arg(
-        (clear_flag, cb) => inj(
-          flags,
-          injection_in_context?,
-          ipats,
-          with_evars,
-          clear_flag,
-          cb,
-        ),
+        (clear_flag, cb) => {
+          inj(flags, injection_in_context?, ipats, with_evars, clear_flag, cb)
+        },
         c,
       )
   }
@@ -1477,11 +1538,19 @@ pub fn simple_inj_clause(
       )
     Some(c) =>
       on_induction_arg(
-        (clear_flag, cb) => eq_on_equality(
-          with_evars,
-          eq_inj_eq(flags, injection_in_context=false, with_evars, clear_flag, None),
-          cb,
-        ),
+        (clear_flag, cb) => {
+          eq_on_equality(
+            with_evars,
+            eq_inj_eq(
+              flags,
+              injection_in_context=false,
+              with_evars,
+              clear_flag,
+              None,
+            ),
+            cb,
+          )
+        },
         c,
       )
   }
@@ -1516,7 +1585,7 @@ pub fn inj_hyp(
 ///|
 fn eq_decomp_eq_then(
   keep_proofs : Bool,
-  ntac : (String?, Int) -> @engine.Tactic[Unit] raise,
+  ntac : (String?, Int32) -> @engine.Tactic[Unit] raise,
   eq : EqEquality,
 ) -> @engine.Tactic[Unit] {
   let (_, _, eqsort, (_, t1, t2)) = eq.eq_data
@@ -1549,28 +1618,28 @@ fn eq_decomp_eq_then(
 fn eq_d_eq_then0(
   keep_proofs~ : Bool?,
   with_evars : Bool,
-  ntac : (Bool?, String?, Int) -> @engine.Tactic[Unit] raise,
+  ntac : (Bool?, String?, Int32) -> @engine.Tactic[Unit] raise,
   arg : DestructionArg[(@kernel.Constr, @proofs.Bindings[@kernel.Constr])]?,
 ) -> @engine.Tactic[Unit] raise {
   match arg {
     None => {
       // [use_keep_proofs keep_proofs] is evaluated when the tactic is built
       let kp = eq_use_keep_proofs(keep_proofs)
-      eq_on_negated_equality(with_evars, eq => eq_decomp_eq_then(
-        kp,
-        (ido, n) => ntac(None, ido, n),
-        eq,
-      ))
+      eq_on_negated_equality(with_evars, eq => {
+        eq_decomp_eq_then(kp, (ido, n) => ntac(None, ido, n), eq)
+      })
     }
     Some(c) =>
       on_induction_arg(
         (clear_flag, cb) => {
           let kp = eq_use_keep_proofs(keep_proofs)
-          eq_on_equality(with_evars, eq => eq_decomp_eq_then(
-            kp,
-            (ido, n) => ntac(clear_flag, ido, n),
-            eq,
-          ), cb)
+          eq_on_equality(
+            with_evars,
+            eq => {
+              eq_decomp_eq_then(kp, (ido, n) => ntac(clear_flag, ido, n), eq)
+            },
+            cb,
+          )
         },
         c,
       )
@@ -1587,11 +1656,9 @@ pub fn d_eq(
   eq_d_eq_then0(
     keep_proofs~,
     with_evars,
-    (clear_flag, ido, _) => apply_clear_request(
-      clear_flag,
-      use_clear_hyp_by_default(),
-      ido,
-    ),
+    (clear_flag, ido, _) => {
+      apply_clear_request(clear_flag, use_clear_hyp_by_default(), ido)
+    },
     arg,
   )
 }
@@ -1601,7 +1668,7 @@ pub fn d_eq(
 pub fn d_eq_then(
   keep_proofs~ : Bool?,
   with_evars : Bool,
-  ntac : (Int) -> @engine.Tactic[Unit] raise,
+  ntac : (Int32) -> @engine.Tactic[Unit] raise,
   where_ : DestructionArg[(@kernel.Constr, @proofs.Bindings[@kernel.Constr])]?,
 ) -> @engine.Tactic[Unit] raise {
   eq_d_eq_then0(keep_proofs~, with_evars, (_, _, n) => ntac(n), where_)
@@ -1611,7 +1678,7 @@ pub fn d_eq_then(
 /// [intro_decomp_eq tac (eq, congr, _, data) (c, t)], installed in Tactics
 /// ([Tactics.declare_intro_decomp_eq]) in [fn init].
 fn eq_intro_decomp_eq(
-  tac : (Int) -> @engine.Tactic[Unit] raise,
+  tac : (Int32) -> @engine.Tactic[Unit] raise,
   eqd : (
     @kernel.Constr,
     @kernel.GlobRef,
@@ -1626,7 +1693,11 @@ fn eq_intro_decomp_eq(
     let env = gl.env()
     let sigma = gl.sigma()
     let s = @pretyping.get_sort_of(env, sigma, t)
-    let eq = { eq_data: (eq, congr, s, data), eq_term: c, eq_evar: @list.List([]) }
+    let eq = {
+      eq_data: (eq, congr, s, data),
+      eq_term: c,
+      eq_evar: @list.List([]),
+    }
     eq_decomp_eq_then(
       eq_keep_proof_equalities_for_injection.val,
       (_, n) => tac(n),

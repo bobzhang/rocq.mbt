@@ -33,7 +33,7 @@ suberror SysErr {
 }
 
 ///|
-impl Show for SysErr with output(self, logger) {
+impl Show for SysErr with fn output(self, logger) {
   let SysErr(msg) = self
   logger.write_string("Sys_error(\"" + @clib.CString::escaped(msg) + "\")")
 }
@@ -140,7 +140,7 @@ fn unix_stat_kind(path : String) -> UnixFileKind raise SysErr {
 
 ///|
 /// [String.sub s start len]
-fn str_sub(s : String, start : Int, len : Int) -> String {
+fn str_sub(s : String, start : Int32, len : Int32) -> String {
   s.unsafe_substring(start~, end=start + len)
 }
 
@@ -152,7 +152,7 @@ fn filename_chop_suffix(name : String, suff : String) -> String {
 
 ///|
 /// [Filename.extension_len name]
-fn filename_extension_len(name : String) -> Int {
+fn filename_extension_len(name : String) -> Int32 {
   let mut i = name.length() - 1
   while i >= 0 && name[i] != '/' && name[i] != '.' {
     i = i - 1
@@ -217,7 +217,9 @@ fn sys_slash(dirname : String, filename : String) -> String {
 }
 
 ///|
-let skipped_dirnames : Ref[@list.List[String]] = Ref(@list.List(["CVS", "_darcs"]))
+let skipped_dirnames : Ref[@list.List[String]] = Ref(
+  @list.List(["CVS", "_darcs"]),
+)
 
 ///|
 /// The state of a fresh process (see the header).
@@ -288,7 +290,7 @@ fn system_readdir(dir : String) -> Array[String] {
 ///|
 /// [System.process_directory ?all_files f path]
 fn process_directory(
-  all_files? : Bool = false,
+  all_files~ : Bool = false,
   f : (FileKind) -> Unit raise,
   path : String,
 ) -> Unit raise {
@@ -320,7 +322,7 @@ fn correct_path(f : String, dir : String) -> String {
 
 ///|
 /// [CUnix.cut_after_dirsep p pos]
-fn cut_after_dirsep(p : String, pos : Int) -> String {
+fn cut_after_dirsep(p : String, pos : Int32) -> String {
   let mut pos = pos
   while @clib.CString::is_sub("/", p, pos) {
     pos = pos + 1

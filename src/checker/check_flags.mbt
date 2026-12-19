@@ -10,6 +10,7 @@ pub let axiom_free : Ref[Bool] = Ref(false)
 
 ///|
 /// [unsafe_flags]
+#derive(Eq, Show)
 pub(all) struct UnsafeFlags {
   unguarded : Bool
   nonpositive : Bool
@@ -17,7 +18,7 @@ pub(all) struct UnsafeFlags {
   badelims : Bool
   indices_nomatter : Bool
   uip : Bool
-} derive(Eq, Show)
+}
 
 ///|
 /// [flags_are_safe ~isind flags]: [Some unsafe] when some flag is unsafe.
@@ -29,7 +30,9 @@ pub fn flags_are_safe(
     None => false
     Some(mib) =>
       !flags.indices_matter &&
-      mib.mind_packets.iter().any(mip => mip.mind_relies_on_indices_not_mattering)
+      mib.mind_packets
+      .iter()
+      .any(mip => mip.mind_relies_on_indices_not_mattering)
   }
   let unsafe_ = {
     unguarded: !flags.check_guarded,

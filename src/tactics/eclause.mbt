@@ -49,7 +49,7 @@ pub(all) struct EClauseHole {
   /// Name of the hole coming from its binder.
   hole_name : @kernel.Name
   /// Internal evar key of the hole.
-  hole_evar_key : Int
+  hole_evar_key : Int32
 }
 
 ///|
@@ -140,7 +140,7 @@ pub fn[T] explain_no_such_bound_variable(
 ///|
 /// [error_not_right_number_missing_arguments n]
 pub fn[T] error_not_right_number_missing_arguments(
-  n : Int,
+  n : Int32,
 ) -> T raise @lib.UserError {
   @lib.user_err(
     @lib.strbrk("Not the right number of missing arguments (expected ") +
@@ -159,7 +159,7 @@ pub fn make_evar_clause(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   ext? : @engine.ExtNamedContext,
-  len? : Int,
+  len? : Int32,
   t : @kernel.Constr,
 ) -> (@engine.EvarMap, EClause) raise {
   let bound = match len {
@@ -189,9 +189,7 @@ pub fn make_evar_clause(
               None => {
                 // Dummy type
                 let (ctx, _, args, subst) = @engine.push_rel_context_to_named_context(
-                  env,
-                  sigma,
-                  @engine.mk_prop,
+                  env, sigma, @engine.mk_prop,
                 )
                 (ctx, args, subst)
               }
@@ -234,7 +232,7 @@ pub fn make_evar_clause(
     }
   }
   let holes = holes.rev()
-  let clause : EClause = { cl_concl: t, cl_holes: holes }
+  let clause : EClause = { cl_concl: t, cl_holes: holes, }
   (sigma, clause)
 }
 
@@ -247,11 +245,14 @@ fn eclause_evar_with_name(
   let hole = holes.filter(h => h.hole_name is Name(id2) && id == id2)
   match hole {
     Empty => {
-      let mvl = holes.rev().fold(init=@list.List([]), (accu, h) => match
-        h.hole_name {
-        Anonymous => accu
-        Name(id) => accu.prepend(id)
-      })
+      let mvl = holes
+        .rev()
+        .fold(init=@list.List([]), (accu, h) => {
+          match h.hole_name {
+            Anonymous => accu
+            Name(id) => accu.prepend(id)
+          }
+        })
       explain_no_such_bound_variable(mvl, lid)
     }
     More(h, ..) => h.hole_evar
@@ -285,22 +286,24 @@ priv suberror EclauseIncompatibleBinder {
     @engine.EvarMap,
     @kernel.Constr,
     @kernel.Constr,
-    @pretyping.UnificationError
+    @pretyping.UnificationError,
   )
 }
 
 ///|
 fn init_eclause() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    EclauseIncompatibleBinder(env, sigma, c1, c2, e) =>
-      Some(
-        @lib.str("Binder already defined with incompatible value:") +
-        @lib.spc() +
-        @lib.CErrors::print(
-          @pretyping.PretypeError(env, sigma, CannotUnify(c1, c2, Some(e))),
-        ),
-      )
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      EclauseIncompatibleBinder(env, sigma, c1, c2, e) =>
+        Some(
+          @lib.str("Binder already defined with incompatible value:") +
+          @lib.spc() +
+          @lib.CErrors::print(
+            @pretyping.PretypeError(env, sigma, CannotUnify(c1, c2, Some(e))),
+          ),
+        )
+      _ => None
+    }
   })
 }
 
@@ -359,25 +362,25 @@ pub fn solve_evar_clause(
         if h.hole_deps {
           // Some subsequent term uses the hole
           let (ev, _) = @engine.dest_evar(sigma, h.hole_evar)
-          let is_dep = (hole : EClauseHole) => @engine.occur_evar(
-            sigma,
-            ev,
-            hole.hole_type,
-          )
+          let is_dep = (hole : EClauseHole) => {
+            @engine.occur_evar(sigma, ev, hole.hole_type)
+          }
           let in_hyp = holes.iter().any(is_dep)
           let in_ccl = @engine.occur_evar(sigma, ev, clause.cl_concl)
           let dep = if hyp_only { in_hyp && !in_ccl } else { in_hyp || in_ccl }
-          let h = { ..h, hole_deps: dep }
+          let h = { ..h, hole_deps: dep, }
           holes = holes.prepend(h)
         } else {
           // The hole does not occur anywhere
           holes = holes.prepend(h)
         }
       }
-      let evs = holes.filter_map(h => if h.hole_deps {
-        Some(h.hole_evar)
-      } else {
-        None
+      let evs = holes.filter_map(h => {
+        if h.hole_deps {
+          Some(h.hole_evar)
+        } else {
+          None
+        }
       })
       let len = evs.length()
       if len == largs.length() {
@@ -414,10 +417,12 @@ pub fn check_evar_clause(
   sigma2 : @engine.EvarMap,
   eq_clause : EClause,
 ) -> Unit raise {
-  let f = (h : EClauseHole) => if h.hole_deps {
-    Some(h.hole_evar_key)
-  } else {
-    None
+  let f = (h : EClauseHole) => {
+    if h.hole_deps {
+      Some(h.hole_evar_key)
+    } else {
+      None
+    }
   }
   let evs = @sorted_set.SortedSet::from_iter(
     eq_clause.cl_holes.filter_map(f).iter(),
@@ -425,12 +430,12 @@ pub fn check_evar_clause(
   match check_evar_list(env, sigma2, evs, sigma) {
     Empty => ()
     evkl => {
-      let filter = (h : EClauseHole) => if evkl
-        .iter()
-        .any(k => k == h.hole_evar_key) {
-        Some(h.hole_name)
-      } else {
-        None
+      let filter = (h : EClauseHole) => {
+        if evkl.iter().any(k => k == h.hole_evar_key) {
+          Some(h.hole_name)
+        } else {
+          None
+        }
       }
       let bindings = eq_clause.cl_holes.filter_map(filter)
       raise @proofs.RefinerError(env, sigma, UnresolvedBindings(bindings))

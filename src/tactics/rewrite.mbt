@@ -62,7 +62,7 @@ pub(all) suberror RewriteFailure {
 
 ///|
 /// [type evars = evar_map * Evar.Set.t] (goal evars, constraint evars)
-pub type Evars = (@engine.EvarMap, @sorted_set.SortedSet[Int])
+pub type Evars = (@engine.EvarMap, @sorted_set.SortedSet[Int32])
 
 ///|
 /// ['self app_proof]: arguments of a morphism application, relative to an
@@ -71,7 +71,11 @@ pub type Evars = (@engine.EvarMap, @sorted_set.SortedSet[Int])
 pub(all) enum RewAppProof[S] {
   /// Stands for the arguments [trm trm ?p] where
   /// [?p : ProperProxy car rel trm].
-  AppPrfProper(car~ : @kernel.Constr, rel~ : @kernel.Constr, trm~ : @kernel.Constr)
+  AppPrfProper(
+    car~ : @kernel.Constr,
+    rel~ : @kernel.Constr,
+    trm~ : @kernel.Constr,
+  )
   /// Stands for the arguments [rfrom rto ⟦prf⟧].
   AppPrfNode(prf~ : S, rfrom~ : @kernel.Constr, rto~ : @kernel.Constr)
   /// Stands for the argument [arg] (dependent argument of the morphism).
@@ -90,7 +94,7 @@ pub(all) enum RewProof {
     rel~ : @kernel.Constr,
     cast~ : @kernel.CastKind,
     rfrom~ : @kernel.Constr,
-    rto~ : @kernel.Constr
+    rto~ : @kernel.Constr,
   )
   /// Symmetry.
   PrfSym(
@@ -99,7 +103,7 @@ pub(all) enum RewProof {
     rfrom~ : @kernel.Constr,
     rto~ : @kernel.Constr,
     prf~ : RewProof,
-    sym~ : @kernel.Constr
+    sym~ : @kernel.Constr,
   )
   /// Subrelation, with [?s : subrelation car rel rel'].
   PrfSub(
@@ -108,12 +112,19 @@ pub(all) enum RewProof {
     rel_~ : @kernel.Constr,
     rfrom~ : @kernel.Constr,
     rto~ : @kernel.Constr,
-    prf~ : RewProof
+    prf~ : RewProof,
   )
   /// Reflexivity, with [?p : ProperProxy car rel trm].
-  PrfProperProxy(car~ : @kernel.Constr, rel~ : @kernel.Constr, trm~ : @kernel.Constr)
+  PrfProperProxy(
+    car~ : @kernel.Constr,
+    rel~ : @kernel.Constr,
+    trm~ : @kernel.Constr,
+  )
   /// Morphism application, with [cl_args = [| A; S; m |]].
-  PrfApp(cl_args~ : Array[@kernel.Constr], app~ : @list.List[RewAppProof[RewProof]])
+  PrfApp(
+    cl_args~ : Array[@kernel.Constr],
+    app~ : @list.List[RewAppProof[RewProof]],
+  )
   /// Congruence of Leibniz equality.
   PrfCongr(
     car~ : @kernel.Constr,
@@ -121,7 +132,7 @@ pub(all) enum RewProof {
     rto~ : @kernel.Constr,
     prf~ : RewProof,
     body~ : @kernel.Constr,
-    typ~ : @kernel.Constr
+    typ~ : @kernel.Constr,
   )
   /// Application of a pointwise proof.
   PrfFun(prf~ : RewProof, args~ : Array[@kernel.Constr])
@@ -135,7 +146,7 @@ pub(all) enum RewProof {
     mid~ : @kernel.Constr,
     rgt~ : @kernel.Constr,
     fst~ : RewProof,
-    snd~ : RewProof
+    snd~ : RewProof,
   )
   /// The rewriting lemma abstracted by [general_s_rewrite].
   PrfRel1
@@ -236,7 +247,10 @@ pub(all) struct RewriteFlags {
 
 ///|
 /// [default_flags]
-let rew_default_flags : RewriteFlags = { under_lambdas: true, on_morphisms: true }
+let rew_default_flags : RewriteFlags = {
+  under_lambdas: true,
+  on_morphisms: true,
+}
 
 ///|
 /// Option "Rewrite Output Constraints".
@@ -301,7 +315,10 @@ fn rew_rocq_eq_ref() -> @kernel.GlobRef raise {
 
 ///|
 /// [rocq_eq]
-fn rew_rocq_eq(env : @kernel.Env, evars : Evars) -> (Evars, @kernel.Constr) raise {
+fn rew_rocq_eq(
+  env : @kernel.Env,
+  evars : Evars,
+) -> (Evars, @kernel.Constr) raise {
   rew_bind_global("core.eq", "type", env, evars)
 }
 
@@ -316,7 +333,10 @@ fn rew_rocq_f_equal(
 
 ///|
 /// [rocq_all]
-fn rew_rocq_all(env : @kernel.Env, evars : Evars) -> (Evars, @kernel.Constr) raise {
+fn rew_rocq_all(
+  env : @kernel.Env,
+  evars : Evars,
+) -> (Evars, @kernel.Constr) raise {
   rew_bind_global("core", "all", env, evars)
 }
 
@@ -346,7 +366,7 @@ fn rew_goalevars(evars : Evars) -> @engine.EvarMap {
 
 ///|
 /// [cstrevars evars]
-fn rew_cstrevars(evars : Evars) -> @sorted_set.SortedSet[Int] {
+fn rew_cstrevars(evars : Evars) -> @sorted_set.SortedSet[Int32] {
   evars.1
 }
 
@@ -649,7 +669,7 @@ fn rew_decompose_applied_relation_find_rel(
 ) -> (@engine.EvarMap, HypInfo)? raise {
   let (sigma, cl) = make_evar_clause(env, sigma, ext~, ty)
   let sigma = solve_evar_clause(env, sigma, true, cl, l)
-  let { cl_holes: holes, cl_concl: t } = cl
+  let { cl_holes: holes, cl_concl: t, } = cl
   match rew_decompose_app_rel(env, sigma, t) {
     None => None
     Some((equiv, ty1, ty2, concl, c1, c2)) =>
@@ -1080,7 +1100,9 @@ fn rew_gb_build_signature_aux(
           @engine.Vars::subst1(@engine.mk_prop, b),
           cstrs,
         )
-        let (evars, relty) = rew_gb_mk_relty(prop, env0, evars, env, ext, ty, obj)
+        let (evars, relty) = rew_gb_mk_relty(
+          prop, env0, evars, env, ext, ty, obj,
+        )
         let (evars1, b1) = @pretyping.refresh_universes(
           onlyalg=true,
           status=UnivFlexible(false),
@@ -1143,7 +1165,15 @@ fn rew_gb_build_signature_aux(
       match finalcstr {
         None | Some((_, None)) => {
           let t = @pretyping.nf_betaiota(env, evars.0, ty)
-          let (evars, rel) = rew_gb_mk_relty(prop, env0, evars, env, ext, t, None)
+          let (evars, rel) = rew_gb_mk_relty(
+            prop,
+            env0,
+            evars,
+            env,
+            ext,
+            t,
+            None,
+          )
           (evars, t, rel, @list.singleton((t, Some(rel))))
         }
         Some((t, Some(rel))) => (evars, t, rel, @list.singleton((t, Some(rel))))
@@ -1250,13 +1280,17 @@ fn rew_gb_arrow_morphism(
   tb : @kernel.Constr,
   a : @kernel.Constr,
   b : @kernel.Constr,
-) -> ((Evars, @kernel.Constr), (@engine.EvarMap, @kernel.Constr) -> @kernel.Constr) raise {
+) -> (
+  (Evars, @kernel.Constr),
+  (@engine.EvarMap, @kernel.Constr) -> @kernel.Constr,
+) raise {
   let ap = @engine.is_Prop(rew_goalevars(evd), ta)
   let bp = @engine.is_Prop(rew_goalevars(evd), tb)
   if ap && bp {
-    (rew_app_poly_check(env, evd, rew_impl, [a, b]), (sigma, t) => rew_gb_unfold_impl(
-      n, sigma, t,
-    ))
+    (
+      rew_app_poly_check(env, evd, rew_impl, [a, b]),
+      (sigma, t) => rew_gb_unfold_impl(n, sigma, t),
+    )
   } else if ap {
     // Domain in Prop, CoDomain in Type
     (
@@ -1289,7 +1323,7 @@ fn rew_gb_decomp_pointwise(
   prop : Bool,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> @kernel.Constr? raise {
   if n == 0 {
@@ -1313,10 +1347,10 @@ fn rew_gb_decomp_pointwise(
           env,
           sigma,
           n - 1,
-          @pretyping.beta_applist(sigma, (
-            arelb,
-            @list.singleton(@engine.mk_rel(1)),
-          )),
+          @pretyping.beta_applist(
+            sigma,
+            (arelb, @list.singleton(@engine.mk_rel(1))),
+          ),
         )
       _ =>
         // cf #11347: when rewriting a commutative cut, we
@@ -1419,7 +1453,7 @@ fn rew_gb_lift_cstr_aux(
   env : @kernel.Env,
   ext : @engine.ExtNamedContext,
   prod : @kernel.Constr,
-  n : Int,
+  n : Int32,
 ) -> (Evars, @kernel.Constr)? raise {
   if n == 0 {
     // start evars env ext prod
@@ -1469,11 +1503,17 @@ fn rew_gb_lift_cstr_aux(
             None => None
             Some((evars, rb)) =>
               Some(
-                rew_gb_app_poly(prop, env, evars, rew_gb_forall_relation(prop), [
-                  ty,
-                  @engine.mk_lambda(na, ty, b),
-                  @engine.mk_lambda(na, ty, rb),
-                ]),
+                rew_gb_app_poly(
+                  prop,
+                  env,
+                  evars,
+                  rew_gb_forall_relation(prop),
+                  [
+                    ty,
+                    @engine.mk_lambda(na, ty, b),
+                    @engine.mk_lambda(na, ty, rb),
+                  ],
+                ),
               )
           }
         }
@@ -1606,10 +1646,7 @@ fn rew_prop_inverse(
   rel : @kernel.Constr,
 ) -> (Evars, @kernel.Constr) raise {
   rew_app_poly_check(env, evd, rew_gb_rocq_inverse(true), [
-    car,
-    car,
-    @engine.mk_prop,
-    rel,
+    car, car, @engine.mk_prop, rel,
   ])
 }
 
@@ -1631,10 +1668,7 @@ fn rew_type_inverse(
   )
   let (evd, sort) = @engine.new_Type(rigid=UnivFlexible(false), evd)
   rew_app_poly_check(env, (evd, cstrs), rew_gb_rocq_inverse(false), [
-    car,
-    car,
-    sort,
-    rel,
+    car, car, sort, rel,
   ])
 }
 
@@ -1655,14 +1689,20 @@ priv struct TypeGlobal {}
 
 ///|
 /// [PropGlobal.rocq_forall]
-fn PropGlobal::rocq_forall(env : @kernel.Env, evars : Evars) -> (Evars, @kernel.Constr) raise {
-  (rew_gb_rocq_forall(true))(env, evars)
+fn PropGlobal::rocq_forall(
+  env : @kernel.Env,
+  evars : Evars,
+) -> (Evars, @kernel.Constr) raise {
+  rew_gb_rocq_forall(true)(env, evars)
 }
 
 ///|
 /// [PropGlobal.proper_type]
-fn PropGlobal::proper_type(env : @kernel.Env, evars : Evars) -> (Evars, @kernel.Constr) raise {
-  (rew_gb_proper_type(true))(env, evars)
+fn PropGlobal::proper_type(
+  env : @kernel.Env,
+  evars : Evars,
+) -> (Evars, @kernel.Constr) raise {
+  rew_gb_proper_type(true)(env, evars)
 }
 
 ///|
@@ -1673,138 +1713,284 @@ fn PropGlobal::proper_proj() -> @kernel.GlobRef raise {
 
 ///|
 /// [PropGlobal.get_reflexive_proof]
-fn PropGlobal::get_reflexive_proof(env : @kernel.Env, evars : Evars, carrier : @kernel.Constr, relation : @kernel.Constr) -> (Evars, @kernel.Constr) raise {
+fn PropGlobal::get_reflexive_proof(
+  env : @kernel.Env,
+  evars : Evars,
+  carrier : @kernel.Constr,
+  relation : @kernel.Constr,
+) -> (Evars, @kernel.Constr) raise {
   rew_gb_get_reflexive_proof(true, env, evars, carrier, relation)
 }
 
 ///|
 /// [PropGlobal.get_symmetric_proof]
-fn PropGlobal::get_symmetric_proof(env : @kernel.Env, evars : Evars, carrier : @kernel.Constr, relation : @kernel.Constr) -> (Evars, @kernel.Constr) raise {
+fn PropGlobal::get_symmetric_proof(
+  env : @kernel.Env,
+  evars : Evars,
+  carrier : @kernel.Constr,
+  relation : @kernel.Constr,
+) -> (Evars, @kernel.Constr) raise {
   rew_gb_get_symmetric_proof(true, env, evars, carrier, relation)
 }
 
 ///|
 /// [PropGlobal.get_transitive_proof]
-fn PropGlobal::get_transitive_proof(env : @kernel.Env, evars : Evars, carrier : @kernel.Constr, relation : @kernel.Constr) -> (Evars, @kernel.Constr) raise {
+fn PropGlobal::get_transitive_proof(
+  env : @kernel.Env,
+  evars : Evars,
+  carrier : @kernel.Constr,
+  relation : @kernel.Constr,
+) -> (Evars, @kernel.Constr) raise {
   rew_gb_get_transitive_proof(true, env, evars, carrier, relation)
 }
 
 ///|
 /// [PropGlobal.mk_relation]
-fn PropGlobal::mk_relation(env : @kernel.Env, evars : Evars, ty : @kernel.Constr) -> (Evars, @kernel.Constr) raise {
+fn PropGlobal::mk_relation(
+  env : @kernel.Env,
+  evars : Evars,
+  ty : @kernel.Constr,
+) -> (Evars, @kernel.Constr) raise {
   rew_gb_mk_relation(true, env, evars, ty)
 }
 
 ///|
 /// [PropGlobal.build_signature]
-fn PropGlobal::build_signature(evars : Evars, env : @kernel.Env, ext : @engine.ExtNamedContext, m : @kernel.Constr, cstrs : @list.List[(@kernel.Constr, @kernel.Constr?)?], finalcstr : (@kernel.Constr, @kernel.Constr?)?) -> (Evars, @kernel.Constr, @kernel.Constr, @list.List[(@kernel.Constr, @kernel.Constr?)]) raise {
+fn PropGlobal::build_signature(
+  evars : Evars,
+  env : @kernel.Env,
+  ext : @engine.ExtNamedContext,
+  m : @kernel.Constr,
+  cstrs : @list.List[(@kernel.Constr, @kernel.Constr?)?],
+  finalcstr : (@kernel.Constr, @kernel.Constr?)?,
+) -> (
+  Evars,
+  @kernel.Constr,
+  @kernel.Constr,
+  @list.List[(@kernel.Constr, @kernel.Constr?)],
+) raise {
   rew_gb_build_signature(true, evars, env, ext, m, cstrs, finalcstr)
 }
 
 ///|
 /// [PropGlobal.arrow_morphism]
-fn PropGlobal::arrow_morphism(env : @kernel.Env, evd : Evars, n : @kernel.Name, ta : @kernel.Constr, tb : @kernel.Constr, a : @kernel.Constr, b : @kernel.Constr) -> ((Evars, @kernel.Constr), (@engine.EvarMap, @kernel.Constr) -> @kernel.Constr) raise {
+fn PropGlobal::arrow_morphism(
+  env : @kernel.Env,
+  evd : Evars,
+  n : @kernel.Name,
+  ta : @kernel.Constr,
+  tb : @kernel.Constr,
+  a : @kernel.Constr,
+  b : @kernel.Constr,
+) -> (
+  (Evars, @kernel.Constr),
+  (@engine.EvarMap, @kernel.Constr) -> @kernel.Constr,
+) raise {
   rew_gb_arrow_morphism(true, env, evd, n, ta, tb, a, b)
 }
 
 ///|
 /// [PropGlobal.apply_pointwise]
-fn PropGlobal::apply_pointwise(env : @kernel.Env, sigma : @engine.EvarMap, rel : @kernel.Constr, args : @list.List[@kernel.Constr]) -> @kernel.Constr raise {
+fn PropGlobal::apply_pointwise(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  rel : @kernel.Constr,
+  args : @list.List[@kernel.Constr],
+) -> @kernel.Constr raise {
   rew_gb_apply_pointwise(true, env, sigma, rel, args)
 }
 
 ///|
 /// [PropGlobal.pointwise_or_dep_relation]
-fn PropGlobal::pointwise_or_dep_relation(env : @kernel.Env, evars : Evars, n : @kernel.Name, t : @kernel.Constr, car : @kernel.Constr, rel : @kernel.Constr) -> (Evars, @kernel.Constr) raise {
+fn PropGlobal::pointwise_or_dep_relation(
+  env : @kernel.Env,
+  evars : Evars,
+  n : @kernel.Name,
+  t : @kernel.Constr,
+  car : @kernel.Constr,
+  rel : @kernel.Constr,
+) -> (Evars, @kernel.Constr) raise {
   rew_gb_pointwise_or_dep_relation(true, env, evars, n, t, car, rel)
 }
 
 ///|
 /// [PropGlobal.lift_cstr]
-fn PropGlobal::lift_cstr(env : @kernel.Env, ext : @engine.ExtNamedContext, evars : Evars, args : @list.List[@kernel.Constr], c : @kernel.Constr, ty : @kernel.Constr, cstr : (@kernel.Constr, @kernel.Constr?)?) -> (Evars, @kernel.Constr, @kernel.Constr, @kernel.Constr, @list.List[@kernel.Constr])? raise {
+fn PropGlobal::lift_cstr(
+  env : @kernel.Env,
+  ext : @engine.ExtNamedContext,
+  evars : Evars,
+  args : @list.List[@kernel.Constr],
+  c : @kernel.Constr,
+  ty : @kernel.Constr,
+  cstr : (@kernel.Constr, @kernel.Constr?)?,
+) -> (
+  Evars,
+  @kernel.Constr,
+  @kernel.Constr,
+  @kernel.Constr,
+  @list.List[@kernel.Constr],
+)? raise {
   rew_gb_lift_cstr(true, env, ext, evars, args, c, ty, cstr)
 }
 
 ///|
 /// [PropGlobal.unlift_cstr]
-fn PropGlobal::unlift_cstr(env : @kernel.Env, sigma : Evars, cstr : @kernel.Constr?) -> @kernel.Constr? raise {
+fn PropGlobal::unlift_cstr(
+  env : @kernel.Env,
+  sigma : Evars,
+  cstr : @kernel.Constr?,
+) -> @kernel.Constr? raise {
   rew_gb_unlift_cstr(true, env, sigma, cstr)
 }
 
 ///|
 /// [TypeGlobal.rocq_forall]
-fn TypeGlobal::rocq_forall(env : @kernel.Env, evars : Evars) -> (Evars, @kernel.Constr) raise {
-  (rew_gb_rocq_forall(false))(env, evars)
+fn TypeGlobal::rocq_forall(
+  env : @kernel.Env,
+  evars : Evars,
+) -> (Evars, @kernel.Constr) raise {
+  rew_gb_rocq_forall(false)(env, evars)
 }
 
 ///|
 /// [TypeGlobal.arrow]
-fn TypeGlobal::arrow(env : @kernel.Env, evars : Evars) -> (Evars, @kernel.Constr) raise {
-  (rew_gb_arrow(false))(env, evars)
+fn TypeGlobal::arrow(
+  env : @kernel.Env,
+  evars : Evars,
+) -> (Evars, @kernel.Constr) raise {
+  rew_gb_arrow(false)(env, evars)
 }
 
 ///|
 /// [TypeGlobal.get_reflexive_proof]
-fn TypeGlobal::get_reflexive_proof(env : @kernel.Env, evars : Evars, carrier : @kernel.Constr, relation : @kernel.Constr) -> (Evars, @kernel.Constr) raise {
+fn TypeGlobal::get_reflexive_proof(
+  env : @kernel.Env,
+  evars : Evars,
+  carrier : @kernel.Constr,
+  relation : @kernel.Constr,
+) -> (Evars, @kernel.Constr) raise {
   rew_gb_get_reflexive_proof(false, env, evars, carrier, relation)
 }
 
 ///|
 /// [TypeGlobal.get_symmetric_proof]
-fn TypeGlobal::get_symmetric_proof(env : @kernel.Env, evars : Evars, carrier : @kernel.Constr, relation : @kernel.Constr) -> (Evars, @kernel.Constr) raise {
+fn TypeGlobal::get_symmetric_proof(
+  env : @kernel.Env,
+  evars : Evars,
+  carrier : @kernel.Constr,
+  relation : @kernel.Constr,
+) -> (Evars, @kernel.Constr) raise {
   rew_gb_get_symmetric_proof(false, env, evars, carrier, relation)
 }
 
 ///|
 /// [TypeGlobal.get_transitive_proof]
-fn TypeGlobal::get_transitive_proof(env : @kernel.Env, evars : Evars, carrier : @kernel.Constr, relation : @kernel.Constr) -> (Evars, @kernel.Constr) raise {
+fn TypeGlobal::get_transitive_proof(
+  env : @kernel.Env,
+  evars : Evars,
+  carrier : @kernel.Constr,
+  relation : @kernel.Constr,
+) -> (Evars, @kernel.Constr) raise {
   rew_gb_get_transitive_proof(false, env, evars, carrier, relation)
 }
 
 ///|
 /// [TypeGlobal.mk_relation]
-fn TypeGlobal::mk_relation(env : @kernel.Env, evars : Evars, ty : @kernel.Constr) -> (Evars, @kernel.Constr) raise {
+fn TypeGlobal::mk_relation(
+  env : @kernel.Env,
+  evars : Evars,
+  ty : @kernel.Constr,
+) -> (Evars, @kernel.Constr) raise {
   rew_gb_mk_relation(false, env, evars, ty)
 }
 
 ///|
 /// [TypeGlobal.arrow_morphism]
-fn TypeGlobal::arrow_morphism(env : @kernel.Env, evd : Evars, n : @kernel.Name, ta : @kernel.Constr, tb : @kernel.Constr, a : @kernel.Constr, b : @kernel.Constr) -> ((Evars, @kernel.Constr), (@engine.EvarMap, @kernel.Constr) -> @kernel.Constr) raise {
+fn TypeGlobal::arrow_morphism(
+  env : @kernel.Env,
+  evd : Evars,
+  n : @kernel.Name,
+  ta : @kernel.Constr,
+  tb : @kernel.Constr,
+  a : @kernel.Constr,
+  b : @kernel.Constr,
+) -> (
+  (Evars, @kernel.Constr),
+  (@engine.EvarMap, @kernel.Constr) -> @kernel.Constr,
+) raise {
   rew_gb_arrow_morphism(false, env, evd, n, ta, tb, a, b)
 }
 
 ///|
 /// [TypeGlobal.apply_pointwise]
-fn TypeGlobal::apply_pointwise(env : @kernel.Env, sigma : @engine.EvarMap, rel : @kernel.Constr, args : @list.List[@kernel.Constr]) -> @kernel.Constr raise {
+fn TypeGlobal::apply_pointwise(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  rel : @kernel.Constr,
+  args : @list.List[@kernel.Constr],
+) -> @kernel.Constr raise {
   rew_gb_apply_pointwise(false, env, sigma, rel, args)
 }
 
 ///|
 /// [TypeGlobal.pointwise_or_dep_relation]
-fn TypeGlobal::pointwise_or_dep_relation(env : @kernel.Env, evars : Evars, n : @kernel.Name, t : @kernel.Constr, car : @kernel.Constr, rel : @kernel.Constr) -> (Evars, @kernel.Constr) raise {
+fn TypeGlobal::pointwise_or_dep_relation(
+  env : @kernel.Env,
+  evars : Evars,
+  n : @kernel.Name,
+  t : @kernel.Constr,
+  car : @kernel.Constr,
+  rel : @kernel.Constr,
+) -> (Evars, @kernel.Constr) raise {
   rew_gb_pointwise_or_dep_relation(false, env, evars, n, t, car, rel)
 }
 
 ///|
 /// [TypeGlobal.lift_cstr]
-fn TypeGlobal::lift_cstr(env : @kernel.Env, ext : @engine.ExtNamedContext, evars : Evars, args : @list.List[@kernel.Constr], c : @kernel.Constr, ty : @kernel.Constr, cstr : (@kernel.Constr, @kernel.Constr?)?) -> (Evars, @kernel.Constr, @kernel.Constr, @kernel.Constr, @list.List[@kernel.Constr])? raise {
+fn TypeGlobal::lift_cstr(
+  env : @kernel.Env,
+  ext : @engine.ExtNamedContext,
+  evars : Evars,
+  args : @list.List[@kernel.Constr],
+  c : @kernel.Constr,
+  ty : @kernel.Constr,
+  cstr : (@kernel.Constr, @kernel.Constr?)?,
+) -> (
+  Evars,
+  @kernel.Constr,
+  @kernel.Constr,
+  @kernel.Constr,
+  @list.List[@kernel.Constr],
+)? raise {
   rew_gb_lift_cstr(false, env, ext, evars, args, c, ty, cstr)
 }
 
 ///|
 /// [TypeGlobal.unlift_cstr]
-fn TypeGlobal::unlift_cstr(env : @kernel.Env, sigma : Evars, cstr : @kernel.Constr?) -> @kernel.Constr? raise {
+fn TypeGlobal::unlift_cstr(
+  env : @kernel.Env,
+  sigma : Evars,
+  cstr : @kernel.Constr?,
+) -> @kernel.Constr? raise {
   rew_gb_unlift_cstr(false, env, sigma, cstr)
 }
 
 ///|
 /// [TypeGlobal.unfold_all]
-fn TypeGlobal::unfold_all(na : @kernel.BinderAnnot, sigma : @engine.EvarMap, t : @kernel.Constr) -> @kernel.Constr {
+fn TypeGlobal::unfold_all(
+  na : @kernel.BinderAnnot,
+  sigma : @engine.EvarMap,
+  t : @kernel.Constr,
+) -> @kernel.Constr {
   rew_gb_unfold_all(na, sigma, t)
 }
 
 ///|
 /// [TypeGlobal.unfold_forall]
-fn TypeGlobal::unfold_forall(na : @kernel.BinderAnnot, sigma : @engine.EvarMap, t : @kernel.Constr) -> @kernel.Constr {
+fn TypeGlobal::unfold_forall(
+  na : @kernel.BinderAnnot,
+  sigma : @engine.EvarMap,
+  t : @kernel.Constr,
+) -> @kernel.Constr {
   rew_gb_unfold_forall(na, sigma, t)
 }

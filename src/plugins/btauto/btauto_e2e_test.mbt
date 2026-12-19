@@ -165,7 +165,7 @@ let bte2e_prelude : Array[String] = [
   // Ltac.v
    "Declare ML Module \"rocq-runtime.plugins.ltac\".", "Set Default Proof Mode \"Classic\".",
   // Prelude.v
-   
+
   // Logic.v
    "Set Implicit Arguments.", "Inductive True : Prop := I : True.", "Register True as core.True.type.",
   "Register I as core.True.I.", "Inductive False : Prop :=.", "Register False as core.False.type.",
@@ -227,7 +227,10 @@ let bte2e_prelude : Array[String] = [
 /// A new compilation unit [name] with the prelude (which activates the Ltac
 /// plugin), in Rocq's test mode; [f] runs in it, then the grammar, the
 /// state and the test mode are restored (tests share the process).
-fn bte2e_with(name : Array[String], f : (BtautoE2e) -> Unit raise) -> Unit raise {
+fn bte2e_with(
+  name : Array[String],
+  f : (BtautoE2e) -> Unit raise,
+) -> Unit raise {
   let st0 = @vernac.freeze_full_state()
   defer (@vernac.unfreeze_full_state(st0) catch { _ => () })
   let test_mode = @lib.test_mode.val
@@ -252,41 +255,37 @@ fn bte2e_with(name : Array[String], f : (BtautoE2e) -> Unit raise) -> Unit raise
 /// Corelib's Datatypes.v (andb, orb, xorb, negb, list) and BinNums.v
 /// (positive), then the stand-in for Stdlib's Btauto theory.
 let bte2e_theory : Array[String] = [
-  "Definition andb (b1 b2:bool) : bool := if b1 then b2 else false.",
-  "Definition orb (b1 b2:bool) : bool := if b1 then true else b2.",
+  "Definition andb (b1 b2:bool) : bool := if b1 then b2 else false.", "Definition orb (b1 b2:bool) : bool := if b1 then true else b2.",
   "Definition xorb (b1 b2:bool) : bool := if b1 then if b2 then false else true else b2.",
-  "Definition negb (b:bool) := if b then false else true.",
-  "Register andb as core.bool.andb.", "Register orb as core.bool.orb.",
-  "Register xorb as core.bool.xorb.", "Register negb as core.bool.negb.",
+  "Definition negb (b:bool) := if b then false else true.", "Register andb as core.bool.andb.",
+  "Register orb as core.bool.orb.", "Register xorb as core.bool.xorb.", "Register negb as core.bool.negb.",
   "Inductive list (A : Type) : Type := | nil : list A | cons : A -> list A -> list A.",
   "Arguments nil {A}.", "Arguments cons {A} a l.", "Register list as core.list.type.",
-  "Register nil as core.list.nil.", "Register cons as core.list.cons.",
-  "Inductive positive : Set := | xI : positive -> positive | xO : positive -> positive | xH : positive.",
+  "Register nil as core.list.nil.", "Register cons as core.list.cons.", "Inductive positive : Set := | xI : positive -> positive | xO : positive -> positive | xH : positive.",
   "Register positive as num.pos.type.", "Register xI as num.pos.xI.", "Register xO as num.pos.xO.",
   "Register xH as num.pos.xH.",
   // Btauto/Reflect.v: formulas and their evaluation
-  "Inductive formula := | formula_var : positive -> formula | formula_btm : formula | formula_top : formula | formula_cnj : formula -> formula -> formula | formula_dsj : formula -> formula -> formula | formula_neg : formula -> formula | formula_xor : formula -> formula -> formula | formula_ifb : formula -> formula -> formula -> formula.",
+   "Inductive formula := | formula_var : positive -> formula | formula_btm : formula | formula_top : formula | formula_cnj : formula -> formula -> formula | formula_dsj : formula -> formula -> formula | formula_neg : formula -> formula | formula_xor : formula -> formula -> formula | formula_ifb : formula -> formula -> formula -> formula.",
   "Fixpoint pos_to_nat (p : positive) : nat := match p with | xH => S O | xO q => pos_to_nat q + pos_to_nat q | xI q => S (pos_to_nat q + pos_to_nat q) end.",
   "Fixpoint nth_bool (n : nat) (l : list bool) : bool := match l with | nil => false | cons b t => match n with | O => b | S m => nth_bool m t end end.",
   "Fixpoint formula_eval (var : list bool) (f : formula) : bool := match f with | formula_var x => nth_bool (pred (pos_to_nat x)) var | formula_btm => false | formula_top => true | formula_cnj fl fr => andb (formula_eval var fl) (formula_eval var fr) | formula_dsj fl fr => orb (formula_eval var fl) (formula_eval var fr) | formula_neg f => negb (formula_eval var f) | formula_xor fl fr => xorb (formula_eval var fl) (formula_eval var fr) | formula_ifb fc fl fr => if formula_eval var fc then formula_eval var fl else formula_eval var fr end.",
   // the decision procedure (truth tables)
-  "Fixpoint max (n m : nat) : nat := match n, m with | O, _ => m | S n', O => n | S n', S m' => S (max n' m') end.",
+   "Fixpoint max (n m : nat) : nat := match n, m with | O, _ => m | S n', O => n | S n', S m' => S (max n' m') end.",
   "Fixpoint formula_size (f : formula) : nat := match f with | formula_var x => pos_to_nat x | formula_btm => O | formula_top => O | formula_cnj fl fr => max (formula_size fl) (formula_size fr) | formula_dsj fl fr => max (formula_size fl) (formula_size fr) | formula_neg f => formula_size f | formula_xor fl fr => max (formula_size fl) (formula_size fr) | formula_ifb fc fl fr => max (formula_size fc) (max (formula_size fl) (formula_size fr)) end.",
   "Fixpoint snoc (l : list bool) (b : bool) : list bool := match l with | nil => cons b nil | cons x t => cons x (snoc t b) end.",
-  "Definition beq (a b : bool) : bool := negb (xorb a b).",
-  "Fixpoint search (n : nat) (acc : list bool) (fl fr : formula) : option (list bool) := match n with | O => if beq (formula_eval acc fl) (formula_eval acc fr) then None else Some acc | S m => match search m (snoc acc true) fl fr with | None => search m (snoc acc false) fl fr | Some w => Some w end end.",
+  "Definition beq (a b : bool) : bool := negb (xorb a b).", "Fixpoint search (n : nat) (acc : list bool) (fl fr : formula) : option (list bool) := match n with | O => if beq (formula_eval acc fl) (formula_eval acc fr) then None else Some acc | S m => match search m (snoc acc true) fl fr with | None => search m (snoc acc false) fl fr | Some w => Some w end end.",
   "Definition decide (fl fr : formula) : option (list bool) := search (max (formula_size fl) (formula_size fr)) nil fl fr.",
   "Definition witness (o : option (list bool)) : list bool := match o with | Some l => l | None => nil end.",
   "Axiom soundness : forall (var : list bool) (fl fr : formula), decide fl fr = None -> formula_eval var fl = formula_eval var fr.",
   // the Register lines of Stdlib's Btauto/Reflect.v
-  "Register formula_var as plugins.btauto.f_var.", "Register formula_btm as plugins.btauto.f_btm.",
+   "Register formula_var as plugins.btauto.f_var.", "Register formula_btm as plugins.btauto.f_btm.",
   "Register formula_top as plugins.btauto.f_top.", "Register formula_cnj as plugins.btauto.f_cnj.",
   "Register formula_dsj as plugins.btauto.f_dsj.", "Register formula_neg as plugins.btauto.f_neg.",
   "Register formula_xor as plugins.btauto.f_xor.", "Register formula_ifb as plugins.btauto.f_ifb.",
   "Register formula_eval as plugins.btauto.eval.", "Register witness as plugins.btauto.witness.",
   "Register soundness as plugins.btauto.soundness.",
   // Btauto.v
-  "Declare ML Module \"rocq-runtime.plugins.btauto\".",
+   "Declare ML Module \"rocq-runtime.plugins.btauto\".",
 ]
 
 ///|
@@ -295,17 +294,14 @@ test "btauto e2e: tautologies" {
     t.ok(bte2e_theory)
     inspect(
       t.script([
-        "Goal forall a b : bool, andb a b = andb b a.", "Proof.", "intros.", "btauto.", "Qed.",
-        "Goal forall a b : bool, xorb a (xorb a b) = b.", "Proof.", "intros.", "btauto.", "Qed.",
-        "Goal forall a b c : bool, (if a then b else c) = orb (andb a b) (andb (negb a) c).",
-        "Proof.", "intros.", "btauto.", "Qed.",
-        "Goal forall a b c : bool, andb a (orb b c) = orb (andb a b) (andb a c).", "Proof.", "intros.",
-        "btauto.", "Qed.",
-        "Goal forall (f : nat -> bool) (n : nat), orb (f n) (negb (f n)) = true.", "Proof.",
-        "intros.", "btauto.", "Qed.",
-        "Goal negb (andb true false) = orb false true.", "Proof.", "btauto.", "Qed.",
-        "Goal forall a b : bool, negb (orb a b) = andb (negb a) (negb b).", "Proof.", "intros.",
-        "btauto.", "Show Proof.", "Qed.",
+        "Goal forall a b : bool, andb a b = andb b a.", "Proof.", "intros.", "btauto.",
+        "Qed.", "Goal forall a b : bool, xorb a (xorb a b) = b.", "Proof.", "intros.",
+        "btauto.", "Qed.", "Goal forall a b c : bool, (if a then b else c) = orb (andb a b) (andb (negb a) c).",
+        "Proof.", "intros.", "btauto.", "Qed.", "Goal forall a b c : bool, andb a (orb b c) = orb (andb a b) (andb a c).",
+        "Proof.", "intros.", "btauto.", "Qed.", "Goal forall (f : nat -> bool) (n : nat), orb (f n) (negb (f n)) = true.",
+        "Proof.", "intros.", "btauto.", "Qed.", "Goal negb (andb true false) = orb false true.",
+        "Proof.", "btauto.", "Qed.", "Goal forall a b : bool, negb (orb a b) = andb (negb a) (negb b).",
+        "Proof.", "intros.", "btauto.", "Show Proof.", "Qed.",
       ]),
       content=(
         #|Qed. => Info: |Unnamed_thm is defined
@@ -337,15 +333,14 @@ test "btauto e2e: counterexamples and failures" {
     t.ok(bte2e_theory)
     inspect(
       t.script([
-        "Goal forall a b : bool, andb a b = a.", "Proof.", "intros.", "Fail btauto.", "Abort.",
-        "Goal forall a b c : bool, orb a (andb b c) = andb (orb a b) c.", "Proof.", "intros.",
-        "Fail btauto.", "Abort.",
-        "Goal forall (n : nat) (b : bool), match n with O => b | S _ => true end = b.", "Proof.",
-        "intros.", "Fail btauto.", "Abort.",
-        "Goal true = false.", "Proof.", "Fail btauto.", "Abort.",
-        "Goal forall n : nat, n = n.", "Proof.", "intros.", "Fail btauto.", "Abort.",
-        "Goal forall a : bool, a = true.", "Proof.", "intros.", "btauto.", "Abort.",
-        "Goal forall a : bool, a = a.", "Proof.", "intros.", "try btauto.", "Qed.",
+        "Goal forall a b : bool, andb a b = a.", "Proof.", "intros.", "Fail btauto.",
+        "Abort.", "Goal forall a b c : bool, orb a (andb b c) = andb (orb a b) c.",
+        "Proof.", "intros.", "Fail btauto.", "Abort.", "Goal forall (n : nat) (b : bool), match n with O => b | S _ => true end = b.",
+        "Proof.", "intros.", "Fail btauto.", "Abort.", "Goal true = false.", "Proof.",
+        "Fail btauto.", "Abort.", "Goal forall n : nat, n = n.", "Proof.", "intros.",
+        "Fail btauto.", "Abort.", "Goal forall a : bool, a = true.", "Proof.", "intros.",
+        "btauto.", "Abort.", "Goal forall a : bool, a = a.", "Proof.", "intros.",
+        "try btauto.", "Qed.",
       ]),
       content=(
         #|Fail btauto. => |[5-11] The command has indeed failed with message:
@@ -377,8 +372,8 @@ test "btauto e2e: ill-formed theory" {
       t.script([
         // the hypothesis of the soundness lemma is not an equality
         "Axiom bad_soundness : forall (var : list bool) (fl fr : formula), True -> formula_eval var fl = formula_eval var fr.",
-        "Register bad_soundness as plugins.btauto.soundness.",
-        "Goal forall a : bool, a = a.", "Proof.", "intros.", "Fail btauto.", "Abort.",
+        "Register bad_soundness as plugins.btauto.soundness.", "Goal forall a : bool, a = a.",
+        "Proof.", "intros.", "Fail btauto.", "Abort.",
       ]),
       content=(
         #|Axiom bad_soundness : forall (var : list bool) (fl fr : formula), True -> formula_eval var fl = formula_eval var fr. => Info: |bad_soundness is declared
@@ -389,7 +384,6 @@ test "btauto e2e: ill-formed theory" {
   })
 }
 
-
 ///|
 test "btauto e2e: core.bool.type with one constructor" {
   bte2e_with(["Btauto_test"], t => {
@@ -398,9 +392,8 @@ test "btauto e2e: core.bool.type with one constructor" {
       t.script([
         // [Bool.quote] reads the second branch of a match on
         // [core.bool.type]: [Invalid_argument], a noncritical error
-        "Inductive one : Set := One : one.", "Register one as core.bool.type.",
-        "Goal forall x y : one, match x with One => y end = y.", "Proof.", "intros.",
-        "Fail btauto.", "try btauto.", "Abort.",
+        "Inductive one : Set := One : one.", "Register one as core.bool.type.", "Goal forall x y : one, match x with One => y end = y.",
+        "Proof.", "intros.", "Fail btauto.", "try btauto.", "Abort.",
       ]),
       content=(
         #|Inductive one : Set := One : one. => Info: |one is defined

@@ -19,10 +19,10 @@ pub(all) struct Solver {
     HintDb?,
     @kernel.Env,
     @engine.EvarMap,
-    Int?,
+    Int32?,
     Bool,
     Bool,
-    @list.List[Int],
+    @list.List[Int32],
   ) -> (Bool, @engine.EvarMap) raise
 }
 
@@ -33,7 +33,7 @@ pub(all) struct TcSearch {}
 ///|
 /// [autoinfo]
 priv struct CtacAutoinfo {
-  search_depth : @list.List[Int]
+  search_depth : @list.List[Int32]
   search_dep : Bool
   search_only_classes : Bool
   search_cut : HintsPath
@@ -50,7 +50,7 @@ priv struct CtacAutogoalCache {
   cached_modes : HintModes
   cached_hints : HintDb
   qvars : @kernel.QGraph
-  deps : @sorted_map.SortedMap[Int, @kernel.Constr]
+  deps : @sorted_map.SortedMap[Int32, @kernel.Constr]
 }
 
 ///|
@@ -73,11 +73,11 @@ let ctac_autogoal_cache : Ref[CtacAutogoalCache] = @library.Summary::ref_(
 fn ctac_defined_evars(
   sigma : @engine.EvarMap,
   sign : @list.List[@kernel.NamedDecl],
-) -> @sorted_map.SortedMap[Int, @kernel.Constr] {
+) -> @sorted_map.SortedMap[Int32, @kernel.Constr] {
   fn aux(
-    acc : @sorted_map.SortedMap[Int, @kernel.Constr],
+    acc : @sorted_map.SortedMap[Int32, @kernel.Constr],
     c : @kernel.Constr,
-  ) -> @sorted_map.SortedMap[Int, @kernel.Constr] {
+  ) -> @sorted_map.SortedMap[Int32, @kernel.Constr] {
     match c {
       Evar(evk, _) => {
         let acc = @kernel.fold_constr(aux, acc, c)
@@ -102,8 +102,8 @@ fn ctac_defined_evars(
 
   fn fold(
     decl : @kernel.NamedDecl,
-    acc : @sorted_map.SortedMap[Int, @kernel.Constr],
-  ) -> @sorted_map.SortedMap[Int, @kernel.Constr] {
+    acc : @sorted_map.SortedMap[Int32, @kernel.Constr],
+  ) -> @sorted_map.SortedMap[Int32, @kernel.Constr] {
     match decl {
       NLocalAssum(_, _, ty) => aux(acc, ty)
       NLocalDef(_, _, v, ty) => aux(aux(acc, v), ty)
@@ -117,7 +117,7 @@ fn ctac_defined_evars(
 /// [same_defined_evars sigma deps]
 fn ctac_same_defined_evars(
   sigma : @engine.EvarMap,
-  deps : @sorted_map.SortedMap[Int, @kernel.Constr],
+  deps : @sorted_map.SortedMap[Int32, @kernel.Constr],
 ) -> Bool {
   for evk, body in deps {
     let ok = match sigma.find_defined(evk) {
@@ -148,9 +148,9 @@ fn ctac_make_autogoal_hints(
   let qvars = sigma.elim_graph()
   let cache = ctac_autogoal_cache.val
   let cwd = @library.Lib::cwd()
-  let eq = (c1 : @kernel.Constr, c2 : @kernel.Constr) => @engine.eq_constr_e(
-    sigma, c1, c2,
-  )
+  let eq = (c1 : @kernel.Constr, c2 : @kernel.Constr) => {
+    @engine.eq_constr_e(sigma, c1, c2)
+  }
   if @library.eq_full_path(cwd, cache.dir) &&
     cache.onlyc == only_classes &&
     physical_equal(qvars, cache.qvars) &&
@@ -183,7 +183,7 @@ fn ctac_make_autogoal(
   dep : Bool,
   cut : HintsPath,
   best_effort : Bool,
-  i : Int,
+  i : Int32,
 ) -> CtacAutoinfo raise {
   let hints = ctac_make_autogoal_hints(env, sigma, only_classes, mst)
   {
@@ -256,12 +256,11 @@ fn ctac_needs_backtrack(
 /// [pr_goals s]
 fn ctac_pr_goals(s : @lib.Pp) -> @engine.Tactic[Unit] {
   if ctac_get_debug() > 1 {
-    @engine.tcl_bind(@engine.tcl_evarmap(), sigma => @engine.tcl_bind(
-      @engine.PvUnsafe::tcl_getgoals(),
-      gls => {
+    @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+      @engine.tcl_bind(@engine.PvUnsafe::tcl_getgoals(), gls => {
         let gls = gls.map(@engine.drop_state)
         let j = gls.length()
-        let pr_goal = (gl : Int) => ctac_pr_ev_with_id(sigma, gl)
+        let pr_goal = (gl : Int32) => ctac_pr_ev_with_id(sigma, gl)
         @lib.Feedback::msg_debug(
           s +
           @lib.int(j) +
@@ -270,8 +269,8 @@ fn ctac_pr_goals(s : @lib.Pp) -> @engine.Tactic[Unit] {
           ctac_prlist_with_sep(@lib.fnl, pr_goal, gls),
         )
         @engine.tcl_unit(())
-      },
-    ))
+      })
+    })
   } else {
     @engine.tcl_unit(())
   }
@@ -291,10 +290,12 @@ fn ctac_pr_internal_exception(ie : Error) -> @lib.Pp {
 ///|
 fn init_class_tactics_part2() -> Unit {
   // XXX Is this handler needed for something?
-  @lib.CErrors::register_handler(e => match e {
-    CtacNonStuckFailure => Some(@lib.str("NonStuckFailure"))
-    CtacNoApplicableHint => Some(@lib.str("NoApplicableHint"))
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      CtacNonStuckFailure => Some(@lib.str("NonStuckFailure"))
+      CtacNoApplicableHint => Some(@lib.str("NoApplicableHint"))
+      _ => None
+    }
   })
 }
 
@@ -319,7 +320,7 @@ fn ctac_pr_goal_status(s : CtacGoalStatus) -> @lib.Pp {
 
 ///|
 /// A goal of [search_fixpoint]: [(glid, ev, status, tac)].
-type CtacSearchGoal = (Int, Int, CtacGoalStatus, @engine.Tactic[Unit])
+type CtacSearchGoal = (Int32, Int32, CtacGoalStatus, @engine.Tactic[Unit])
 
 ///|
 /// [pr_search_goal sigma (glid, ev, status, _)]
@@ -356,11 +357,13 @@ fn ctac_fixpoint_kont(
   match r {
     Err(exn) if allow_out_of_order &&
       (exn is CtacNonStuckFailure || exn is CtacStuckGoal) => {
-      ctac_ppdebug(1, () => @lib.str("Goal ") +
+      ctac_ppdebug(1, () => {
+        @lib.str("Goal ") +
         @lib.int(glid) +
         @lib.str(
           " is stuck or failed without being stuck, trying other tactics.",
-        ))
+        )
+      })
       let status = match exn {
         CtacNonStuckFailure => IsNonStuckFailure
         CtacStuckGoal => IsStuckGoal
@@ -379,26 +382,31 @@ fn ctac_fixpoint_kont(
       @engine.tcl_then(@engine.cycle(1), rest)
     }
     Err(ie) => {
-      ctac_ppdebug(1, () => @lib.str("Goal ") +
+      ctac_ppdebug(1, () => {
+        @lib.str("Goal ") +
         @lib.int(glid) +
         @lib.str(" has no more solutions, returning exception: ") +
-        ctac_pr_internal_exception(ie))
+        ctac_pr_internal_exception(ie)
+      })
       fk(ie)
     }
     Ok((_, fk1)) => {
-      ctac_ppdebug(1, () => @lib.str("Goal ") +
+      ctac_ppdebug(1, () => {
+        @lib.str("Goal ") +
         @lib.int(glid) +
-        @lib.str(" has a success, continuing resolution"))
+        @lib.str(" has a success, continuing resolution")
+      })
       // We try to solve the rest of the constraints, and if that fails we
       // backtrack to the next result of tac, etc.... Ultimately if none of
       // the solutions for tac work, we will come back to the failure
       // continuation fk in one of the above cases
-      ctac_fixpoint(best_effort, allow_out_of_order, true, tacs, stuck, e => @engine.tcl_bind(
-        @engine.tcl_case(fk1(e)),
-        r => ctac_fixpoint_kont(
-          best_effort, allow_out_of_order, progress, g, tacs, stuck, fk, r,
-        ),
-      ))
+      ctac_fixpoint(best_effort, allow_out_of_order, true, tacs, stuck, e => {
+        @engine.tcl_bind(@engine.tcl_case(fk1(e)), r => {
+          ctac_fixpoint_kont(
+            best_effort, allow_out_of_order, progress, g, tacs, stuck, fk, r,
+          )
+        })
+      })
     }
   }
 }
@@ -443,13 +451,17 @@ fn ctac_fixpoint(
       More(g, tail=tacs) => {
         // [next g tacs stuck]
         let (glid, _, status, tac) = g
-        ctac_ppdebug(1, () => @lib.str("considering goal ") +
+        ctac_ppdebug(1, () => {
+          @lib.str("considering goal ") +
           @lib.int(glid) +
           @lib.str(" of status ") +
-          ctac_pr_goal_status(status))
-        @engine.tcl_bind(@engine.tcl_case(tac), r => ctac_fixpoint_kont(
-          best_effort, allow_out_of_order, progress, g, tacs, stuck, fk, r,
-        ))
+          ctac_pr_goal_status(status)
+        })
+        @engine.tcl_bind(@engine.tcl_case(tac), r => {
+          ctac_fixpoint_kont(
+            best_effort, allow_out_of_order, progress, g, tacs, stuck, fk, r,
+          )
+        })
       }
       Empty =>
         // All remaining goals are stuck
@@ -474,25 +486,31 @@ fn ctac_fixpoint(
               // resolution, try a different solution on the non-stuck goals,
               // if any.
               @engine.tcl_orelse(fk(CtacNoApplicableHint), e => {
-                ctac_ppdebug(1, () => @lib.int(stuck.length()) +
+                ctac_ppdebug(1, () => {
+                  @lib.int(stuck.length()) +
                   @lib.str(
                     " remaining goals left, no progress, calling continuation failed",
-                  ))
+                  )
+                })
                 // We keep the stuck goals to display to the user
                 if best_effort {
-                  let stuckgls = stuck.filter(g => match g.2 {
-                    IsStuckGoal => true
-                    IsNonStuckFailure => false
-                    // There should remain no initial goals at this point
-                    IsInitial =>
-                      abort("Assert_failure: Class_tactics.search_fixpoint")
+                  let stuckgls = stuck.filter(g => {
+                    match g.2 {
+                      IsStuckGoal => true
+                      IsNonStuckFailure => false
+                      // There should remain no initial goals at this point
+                      IsInitial =>
+                        abort("Assert_failure: Class_tactics.search_fixpoint")
+                    }
                   })
                   // We shelve the stuck goals but we keep the non-stuck
                   // failures in the goal list. This is for compat with Coq
                   // 8.12 but might not be the wisest choice in the long run.
                   let to_shelve = stuckgls.map(g => g.1)
-                  ctac_ppdebug(1, () => @lib.str("Shelving subgoals: ") +
-                    @lib.prlist_with_sep(@lib.spc, ctac_evar_print, to_shelve))
+                  ctac_ppdebug(1, () => {
+                    @lib.str("Shelving subgoals: ") +
+                    @lib.prlist_with_sep(@lib.spc, ctac_evar_print, to_shelve)
+                  })
                   let shelve = @engine.PvUnsafe::tcl_newshelved(to_shelve)
                   @engine.tcl_then(
                     ctac_pr_goals(
@@ -535,12 +553,14 @@ fn ctac_search_fixpoint(
       }
       let wrapped : Array[CtacSearchGoal] = []
       for i in 0..<gla.length() {
-        wrapped.push((
-          i + 1,
-          @engine.drop_state(gla[i]),
-          IsInitial,
-          @engine.tcl_focus(nosuchgoal=@engine.tcl_unit(()), 1, 1, tacsa[i]),
-        ))
+        wrapped.push(
+          (
+            i + 1,
+            @engine.drop_state(gla[i]),
+            IsInitial,
+            @engine.tcl_focus(nosuchgoal=@engine.tcl_unit(()), 1, 1, tacsa[i]),
+          ),
+        )
       }
       let after = ctac_pr_goals(@lib.str("Result goals after fixpoint: "))
       @engine.tcl_then(
@@ -580,14 +600,16 @@ fn ctac_hints_tac(
       indep~,
       concl,
     )
-    ctac_ppdebug(0, () => ctac_pr_depth(info.search_depth) +
+    ctac_ppdebug(0, () => {
+      ctac_pr_depth(info.search_depth) +
       @lib.str(": looking for ") +
       @printing.pr_econstr_env(gl.env(), sigma, concl) +
       (if backtrack {
         @lib.str(" with backtracking")
       } else {
         @lib.str(" without backtracking")
-      }))
+      })
+    })
     let secvars = compute_secvars(gl)
     match
       ctac_e_possible_resolve(
@@ -608,10 +630,12 @@ fn ctac_hints_tac(
         let ortac = (
           t1 : @engine.Tactic[Unit],
           t2 : (Error) -> @engine.Tactic[Unit] raise,
-        ) => if backtrack {
-          @engine.tcl_or(t1, t2)
-        } else {
-          @engine.tcl_orelse(t1, t2)
+        ) => {
+          if backtrack {
+            @engine.tcl_or(t1, t2)
+          } else {
+            @engine.tcl_orelse(t1, t2)
+          }
         }
         let idx = Ref(1)
         let foundone = Ref(false)
@@ -622,44 +646,54 @@ fn ctac_hints_tac(
           match l {
             More(hv, tail=tl) => {
               // [onetac e hv tl]
-              let { hint_tac: tac, hint_extern, hint_name: name, hint_pp: pp, .. } = hv
+              let {
+                hint_tac: tac,
+                hint_extern,
+                hint_name: name,
+                hint_pp: pp,
+                ..
+              } = hv
               let derivs = path_derivate(env, info.search_cut, name)
-              let pr_error = (ie : Error) => ctac_ppdebug(1, () => {
-                let idx = if ie is CtacNoApplicableHint {
-                  idx.val - 1
-                } else {
-                  idx.val
-                }
-                let header = ctac_pr_depth(info.search_depth.prepend(idx)) +
-                  @lib.str(": ") +
-                  pp() +
-                  (if foundone.val != true {
-                    @lib.str(" on") + @lib.spc() + ctac_pr_ev(sigma, gl.goal())
+              let pr_error = (ie : Error) => {
+                ctac_ppdebug(1, () => {
+                  let idx = if ie is CtacNoApplicableHint {
+                    idx.val - 1
                   } else {
-                    @lib.mt()
-                  })
-                header +
-                @lib.spc() +
-                @lib.str("failed with: ") +
-                ctac_pr_internal_exception(ie)
-              })
+                    idx.val
+                  }
+                  let header = ctac_pr_depth(info.search_depth.prepend(idx)) +
+                    @lib.str(": ") +
+                    pp() +
+                    (if foundone.val != true {
+                      @lib.str(" on") +
+                      @lib.spc() +
+                      ctac_pr_ev(sigma, gl.goal())
+                    } else {
+                      @lib.mt()
+                    })
+                  header +
+                  @lib.spc() +
+                  @lib.str("failed with: ") +
+                  ctac_pr_internal_exception(ie)
+                })
+              }
               fn tac_of(
                 from_shelf : Bool,
-                gls : @list.List[Int],
-                i : Int,
-                j : Int,
+                gls : @list.List[Int32],
+                i : Int32,
+                j : Int32,
               ) -> @engine.Tactic[Unit] {
                 @engine.Goal::enter(gl1 => {
                   let env = gl1.env()
                   let sigma1 = gl1.sigma()
-                  ctac_ppdebug(0, () => ctac_pr_depth(
-                      info.search_depth.prepend(i).prepend(j + 1),
-                    ) +
+                  ctac_ppdebug(0, () => {
+                    ctac_pr_depth(info.search_depth.prepend(i).prepend(j + 1)) +
                     @lib.str(" : ") +
-                    ctac_pr_ev(sigma1, gl1.goal()))
-                  let eq = (c1 : @kernel.Constr, c2 : @kernel.Constr) => @engine.eq_constr_e(
-                    sigma1, c1, c2,
-                  )
+                    ctac_pr_ev(sigma1, gl1.goal())
+                  })
+                  let eq = (c1 : @kernel.Constr, c2 : @kernel.Constr) => {
+                    @engine.eq_constr_e(sigma1, c1, c2)
+                  }
                   let hints1 = if (hint_extern || from_shelf) &&
                     !ctac_named_context_equal(sigma, eq, gl1.hyps(), gl.hyps()) {
                     let st = info.search_hints.transparent_state()
@@ -688,17 +722,16 @@ fn ctac_hints_tac(
               }
 
               fn result(
-                shelf : @list.List[Int],
-                i : Int,
-                k : Int?,
+                shelf : @list.List[Int32],
+                i : Int32,
+                k : Int32?,
               ) -> @engine.Tactic[Unit] {
                 foundone.val = true
                 @engine.tcl_bind(@engine.PvUnsafe::tcl_getgoals(), gls => {
                   let gls = gls.map(@engine.drop_state)
                   let j = gls.length()
-                  ctac_ppdebug(0, () => ctac_pr_depth(
-                      info.search_depth.prepend(i),
-                    ) +
+                  ctac_ppdebug(0, () => {
+                    ctac_pr_depth(info.search_depth.prepend(i)) +
                     @lib.str(": ") +
                     pp() +
                     @lib.str(" on") +
@@ -708,9 +741,11 @@ fn ctac_hints_tac(
                     @lib.int(j) +
                     @lib.str(" subgoal(s)") +
                     (match k {
-                      Some(k) => @lib.str(" in addition to the first ") + @lib.int(k)
+                      Some(k) =>
+                        @lib.str(" in addition to the first ") + @lib.int(k)
                       None => @lib.mt()
-                    }))
+                    })
+                  })
                   let res = if j == 0 {
                     @engine.tcl_unit(())
                   } else {
@@ -729,30 +764,29 @@ fn ctac_hints_tac(
                     )
                   }
                   fn finish(
-                    nestedshelf : @list.List[Int],
+                    nestedshelf : @list.List[Int32],
                     sigma : @engine.EvarMap,
                   ) -> @engine.Tactic[Unit] raise {
-                    let filter = (ev : Int) => match
-                      sigma.find_undefined_opt(ev) {
-                      None => None
-                      Some(evi) =>
-                        if info.search_only_classes {
-                          Some(
-                            (ev, !@pretyping.is_class_evar(env, sigma, evi)),
-                          )
-                        } else {
-                          Some((ev, true))
-                        }
+                    let filter = (ev : Int32) => {
+                      match sigma.find_undefined_opt(ev) {
+                        None => None
+                        Some(evi) =>
+                          if info.search_only_classes {
+                            Some(
+                              (ev, !@pretyping.is_class_evar(env, sigma, evi)),
+                            )
+                          } else {
+                            Some((ev, true))
+                          }
+                      }
                     }
                     let remaining = shelf.filter_map(filter)
                     ctac_ppdebug(1, () => {
-                      let prunsolved = (p : (Int, Bool)) => @lib.int(p.0) +
-                        @lib.spc() +
-                        ctac_pr_ev(sigma, p.0)
+                      let prunsolved = (p : (Int32, Bool)) => {
+                        @lib.int(p.0) + @lib.spc() + ctac_pr_ev(sigma, p.0)
+                      }
                       let unsolved = ctac_prlist_with_sep(
-                        @lib.spc,
-                        prunsolved,
-                        remaining,
+                        @lib.spc, prunsolved, remaining,
                       )
                       ctac_pr_depth(info.search_depth.prepend(i)) +
                       @lib.str(": after ") +
@@ -770,9 +804,8 @@ fn ctac_hints_tac(
                     let goals = remaining.filter(p => !p.1).map(p => p.0)
                     let shelved = shelved.concat(nestedshelf)
                     if !(shelved.is_empty() && goals.is_empty()) {
-                      ctac_ppdebug(1, () => @lib.str(
-                          "Adding shelved subgoals to the search: ",
-                        ) +
+                      ctac_ppdebug(1, () => {
+                        @lib.str("Adding shelved subgoals to the search: ") +
                         ctac_prlist_with_sep(
                           @lib.spc,
                           ev => ctac_pr_ev(sigma, ev),
@@ -783,7 +816,8 @@ fn ctac_hints_tac(
                           @lib.spc,
                           ev => ctac_pr_ev(sigma, ev),
                           shelved,
-                        ))
+                        )
+                      })
                     }
                     let rest = if goals.is_empty() {
                       @engine.tcl_unit(())
@@ -818,10 +852,11 @@ fn ctac_hints_tac(
                     @engine.tcl_then(@engine.shelve_goals(shelved), rest)
                   }
 
-                  @engine.tcl_bind(@engine.with_shelf(res), r => @engine.tcl_bind(
-                    @engine.tcl_evarmap(),
-                    sigma => finish(r.0, sigma),
-                  ))
+                  @engine.tcl_bind(@engine.with_shelf(res), r => {
+                    @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+                      finish(r.0, sigma)
+                    })
+                  })
                 })
               }
 
@@ -830,14 +865,14 @@ fn ctac_hints_tac(
               } else {
                 let i = idx.val
                 if hint_extern {
-                  ctac_ppdebug(0, () => ctac_pr_depth(
-                      info.search_depth.prepend(i),
-                    ) +
+                  ctac_ppdebug(0, () => {
+                    ctac_pr_depth(info.search_depth.prepend(i)) +
                     @lib.str(": running ") +
                     pp() +
                     @lib.str(" on") +
                     @lib.spc() +
-                    ctac_pr_ev(sigma, gl.goal()))
+                    ctac_pr_ev(sigma, gl.goal())
+                  })
                 }
                 ortac(
                   @engine.tcl_bind(@engine.with_shelf(tac), s => {
@@ -853,12 +888,14 @@ fn ctac_hints_tac(
             }
             Empty => {
               if foundone.val == false {
-                ctac_ppdebug(0, () => ctac_pr_depth(info.search_depth) +
+                ctac_ppdebug(0, () => {
+                  ctac_pr_depth(info.search_depth) +
                   @lib.str(": no match for ") +
                   @printing.pr_econstr_env(gl.env(), sigma, concl) +
                   @lib.str(", ") +
                   @lib.int(poss.length()) +
-                  @lib.str(" possibilities"))
+                  @lib.str(" possibilities")
+                })
               }
               match e {
                 CtacReachedLimit => @engine.tcl_zero(CtacReachedLimit)
@@ -932,25 +969,30 @@ fn ctac_intro(
 /// The recursive [search_tac hints limit depth info].
 fn ctac_search_tac_rec(
   hints : @list.List[HintDb],
-  limit : Int,
-  depth : Int,
+  limit : Int32,
+  depth : Int32,
   info : CtacAutoinfo,
 ) -> @engine.Tactic[Unit] {
-  let kont : (CtacAutoinfo) -> @engine.Tactic[Unit] raise = info => @engine.tcl_bind(@engine.numgoals(), i => {
-    ctac_ppdebug(1, () => @lib.str("calling eauto recursively at depth ") +
-      @lib.int(depth + 1) +
-      @lib.str(" on ") +
-      @lib.int(i) +
-      @lib.str(" subgoals"))
-    ctac_search_tac_rec(hints, limit, depth + 1, info)
-  })
+  let kont : (CtacAutoinfo) -> @engine.Tactic[Unit] raise = info => {
+    @engine.tcl_bind(@engine.numgoals(), i => {
+      ctac_ppdebug(1, () => {
+        @lib.str("calling eauto recursively at depth ") +
+        @lib.int(depth + 1) +
+        @lib.str(" on ") +
+        @lib.int(i) +
+        @lib.str(" subgoals")
+      })
+      ctac_search_tac_rec(hints, limit, depth + 1, info)
+    })
+  }
   if depth == limit + 1 {
     @engine.tcl_zero(CtacReachedLimit)
   } else {
-    @engine.tcl_or(ctac_hints_tac(hints, info, kont), e => @engine.tcl_or(
-      ctac_intro(info, kont),
-      e1 => @engine.tcl_zero(ctac_merge_exceptions(e, e1)),
-    ))
+    @engine.tcl_or(ctac_hints_tac(hints, info, kont), e => {
+      @engine.tcl_or(ctac_intro(info, kont), e1 => {
+        @engine.tcl_zero(ctac_merge_exceptions(e, e1))
+      })
+    })
   }
 }
 
@@ -962,9 +1004,9 @@ fn ctac_search_tac(
   best_effort : Bool,
   dep : Bool,
   hints : @list.List[HintDb],
-  depth : Int,
+  depth : Int32,
 ) -> @engine.Tactic[Unit] {
-  fn tac(gls : @list.List[Int], i : Int) -> @engine.Tactic[Unit] {
+  fn tac(gls : @list.List[Int32], i : Int32) -> @engine.Tactic[Unit] {
     @engine.Goal::enter(gl => {
       let env = gl.env()
       let sigma = gl.sigma()
@@ -991,23 +1033,21 @@ fn ctac_search_tac(
     for i in 0..<j {
       l.push(tac(gls, i))
     }
-    ctac_search_fixpoint(
-      best_effort~,
-      allow_out_of_order=true,
-      @list.List(l),
-    )
+    ctac_search_fixpoint(best_effort~, allow_out_of_order=true, @list.List(l))
   })
 }
 
 ///|
 /// [fix_iterative t]
 fn ctac_fix_iterative(
-  t : (Int) -> @engine.Tactic[Unit],
+  t : (Int32) -> @engine.Tactic[Unit],
 ) -> @engine.Tactic[Unit] {
-  fn aux(depth : Int) -> @engine.Tactic[Unit] {
-    @engine.tcl_or(t(depth), e => match e {
-      CtacReachedLimit => aux(depth + 1)
-      e => @engine.tcl_zero(e)
+  fn aux(depth : Int32) -> @engine.Tactic[Unit] {
+    @engine.tcl_or(t(depth), e => {
+      match e {
+        CtacReachedLimit => aux(depth + 1)
+        e => @engine.tcl_zero(e)
+      }
     })
   }
 
@@ -1017,16 +1057,18 @@ fn ctac_fix_iterative(
 ///|
 /// [fix_iterative_limit limit t]
 fn ctac_fix_iterative_limit(
-  limit : Int,
-  t : (Int) -> @engine.Tactic[Unit],
+  limit : Int32,
+  t : (Int32) -> @engine.Tactic[Unit],
 ) -> @engine.Tactic[Unit] {
-  fn aux(depth : Int) -> @engine.Tactic[Unit] {
+  fn aux(depth : Int32) -> @engine.Tactic[Unit] {
     if depth == limit + 1 {
       @engine.tcl_zero(CtacReachedLimit)
     } else {
-      @engine.tcl_or(t(depth), e => match e {
-        CtacReachedLimit => aux(depth + 1)
-        e => @engine.tcl_zero(e)
+      @engine.tcl_or(t(depth), e => {
+        match e {
+          CtacReachedLimit => aux(depth + 1)
+          e => @engine.tcl_zero(e)
+        }
       })
     }
   }
@@ -1039,18 +1081,18 @@ fn ctac_fix_iterative_limit(
 /// ~depth ~dep hints]
 fn ctac_eauto_tac_stuck(
   mst : (HintModes, @kernel.TransparentState),
-  unique? : Bool = false,
+  unique~ : Bool = false,
   only_classes~ : Bool,
   best_effort~ : Bool,
   strategy? : SearchStrategy,
-  depth~ : Int?,
+  depth~ : Int32?,
   dep~ : Bool,
   hints : @list.List[HintDb],
 ) -> @engine.Tactic[Unit] {
   let tac = {
-    let search = (d : Int) => ctac_search_tac(
-      mst, only_classes, best_effort, dep, hints, d,
-    )
+    let search = (d : Int32) => {
+      ctac_search_tac(mst, only_classes, best_effort, dep, hints, d)
+    }
     let dfs = match strategy {
       None => !ctac_get_typeclasses_iterative_deepening()
       Some(Dfs) => true
@@ -1069,23 +1111,25 @@ fn ctac_eauto_tac_stuck(
       }
     }
   }
-  let error : (Error) -> @engine.Tactic[Unit] raise = e => match e {
-    CtacReachedLimit => tcl_fail(@lib.str("Proof search reached its limit"))
-    CtacNoApplicableHint =>
-      tcl_fail(
-        @lib.str("Proof search failed") +
-        (if depth is None {
-          @lib.mt()
-        } else {
-          @lib.str(" without reaching its limit")
-        }),
-      )
-    @engine.MoreThanOneSuccess =>
-      tcl_fail(
-        @lib.str("Proof search failed: ") +
-        @lib.str("more than one success found"),
-      )
-    e => @engine.tcl_zero(e)
+  let error : (Error) -> @engine.Tactic[Unit] raise = e => {
+    match e {
+      CtacReachedLimit => tcl_fail(@lib.str("Proof search reached its limit"))
+      CtacNoApplicableHint =>
+        tcl_fail(
+          @lib.str("Proof search failed") +
+          (if depth is None {
+            @lib.mt()
+          } else {
+            @lib.str(" without reaching its limit")
+          }),
+        )
+      @engine.MoreThanOneSuccess =>
+        tcl_fail(
+          @lib.str("Proof search failed: ") +
+          @lib.str("more than one success found"),
+        )
+      e => @engine.tcl_zero(e)
+    }
   }
   let tac = @engine.tcl_or(tac, error)
   let tac = if unique {
@@ -1095,7 +1139,8 @@ fn ctac_eauto_tac_stuck(
   }
   @engine.tcl_bind(@engine.with_shelf(@engine.numgoals()), r => {
     let (initshelf, i) = r
-    ctac_ppdebug(1, () => @lib.str("Starting resolution with ") +
+    ctac_ppdebug(1, () => {
+      @lib.str("Starting resolution with ") +
       @lib.int(i) +
       @lib.str(" goal(s) under focus and ") +
       @lib.int(initshelf.length()) +
@@ -1108,7 +1153,8 @@ fn ctac_eauto_tac_stuck(
       (match depth {
         None => @lib.str(", unbounded")
         Some(i) => @lib.str(", with depth limit ") + @lib.int(i)
-      }))
+      })
+    })
     @engine.tcl_then(tac, ctac_pr_goals(@lib.str("after eauto_tac_stuck: ")))
   })
 }
@@ -1138,7 +1184,7 @@ pub fn TcSearch::eauto_tac(
   only_classes~ : Bool,
   best_effort~ : Bool,
   strategy? : SearchStrategy,
-  depth~ : Int?,
+  depth~ : Int32?,
   dep~ : Bool,
   hints : @list.List[HintDb],
 ) -> @engine.Tactic[Unit] {
@@ -1158,8 +1204,8 @@ pub fn TcSearch::eauto_tac(
 /// [preprocess_goals evm goals]
 fn ctac_preprocess_goals(
   evm : @engine.EvarMap,
-  goals : @sorted_set.SortedSet[Int],
-) -> (@engine.EvarMap, @list.List[Int]) raise {
+  goals : @sorted_set.SortedSet[Int32],
+) -> (@engine.EvarMap, @list.List[Int32]) raise {
   let sorted_goals = if ctac_get_typeclasses_dependency_order() {
     ctac_top_sort(evm, goals)
   } else {
@@ -1176,7 +1222,7 @@ fn ctac_run_on_goals(
   env : @kernel.Env,
   evm : @engine.EvarMap,
   tac : @engine.Tactic[Unit],
-  goals~ : @list.List[Int],
+  goals~ : @list.List[Int32],
 ) -> (Bool, @engine.EvarMap) raise {
   let goalsl = goals.map(@engine.with_empty_state)
   let tac = @engine.tcl_then(@engine.PvUnsafe::tcl_newgoals(goalsl), tac)
@@ -1197,8 +1243,10 @@ fn ctac_run_on_goals(
         _ => raise e
       }
   }
-  ctac_ppdebug(1, () => @lib.str("The tactic trace is: ") +
-    @lib.hov(0, @engine.PvTrace::pr_info(env, evm, lvl=1, info)))
+  ctac_ppdebug(1, () => {
+    @lib.str("The tactic trace is: ") +
+    @lib.hov(0, @engine.PvTrace::pr_info(env, evm, lvl=1, info))
+  })
   let finished = @engine.finished(pv1)
   let evm1 = @engine.proofview_return(pv1)
   (finished, evm1)
@@ -1207,14 +1255,15 @@ fn ctac_run_on_goals(
 ///|
 /// [post_process_goals ~goals ~nongoals ~sigma ~finished]
 fn ctac_post_process_goals(
-  goals~ : @sorted_set.SortedSet[Int],
-  nongoals~ : @sorted_set.SortedSet[Int],
+  goals~ : @sorted_set.SortedSet[Int32],
+  nongoals~ : @sorted_set.SortedSet[Int32],
   sigma~ : @engine.EvarMap,
   finished~ : Bool,
 ) -> @engine.EvarMap raise {
   let (_, sigma) = sigma.pop_future_goals()
   let tc_evars = sigma.get_typeclass_evars()
-  ctac_ppdebug(1, () => @lib.str("Finished resolution with ") +
+  ctac_ppdebug(1, () => {
+    @lib.str("Finished resolution with ") +
     @lib.str(if finished { "a complete" } else { "an incomplete" }) +
     @lib.str(" solution.") +
     @lib.fnl() +
@@ -1236,7 +1285,8 @@ fn ctac_post_process_goals(
         ev => ctac_pr_ev_with_id(sigma, ev),
         @list.List(tc_evars.to_array()),
       ),
-    ))
+    )
+  })
   let mut nongoals1 = tc_evars
   for ev in goals.union(nongoals) {
     match @engine.advance(sigma, ev) {
@@ -1246,7 +1296,8 @@ fn ctac_post_process_goals(
   }
   let nongoals = nongoals1
   let sigma = sigma.set_typeclass_evars(nongoals)
-  ctac_ppdebug(1, () => @lib.str("New typeclass evars are: ") +
+  ctac_ppdebug(1, () => {
+    @lib.str("New typeclass evars are: ") +
     @lib.hov(
       0,
       ctac_prlist_with_sep(
@@ -1254,7 +1305,8 @@ fn ctac_post_process_goals(
         ev => ctac_pr_ev_with_id(sigma, ev),
         @list.List(nongoals.to_array()),
       ),
-    ))
+    )
+  })
   sigma
 }
 
@@ -1266,8 +1318,8 @@ fn ctac_post_process_goals(
 fn ctac_search_typeclasses_eauto(
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  goals~ : @list.List[Int],
-  depth? : Int,
+  goals~ : @list.List[Int32],
+  depth? : Int32,
   unique~ : Bool,
   best_effort~ : Bool,
   st : (HintModes, @kernel.TransparentState),
@@ -1327,16 +1379,18 @@ let ctac_typeclasses_resolve : Solver = {
 /// - [depth]: bounded or unbounded search;
 /// - [dbs]: the list of hint databases to use.
 pub fn typeclasses_eauto(
-  only_classes? : Bool = false,
-  best_effort? : Bool = false,
-  st? : @kernel.TransparentState = @kernel.transparent_state_full,
+  only_classes~ : Bool = false,
+  best_effort~ : Bool = false,
+  st~ : @kernel.TransparentState = @kernel.transparent_state_full,
   strategy? : SearchStrategy,
-  depth~ : Int?,
+  depth~ : Int32?,
   dbs : @list.List[String],
 ) -> @engine.Tactic[Unit] {
   // [searchtable_map] only raises [Not_found] (non-critical)
-  let dbs = dbs.filter_map(db => Some(searchtable_map(db)) catch {
-    @library.NotFound => None
+  let dbs = dbs.filter_map(db => {
+    Some(searchtable_map(db)) catch {
+      @library.NotFound => None
+    }
   })
   let st = match dbs {
     More(x, ..) => x.transparent_state()

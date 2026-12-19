@@ -124,7 +124,7 @@ fn t2syn_find_scope(sc : @library.Qualid) -> @kernel.KerName raise {
 
 ///|
 fn t2syn_load_scope(
-  i : Int,
+  i : Int32,
   o : ((@library.FullPath, @kernel.KerName), Unit),
 ) -> Unit raise {
   let ((sp, kn), _) = o
@@ -133,7 +133,7 @@ fn t2syn_load_scope(
 
 ///|
 fn t2syn_import_scope(
-  i : Int,
+  i : Int32,
   o : ((@library.FullPath, @kernel.KerName), Unit),
 ) -> Unit raise {
   let ((sp, kn), _) = o
@@ -141,7 +141,9 @@ fn t2syn_import_scope(
 }
 
 ///|
-fn t2syn_cache_scope(o : ((@library.FullPath, @kernel.KerName), Unit)) -> Unit raise {
+fn t2syn_cache_scope(
+  o : ((@library.FullPath, @kernel.KerName), Unit),
+) -> Unit raise {
   t2syn_load_scope(1, o)
   t2syn_import_scope(1, o)
 }
@@ -149,13 +151,14 @@ fn t2syn_cache_scope(o : ((@library.FullPath, @kernel.KerName), Unit)) -> Unit r
 ///|
 /// [inScope]
 let t2syn_in_scope : (String, Unit) -> @clib.Dyn = @library.declare_named_object({
-  ..@library.default_object(stage=Interp, "Ltac2 notation scope"),
-  cache_function: t2syn_cache_scope,
-  load_function: t2syn_load_scope,
-  open_function: @library.filtered_open(t2syn_import_scope),
-  subst_function: (_, x) => x,
-  classify_function: _ => Substitute,
-})
+    ..@library.default_object(stage=Interp, "Ltac2 notation scope"),
+    cache_function: t2syn_cache_scope,
+    load_function: t2syn_load_scope,
+    open_function: @library.filtered_open(t2syn_import_scope),
+    subst_function: (_, x) => x,
+    classify_function: _ => Substitute,
+  },
+)
 
 ///|
 /// [declare_scope id]
@@ -201,9 +204,9 @@ fn t2syn_cache_open_close_scope(
   match openclose {
     Open =>
       t2syn_current_scopes.val = t2syn_remove_scope(
-          sc,
-          t2syn_current_scopes.val,
-        ).prepend(sc)
+        sc,
+        t2syn_current_scopes.val,
+      ).prepend(sc)
     Close =>
       t2syn_current_scopes.val = t2syn_remove_scope(
         sc,
@@ -240,13 +243,19 @@ fn t2syn_open_close_scope(
 
 ///|
 /// [open_scope local sc]
-pub fn open_scope(local_ : @library.Locality, sc : @library.Qualid) -> Unit raise {
+pub fn open_scope(
+  local_ : @library.Locality,
+  sc : @library.Qualid,
+) -> Unit raise {
   t2syn_open_close_scope(local_, sc, Open)
 }
 
 ///|
 /// [close_scope local sc]
-pub fn close_scope(local_ : @library.Locality, sc : @library.Qualid) -> Unit raise {
+pub fn close_scope(
+  local_ : @library.Locality,
+  sc : @library.Qualid,
+) -> Unit raise {
   t2syn_open_close_scope(local_, sc, Close)
 }
 
@@ -378,7 +387,7 @@ fn init_tac2syn_2() -> Unit {
 
 ///|
 fn t2syn_load_custom_entry(
-  i : Int,
+  i : Int32,
   o : ((@library.FullPath, @kernel.KerName), Bool),
 ) -> Unit raise {
   let ((sp, kn), local_) = o
@@ -391,7 +400,7 @@ fn t2syn_load_custom_entry(
 
 ///|
 fn t2syn_import_custom_entry(
-  i : Int,
+  i : Int32,
   o : ((@library.FullPath, @kernel.KerName), Bool),
 ) -> Unit raise {
   let ((sp, kn), _local) = o
@@ -409,13 +418,14 @@ fn t2syn_cache_custom_entry(
 ///|
 /// [inCustomEntry]
 let t2syn_in_custom_entry : (String, Bool) -> @clib.Dyn = @library.declare_named_object({
-  ..@library.default_object(stage=Synterp, "Ltac2 custom entry"),
-  cache_function: t2syn_cache_custom_entry,
-  load_function: t2syn_load_custom_entry,
-  open_function: @library.filtered_open(t2syn_import_custom_entry),
-  subst_function: (_, x) => x,
-  classify_function: local_ => if local_ { Dispose } else { Substitute },
-})
+    ..@library.default_object(stage=Synterp, "Ltac2 custom entry"),
+    cache_function: t2syn_cache_custom_entry,
+    load_function: t2syn_load_custom_entry,
+    open_function: @library.filtered_open(t2syn_import_custom_entry),
+    subst_function: (_, x) => x,
+    classify_function: local_ => if local_ { Dispose } else { Substitute },
+  },
+)
 
 // Syntax --------------------------------------------------------------------
 
@@ -442,7 +452,7 @@ pub struct SyntaxSeq[A] {
 /// recursion MoonBit rejects). The values of [snoc] are [SVPair]s, of
 /// [nil] [SVUnit]: the projection is the identity on the parsed value.
 pub fn[A] SyntaxSeq::erase(s : SyntaxSeq[A]) -> SyntaxSeq[SynValue] {
-  { repr: s.repr, prj: v => v }
+  { repr: s.repr, prj: v => v, }
 }
 
 ///|
@@ -458,7 +468,7 @@ pub struct SyntaxEntry[A] {
 /// ltac2 specially.
 pub(all) enum SyntaxEntryR {
   /// [RegisteredEntry tag]: the id of the tag and its name.
-  SynRegisteredEntry(Int, String)
+  SynRegisteredEntry(Int32, String)
   SynCustomConstr(@kernel.KerName)
   SynCustomLtac2(@kernel.KerName)
 }
@@ -542,7 +552,7 @@ let t2syn_dyn_entry : @clib.DynRegistry = @clib.DynRegistry::new()
 
 ///|
 /// [entries]
-let t2syn_entries : Map[Int, T2synRegEntry] = Map([])
+let t2syn_entries : Map[Int32, T2synRegEntry] = Map([])
 
 ///|
 /// [register_entry ?name entry]: must be called at toplevel, with non
@@ -562,14 +572,12 @@ pub fn[A] Syntax::register_entry(
   }
   let inj = (x : A) => SVDyn(@clib.Dyn::inj(x, tag))
   t2syn_entries[tag.id()] = {
-    nterm: () => @parsing.Procq::symbol_map(
-      @parsing.Procq::symbol_nterm(entry),
-      inj,
-    ),
-    nterml: lev => @parsing.Procq::symbol_map(
-      @parsing.Procq::symbol_nterml(entry, lev),
-      inj,
-    ),
+    nterm: () => {
+      @parsing.Procq::symbol_map(@parsing.Procq::symbol_nterm(entry), inj)
+    },
+    nterml: lev => {
+      @parsing.Procq::symbol_map(@parsing.Procq::symbol_nterml(entry, lev), inj)
+    },
   }
   {
     repr: SynRegisteredEntry(tag.id(), name),
@@ -639,7 +647,7 @@ fn t2syn_entry_equal(a : SyntaxEntryR, b : SyntaxEntryR) -> Bool {
 
 ///|
 /// [entry_compare]
-fn t2syn_entry_compare(a : SyntaxEntryR, b : SyntaxEntryR) -> Int {
+fn t2syn_entry_compare(a : SyntaxEntryR, b : SyntaxEntryR) -> Int32 {
   match (a, b) {
     (SynRegisteredEntry(a, _), SynRegisteredEntry(b, _)) => a.compare(b)
     (SynRegisteredEntry(_), _) => -1
@@ -648,8 +656,7 @@ fn t2syn_entry_compare(a : SyntaxEntryR, b : SyntaxEntryR) -> Int {
       @kernel.KerName::raw_compare(a, b)
     (SynCustomConstr(_), _) => -1
     (_, SynCustomConstr(_)) => 1
-    (SynCustomLtac2(a), SynCustomLtac2(b)) =>
-      @kernel.KerName::raw_compare(a, b)
+    (SynCustomLtac2(a), SynCustomLtac2(b)) => @kernel.KerName::raw_compare(a, b)
   }
 }
 
@@ -717,9 +724,15 @@ fn[S] t2syn_to_symbol(
       )
     }
     SynSelf =>
-      (true, @parsing.Procq::symbol_map(@parsing.Procq::symbol_self(), inj_self))
+      (
+        true,
+        @parsing.Procq::symbol_map(@parsing.Procq::symbol_self(), inj_self),
+      )
     SynNext =>
-      (true, @parsing.Procq::symbol_map(@parsing.Procq::symbol_next(), inj_self))
+      (
+        true,
+        @parsing.Procq::symbol_map(@parsing.Procq::symbol_next(), inj_self),
+      )
     SynToken(p) =>
       (
         false,
@@ -753,13 +766,9 @@ fn[S, R] t2syn_seq_to_rule(
     SynNil =>
       (
         false,
-        @parsing.Procq::rule_contramap(
-          @parsing.Procq::rule_stop(),
-          (f : (SynValue, @lib.Loc) -> R raise) => (loc : @lib.Loc) => f(
-            SVUnit,
-            loc,
-          ),
-        ),
+        @parsing.Procq::rule_contramap(@parsing.Procq::rule_stop(), (
+          f : (SynValue, @lib.Loc) -> R raise,
+        ) => (loc : @lib.Loc) => f(SVUnit, loc)),
       )
     SynSnoc(hd, x) => {
       let (rechd, hd) = t2syn_seq_to_rule(hd, inj_self)
@@ -783,7 +792,9 @@ fn[S] t2syn_seq_to_symbol(
   ) = t2syn_seq_to_rule(s, _ => abort("Tac2syn: SELF/NEXT in a local rule"))
   if mayrec {
     @lib.user_err(
-      @lib.str("Recursive symbols (self / next) are not allowed in local rules."),
+      @lib.str(
+        "Recursive symbols (self / next) are not allowed in local rules.",
+      ),
     )
   }
   (
@@ -839,7 +850,7 @@ pub fn Syntax::term() -> SyntaxEntry[@interp.ConstrExpr] {
 pub fn Syntax::custom_constr(
   c : @kernel.KerName,
 ) -> SyntaxEntry[@interp.ConstrExpr] {
-  { repr: SynCustomConstr(c), prj: t2syn_prj_constr }
+  { repr: SynCustomConstr(c), prj: t2syn_prj_constr, }
 }
 
 ///|
@@ -851,25 +862,23 @@ pub fn Syntax::ltac2_expr() -> SyntaxEntry[RawTacexpr] {
 ///|
 /// [Syntax.custom_ltac2 c]
 pub fn Syntax::custom_ltac2(c : @kernel.KerName) -> SyntaxEntry[RawTacexpr] {
-  { repr: SynCustomLtac2(c), prj: t2syn_prj_raw }
+  { repr: SynCustomLtac2(c), prj: t2syn_prj_raw, }
 }
 
 ///|
 /// [Syntax.nterm e]
 pub fn[A] Syntax::nterm(e : SyntaxEntry[A]) -> Syntax[A] {
-  { repr: SynNTerm(e.repr), prj: e.prj }
+  { repr: SynNTerm(e.repr), prj: e.prj, }
 }
 
 ///|
 /// [Syntax.nterml e lev]
 pub fn[A] Syntax::nterml(e : SyntaxEntry[A], lev : String) -> Syntax[A] {
-  { repr: SynNTerml(e.repr, lev), prj: e.prj }
+  { repr: SynNTerml(e.repr, lev), prj: e.prj, }
 }
 
 ///|
-fn[A] t2syn_prj_list(
-  prj : (SynValue) -> A,
-) -> (SynValue) -> @list.List[A] {
+fn[A] t2syn_prj_list(prj : (SynValue) -> A) -> (SynValue) -> @list.List[A] {
   v => {
     match v {
       SVList(l) => l.map(prj)
@@ -881,13 +890,13 @@ fn[A] t2syn_prj_list(
 ///|
 /// [Syntax.list0 ?sep s]
 pub fn[A] Syntax::list0(sep? : String, s : Syntax[A]) -> Syntax[@list.List[A]] {
-  { repr: SynList0(s.repr, sep), prj: t2syn_prj_list(s.prj) }
+  { repr: SynList0(s.repr, sep), prj: t2syn_prj_list(s.prj), }
 }
 
 ///|
 /// [Syntax.list1 ?sep s]
 pub fn[A] Syntax::list1(sep? : String, s : Syntax[A]) -> Syntax[@list.List[A]] {
-  { repr: SynList1(s.repr, sep), prj: t2syn_prj_list(s.prj) }
+  { repr: SynList1(s.repr, sep), prj: t2syn_prj_list(s.prj), }
 }
 
 ///|
@@ -908,13 +917,13 @@ pub fn[A] Syntax::opt(s : Syntax[A]) -> Syntax[A?] {
 ///|
 /// [Syntax.self]
 pub fn Syntax::self_() -> Syntax[RawTacexpr] {
-  { repr: SynSelf, prj: t2syn_prj_raw }
+  { repr: SynSelf, prj: t2syn_prj_raw, }
 }
 
 ///|
 /// [Syntax.next]
 pub fn Syntax::next() -> Syntax[RawTacexpr] {
-  { repr: SynNext, prj: t2syn_prj_raw }
+  { repr: SynNext, prj: t2syn_prj_raw, }
 }
 
 ///|
@@ -943,19 +952,19 @@ fn t2syn_prj_unit(v : SynValue) -> Unit {
 ///|
 /// [Syntax.tokens l]
 pub fn Syntax::tokens(l : @list.List[@parsing.TPattern]) -> Syntax[Unit] {
-  { repr: SynTokens(l), prj: t2syn_prj_unit }
+  { repr: SynTokens(l), prj: t2syn_prj_unit, }
 }
 
 ///|
 /// [Syntax.seq s]: instead of [rules] we have the less general [seq].
 pub fn[A] Syntax::seq(s : SyntaxSeq[A]) -> Syntax[A] {
-  { repr: SynSeq(s.repr), prj: s.prj }
+  { repr: SynSeq(s.repr), prj: s.prj, }
 }
 
 ///|
 /// [Syntax.nil]
 pub fn Syntax::nil() -> SyntaxSeq[Unit] {
-  { repr: SynNil, prj: t2syn_prj_unit }
+  { repr: SynNil, prj: t2syn_prj_unit, }
 }
 
 ///|
@@ -986,7 +995,7 @@ fn t2syn_opt_string_equal(a : String?, b : String?) -> Bool {
 
 ///|
 /// [Option.compare String.compare]
-fn t2syn_opt_string_compare(a : String?, b : String?) -> Int {
+fn t2syn_opt_string_compare(a : String?, b : String?) -> Int32 {
   match (a, b) {
     (None, None) => 0
     (None, Some(_)) => -1
@@ -1012,7 +1021,10 @@ fn t2syn_equal(a : SyntaxR, b : SyntaxR) -> Bool {
     (SynToken(a), SynToken(b)) => a.equal_p(b)
     (SynTokens(a), SynTokens(b)) => {
       // CList.for_all2eq
-      fn go(a : @list.List[@parsing.TPattern], b : @list.List[@parsing.TPattern]) -> Bool {
+      fn go(
+        a : @list.List[@parsing.TPattern],
+        b : @list.List[@parsing.TPattern],
+      ) -> Bool {
         match (a, b) {
           (Empty, Empty) => true
           (More(p1, tail=a), More(p2, tail=b)) =>
@@ -1041,7 +1053,7 @@ fn t2syn_equal_seq(a : SyntaxSeqR, b : SyntaxSeqR) -> Bool {
 
 ///|
 /// The rank of the constructor, for [compare].
-fn t2syn_rank(a : SyntaxR) -> Int {
+fn t2syn_rank(a : SyntaxR) -> Int32 {
   match a {
     SynNTerm(_) => 0
     SynNTerml(_) => 1
@@ -1059,7 +1071,7 @@ fn t2syn_rank(a : SyntaxR) -> Int {
 ///|
 /// [Syntax.compare], erased. XXX treating [PIDENT (Some s)] and
 /// [PKEYWORD s] as equal may be questionable (see upstream).
-fn t2syn_compare(a : SyntaxR, b : SyntaxR) -> Int {
+fn t2syn_compare(a : SyntaxR, b : SyntaxR) -> Int32 {
   match (a, b) {
     (SynNTerm(a), SynNTerm(b)) => t2syn_entry_compare(a, b)
     (SynNTerml(a, leva), SynNTerml(b, levb)) => {
@@ -1082,7 +1094,10 @@ fn t2syn_compare(a : SyntaxR, b : SyntaxR) -> Int {
     (SynToken(a), SynToken(b)) => a.compare_p(b)
     (SynTokens(a), SynTokens(b)) => {
       // CList.compare
-      fn go(a : @list.List[@parsing.TPattern], b : @list.List[@parsing.TPattern]) -> Int {
+      fn go(
+        a : @list.List[@parsing.TPattern],
+        b : @list.List[@parsing.TPattern],
+      ) -> Int32 {
         match (a, b) {
           (Empty, Empty) => 0
           (More(_), Empty) => 1
@@ -1104,7 +1119,7 @@ fn t2syn_compare(a : SyntaxR, b : SyntaxR) -> Int {
 
 ///|
 /// [Syntax.compare_seq], erased.
-fn t2syn_compare_seq(a : SyntaxSeqR, b : SyntaxSeqR) -> Int {
+fn t2syn_compare_seq(a : SyntaxSeqR, b : SyntaxSeqR) -> Int32 {
   match (a, b) {
     (SynNil, SynNil) => 0
     (SynNil, _) => -1
@@ -1131,20 +1146,20 @@ pub fn[A, B] Syntax::equal_seq(a : SyntaxSeq[A], b : SyntaxSeq[B]) -> Bool {
 
 ///|
 /// [Syntax.compare a b]
-pub fn[A, B] Syntax::compare(a : Syntax[A], b : Syntax[B]) -> Int {
+pub fn[A, B] Syntax::compare(a : Syntax[A], b : Syntax[B]) -> Int32 {
   t2syn_compare(a.repr, b.repr)
 }
 
 ///|
 /// [Syntax.compare_seq a b]
-pub fn[A, B] Syntax::compare_seq(a : SyntaxSeq[A], b : SyntaxSeq[B]) -> Int {
+pub fn[A, B] Syntax::compare_seq(a : SyntaxSeq[A], b : SyntaxSeq[B]) -> Int32 {
   t2syn_compare_seq(a.repr, b.repr)
 }
 
 ///|
 /// Stored by name: the tag id of a registered entry depends on the
 /// initialisation order.
-pub impl @clib.VoCodec for SyntaxEntryR with vo_encode(self, w) {
+pub impl @clib.VoCodec for SyntaxEntryR with fn vo_encode(self, w) {
   match self {
     SynRegisteredEntry(_, name) => {
       w.tag(0)
@@ -1162,7 +1177,7 @@ pub impl @clib.VoCodec for SyntaxEntryR with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for SyntaxEntryR with vo_decode(r) {
+pub impl @clib.VoCodec for SyntaxEntryR with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let name = r.string()

@@ -42,12 +42,12 @@ let debug : Bool = false
 
 ///|
 /// [max_depth]: limit the proof search
-let max_depth : Int = 2147483647
+let max_depth : Int32 = 2147483647
 
 ///|
 /// [since_8_14]
 fn since_8_14() -> @lib.Deprecation {
-  { since: Some("8.14"), note: None }
+  { since: Some("8.14"), note: None, }
 }
 
 ///|
@@ -57,7 +57,7 @@ fn[T] mm_option_failed(e : Error) -> T {
 
 ///|
 /// [lra_proof_depth]: search limit for provers over Q R
-let lra_proof_depth : @library.Getter[Int] = @library.declare_int_option_and_ref(
+let lra_proof_depth : @library.Getter[Int32] = @library.declare_int_option_and_ref(
   depr=since_8_14(),
   key=["Lra", "Depth"],
   value=max_depth,
@@ -67,7 +67,7 @@ let lra_proof_depth : @library.Getter[Int] = @library.declare_int_option_and_ref
 
 ///|
 /// [lia_proof_depth]
-let lia_proof_depth : @library.Getter[Int] = @library.declare_int_option_and_ref(
+let lia_proof_depth : @library.Getter[Int32] = @library.declare_int_option_and_ref(
   depr=since_8_14(),
   key=["Lia", "Depth"],
   value=max_depth,
@@ -77,7 +77,7 @@ let lia_proof_depth : @library.Getter[Int] = @library.declare_int_option_and_ref
 
 ///|
 /// [get_lia_option]
-fn get_lia_option() -> Int {
+fn get_lia_option() -> Int32 {
   (lia_proof_depth.get)()
 }
 
@@ -132,14 +132,14 @@ pub type McAtom[C] = @micromega_core.Formula[C]
 pub type McFormula[C] = @micromega_core.GFormula[
   @micromega_core.Formula[C],
   @kernel.Constr,
-  (Int, @kernel.Constr),
+  (Int32, @kernel.Constr),
   String,
 ]
 
 ///|
 /// ['cst clause]
 pub type McClause[C] = @list.List[
-  (@micromega_core.NFormula[C], (Int, @kernel.Constr)),
+  (@micromega_core.NFormula[C], (Int32, @kernel.Constr)),
 ]
 
 ///|
@@ -197,7 +197,12 @@ fn[C] pp_formula(o : StringBuilder, f : McFormula[C]) -> Unit {
       o.write_string("IMPL(")
       pp_formula(o, f1)
       o.write_string(",")
-      o.write_string(match n { Some(id) => id; None => "" })
+      o.write_string(
+        match n {
+          Some(id) => id
+          None => ""
+        },
+      )
       o.write_string(",")
       pp_formula(o, f2)
       o.write_string(")")
@@ -226,8 +231,11 @@ fn[C] pp_formula(o : StringBuilder, f : McFormula[C]) -> Unit {
 
 ///|
 /// [selecti s m]: the elements of [m] at the positions in [s].
-fn[A] selecti(s : @sorted_set.SortedSet[Int], m : @list.List[A]) -> @list.List[A] {
-  fn xselecti(i : Int, m : @list.List[A]) -> @list.List[A] {
+fn[A] selecti(
+  s : @sorted_set.SortedSet[Int32],
+  m : @list.List[A],
+) -> @list.List[A] {
+  fn xselecti(i : Int32, m : @list.List[A]) -> @list.List[A] {
     match m {
       Empty => @list.List([])
       More(e, tail=m) =>
@@ -1081,4 +1089,3 @@ fn rocq_R0() -> @kernel.Constr raise {
 fn rocq_R1() -> @kernel.Constr raise {
   constr_of_ref("reals.R.R1")
 }
-

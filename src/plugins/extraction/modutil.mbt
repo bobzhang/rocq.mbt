@@ -64,7 +64,7 @@ fn modu_mt_iter(
       let (l_, idl_) = modu_list_sep_last(idl)
       let mp_w = idl_.fold(init=mp_mt, (mp, l) => MPdot(mp, l))
       let r = @kernel.GlobRef::ConstRef(@kernel.KerPair::make2(mp_w, l_))
-      let r = { glob: r, inst: rlv }
+      let r = { glob: r, inst: rlv, }
       modu_mt_iter(do_spec, do_mp, mt)
       do_spec(Stype(r, l, Some(t)))
     }
@@ -157,9 +157,11 @@ pub type DoRef = (Global) -> Unit
 fn record_iter_references(do_term : DoRef, k : InductiveKind) -> Unit {
   match k {
     Record(l) =>
-      l.each(o => match o {
-        Some(r) => do_term(r)
-        None => ()
+      l.each(o => {
+        match o {
+          Some(r) => do_term(r)
+          None => ()
+        }
       })
     _ => ()
   }
@@ -253,14 +255,14 @@ fn ind_iter_references(
     do_cons(cp)
     l.each(type_iter)
   }
-  let packet_iter = (i : Int, p : MlIndPacket) => {
+  let packet_iter = (i : Int32, p : MlIndPacket) => {
     do_type(p.ip_typename_ref)
     if lang() is Ocaml {
       let inst = ind.ind_packets[0].ip_typename_ref.inst
       match ind.ind_equiv {
         Equiv(kne) =>
           do_type({
-            glob: IndRef({ mind: @kernel.KerPair::make1(kne), idx: i }),
+            glob: IndRef({ mind: @kernel.KerPair::make1(kne), idx: i, }),
             inst,
           })
         _ => ()
@@ -283,7 +285,9 @@ pub fn decl_iter_references(
   d : MlDecl,
 ) -> Unit {
   let type_iter = (t : MlType) => type_iter_references(do_type, t)
-  let ast_iter = (a : MlAst) => ast_iter_references(do_term, do_cons, do_type, a)
+  let ast_iter = (a : MlAst) => {
+    ast_iter_references(do_term, do_cons, do_type, a)
+  }
   match d {
     Dind(ind) => ind_iter_references(do_term, do_cons, do_type, ind)
     Dtype(r, _, t) => {
@@ -355,7 +359,10 @@ fn decl_ast_search(f : (MlAst) -> Bool raise?, d : MlDecl) -> Unit raise {
 
 ///|
 /// [struct_ast_search f s] for a predicate [f] which may raise.
-fn modu_struct_ast_search(f : (MlAst) -> Bool raise?, s : MlStructure) -> Bool raise {
+fn modu_struct_ast_search(
+  f : (MlAst) -> Bool raise?,
+  s : MlStructure,
+) -> Bool raise {
   struct_iter(d => decl_ast_search(f, d), _ => (), _ => (), s) catch {
     ModuFound => return true
     e => raise e
@@ -414,7 +421,12 @@ fn spec_type_search(f : (MlType) -> Bool, s : MlSpec) -> Unit raise ModuFound {
 ///|
 /// [struct_type_search f s]
 pub fn struct_type_search(f : (MlType) -> Bool, s : MlStructure) -> Bool {
-  struct_iter(d => decl_type_search(f, d), sp => spec_type_search(f, sp), _ => (), s) catch {
+  struct_iter(
+    d => decl_type_search(f, d),
+    sp => spec_type_search(f, sp),
+    _ => (),
+    s,
+  ) catch {
     ModuFound => return true
   }
   false
@@ -427,7 +439,8 @@ pub fn struct_type_search(f : (MlType) -> Bool, s : MlStructure) -> Bool {
 fn msig_of_ms(ms : MlModuleStructure) -> MlModuleSig {
   match ms {
     Empty => @list.List([])
-    More((l, SEdecl(Dind(i))), tail=ms) => msig_of_ms(ms).prepend((l, Spec(Sind(i))))
+    More((l, SEdecl(Dind(i))), tail=ms) =>
+      msig_of_ms(ms).prepend((l, Spec(Sind(i))))
     More((l, SEdecl(Dterm(r, _, t))), tail=ms) =>
       msig_of_ms(ms).prepend((l, Spec(Sval(r, t))))
     More((l, SEdecl(Dtype(r, v, t))), tail=ms) =>
@@ -439,7 +452,8 @@ fn msig_of_ms(ms : MlModuleStructure) -> MlModuleSig {
       }
       msig
     }
-    More((l, SEmodule(m)), tail=ms) => msig_of_ms(ms).prepend((l, Smodule(m.ml_mod_type)))
+    More((l, SEmodule(m)), tail=ms) =>
+      msig_of_ms(ms).prepend((l, Smodule(m.ml_mod_type)))
     More((l, SEmodtype(m)), tail=ms) => msig_of_ms(ms).prepend((l, Smodtype(m)))
   }
 }
@@ -539,11 +553,11 @@ pub fn get_decl_in_structure(r : Global, struc : MlStructure) -> MlDecl raise {
 
 ///|
 /// [dfix_to_mlfix rv av i]
-fn dfix_to_mlfix(rv : Array[Global], av : Array[MlAst], i : Int) -> MlAst {
+fn dfix_to_mlfix(rv : Array[Global], av : Array[MlAst], i : Int32) -> MlAst {
   fn make_subst(
-    n : Int,
-    s : @sorted_map.SortedMap[Global, Int],
-  ) -> @sorted_map.SortedMap[Global, Int] {
+    n : Int32,
+    s : @sorted_map.SortedMap[Global, Int32],
+  ) -> @sorted_map.SortedMap[Global, Int32] {
     if n < 0 {
       s
     } else {
@@ -552,7 +566,7 @@ fn dfix_to_mlfix(rv : Array[Global], av : Array[MlAst], i : Int) -> MlAst {
   }
 
   let s = make_subst(rv.length() - 1, @sorted_map.SortedMap::empty())
-  fn subst(n : Int, t : MlAst) -> MlAst {
+  fn subst(n : Int32, t : MlAst) -> MlAst {
     match t {
       MLglob(refe) =>
         match s.get(refe) {
@@ -609,7 +623,10 @@ fn optim_se(
       )
     }
     More((l, SEmodule(m)), tail=lse) => {
-      let m = { ..m, ml_mod_expr: optim_me(table, to_appear, s, m.ml_mod_expr) }
+      let m = {
+        ..m,
+        ml_mod_expr: optim_me(table, to_appear, s, m.ml_mod_expr),
+      }
       optim_se(table, top, to_appear, s, lse).prepend((l, SEmodule(m)))
     }
     More(se, tail=lse) => optim_se(table, top, to_appear, s, lse).prepend(se)
@@ -625,14 +642,16 @@ fn optim_me(
   me : MlModuleExpr,
 ) -> MlModuleExpr {
   match me {
-    MEstruct(msid, lse) => MEstruct(msid, optim_se(table, false, to_appear, s, lse))
+    MEstruct(msid, lse) =>
+      MEstruct(msid, optim_se(table, false, to_appear, s, lse))
     MEident(_) as me => me
     MEapply(me, me_) => {
       // OCaml evaluates the constructor arguments right to left
       let me_ = optim_me(table, to_appear, s, me_)
       MEapply(optim_me(table, to_appear, s, me), me_)
     }
-    MEfunctor(mbid, mt, me) => MEfunctor(mbid, mt, optim_me(table, to_appear, s, me))
+    MEfunctor(mbid, mt, me) =>
+      MEfunctor(mbid, mt, optim_me(table, to_appear, s, me))
   }
 }
 
@@ -645,8 +664,9 @@ fn optim_me(
 fn base_r(r : Global) -> Global {
   match r.glob {
     ConstRef(_) => r
-    IndRef(ind) => { glob: IndRef({ mind: ind.mind, idx: 0 }), inst: r.inst }
-    ConstructRef(c) => { glob: IndRef({ mind: c.ind.mind, idx: 0 }), inst: r.inst }
+    IndRef(ind) => { glob: IndRef({ mind: ind.mind, idx: 0, }), inst: r.inst, }
+    ConstructRef(c) =>
+      { glob: IndRef({ mind: c.ind.mind, idx: 0, }), inst: r.inst, }
     _ => abort("base_r: assert false")
   }
 }
@@ -661,19 +681,19 @@ priv struct ModuNeeded {
 ///|
 /// [add_needed nd r]
 fn add_needed(nd : Ref[ModuNeeded], r : Global) -> Unit {
-  nd.val = { ..nd.val, needed_rf: nd.val.needed_rf.insert(base_r(r)) }
+  nd.val = { ..nd.val, needed_rf: nd.val.needed_rf.insert(base_r(r)), }
 }
 
 ///|
 /// [add_needed_mp nd mp]
 fn add_needed_mp(nd : Ref[ModuNeeded], mp : @kernel.ModPath) -> Unit {
-  nd.val = { ..nd.val, needed_mp: nd.val.needed_mp.insert(mp) }
+  nd.val = { ..nd.val, needed_mp: nd.val.needed_mp.insert(mp), }
 }
 
 ///|
 /// [found_needed nd r]
 fn found_needed(nd : Ref[ModuNeeded], r : Global) -> Unit {
-  nd.val = { ..nd.val, needed_rf: nd.val.needed_rf.remove(base_r(r)) }
+  nd.val = { ..nd.val, needed_rf: nd.val.needed_rf.remove(base_r(r)), }
 }
 
 ///|
@@ -703,10 +723,7 @@ fn compute_deps_decl(nd : Ref[ModuNeeded], decl : MlDecl) -> Unit {
     Dind(ind) =>
       // Todo Later : avoid dependencies when Extract Inductive
       ind_iter_references(add_needed, add_needed, add_needed, ind)
-    Dtype(r, _, t) =>
-      if !is_custom(r) {
-        type_iter_references(add_needed, t)
-      }
+    Dtype(r, _, t) => if !is_custom(r) { type_iter_references(add_needed, t) }
     Dterm(r, u, t) => {
       type_iter_references(add_needed, t)
       if !is_custom(r) {
@@ -809,9 +826,11 @@ priv suberror ModuRemainingImplicit {
 ///|
 /// [check_for_remaining_implicits struc]
 fn check_for_remaining_implicits(struc : MlStructure) -> Unit raise {
-  let check = (a : MlAst) => match a {
-    MLdummy(Kimplicit(_) as k) => raise ModuRemainingImplicit(k)
-    _ => false
+  let check = (a : MlAst) => {
+    match a {
+      MLdummy(Kimplicit(_) as k) => raise ModuRemainingImplicit(k)
+      _ => false
+    }
   }
   ignore(modu_struct_ast_search(check, struc)) catch {
     ModuRemainingImplicit(k) => err_or_warn_remaining_implicit(k)

@@ -6,7 +6,7 @@
 
 ///|
 fn nc_name(f : () -> Unit raise) -> String {
-  f() catch {
+  try f() catch {
     @clib.NotFound => "Not_found"
     @kernel.DestKO => "DestKO"
     Failure(msg) => "Failure(" + msg + ")"
@@ -75,10 +75,7 @@ test "Termops: evar_suggested_name, env_rel_context_chop, kind_of_type" {
     nc_name(() => ignore(@engine.kind_of_type(sigma, lam))),
     "Failure(Not a type)",
   )
-  assert_eq(
-    nc_name(() => ignore(@engine.kind_of_type(sigma, Sort(Set)))),
-    "ok",
-  )
+  assert_eq(nc_name(() => ignore(@engine.kind_of_type(sigma, Sort(Set)))), "ok")
   // Evarutil.ext_rev_subst on an unknown identifier
   let ext = @engine.ext_named_context_of_env(env, sigma)
   assert_eq(
@@ -96,10 +93,11 @@ test "tactic monad: NotFound / Failure raised in Goal.enter are tactic failures"
     @engine.tcl_unit(())
   })
   let (r, _) = pb_run(
-    @engine.tcl_orelse(@engine.tcl_then(lookup, @engine.tcl_unit(0)), e => match
-      e {
-      @clib.NotFound => @engine.tcl_unit(1)
-      _ => @engine.tcl_unit(2)
+    @engine.tcl_orelse(@engine.tcl_then(lookup, @engine.tcl_unit(0)), e => {
+      match e {
+        @clib.NotFound => @engine.tcl_unit(1)
+        _ => @engine.tcl_unit(2)
+      }
     }),
     pv,
     env,
@@ -111,10 +109,11 @@ test "tactic monad: NotFound / Failure raised in Goal.enter are tactic failures"
     @engine.tcl_unit(())
   })
   let (r, _) = pb_run(
-    @engine.tcl_orelse(@engine.tcl_then(chop, @engine.tcl_unit(0)), e => match
-      e {
-      Failure(msg) if msg == "List.chop" => @engine.tcl_unit(1)
-      _ => @engine.tcl_unit(2)
+    @engine.tcl_orelse(@engine.tcl_then(chop, @engine.tcl_unit(0)), e => {
+      match e {
+        Failure(msg) if msg == "List.chop" => @engine.tcl_unit(1)
+        _ => @engine.tcl_unit(2)
+      }
     }),
     pv,
     env,

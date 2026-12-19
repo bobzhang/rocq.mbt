@@ -87,7 +87,7 @@ priv struct Prefs {
   raw_comments : Bool
   parse_comments : Bool
   plain_comments : Bool
-  toc_depth : Int?
+  toc_depth : Int32?
   lib_name : String
   lib_subtitles : Bool
   inline_notmono : Bool
@@ -121,7 +121,12 @@ fn default_prefs() -> Prefs {
     corelib_url: bs(@boot.coq_config.wwwcorelib),
     paths: [],
     packages: [],
-    encoding: { charset: "iso-8859-1", inputenc: "", latin1: false, utf8: false },
+    encoding: {
+      charset: "iso-8859-1",
+      inputenc: "",
+      latin1: false,
+      utf8: false,
+    },
     interpolate: false,
     raw_comments: false,
     parse_comments: false,

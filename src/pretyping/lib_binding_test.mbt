@@ -3,7 +3,7 @@
 
 ///|
 fn lb_t_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -18,14 +18,16 @@ test "lib_binding: binders and access keys" {
     @pretyping.LibBinding::naming_id,
     lb_t_na("x"),
     nat,
-    key_x => @pretyping.LibBinding::make_binder(
-      @pretyping.LibBinding::fid,
-      BinderLambda,
-      @pretyping.LibBinding::naming_id,
-      lb_t_na("y"),
-      nat,
-      _ => @pretyping.LibBindingState::get_term(key_x),
-    ),
+    key_x => {
+      @pretyping.LibBinding::make_binder(
+        @pretyping.LibBinding::fid,
+        BinderLambda,
+        @pretyping.LibBinding::naming_id,
+        lb_t_na("y"),
+        nat,
+        _ => @pretyping.LibBindingState::get_term(key_x),
+      )
+    },
   )
   let (_, c) = @pretyping.LibBindingState::run(env, sigma, t)
   let expected : @kernel.Constr = Lambda(
@@ -42,30 +44,34 @@ test "lib_binding: binders and access keys" {
     @pretyping.LibBinding::naming_id,
     lb_t_na("A"),
     @kernel.mk_set,
-    key_a => (s, sigma) => {
-      let (sigma, ta) = @pretyping.LibBindingState::get_term(key_a)(s, sigma)
-      @pretyping.LibBinding::make_binder(
-        @pretyping.LibBinding::fid,
-        BinderProd,
-        @pretyping.LibBinding::naming_id,
-        lb_t_na("a"),
-        ta,
-        key_v => (s, sigma) => {
-          let (sigma, ty) = @pretyping.LibBindingState::get_type(key_v)(
-            s, sigma,
-          )
-          let (sigma, an) = @pretyping.LibBindingState::get_aname(key_v)(
-            s, sigma,
-          )
-          assert_eq(an.name, Name("a"))
-          let (sigma, pos) = @pretyping.LibBindingState::check_key_in(
-            1,
-            @list.List([key_a, key_v]),
-          )(s, sigma)
-          assert_eq(pos, Some(1))
-          (sigma, ty)
-        },
-      )(s, sigma)
+    key_a => {
+      (s, sigma) => {
+        let (sigma, ta) = @pretyping.LibBindingState::get_term(key_a)(s, sigma)
+        @pretyping.LibBinding::make_binder(
+          @pretyping.LibBinding::fid,
+          BinderProd,
+          @pretyping.LibBinding::naming_id,
+          lb_t_na("a"),
+          ta,
+          key_v => {
+            (s, sigma) => {
+              let (sigma, ty) = @pretyping.LibBindingState::get_type(key_v)(
+                s, sigma,
+              )
+              let (sigma, an) = @pretyping.LibBindingState::get_aname(key_v)(
+                s, sigma,
+              )
+              assert_eq(an.name, Name("a"))
+              let (sigma, pos) = @pretyping.LibBindingState::check_key_in(
+                1,
+                @list.List([key_a, key_v]),
+              )(s, sigma)
+              assert_eq(pos, Some(1))
+              (sigma, ty)
+            }
+          },
+        )(s, sigma)
+      }
     },
   )
   let (_, c2) = @pretyping.LibBindingState::run(env, sigma, t2)
@@ -127,12 +133,14 @@ test "lib_binding: contexts, keep_binder and naming" {
     @pretyping.LibBinding::fid,
     BinderLambda,
     @pretyping.LibBinding::naming_hd_fresh,
-    { name: Anonymous, relevance: Relevant },
+    { name: Anonymous, relevance: Relevant, },
     @kernel.mk_set,
-    key => (s, sigma) => {
-      let (sigma, an) = @pretyping.LibBindingState::get_aname(key)(s, sigma)
-      assert_true(an.name is Name(_))
-      (sigma, Rel(1))
+    key => {
+      (s, sigma) => {
+        let (sigma, an) = @pretyping.LibBindingState::get_aname(key)(s, sigma)
+        assert_true(an.name is Name(_))
+        (sigma, Rel(1))
+      }
     },
   )
   let (_, c3) = @pretyping.LibBindingState::run(env, sigma, t3)
@@ -154,37 +162,39 @@ test "lib_binding: make_ind and make_case_or_projections" {
     @pretyping.LibBinding::naming_id,
     lb_t_na("n"),
     nat,
-    key_n => (s, sigma) => {
-      let (sigma, tm) = @pretyping.LibBindingState::get_term(key_n)(s, sigma)
-      let (sigma, ind_term) = @pretyping.LibBinding::make_ind(
-        (nat_ind, u),
-        @list.List([]),
-        @list.List([]),
-        @list.List([]),
-      )(s, sigma)
-      assert_eq(ind_term, nat)
-      @pretyping.LibBinding::make_case_or_projections(
-        @pretyping.LibBinding::naming_id,
-        mib,
-        nat_ind,
-        indb,
-        u,
-        @list.List([]),
-        @list.List([]),
-        [],
-        [],
-        (_, _) => @pretyping.LibBindingState::return_(nat),
-        Relevant,
-        tm,
-        keys => {
-          let (key_args, _, _, pos) = keys
-          if pos == 0 {
-            @pretyping.LibBindingState::return_(pt_o())
-          } else {
-            @pretyping.LibBindingState::geti_term(key_args, 0)
-          }
-        },
-      )(s, sigma)
+    key_n => {
+      (s, sigma) => {
+        let (sigma, tm) = @pretyping.LibBindingState::get_term(key_n)(s, sigma)
+        let (sigma, ind_term) = @pretyping.LibBinding::make_ind(
+          (nat_ind, u),
+          @list.List([]),
+          @list.List([]),
+          @list.List([]),
+        )(s, sigma)
+        assert_eq(ind_term, nat)
+        @pretyping.LibBinding::make_case_or_projections(
+          @pretyping.LibBinding::naming_id,
+          mib,
+          nat_ind,
+          indb,
+          u,
+          @list.List([]),
+          @list.List([]),
+          [],
+          [],
+          (_, _) => @pretyping.LibBindingState::return_(nat),
+          Relevant,
+          tm,
+          keys => {
+            let (key_args, _, _, pos) = keys
+            if pos == 0 {
+              @pretyping.LibBindingState::return_(pt_o())
+            } else {
+              @pretyping.LibBindingState::geti_term(key_args, 0)
+            }
+          },
+        )(s, sigma)
+      }
     },
   )
   let (sigma, c) = @pretyping.LibBindingState::run(env, sigma, t)

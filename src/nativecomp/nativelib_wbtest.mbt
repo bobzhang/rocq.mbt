@@ -16,12 +16,17 @@ test "used_runtime_funcs" {
 
 ///|
 test "worker protocol" {
-  let r1 = decode_request(encode_request(Instantiate("Rocq_native1", b"\x00asm")))
+  let r1 = decode_request(
+    encode_request(Instantiate("Rocq_native1", b"\x00asm")),
+  )
   assert_true(r1 is Instantiate("Rocq_native1", b) && b == b"\x00asm")
   let r2 = decode_request(encode_request(Call(3, "rt_int", [-1L, 1L << 40])))
   assert_true(r2 is Call(3, "rt_int", [-1L, 1099511627776L]))
   let many = Array::makei(300, i => i.to_int64())
-  assert_true(decode_request(encode_request(Call(1, "f", many))) is Call(1, "f", a) && a == many)
+  assert_true(
+    decode_request(encode_request(Call(1, "f", many))) is Call(1, "f", a) &&
+    a == many,
+  )
   assert_true(decode_reply(encode_reply(Ok(-5L))) is Ok(-5L))
   assert_true(decode_reply(encode_reply(Err("trap: é"))) is Err("trap: é"))
 }

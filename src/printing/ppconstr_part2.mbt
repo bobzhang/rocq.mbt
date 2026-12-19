@@ -16,7 +16,7 @@
 /// [pr sep lev_after inherited a].
 pub type PrFun = (
   () -> @lib.Pp,
-  Int?,
+  Int32?,
   @interp.EntryRelativeLevel,
   @interp.ConstrExpr,
 ) -> @lib.Pp raise
@@ -26,7 +26,7 @@ fn pr_recursive_decl(
   flags~ : PpFlags,
   pr : PrConstr,
   pr_dangling : PrConstr,
-  lev_after : Int?,
+  lev_after : Int32?,
   kw : String,
   dangling_with_for : Bool,
   id : String,
@@ -36,7 +36,11 @@ fn pr_recursive_decl(
   c : @interp.ConstrExpr,
 ) -> @lib.Pp raise {
   let pr_body = if dangling_with_for { pr_dangling } else { pr }
-  let pbody = pr_sep_com(() => @lib.brk(1, 2), c => pr_body(lev_after, ltop, c), c)
+  let pbody = pr_sep_com(
+    () => @lib.brk(1, 2),
+    c => pr_body(lev_after, ltop, c),
+    c,
+  )
   let ptype = pr_opt_type_spc(pr, t)
   let pbl = pr_undelimited_binders(flags~, () => @lib.spc(), true, pr, bl)
   @lib.hov(
@@ -44,11 +48,7 @@ fn pr_recursive_decl(
     @lib.str(kw) +
     @lib.brk(1, 2) +
     pr_id(id) +
-    (if bl.is_empty() {
-      @lib.mt()
-    } else {
-      @lib.brk(1, 2)
-    }) +
+    (if bl.is_empty() { @lib.mt() } else { @lib.brk(1, 2) }) +
     @lib.hov(0, pbl + annot) +
     ptype +
     @lib.str(" :="),
@@ -71,7 +71,10 @@ pub fn pr_guard_annot(
           let ids = []
           for b in bl {
             match b {
-              CLocalAssum(nal, _, _, _) => for na in nal { ids.push(na) }
+              CLocalAssum(nal, _, _, _) =>
+                for na in nal {
+                  ids.push(na)
+                }
               CLocalDef(_, _, _, _) => ()
               CLocalPattern(_) =>
                 abort("Assert_failure: Ppconstr.pr_guard_annot")
@@ -130,7 +133,7 @@ fn pr_fixdecl(
   flags~ : PpFlags,
   pr : PrConstr,
   prd : PrConstr,
-  lev_after : Int?,
+  lev_after : Int32?,
   kw : String,
   dangling_with_for : Bool,
   d : @interp.FixExpr,
@@ -157,7 +160,7 @@ fn pr_cofixdecl(
   flags~ : PpFlags,
   pr : PrConstr,
   prd : PrConstr,
-  lev_after : Int?,
+  lev_after : Int32?,
   kw : String,
   dangling_with_for : Bool,
   d : @interp.CofixExpr,
@@ -180,15 +183,14 @@ fn pr_cofixdecl(
 
 ///|
 fn[D] pr_recursive(
-  lev_after : Int?,
+  lev_after : Int32?,
   kw : String,
-  pr_decl : (Int?, String, Bool, D) -> @lib.Pp raise,
+  pr_decl : (Int32?, String, Bool, D) -> @lib.Pp raise,
   id : String,
   l : @list.List[D],
 ) -> @lib.Pp raise {
   match l {
-    Empty =>
-      @lib.CErrors::anomaly(@lib.str("(co)fixpoint with no definition."))
+    Empty => @lib.CErrors::anomaly(@lib.str("(co)fixpoint with no definition."))
     More(d1, tail=Empty) => pr_decl(lev_after, kw, false, d1)
     More(d1, tail=dl) => {
       let pdl = prlist_with_sep_r(
@@ -275,7 +277,7 @@ fn pr_simple_return_type(
 ///|
 fn[F, L] pr_proj(
   pr : PrConstr,
-  pr_app : (PrConstr, Int?, F, L) -> @lib.Pp raise,
+  pr_app : (PrConstr, Int32?, F, L) -> @lib.Pp raise,
   a : @interp.ConstrExpr,
   f : F,
   l : L,
@@ -288,7 +290,7 @@ fn[F, L] pr_proj(
 ///|
 fn pr_appexpl(
   pr : PrConstr,
-  lev_after : Int?,
+  lev_after : Int32?,
   fus : (@library.Qualid, @interp.InstanceExpr?),
   l : @list.List[@interp.ConstrExpr],
 ) -> @lib.Pp raise {
@@ -318,7 +320,7 @@ fn pr_appexpl(
 ///|
 fn pr_app(
   pr : PrConstr,
-  lev_after : Int?,
+  lev_after : Int32?,
   a : @interp.ConstrExpr,
   l : @list.List[(@interp.ConstrExpr, @lib.CAst[@interp.Explicitation]?)],
 ) -> @lib.Pp raise {
@@ -341,13 +343,13 @@ fn pr_app(
 }
 
 ///|
-fn pr_forall(n : Int) -> @lib.Pp {
+fn pr_forall(n : Int32) -> @lib.Pp {
   let c = pr_com_at(n)
   keyword("forall") + c + @lib.spc()
 }
 
 ///|
-fn pr_fun(n : Int) -> @lib.Pp {
+fn pr_fun(n : Int32) -> @lib.Pp {
   let c = pr_com_at(n)
   keyword("fun") + c + @lib.spc()
 }
@@ -361,7 +363,7 @@ fn pr_fun_sep() -> @lib.Pp {
 fn pr_dangling_with_for(
   sep : () -> @lib.Pp,
   pr : PrFun,
-  lev_after : Int?,
+  lev_after : Int32?,
   inherited : @interp.EntryRelativeLevel,
   a : @interp.ConstrExpr,
 ) -> @lib.Pp raise {
@@ -403,18 +405,17 @@ fn pr_genarg(arg : RawOrGlobGenarg) -> @lib.Pp raise {
     PrinterNeedsLevel({ default_already_surrounded: level, printer, .. }) =>
       printer(env, sigma, level)
   }
-  let name =
-    // cheat the name system
-    // there should be a better way to handle this
-    if name == "ltac_in_term" {
-      "ltac"
-    } else if name == "ltac2:in-constr" {
-      "ltac2"
-    } else if name == "ltac2:quotation" {
-      ""
-    } else {
-      name
-    }
+  // cheat the name system
+  // there should be a better way to handle this
+  let name = if name == "ltac_in_term" {
+    "ltac"
+  } else if name == "ltac2:in-constr" {
+    "ltac2"
+  } else if name == "ltac2:quotation" {
+    ""
+  } else {
+    name
+  }
   if name.is_empty() {
     parg
   } else {
@@ -426,8 +427,10 @@ fn pr_genarg(arg : RawOrGlobGenarg) -> @lib.Pp raise {
 /// The argument of [pr_appexpl] in the [CAppExpl]/[CApp] cases of the
 /// "[.. t ..]" special form, if [a] is one.
 fn ldots_arg(a : @interp.ConstrExprR) -> @interp.ConstrExpr? {
-  let is_ldots = (qid : @library.Qualid) => @library.qualid_is_ident(qid) &&
+  let is_ldots = (qid : @library.Qualid) => {
+    @library.qualid_is_ident(qid) &&
     @library.qualid_basename(qid) == @interp.ldots_var
+  }
   match a {
     CAppExpl((qid, _), More(t, tail=Empty)) if is_ldots(qid) => Some(t)
     CApp({ v: CRef(qid, _), .. }, More((t, None), tail=Empty)) if is_ldots(qid) =>
@@ -453,11 +456,11 @@ pub fn modular_constr_pr(
   flags~ : PpFlags,
   pr : PrFun,
   sep : () -> @lib.Pp,
-  lev_after : Int?,
+  lev_after : Int32?,
   inherited : @interp.EntryRelativeLevel,
   a : @interp.ConstrExpr,
 ) -> @lib.Pp raise {
-  fn ret(cmds : (Int?) -> @lib.Pp raise, prec : Int) -> @lib.Pp raise {
+  fn ret(cmds : (Int32?) -> @lib.Pp raise, prec : Int32) -> @lib.Pp raise {
     let no_surround = @interp.prec_less(prec, inherited)
     let lev_after = if no_surround { lev_after } else { no_after }
     let pp = cmds(lev_after) // [tag_constr_expr] does not tag
@@ -466,63 +469,48 @@ pub fn modular_constr_pr(
     pr_with_comments_opt(a.loc, ps + pp)
   }
 
-  let pr_mt : PrConstr = (lev_after, inherited, c) => pr(
-    @lib.mt,
-    lev_after,
-    inherited,
-    c,
-  )
-  let pr_dangling : PrConstr = (lev_after, inherited, c) => pr_dangling_with_for(
-    @lib.mt,
-    pr,
-    lev_after,
-    inherited,
-    c,
-  )
+  let pr_mt : PrConstr = (lev_after, inherited, c) => {
+    pr(@lib.mt, lev_after, inherited, c)
+  }
+  let pr_dangling : PrConstr = (lev_after, inherited, c) => {
+    pr_dangling_with_for(@lib.mt, pr, lev_after, inherited, c)
+  }
   match a.v {
     CRef(r, us) => ret(_ => pr_cref(r, us), latom)
     CFix(id, fix) =>
       ret(
-        lev_after => @lib.hv(
-          0,
-          pr_recursive(
-            lev_after,
-            "fix",
-            (lev_after, kw, dwf, d) => pr_fixdecl(
-              flags~,
-              pr_mt,
-              pr_dangling,
+        lev_after => {
+          @lib.hv(
+            0,
+            pr_recursive(
               lev_after,
-              kw,
-              dwf,
-              d,
+              "fix",
+              (lev_after, kw, dwf, d) => {
+                pr_fixdecl(flags~, pr_mt, pr_dangling, lev_after, kw, dwf, d)
+              },
+              id.v,
+              fix,
             ),
-            id.v,
-            fix,
-          ),
-        ),
+          )
+        },
         lfix,
       )
     CCoFix(id, cofix) =>
       ret(
-        lev_after => @lib.hv(
-          0,
-          pr_recursive(
-            lev_after,
-            "cofix",
-            (lev_after, kw, dwf, d) => pr_cofixdecl(
-              flags~,
-              pr_mt,
-              pr_dangling,
+        lev_after => {
+          @lib.hv(
+            0,
+            pr_recursive(
               lev_after,
-              kw,
-              dwf,
-              d,
+              "cofix",
+              (lev_after, kw, dwf, d) => {
+                pr_cofixdecl(flags~, pr_mt, pr_dangling, lev_after, kw, dwf, d)
+              },
+              id.v,
+              cofix,
             ),
-            id.v,
-            cofix,
-          ),
-        ),
+          )
+        },
         lfix,
       )
     CProdN(bl, a) =>
@@ -602,9 +590,11 @@ pub fn modular_constr_pr(
         lletin,
       )
     CProj(true, (f, us), l, c) => {
-      let l = l.map(x => match x {
-        (c, None) => c
-        _ => abort("Assert_failure: Ppconstr.pr")
+      let l = l.map(x => {
+        match x {
+          (c, None) => c
+          _ => abort("Assert_failure: Ppconstr.pr")
+        }
       })
       ret(_ => pr_proj(pr_mt, pr_appexpl, c, (f, us), l), lproj)
     }
@@ -630,13 +620,15 @@ pub fn modular_constr_pr(
         Some(d) => Some(pr(@lib.mt, no_after, LevelLe(lproj), d))
       }
       ret(
-        _ => pr_record_body(
-          "{|",
-          "|}",
-          c => pr(@lib.spc, no_after, ltop, c),
-          def,
-          l,
-        ),
+        _ => {
+          pr_record_body(
+            "{|",
+            "|}",
+            c => pr(@lib.spc, no_after, ltop, c),
+            def,
+            l,
+          )
+        },
         latom,
       )
     }
@@ -644,7 +636,7 @@ pub fn modular_constr_pr(
       LetPatternStyle,
       rtntypopt,
       More((c, as_clause, in_clause), tail=Empty),
-      More({ v: (More(More(p, tail=Empty), tail=Empty), b), .. }, tail=Empty)
+      More({ v: (More(More(p, tail=Empty), tail=Empty), b), .. }, tail=Empty),
     ) =>
       ret(
         lev_after => {
@@ -679,8 +671,8 @@ pub fn modular_constr_pr(
       More((c, as_clause, in_clause), tail=Empty),
       More(
         { v: (More(More(p, tail=Empty), tail=Empty), b1), .. },
-        tail=More({ v: (_, b2), .. }, tail=Empty)
-      )
+        tail=More({ v: (_, b2), .. }, tail=Empty),
+      ),
     ) =>
       ret(
         lev_after => {
@@ -810,7 +802,7 @@ pub fn modular_constr_pr(
     CNotation(
       _,
       { ntn_key: "( _ )", .. },
-      More(NtnTypeArg(NtnTypeArgConstr(t)), tail=Empty)
+      More(NtnTypeArg(NtnTypeArgConstr(t)), tail=Empty),
     ) =>
       ret(
         _ => pr(() => @lib.str("("), no_after, ltop, t) + @lib.str(")"),
@@ -824,30 +816,22 @@ pub fn modular_constr_pr(
         l_not
       }
       ret(
-        lev_after => pr_notation(
-          flags~,
-          lev_after,
-          pr_mt,
-          (prec, style, bk, c) => pr_patt_binder(
+        lev_after => {
+          pr_notation(
             flags~,
+            lev_after,
             pr_mt,
-            prec,
-            style,
-            bk,
-            c,
-          ),
-          (sep, is_open, withquote, bl) => pr_binders_gen(
-            flags~,
-            pr_mt,
-            sep,
-            is_open,
-            withquote,
-            bl,
-          ),
-          which,
-          s,
-          env,
-        ),
+            (prec, style, bk, c) => {
+              pr_patt_binder(flags~, pr_mt, prec, style, bk, c)
+            },
+            (sep, is_open, withquote, bl) => {
+              pr_binders_gen(flags~, pr_mt, sep, is_open, withquote, bl)
+            },
+            which,
+            s,
+            env,
+          )
+        },
         l_not,
       )
     }
@@ -856,11 +840,13 @@ pub fn modular_constr_pr(
     CPrim(p) => ret(_ => pr_prim_token(p), prec_of_prim_token(p))
     CDelimiters(depth, sc, a) =>
       ret(
-        _ => pr_delimiters(
-          depth,
-          sc,
-          pr(@lib.mt, Some(ldelim), LevelLe(ldelim), a),
-        ),
+        _ => {
+          pr_delimiters(
+            depth,
+            sc,
+            pr(@lib.mt, Some(ldelim), LevelLe(ldelim), a),
+          )
+        },
         ldelim,
       )
     CArray(u, t, def, ty) =>
@@ -880,11 +866,7 @@ pub fn modular_constr_pr(
             0,
             @lib.str("[| ") +
             pt +
-            (if !t.is_empty() {
-              @lib.str(" ")
-            } else {
-              @lib.mt()
-            }) +
+            (if !t.is_empty() { @lib.str(" ") } else { @lib.mt() }) +
             @lib.str("|") +
             @lib.spc() +
             pdef +
@@ -923,19 +905,15 @@ pub(all) struct TermPr {
 fn pr_sep(
   flags~ : PpFlags,
   sep : () -> @lib.Pp,
-  lev_after : Int?,
+  lev_after : Int32?,
   inherited : @interp.EntryRelativeLevel,
   a : @interp.ConstrExpr,
 ) -> @lib.Pp raise {
   modular_constr_pr(
     flags~,
-    (sep, lev_after, inherited, a) => pr_sep(
-      flags~,
-      sep,
-      lev_after,
-      inherited,
-      a,
-    ),
+    (sep, lev_after, inherited, a) => {
+      pr_sep(flags~, sep, lev_after, inherited, a)
+    },
     sep,
     lev_after,
     inherited,
@@ -947,7 +925,7 @@ fn pr_sep(
 /// [pr ~flags lev_after inherited a = pr ~flags mt lev_after inherited a]
 fn pr_nosep(
   flags~ : PpFlags,
-  lev_after : Int?,
+  lev_after : Int32?,
   inherited : @interp.EntryRelativeLevel,
   a : @interp.ConstrExpr,
 ) -> @lib.Pp raise {
@@ -961,7 +939,7 @@ fn pr_nosep(
 /// followed by other exprs which would be interpreted as arguments.
 fn pr_hack(
   flags~ : PpFlags,
-  lev_after : Int?,
+  lev_after : Int32?,
   prec : @interp.EntryRelativeLevel,
   c : @interp.ConstrExpr,
 ) -> @lib.Pp raise {
@@ -976,7 +954,7 @@ fn pr_expr(
   flags~ : PpFlags,
   _env : @kernel.Env,
   _sigma : @engine.EvarMap,
-  lev_after : Int?,
+  lev_after : Int32?,
   prec : @interp.EntryRelativeLevel,
   c : @interp.ConstrExpr,
 ) -> @lib.Pp raise {
@@ -1025,7 +1003,10 @@ pub fn set_term_pr(p : TermPr) -> Unit {
 /// [pr_simpleconstr]: print at level "simpleconstr" (applications are
 /// surrounded with parentheses), ensured not to be overridden, on the
 /// contrary of [pr_constr_expr].
-pub fn pr_simpleconstr(flags~ : PpFlags, c : @interp.ConstrExpr) -> @lib.Pp raise {
+pub fn pr_simpleconstr(
+  flags~ : PpFlags,
+  c : @interp.ConstrExpr,
+) -> @lib.Pp raise {
   pr_hack(flags~, no_after, lsimpleconstr, c)
 }
 
@@ -1128,11 +1109,14 @@ pub fn pr_binders(
 /// [CompactedDecl.t]: a named declaration with the names of the following
 /// declarations of the same type (and body) grouped with it.
 pub(all) enum CompactedDecl {
-  LocalAssum(@list.List[(@kernel.VarStatus?, (String, @kernel.Relevance))], @kernel.Constr)
+  LocalAssum(
+    @list.List[(@kernel.VarStatus?, (String, @kernel.Relevance))],
+    @kernel.Constr,
+  )
   LocalDef(
     @list.List[(@kernel.VarStatus?, (String, @kernel.Relevance))],
     @kernel.Constr,
-    @kernel.Constr
+    @kernel.Constr,
   )
 }
 
@@ -1207,8 +1191,10 @@ pub fn compact_named_context(
     let (status, d) = decls[i]
     ctx = compact(ctx, status, d)
   }
-  ctx.map(d => match d {
-    LocalAssum(ids, t) => LocalAssum(ids.rev(), t)
-    LocalDef(ids, a, b) => LocalDef(ids.rev(), a, b)
+  ctx.map(d => {
+    match d {
+      LocalAssum(ids, t) => LocalAssum(ids.rev(), t)
+      LocalDef(ids, a, b) => LocalDef(ids.rev(), a, b)
+    }
   })
 }

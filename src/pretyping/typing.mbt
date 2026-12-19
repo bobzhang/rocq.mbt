@@ -80,8 +80,9 @@ fn typing_fresh_template_context(
           Some(_) => {
             let (decls, s0) = dest_arity(env, sigma, t)
             let (sigma1, s) = if i < args.length() {
-              try (sigma, sort_of_arity(env, sigma, args[i].uj_type)) catch {
-                @kernel.NotArity => sigma.new_sort_variable(@engine.univ_flexible)
+              (sigma, sort_of_arity(env, sigma, args[i].uj_type)) catch {
+                @kernel.NotArity =>
+                  sigma.new_sort_variable(@engine.univ_flexible)
                 e => raise e
               }
             } else if refresh_all {
@@ -93,40 +94,40 @@ fn typing_fresh_template_context(
             let t = @engine.it_mk_prod_or_letin_e(@engine.mk_sort(s), decls)
             let sigma_s = sigma
             let i_s = i
-            let f : (@kernel.Sort) -> @kernel.TemplateUniv raise @kernel.TypeError = default => match
-              @engine.ESorts::kind(sigma_s, s) {
-              SProp => {
-                let indty = @kernel.type_of_inductive(
-                  spec,
-                  @kernel.empty_instance,
-                )
-                let nct = (
-                  i_s + 1,
-                  @engine.mk_sort(@engine.ESorts::make(default)),
-                  args[i_s].uj_type,
-                )
-                let rator = @kernel.make_judge(
-                  @engine.mk_ind_u(ind, @engine.EInstance::empty()),
-                  indty,
-                )
-                let k : @kernel.TypeErrorKind = CantApplyBadType(
-                  nct,
-                  rator,
-                  args,
-                )
-                pending.val = Some(PretypeError(env0, sigma_s, TypingError(k)))
-                @kernel.raise_type_error(env0, k)
+            let f : (@kernel.Sort) -> @kernel.TemplateUniv raise @kernel.TypeError = default => {
+              match @engine.ESorts::kind(sigma_s, s) {
+                SProp => {
+                  let indty = @kernel.type_of_inductive(
+                    spec, @kernel.empty_instance,
+                  )
+                  let nct = (
+                    i_s + 1,
+                    @engine.mk_sort(@engine.ESorts::make(default)),
+                    args[i_s].uj_type,
+                  )
+                  let rator = @kernel.make_judge(
+                    @engine.mk_ind_u(ind, @engine.EInstance::empty()),
+                    indty,
+                  )
+                  let k : @kernel.TypeErrorKind = CantApplyBadType(
+                    nct, rator, args,
+                  )
+                  pending.val = Some(
+                    PretypeError(env0, sigma_s, TypingError(k)),
+                  )
+                  @kernel.raise_type_error(env0, k)
+                }
+                Prop => TemplateProp
+                Set => TemplateUniv(@kernel.type0)
+                Type(u) | GSort(_, u) | VSort(_, u) => TemplateUniv(u)
               }
-              Prop => TemplateProp
-              Set => TemplateUniv(@kernel.type0)
-              Type(u) | GSort(_, u) | VSort(_, u) => TemplateUniv(u)
             }
             (@kernel.RelDecl::LocalAssum(na, t), f)
           }
           None => {
-            let f : (@kernel.Sort) -> @kernel.TemplateUniv raise @kernel.TypeError = _ => abort(
-              "Assert_failure: Typing.fresh_template_context",
-            )
+            let f : (@kernel.Sort) -> @kernel.TemplateUniv raise @kernel.TypeError = _ => {
+              abort("Assert_failure: Typing.fresh_template_context")
+            }
             (decl, f)
           }
         }
@@ -163,17 +164,12 @@ pub fn get_template_parameters(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   ind : @kernel.Inductive,
-  refresh_all? : Bool = false,
+  refresh_all~ : Bool = false,
   args : Array[@kernel.Judgment],
 ) -> (@engine.EvarMap, @kernel.ParamUnivs) raise {
   let spec = @kernel.lookup_mind_specif(env, ind)
   let (sigma, univs, _) = typing_fresh_template_context(
-    env,
-    sigma,
-    ind,
-    spec,
-    refresh_all,
-    args,
+    env, sigma, ind, spec, refresh_all, args,
   )
   (sigma, univs)
 }
@@ -199,10 +195,10 @@ pub fn type_judgment(
   j : @kernel.Judgment,
 ) -> (@engine.EvarMap, @kernel.TypeJudgment) raise {
   match @engine.kind(sigma, whd_all(env, sigma, j.uj_type)) {
-    Sort(s) => (sigma, { utj_val: j.uj_val, utj_type: s })
+    Sort(s) => (sigma, { utj_val: j.uj_val, utj_type: s, })
     Evar(e, a) => {
       let (sigma, s) = define_evar_as_sort(env, sigma, (e, a))
-      (sigma, { utj_val: j.uj_val, utj_type: s })
+      (sigma, { utj_val: j.uj_val, utj_type: s, })
     }
     _ => error_not_a_type(env, sigma, j)
   }
@@ -321,7 +317,7 @@ fn typing_judge_of_applied(
   }
   let args = typing_j_vals(argjv)
   let typ = hnf_prod_appvect(env, sigma, funj.uj_type, args)
-  (sigma, { uj_val: @engine.mk_app_e(funj.uj_val, args), uj_type: typ })
+  (sigma, { uj_val: @engine.mk_app_e(funj.uj_val, args), uj_type: typ, })
 }
 
 ///|
@@ -341,17 +337,12 @@ fn typing_judge_of_applied_inductive_knowing_parameters(
     check_hyps_inclusion(env, IndRef(ind), mib.mind_hyps)
   }
   let (sigma, paramstyp, pending) = typing_fresh_template_context(
-    env,
-    sigma,
-    ind,
-    specif,
-    false,
-    argjv,
+    env, sigma, ind, specif, false, argjv,
   )
   let u0 = @engine.EInstance::kind(sigma, u)
-  let (ty, csts) = typing_with_template_errors(pending, () => @kernel.type_of_inductive_knowing_parameters(
-    specif, u0, paramstyp,
-  ))
+  let (ty, csts) = typing_with_template_errors(pending, () => {
+    @kernel.type_of_inductive_knowing_parameters(specif, u0, paramstyp)
+  })
   let sigma = sigma.add_poly_constraints(src=Internal, csts)
   let funj : @kernel.Judgment = {
     uj_val: @engine.mk_ind_u(ind, u),
@@ -378,17 +369,12 @@ fn typing_judge_of_applied_constructor_knowing_parameters(
     check_hyps_inclusion(env, IndRef(ind), mib.mind_hyps)
   }
   let (sigma, paramstyp, pending) = typing_fresh_template_context(
-    env,
-    sigma,
-    ind,
-    specif,
-    false,
-    argjv,
+    env, sigma, ind, specif, false, argjv,
   )
   let u0 = @engine.EInstance::kind(sigma, u)
-  let (ty, csts) = typing_with_template_errors(pending, () => @kernel.type_of_constructor_knowing_parameters(
-    cstr, u0, specif, paramstyp,
-  ))
+  let (ty, csts) = typing_with_template_errors(pending, () => {
+    @kernel.type_of_constructor_knowing_parameters(cstr, u0, specif, paramstyp)
+  })
   let sigma = sigma.add_poly_constraints(src=Internal, csts)
   let funj : @kernel.Judgment = {
     uj_val: @engine.mk_construct_u(cstr, u),
@@ -480,7 +466,7 @@ fn typing_check_branch_types(
           env,
           sigma,
           cj.uj_val,
-          ({ ind, idx: i + 1 }, u),
+          ({ ind, idx: i + 1, }, u),
           lfj[i].uj_type,
           explft[i],
         )
@@ -562,7 +548,7 @@ fn typing_is_correct_arity(
 /// [lambda_applist_decls sigma n c l]
 fn typing_lambda_applist_decls(
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
   l : @list.List[@kernel.Constr],
 ) -> @kernel.Constr {
@@ -716,7 +702,7 @@ fn typing_judge_of_case(
     ) {
     @kernel.raise_type_error(env, BadInvert)
   }
-  (sigma, { uj_val: case_c, uj_type: rslty })
+  (sigma, { uj_val: case_c, uj_type: rslty, })
 }
 
 ///|
@@ -833,9 +819,9 @@ pub fn check_fix_with_elims(
       for p in l {
         let (ind_sort, out_sort) = p
         let g = sigma.elim_graph()
-        let elim_to = (q1 : @kernel.Quality, q2 : @kernel.Quality) => g.eliminates_to(
-          q1, q2,
-        )
+        let elim_to = (q1 : @kernel.Quality, q2 : @kernel.Quality) => {
+          g.eliminates_to(q1, q2)
+        }
         if !@kernel.is_allowed_fixpoint(elim_to, ind_sort, out_sort) {
           sigma = sigma.set_elim_to(ind_sort.quality(), out_sort.quality())
         }
@@ -852,11 +838,9 @@ fn typing_check_fix(
   sigma : @engine.EvarMap,
   pfix : @kernel.Fixpoint,
 ) -> @engine.EvarMap raise {
-  let inj = (c : @kernel.Constr) => @engine.to_constr(
-    abort_on_undefined_evars=false,
-    sigma,
-    c,
-  )
+  let inj = (c : @kernel.Constr) => {
+    @engine.to_constr(abort_on_undefined_evars=false, sigma, c)
+  }
   let fix : @kernel.Fixpoint = {
     recindxs: pfix.recindxs,
     index: pfix.index,
@@ -915,14 +899,14 @@ pub let judge_of_set : @kernel.Judgment = {
 /// [judge_of_sort s]
 fn typing_judge_of_sort(s : @kernel.Sort) -> @kernel.Judgment {
   let u = @kernel.type_of_sort(s)
-  { uj_val: @engine.mk_sort(@engine.ESorts::make(s)), uj_type: u }
+  { uj_val: @engine.mk_sort(@engine.ESorts::make(s)), uj_type: u, }
 }
 
 ///|
 /// [type_of_relative env n]
 fn typing_type_of_relative(
   env : @kernel.Env,
-  n : Int,
+  n : Int32,
 ) -> @kernel.Constr raise @kernel.TypeError {
   @kernel.type_of_relative(env, n)
 }
@@ -931,9 +915,9 @@ fn typing_type_of_relative(
 /// [judge_of_relative env v]
 fn typing_judge_of_relative(
   env : @kernel.Env,
-  v : Int,
+  v : Int32,
 ) -> @kernel.Judgment raise @kernel.TypeError {
-  { uj_val: @engine.mk_rel(v), uj_type: typing_type_of_relative(env, v) }
+  { uj_val: @engine.mk_rel(v), uj_type: typing_type_of_relative(env, v), }
 }
 
 ///|
@@ -951,7 +935,7 @@ pub fn judge_of_variable(
   env : @kernel.Env,
   id : String,
 ) -> @kernel.Judgment raise @kernel.TypeError {
-  { uj_val: @engine.mk_var(id), uj_type: type_of_variable(env, id) }
+  { uj_val: @engine.mk_var(id), uj_type: type_of_variable(env, id), }
 }
 
 ///|
@@ -983,7 +967,7 @@ pub fn judge_of_projection(
     subst.push(args[i])
   }
   let ty = @engine.Vars::substl(subst, ty)
-  (sigma, { uj_val: @engine.mk_proj(p, pr, cj.uj_val), uj_type: ty })
+  (sigma, { uj_val: @engine.mk_proj(p, pr, cj.uj_val), uj_type: ty, })
 }
 
 ///|
@@ -1110,19 +1094,19 @@ fn typing_type_of_constructor(
 ///|
 /// [judge_of_int env v]
 pub fn judge_of_int(env : @kernel.Env, v : Int64) -> @kernel.Judgment raise {
-  { uj_val: Int(v), uj_type: @kernel.type_of_int(env) }
+  { uj_val: Int(v), uj_type: @kernel.type_of_int(env), }
 }
 
 ///|
 /// [judge_of_float env v]
 pub fn judge_of_float(env : @kernel.Env, v : Double) -> @kernel.Judgment raise {
-  { uj_val: Float(v), uj_type: @kernel.type_of_float(env) }
+  { uj_val: Float(v), uj_type: @kernel.type_of_float(env), }
 }
 
 ///|
 /// [judge_of_string env v]
 pub fn judge_of_string(env : @kernel.Env, v : Bytes) -> @kernel.Judgment raise {
-  { uj_val: String(v), uj_type: @kernel.type_of_string(env) }
+  { uj_val: String(v), uj_type: @kernel.type_of_string(env), }
 }
 
 ///|
@@ -1146,19 +1130,21 @@ fn typing_judge_of_array(
     tyj.utj_type,
     @engine.ESorts::make(@kernel.Sort::of_univ(@kernel.Universe::make(ulev))),
   )
-  let check_one = (sigma : @engine.EvarMap, j : @kernel.Judgment) => check_actual_type(
-    env,
-    sigma,
-    j,
-    tyj.utj_val,
-  )
+  let check_one = (sigma : @engine.EvarMap, j : @kernel.Judgment) => {
+    check_actual_type(env, sigma, j, tyj.utj_val)
+  }
   let mut sigma = check_one(sigma, defj)
   for j in tj {
     sigma = check_one(sigma, j)
   }
   let arr = @kernel.type_of_array(env, u)
   let j = @kernel.make_judge(
-    Array(@engine.EInstance::make(u), typing_j_vals(tj), defj.uj_val, tyj.utj_val),
+    Array(
+      @engine.EInstance::make(u),
+      typing_j_vals(tj),
+      defj.uj_val,
+      tyj.utj_val,
+    ),
     @engine.mk_app_e(arr, [tyj.utj_val]),
   )
   (sigma, j)
@@ -1221,8 +1207,8 @@ fn typing_set_decl_relevance(
   r : @kernel.Relevance,
 ) -> @kernel.RelDecl {
   match decl {
-    LocalAssum(na, t) => LocalAssum({ ..na, relevance: r }, t)
-    LocalDef(na, b, t) => LocalDef({ ..na, relevance: r }, b, t)
+    LocalAssum(na, t) => LocalAssum({ ..na, relevance: r, }, t)
+    LocalDef(na, b, t) => LocalDef({ ..na, relevance: r, }, b, t)
   }
 }
 
@@ -1235,7 +1221,10 @@ fn typing_check_binder_relevance(
   decl : @kernel.RelDecl,
 ) -> (@engine.EvarMap, @kernel.RelDecl) raise {
   let preunify : TypingRelevancePreunify = match
-    (@engine.ESorts::kind(sigma, s), @engine.ERelevance::kind(sigma, decl.relevance())) {
+    (
+      @engine.ESorts::kind(sigma, s),
+      @engine.ERelevance::kind(sigma, decl.relevance()),
+    ) {
     (Prop | Set | Type(_) | GSort(_, _), Relevant) => TypingTrivial
     (Prop | Set | Type(_) | GSort(_, _), Irrelevant) => TypingImpossible
     (SProp, Irrelevant) => TypingTrivial
@@ -1260,7 +1249,7 @@ fn typing_check_binder_relevance(
     TypingTrivial => Some(sigma)
     TypingImpossible => None
     TypingDummySort(s_) =>
-      try Some(sigma.set_leq_sort(s, s_)) catch {
+      Some(sigma.set_leq_sort(s, s_)) catch {
         @kernel.UniverseInconsistency(_) => None
         e => raise e
       }

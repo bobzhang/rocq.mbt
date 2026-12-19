@@ -97,7 +97,9 @@ fn elsch_build_induction_scheme_in_type(
     ind,
   )
   let (sigma, sort) = sigma.fresh_sort_in_quality(rigid=UnivRigid, sort)
-  let (sigma, c) = @pretyping.build_induction_scheme(env, sigma, pind, dep, sort)
+  let (sigma, c) = @pretyping.build_induction_scheme(
+    env, sigma, pind, dep, sort,
+  )
   (@engine.to_constr(sigma, c), sigma.ustate())
 }
 
@@ -116,12 +118,11 @@ let elsch_rect_dep : SchemeKind[Individual] = elsch_declare("rect_dep", (
   env,
   _,
   x,
-) => elsch_build_induction_scheme_in_type(
-  env,
-  true,
-  @engine.quality_or_set_qtype,
-  x,
-))
+) => {
+  elsch_build_induction_scheme_in_type(
+    env, true, @engine.quality_or_set_qtype, x,
+  )
+})
 
 ///|
 let elsch_rec_dep : SchemeKind[Individual] = elsch_declare("rec_dep", (
@@ -135,36 +136,33 @@ let elsch_ind_dep : SchemeKind[Individual] = elsch_declare("ind_dep", (
   env,
   _,
   x,
-) => elsch_build_induction_scheme_in_type(
-  env,
-  true,
-  @engine.quality_or_set_prop,
-  x,
-))
+) => {
+  elsch_build_induction_scheme_in_type(
+    env, true, @engine.quality_or_set_prop, x,
+  )
+})
 
 ///|
 let elsch_sind_dep : SchemeKind[Individual] = elsch_declare("sind_dep", (
   env,
   _,
   x,
-) => elsch_build_induction_scheme_in_type(
-  env,
-  true,
-  @engine.quality_or_set_sprop,
-  x,
-))
+) => {
+  elsch_build_induction_scheme_in_type(
+    env, true, @engine.quality_or_set_sprop, x,
+  )
+})
 
 ///|
 let elsch_rect_nodep : SchemeKind[Individual] = elsch_declare("rect_nodep", (
   env,
   _,
   x,
-) => elsch_build_induction_scheme_in_type(
-  env,
-  false,
-  @engine.quality_or_set_qtype,
-  x,
-))
+) => {
+  elsch_build_induction_scheme_in_type(
+    env, false, @engine.quality_or_set_qtype, x,
+  )
+})
 
 ///|
 let elsch_rec_nodep : SchemeKind[Individual] = elsch_declare("rec_nodep", (
@@ -178,24 +176,22 @@ let elsch_ind_nodep : SchemeKind[Individual] = elsch_declare("ind_nodep", (
   env,
   _,
   x,
-) => elsch_build_induction_scheme_in_type(
-  env,
-  false,
-  @engine.quality_or_set_prop,
-  x,
-))
+) => {
+  elsch_build_induction_scheme_in_type(
+    env, false, @engine.quality_or_set_prop, x,
+  )
+})
 
 ///|
 let elsch_sind_nodep : SchemeKind[Individual] = elsch_declare("sind_nodep", (
   env,
   _,
   x,
-) => elsch_build_induction_scheme_in_type(
-  env,
-  false,
-  @engine.quality_or_set_sprop,
-  x,
-))
+) => {
+  elsch_build_induction_scheme_in_type(
+    env, false, @engine.quality_or_set_sprop, x,
+  )
+})
 
 ///|
 /// [elim_scheme ~dep ~to_kind]: induction/recursion schemes.
@@ -395,12 +391,11 @@ pub let case_dep : SchemeKind[Individual] = elsch_declare("case_dep", (
   env,
   _,
   x,
-) => elsch_build_case_analysis_scheme_in_type(
-  env,
-  true,
-  @engine.quality_or_set_qtype,
-  x,
-))
+) => {
+  elsch_build_case_analysis_scheme_in_type(
+    env, true, @engine.quality_or_set_qtype, x,
+  )
+})
 
 ///|
 /// [case_nodep]
@@ -408,12 +403,11 @@ pub let case_nodep : SchemeKind[Individual] = elsch_declare("case_nodep", (
   env,
   _,
   x,
-) => elsch_build_case_analysis_scheme_in_type(
-  env,
-  false,
-  @engine.quality_or_set_qtype,
-  x,
-))
+) => {
+  elsch_build_case_analysis_scheme_in_type(
+    env, false, @engine.quality_or_set_qtype, x,
+  )
+})
 
 ///|
 /// [casep_dep]
@@ -421,12 +415,11 @@ pub let casep_dep : SchemeKind[Individual] = elsch_declare("casep_dep", (
   env,
   _,
   x,
-) => elsch_build_case_analysis_scheme_in_type(
-  env,
-  true,
-  @engine.quality_or_set_prop,
-  x,
-))
+) => {
+  elsch_build_case_analysis_scheme_in_type(
+    env, true, @engine.quality_or_set_prop, x,
+  )
+})
 
 ///|
 /// [casep_nodep]
@@ -434,12 +427,11 @@ pub let casep_nodep : SchemeKind[Individual] = elsch_declare("casep_nodep", (
   env,
   _,
   x,
-) => elsch_build_case_analysis_scheme_in_type(
-  env,
-  false,
-  @engine.quality_or_set_prop,
-  x,
-))
+) => {
+  elsch_build_case_analysis_scheme_in_type(
+    env, false, @engine.quality_or_set_prop, x,
+  )
+})
 
 ///|
 /// [scase_dep]
@@ -447,12 +439,11 @@ pub let scase_dep : SchemeKind[Individual] = elsch_declare("scase_dep", (
   env,
   _,
   x,
-) => elsch_build_case_analysis_scheme_in_type(
-  env,
-  true,
-  @engine.quality_or_set_sprop,
-  x,
-))
+) => {
+  elsch_build_case_analysis_scheme_in_type(
+    env, true, @engine.quality_or_set_sprop, x,
+  )
+})
 
 ///|
 /// [scase_nodep]
@@ -460,9 +451,8 @@ pub let scase_nodep : SchemeKind[Individual] = elsch_declare("scase_nodep", (
   env,
   _,
   x,
-) => elsch_build_case_analysis_scheme_in_type(
-  env,
-  false,
-  @engine.quality_or_set_sprop,
-  x,
-))
+) => {
+  elsch_build_case_analysis_scheme_in_type(
+    env, false, @engine.quality_or_set_sprop, x,
+  )
+})

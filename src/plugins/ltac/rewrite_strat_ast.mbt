@@ -340,7 +340,7 @@ fn rsa_strategy_of_ast(
       // runs the result at once: an error of [aux] is raised there, as in
       // OCaml.
       @tactics.Strategies::fix(self => {
-        rsa_strategy_of_ast(bindings.add(id, self), s) catch {
+        rsa_strategy_of_ast(bindings.insert(id, self), s) catch {
           e => { strategy: _ => raise e, }
         }
       })

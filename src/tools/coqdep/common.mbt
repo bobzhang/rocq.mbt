@@ -66,18 +66,22 @@ fn add_vaccu(f : String, f2 : String, vaccu : VAccu) -> VAccu {
   let acc = vaccu.acc.prepend(f)
   // [vAccu] is used linearly: the map is updated in place
   vaccu.map.set(f2, f)
-  { acc, map: vaccu.map }
+  { acc, map: vaccu.map, }
 }
 
 ///|
 /// [empty_vAccu]
 fn empty_vaccu() -> VAccu {
-  { acc: @list.List([]), map: @hashmap.HashMap::new() }
+  { acc: @list.List([]), map: @hashmap.HashMap::new(), }
 }
 
 ///|
 /// [filename_concat ~separator_hack dir name]
-fn filename_concat(separator_hack~ : Bool, dir : String, name : String) -> String {
+fn filename_concat(
+  separator_hack~ : Bool,
+  dir : String,
+  name : String,
+) -> String {
   if separator_hack {
     sys_slash(dir, name)
   } else {
@@ -118,7 +122,9 @@ fn str_of_what(w : What) -> String {
 
 ///|
 /// [warning_module_notfound]
-let warning_module_notfound : @lib.WarnMsg[(What, Array[String]?, Array[String])] = cw_create_shared(
+let warning_module_notfound : @lib.WarnMsg[
+  (What, Array[String]?, Array[String]),
+] = cw_create_shared(
   name="module-not-found",
   category=@lib.CoreCategories::filesystem(),
   x => {
@@ -127,7 +133,10 @@ let warning_module_notfound : @lib.WarnMsg[(What, Array[String]?, Array[String])
     @lib.spc() +
     @lib.str(s.join(".")) +
     @lib.str(" is required") +
-    @lib.pr_opt((pth : Array[String]) => @lib.str("from root ") + @lib.str(pth.join(".")), from) +
+    @lib.pr_opt(
+      (pth : Array[String]) => @lib.str("from root ") + @lib.str(pth.join(".")),
+      from,
+    ) +
     @lib.str(" and has not been found in the loadpath!")
   },
 )
@@ -210,7 +219,7 @@ fn safe_assoc(
       // If several files match, it will fail at Require;
       // To be "fair", in rocq dep, we add dependencies on all matching files
       if warn_clashes {
-        warn_if_clash(what~, false, file, k, f, l.to_array())
+        warn_if_clash(what~, false, file, k, f, l.to_owned())
       }
       Some(all)
     }
@@ -273,14 +282,14 @@ struct CState {
 ///|
 /// [find_dependencies st basename] (recursive because of Load)
 fn find_dependencies(st : CState, basename : String) -> Array[Dep] raise {
-  let { vaccu, separator_hack, loadpath } = st
+  let { vaccu, separator_hack, loadpath, } = st
   // Visited marks
   let visited_package = @hashset.HashSet::new()
   let visited_v = @hashset.HashSet::new()
   let should_visit_v_and_mark = (from : Array[String]?, str : Array[String]) => {
     let k = vdata_key(from, str)
     if !visited_v.contains(k) {
-      visited_v.add(k)
+      visited_v.insert(k)
       true
     } else {
       false
@@ -288,7 +297,7 @@ fn find_dependencies(st : CState, basename : String) -> Array[Dep] raise {
   }
   // Output: dependencies found
   let mut dependencies : @sorted_set.SortedSet[Dep] = @sorted_set.SortedSet::empty()
-  let add_dep = (dep : Dep) => dependencies = dependencies.add(dep)
+  let add_dep = (dep : Dep) => dependencies = dependencies.insert(dep)
   let add_dep_other = (s : String) => add_dep(Other(s))
   // Reading file contents
   let f = basename + ".v"
@@ -331,7 +340,7 @@ fn find_dependencies(st : CState, basename : String) -> Array[Dep] raise {
       Declare(sl) =>
         for dep in sl {
           if !visited_package.contains(dep) {
-            visited_package.add(dep)
+            visited_package.insert(dep)
             add_dep(Ml(dep))
           }
         }
@@ -465,7 +474,7 @@ fn treat_file_command_line(st : CState, old_name : String) -> CState raise {
 ///|
 /// [sort st]: outputs `.v` files required by others.
 fn sort(st : CState) -> Unit raise {
-  let { vaccu, separator_hack, loadpath } = st
+  let { vaccu, separator_hack, loadpath, } = st
   let seen = @hashset.HashSet::new()
   for name in vaccu.acc {
     sort_loop(vaccu, separator_hack, loadpath, seen, LFilename::make(name))
@@ -483,7 +492,7 @@ fn sort_loop(
 ) -> Unit raise {
   let file = canonize(separator_hack~, vaccu, file)
   if !seen.contains(file) {
-    seen.add(file)
+    seen.insert(file)
     let cin = read_whole_file(file + ".v")
     let lb = Lexbuf::from_bytes(cin)
     while true {
@@ -526,7 +535,9 @@ fn add_include(st : LpState, x : (Bool, String, String)) -> Unit raise {
 /// [Rocq_package.resolve ps] (lib/rocq_package.ml) over the Findlib of
 /// rocq dep (findlib.mbt), which [findlib_init] configured: the packages
 /// [ps] and their dependencies, those with a "rocqpath" field.
-fn rocq_package_resolve(ps : Array[String]) -> Array[@sysinit.RocqPackage] raise {
+fn rocq_package_resolve(
+  ps : Array[String],
+) -> Array[@sysinit.RocqPackage] raise {
   if ps.is_empty() {
     return []
   }
@@ -553,7 +564,7 @@ fn rocq_package_resolve(ps : Array[String]) -> Array[@sysinit.RocqPackage] raise
       @clib.NotFound => return None
     }
     let dir = @boot.Filename::concat(p.dir, "rocq.d")
-    Some(@sysinit.RocqPackage::{ name: p.name, dir, logpath })
+    Some(@sysinit.RocqPackage::{ name: p.name, dir, logpath, })
   }
   let res = []
   for p in ps {
@@ -568,11 +579,9 @@ fn rocq_package_resolve(ps : Array[String]) -> Array[@sysinit.RocqPackage] raise
 ///|
 /// [add_packages st ps]
 fn add_packages(st : LpState, ps : Array[String]) -> Unit raise {
-  let add_package = (p : @sysinit.RocqPackage) => add_q_include(
-    st,
-    p.dir,
-    p.logpath,
-  )
+  let add_package = (p : @sysinit.RocqPackage) => {
+    add_q_include(st, p.dir, p.logpath)
+  }
   for p in rocq_package_resolve(ps) {
     add_package(p)
   }
@@ -602,7 +611,10 @@ let warn_ignored_coqlib : @lib.WarnMsg[Unit] = cw_create_shared(
 
 ///|
 /// [init ~make_separator_hack args] ([init] is reserved)
-fn common_init(make_separator_hack~ : Bool, args : Args) -> (@boot.MaybeEnv, CState) raise {
+fn common_init(
+  make_separator_hack~ : Bool,
+  args : Args,
+) -> (@boot.MaybeEnv, CState) raise {
   if !@boot.coq_config.has_natdynlink {
     set_dyndep("no")
   }
@@ -611,11 +623,9 @@ fn common_init(make_separator_hack~ : Bool, args : Args) -> (@boot.MaybeEnv, CSt
   set_noglob(args.noglob)
   // Add to the findlib search path, common with sysinit/coqinit
   let ml_path = args.ml_path
-  let rocqenv = @boot.Env::maybe_init(
-    boot=args.boot,
-    coqlib=args.coqlib,
-    warn_ignored_coqlib=() => warn_ignored_coqlib.warn(()),
-  )
+  let rocqenv = @boot.Env::maybe_init(boot=args.boot, coqlib=args.coqlib, warn_ignored_coqlib=() => {
+    warn_ignored_coqlib.warn(())
+  })
   let ml_path = match rocqenv {
     Boot => ml_path
     Env(env) => [..ml_path, env.runtimelib().relative("..").to_string()]
@@ -626,6 +636,6 @@ fn common_init(make_separator_hack~ : Bool, args : Args) -> (@boot.MaybeEnv, CSt
   set_dyndep(args.dyndep)
   (
     rocqenv,
-    { vaccu: empty_vaccu(), loadpath, separator_hack: make_separator_hack },
+    { vaccu: empty_vaccu(), loadpath, separator_hack: make_separator_hack, },
   )
 }

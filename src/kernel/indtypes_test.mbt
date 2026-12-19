@@ -636,7 +636,9 @@ test "polymorphic cumulative option: inferred variance" {
   assert_eq(mib.mind_sec_variance, None)
   // Inductive box : Type@{u+1} := mkbox : Type@{u} -> box  (covariant)
   let tu = @kernel.mk_type(@kernel.Universe::make(@kernel.Level::make_var(0)))
-  let tu1 = @kernel.mk_type(@kernel.Universe::maken(@kernel.Level::make_var(0), 1))
+  let tu1 = @kernel.mk_type(
+    @kernel.Universe::maken(@kernel.Level::make_var(0), 1),
+  )
   let mie = {
     ..idt_mie([], [
       idt_entry("box", tu1, ["mkbox"], [Prod(idt_na("T"), tu, Rel(2))]),

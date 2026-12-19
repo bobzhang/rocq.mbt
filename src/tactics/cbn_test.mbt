@@ -20,12 +20,12 @@ fn cbn_t_kn(l : String) -> @kernel.Constant {
 
 ///|
 fn cbn_t_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
 fn cbn_t_ind(name : String) -> @kernel.Inductive {
-  { mind: cbn_t_kn(name), idx: 0 }
+  { mind: cbn_t_kn(name), idx: 0, }
 }
 
 ///|
@@ -35,16 +35,16 @@ fn cbn_t_nat() -> @kernel.Constr {
 
 ///|
 fn cbn_t_o() -> @kernel.Constr {
-  @kernel.mk_construct({ ind: cbn_t_ind("nat"), idx: 1 })
+  @kernel.mk_construct({ ind: cbn_t_ind("nat"), idx: 1, })
 }
 
 ///|
 fn cbn_t_s(c : @kernel.Constr) -> @kernel.Constr {
-  @kernel.mk_app(@kernel.mk_construct({ ind: cbn_t_ind("nat"), idx: 2 }), [c])
+  @kernel.mk_app(@kernel.mk_construct({ ind: cbn_t_ind("nat"), idx: 2, }), [c])
 }
 
 ///|
-fn cbn_t_num(n : Int) -> @kernel.Constr {
+fn cbn_t_num(n : Int32) -> @kernel.Constr {
   let mut c = cbn_t_o()
   for _ in 0..<n {
     c = cbn_t_s(c)
@@ -58,12 +58,19 @@ fn cbn_t_c(l : String) -> @kernel.Constr {
 }
 
 ///|
-fn cbn_t_app(f : @kernel.Constr, args : Array[@kernel.Constr]) -> @kernel.Constr {
+fn cbn_t_app(
+  f : @kernel.Constr,
+  args : Array[@kernel.Constr],
+) -> @kernel.Constr {
   @kernel.mk_app(f, args)
 }
 
 ///|
-fn cbn_t_lam(x : String, ty : @kernel.Constr, b : @kernel.Constr) -> @kernel.Constr {
+fn cbn_t_lam(
+  x : String,
+  ty : @kernel.Constr,
+  b : @kernel.Constr,
+) -> @kernel.Constr {
   Lambda(cbn_t_na(x), ty, b)
 }
 
@@ -84,10 +91,17 @@ fn cbn_t_nat_case(
     },
     @kernel.empty_instance,
     [],
-    { names: [@kernel.anon_relevant()], body: cbn_t_nat(), relevance: Relevant },
+    {
+      names: [@kernel.anon_relevant()],
+      body: cbn_t_nat(),
+      relevance: Relevant,
+    },
     NoInvert,
     scrut,
-    [{ names: [], body: o_branch }, { names: [cbn_t_na("p")], body: s_branch }],
+    [
+      { names: [], body: o_branch, },
+      { names: [cbn_t_na("p")], body: s_branch, },
+    ],
   )
 }
 
@@ -108,10 +122,10 @@ fn cbn_t_stream_case(
     },
     @kernel.empty_instance,
     [],
-    { names: [@kernel.anon_relevant()], body: ret, relevance: Relevant },
+    { names: [@kernel.anon_relevant()], body: ret, relevance: Relevant, },
     NoInvert,
     scrut,
-    [{ names: [cbn_t_na("x"), cbn_t_na("t")], body }],
+    [{ names: [cbn_t_na("x"), cbn_t_na("t")], body, }],
   )
 }
 
@@ -131,8 +145,8 @@ fn cbn_t_entry(
   name : String,
   consnames : Array[String],
   lc : Array[@kernel.Constr],
-  finite? : @kernel.RecursivityKind = Finite,
-  record? : Array[String]?? = None,
+  finite~ : @kernel.RecursivityKind = Finite,
+  record~ : Array[String]?? = None,
 ) -> @kernel.MutualInductiveEntry {
   {
     mind_entry_record: record,
@@ -186,7 +200,7 @@ fn cbn_t_plus_body() -> @kernel.Constr {
 ///|
 /// Fixpoint even n := match n with O => 1 | S p => odd p end
 /// with odd n := match n with O => 0 | S p => even p end.
-fn cbn_t_even_odd(index : Int) -> @kernel.Constr {
+fn cbn_t_even_odd(index : Int32) -> @kernel.Constr {
   let nat = cbn_t_nat()
   let ty : @kernel.Constr = Prod(cbn_t_na("n"), nat, nat)
   // under [even; odd; n; p]: Rel 1 = p, Rel 3 = odd, Rel 4 = even
@@ -224,12 +238,14 @@ fn cbn_t_env() -> @kernel.Env raise {
     senv,
   )
   let nat = cbn_t_nat()
-  let (_, senv) = @kernel.add_constant("plus", cbn_t_def(cbn_t_plus_body()), senv)
+  let (_, senv) = @kernel.add_constant(
+    "plus",
+    cbn_t_def(cbn_t_plus_body()),
+    senv,
+  )
   let (_, senv) = @kernel.add_constant(
     "pred",
-    cbn_t_def(
-      cbn_t_lam("n", nat, cbn_t_nat_case(Rel(1), cbn_t_o(), Rel(1))),
-    ),
+    cbn_t_def(cbn_t_lam("n", nat, cbn_t_nat_case(Rel(1), cbn_t_o(), Rel(1)))),
     senv,
   )
   let (_, senv) = @kernel.add_constant(
@@ -237,8 +253,16 @@ fn cbn_t_env() -> @kernel.Env raise {
     cbn_t_def(cbn_t_lam("n", nat, Rel(1))),
     senv,
   )
-  let (_, senv) = @kernel.add_constant("even", cbn_t_def(cbn_t_even_odd(0)), senv)
-  let (_, senv) = @kernel.add_constant("odd", cbn_t_def(cbn_t_even_odd(1)), senv)
+  let (_, senv) = @kernel.add_constant(
+    "even",
+    cbn_t_def(cbn_t_even_odd(0)),
+    senv,
+  )
+  let (_, senv) = @kernel.add_constant(
+    "odd",
+    cbn_t_def(cbn_t_even_odd(1)),
+    senv,
+  )
   let (_, senv) = @kernel.add_mind(
     "pair",
     cbn_t_entry(
@@ -283,9 +307,7 @@ fn cbn_t_env() -> @kernel.Env raise {
   )
   let (_, senv) = @kernel.add_constant(
     "tl",
-    cbn_t_def(
-      cbn_t_lam("s", stream, cbn_t_stream_case(stream, Rel(1), Rel(1))),
-    ),
+    cbn_t_def(cbn_t_lam("s", stream, cbn_t_stream_case(stream, Rel(1), Rel(1)))),
     senv,
   )
   @kernel.env_of_safe_env(senv)
@@ -293,20 +315,20 @@ fn cbn_t_env() -> @kernel.Env raise {
 
 ///|
 fn cbn_t_cons(x : @kernel.Constr, s : @kernel.Constr) -> @kernel.Constr {
-  @kernel.mk_app(@kernel.mk_construct({ ind: cbn_t_ind("stream"), idx: 1 }), [
+  @kernel.mk_app(@kernel.mk_construct({ ind: cbn_t_ind("stream"), idx: 1, }), [
     x, s,
   ])
 }
 
 ///|
 fn cbn_t_mk(a : @kernel.Constr, b : @kernel.Constr) -> @kernel.Constr {
-  @kernel.mk_app(@kernel.mk_construct({ ind: cbn_t_ind("pair"), idx: 1 }), [
+  @kernel.mk_app(@kernel.mk_construct({ ind: cbn_t_ind("pair"), idx: 1, }), [
     a, b,
   ])
 }
 
 ///|
-fn cbn_t_proj(arg : Int, c : @kernel.Constr) -> @kernel.Constr {
+fn cbn_t_proj(arg : Int32, c : @kernel.Constr) -> @kernel.Constr {
   Proj(@kernel.Projection::make(cbn_t_ind("pair"), npars=0, arg~), Relevant, c)
 }
 
@@ -319,7 +341,7 @@ fn cbn_t_pp(c : @kernel.Constr) -> String {
 fn cbn_t_norm(
   env : @kernel.Env,
   c : @kernel.Constr,
-  flags? : @kernel.Reds = @kernel.red_all,
+  flags~ : @kernel.Reds = @kernel.red_all,
 ) -> @kernel.Constr raise {
   @tactics.norm_cbn(flags, env, @engine.EvarMap::from_env(env), c)
 }
@@ -363,7 +385,10 @@ fn cbn_t_with_behaviour(
 test "whd_cbn refolds the fixpoint into its constant" {
   let env = cbn_t_env()
   // plus 2 1 ~> S (plus 1 1)
-  let t = cbn_t_whd(env, cbn_t_app(cbn_t_c("plus"), [cbn_t_num(2), cbn_t_num(1)]))
+  let t = cbn_t_whd(
+    env,
+    cbn_t_app(cbn_t_c("plus"), [cbn_t_num(2), cbn_t_num(1)]),
+  )
   assert_true(
     @kernel.eq_constr(
       t,
@@ -387,7 +412,10 @@ test "whd_cbn refolds the fixpoint into its constant" {
     ]),
   )
   assert_true(
-    @kernel.eq_constr(t2, cbn_t_s(cbn_t_app(cbn_t_c("plus"), [cbn_t_o(), cbn_t_o()]))),
+    @kernel.eq_constr(
+      t2,
+      cbn_t_s(cbn_t_app(cbn_t_c("plus"), [cbn_t_o(), cbn_t_o()])),
+    ),
   )
 }
 
@@ -493,7 +521,9 @@ test "matches, let-ins and the zeta flag" {
   let nat = cbn_t_nat()
   // fun n => pred (S n)  ~>  fun n => n
   let t = cbn_t_lam("n", nat, cbn_t_app(cbn_t_c("pred"), [cbn_t_s(Rel(1))]))
-  assert_true(@kernel.eq_constr(cbn_t_norm(env, t), cbn_t_lam("n", nat, Rel(1))))
+  assert_true(
+    @kernel.eq_constr(cbn_t_norm(env, t), cbn_t_lam("n", nat, Rel(1))),
+  )
   // let x := 2 in plus x 1  ~>  3
   let l : @kernel.Constr = LetIn(
     cbn_t_na("x"),
@@ -525,9 +555,14 @@ test "matches, let-ins and the zeta flag" {
 ///|
 test "primitive projections" {
   let env = cbn_t_env()
-  let v = cbn_t_mk(cbn_t_num(1), cbn_t_app(cbn_t_c("plus"), [cbn_t_num(1), cbn_t_num(1)]))
+  let v = cbn_t_mk(
+    cbn_t_num(1),
+    cbn_t_app(cbn_t_c("plus"), [cbn_t_num(1), cbn_t_num(1)]),
+  )
   assert_true(@kernel.eq_constr(cbn_t_whd(env, cbn_t_proj(0, v)), cbn_t_num(1)))
-  assert_true(@kernel.eq_constr(cbn_t_norm(env, cbn_t_proj(1, v)), cbn_t_num(2)))
+  assert_true(
+    @kernel.eq_constr(cbn_t_norm(env, cbn_t_proj(1, v)), cbn_t_num(2)),
+  )
   // a projection of a variable is stuck
   let pair = @kernel.mk_ind(cbn_t_ind("pair"))
   let t = cbn_t_lam("x", pair, cbn_t_proj(1, Rel(1)))
@@ -536,12 +571,19 @@ test "primitive projections" {
   let t2 = cbn_t_lam(
     "n",
     cbn_t_nat(),
-    cbn_t_app(cbn_t_c("plus"), [cbn_t_proj(0, cbn_t_mk(cbn_t_s(Rel(1)), Rel(1))), Rel(1)]),
+    cbn_t_app(cbn_t_c("plus"), [
+      cbn_t_proj(0, cbn_t_mk(cbn_t_s(Rel(1)), Rel(1))),
+      Rel(1),
+    ]),
   )
   assert_true(
     @kernel.eq_constr(
       cbn_t_norm(env, t2),
-      cbn_t_lam("n", cbn_t_nat(), cbn_t_s(cbn_t_app(cbn_t_c("plus"), [Rel(1), Rel(1)]))),
+      cbn_t_lam(
+        "n",
+        cbn_t_nat(),
+        cbn_t_s(cbn_t_app(cbn_t_c("plus"), [Rel(1), Rel(1)])),
+      ),
     ),
   )
 }
@@ -569,7 +611,9 @@ test "cofixpoints" {
       cbn_t_norm(
         env,
         cbn_t_app(cbn_t_c("hd"), [
-          cbn_t_app(cbn_t_c("tl"), [cbn_t_app(cbn_t_c("tl"), [cbn_t_c("zeros")])]),
+          cbn_t_app(cbn_t_c("tl"), [
+            cbn_t_app(cbn_t_c("tl"), [cbn_t_c("zeros")]),
+          ]),
         ]),
       ),
       cbn_t_o(),
@@ -618,10 +662,14 @@ test "reduction behaviours: recursive arguments (Arguments plus !n m)" {
   let nat = cbn_t_nat()
   cbn_t_with_behaviour(
     "plus",
-    UnfoldWhen({ recargs: @list.List([0]), nargs: None }),
+    UnfoldWhen({ recargs: @list.List([0]), nargs: None, }),
     () => {
       // fun n => plus n 2 is left untouched
-      let t = cbn_t_lam("n", nat, cbn_t_app(cbn_t_c("plus"), [Rel(1), cbn_t_num(2)]))
+      let t = cbn_t_lam(
+        "n",
+        nat,
+        cbn_t_app(cbn_t_c("plus"), [Rel(1), cbn_t_num(2)]),
+      )
       assert_true(@kernel.eq_constr(cbn_t_norm(env, t), t))
       // fun n => plus (S n) 2 ~> fun n => S (plus n 2)
       let t2 = cbn_t_lam(
@@ -659,12 +707,16 @@ test "reduction behaviours: number of arguments (Arguments id n /)" {
   let t = cbn_t_lam("n", nat, cbn_t_app(cbn_t_c("id"), [Rel(1)]))
   cbn_t_with_behaviour(
     "id",
-    UnfoldWhen({ recargs: @list.List([]), nargs: Some(1) }),
+    UnfoldWhen({ recargs: @list.List([]), nargs: Some(1), }),
     () => {
       // id is unfolded when applied, and never refolded
-      assert_true(@kernel.eq_constr(cbn_t_norm(env, t), cbn_t_lam("n", nat, Rel(1))))
+      assert_true(
+        @kernel.eq_constr(cbn_t_norm(env, t), cbn_t_lam("n", nat, Rel(1))),
+      )
       // not applied: not unfolded
-      assert_true(@kernel.eq_constr(cbn_t_norm(env, cbn_t_c("id")), cbn_t_c("id")))
+      assert_true(
+        @kernel.eq_constr(cbn_t_norm(env, cbn_t_c("id")), cbn_t_c("id")),
+      )
     },
   )
   // without the behaviour, id n is refolded
@@ -677,9 +729,13 @@ test "reduction behaviours: simpl nomatch" {
   let nat = cbn_t_nat()
   cbn_t_with_behaviour(
     "plus",
-    UnfoldWhenNoMatch({ recargs: @list.List([0]), nargs: None }),
+    UnfoldWhenNoMatch({ recargs: @list.List([0]), nargs: None, }),
     () => {
-      let t = cbn_t_lam("n", nat, cbn_t_app(cbn_t_c("plus"), [Rel(1), cbn_t_num(2)]))
+      let t = cbn_t_lam(
+        "n",
+        nat,
+        cbn_t_app(cbn_t_c("plus"), [Rel(1), cbn_t_num(2)]),
+      )
       assert_true(@kernel.eq_constr(cbn_t_norm(env, t), t))
       let t2 = cbn_t_lam(
         "n",
@@ -698,7 +754,10 @@ test "reduction behaviours: simpl nomatch" {
       )
       assert_true(
         @kernel.eq_constr(
-          cbn_t_norm(env, cbn_t_app(cbn_t_c("plus"), [cbn_t_num(2), cbn_t_num(2)])),
+          cbn_t_norm(
+            env,
+            cbn_t_app(cbn_t_c("plus"), [cbn_t_num(2), cbn_t_num(2)]),
+          ),
           cbn_t_num(4),
         ),
       )
@@ -707,12 +766,14 @@ test "reduction behaviours: simpl nomatch" {
   // nomatch on pred: pred (plus n 1) does not expose the match
   cbn_t_with_behaviour(
     "pred",
-    UnfoldWhenNoMatch({ recargs: @list.List([]), nargs: None }),
+    UnfoldWhenNoMatch({ recargs: @list.List([]), nargs: None, }),
     () => {
       let t = cbn_t_lam(
         "n",
         nat,
-        cbn_t_app(cbn_t_c("pred"), [cbn_t_app(cbn_t_c("plus"), [Rel(1), cbn_t_num(1)])]),
+        cbn_t_app(cbn_t_c("pred"), [
+          cbn_t_app(cbn_t_c("plus"), [Rel(1), cbn_t_num(1)]),
+        ]),
       )
       assert_true(@kernel.eq_constr(cbn_t_norm(env, t), t))
       // but it is reduced on constructors
@@ -734,14 +795,18 @@ test "reduction behaviours on projections" {
     let t = cbn_t_proj(1, v)
     assert_true(@kernel.eq_constr(cbn_t_whd(env, t), t))
     // fst is not concerned
-    assert_true(@kernel.eq_constr(cbn_t_whd(env, cbn_t_proj(0, v)), cbn_t_num(1)))
+    assert_true(
+      @kernel.eq_constr(cbn_t_whd(env, cbn_t_proj(0, v)), cbn_t_num(1)),
+    )
   })
   // Arguments snd !p: the record argument must be a constructor
   cbn_t_with_behaviour(
     "snd",
-    UnfoldWhen({ recargs: @list.List([0]), nargs: None }),
+    UnfoldWhen({ recargs: @list.List([0]), nargs: None, }),
     () => {
-      assert_true(@kernel.eq_constr(cbn_t_whd(env, cbn_t_proj(1, v)), cbn_t_num(2)))
+      assert_true(
+        @kernel.eq_constr(cbn_t_whd(env, cbn_t_proj(1, v)), cbn_t_num(2)),
+      )
       let pair = @kernel.mk_ind(cbn_t_ind("pair"))
       let t = cbn_t_lam("x", pair, cbn_t_proj(1, Rel(1)))
       assert_true(@kernel.eq_constr(cbn_t_norm(env, t), t))
@@ -759,25 +824,29 @@ test "larger computations and the debug trace" {
   // externalises with the global environment, which does not contain this
   // library: use the raw printer meanwhile, then reinstall the printer
   // that src/printing registers.
-  @engine.Internal::set_print_constr((_, sigma, t) => @engine.Internal::debug_print_constr(
-    sigma, t,
-  ))
+  @engine.Internal::set_print_constr((_, sigma, t) => {
+    @engine.Internal::debug_print_constr(sigma, t)
+  })
   @lib.CDebug::set_flags("RAKAM")
   defer {
     @lib.CDebug::set_flags("-RAKAM") catch {
       _ => ()
     }
-    @engine.Internal::set_print_constr((env, sigma, t) => @printing.pr_leconstr_env(
-      flags=@pretyping.PrintingFlags::current(),
-      env,
-      sigma,
-      t,
-    ) catch {
-      _ => @engine.Internal::debug_print_constr(sigma, t)
+    @engine.Internal::set_print_constr((env, sigma, t) => {
+      @printing.pr_leconstr_env(
+        flags=@pretyping.PrintingFlags::current(),
+        env,
+        sigma,
+        t,
+      ) catch {
+        _ => @engine.Internal::debug_print_constr(sigma, t)
+      }
     })
   }
   let v = cbn_t_mk(cbn_t_num(1), cbn_t_num(2))
-  assert_true(@kernel.eq_constr(cbn_t_norm(env, cbn_t_proj(1, v)), cbn_t_num(2)))
+  assert_true(
+    @kernel.eq_constr(cbn_t_norm(env, cbn_t_proj(1, v)), cbn_t_num(2)),
+  )
   assert_true(
     @kernel.eq_constr(
       cbn_t_norm(env, cbn_t_app(cbn_t_c("even"), [cbn_t_num(2)])),

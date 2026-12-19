@@ -36,7 +36,7 @@ pub type MatchingFunction[A] = (@kernel.Env, @engine.EvarMap, @kernel.Constr) ->
 pub type TestingFunction = (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool
 
 ///|
-fn hipat_mkmeta(n : Int) -> String {
+fn hipat_mkmeta(n : Int32) -> String {
   @engine.make_ident("X", Some(n))
 }
 
@@ -56,7 +56,7 @@ priv struct HipatLazy {
 
 ///|
 fn hipat_lazy(thunk : () -> @pretyping.ConstrPattern raise) -> HipatLazy {
-  { value: None, thunk }
+  { value: None, thunk, }
 }
 
 ///|
@@ -64,7 +64,9 @@ fn HipatLazy::force(self : HipatLazy) -> @pretyping.ConstrPattern raise {
   let r = match self.value {
     Some(r) => r
     None => {
-      let r : Result[@pretyping.ConstrPattern, Error] = try (self.thunk)() catch {
+      let r : Result[@pretyping.ConstrPattern, Error] = try
+        (self.thunk)()
+      catch {
         e => Err(e)
       } noraise {
         p => Ok(p)
@@ -109,7 +111,7 @@ pub fn match_with_non_recursive_type(
 
 ///|
 fn hipat_has_nodep_prod_after(
-  n : Int,
+  n : Int32,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
@@ -173,7 +175,7 @@ fn hipat_is_rel(c : @kernel.Constr) -> Bool {
 }
 
 ///|
-fn hipat_dest_rel(c : @kernel.Constr) -> Int {
+fn hipat_dest_rel(c : @kernel.Constr) -> Int32 {
   match c {
     Rel(n) => n
     _ => abort("Constr.destRel")
@@ -200,7 +202,9 @@ fn hipat_match_with_one_constructor(
           // strict conjunction
           let (ctx, _) = mip.mind_nf_lc[0]
           let ctx = ctx.decls.rev().drop(mib.mind_params_ctxt.length())
-          if ctx.iter().all(decl => {
+          if ctx
+            .iter()
+            .all(decl => {
               let c = decl.get_type()
               decl.is_local_assum() &&
               hipat_is_rel(c) &&
@@ -225,7 +229,9 @@ fn hipat_match_with_one_constructor(
               args.to_array(),
             ),
           )
-          let cargs = @engine.prod_decls(sigma, ctyp).decls.map(d => d.get_type())
+          let cargs = @engine.prod_decls(sigma, ctyp).decls.map(d => {
+            d.get_type()
+          })
           if !hipat_is_lax_conjunction(style) ||
             hipat_has_nodep_prod(env, sigma, ctyp) {
             // Record or non strict conjunction
@@ -254,8 +260,8 @@ pub fn match_with_conjunction(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-  strict? : Bool = false,
-  onlybinary? : Bool = false,
+  strict~ : Bool = false,
+  onlybinary~ : Bool = false,
 ) -> (@kernel.Constr, @list.List[@kernel.Constr])? raise {
   hipat_match_with_one_constructor(
     env,
@@ -282,8 +288,8 @@ pub fn is_conjunction(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-  strict? : Bool = false,
-  onlybinary? : Bool = false,
+  strict~ : Bool = false,
+  onlybinary~ : Bool = false,
 ) -> Bool raise {
   match_with_conjunction(env, sigma, strict~, onlybinary~, t) is Some(_)
 }
@@ -326,7 +332,7 @@ fn hipat_test_strict_disjunction(
   mip : @kernel.OneInductiveBody,
 ) -> Bool {
   let n = mib.mind_params_ctxt.length()
-  let check = (i : Int, ctxc : (@kernel.RelContext, @kernel.Constr)) => {
+  let check = (i : Int32, ctxc : (@kernel.RelContext, @kernel.Constr)) => {
     let (ctx, _) = ctxc
     match ctx.decls.rev().drop(n) {
       More(LocalAssum(_, c), tail=Empty) =>
@@ -350,8 +356,8 @@ pub fn match_with_disjunction(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-  strict? : Bool = false,
-  onlybinary? : Bool = false,
+  strict~ : Bool = false,
+  onlybinary~ : Bool = false,
 ) -> (@kernel.Constr, @list.List[@kernel.Constr])? {
   let (hdapp, args) = @engine.decompose_app_list(sigma, t)
   let res = match @engine.kind(sigma, hdapp) {
@@ -401,8 +407,8 @@ pub fn is_disjunction(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-  strict? : Bool = false,
-  onlybinary? : Bool = false,
+  strict~ : Bool = false,
+  onlybinary~ : Bool = false,
 ) -> Bool {
   match_with_disjunction(strict~, onlybinary~, env, sigma, t) is Some(_)
 }
@@ -491,7 +497,7 @@ pub(all) enum EquationKind {
 pub(all) suberror NoEquationFound
 
 ///|
-fn hipat_mk_prel(n : Int) -> @pretyping.ConstrPattern {
+fn hipat_mk_prel(n : Int32) -> @pretyping.ConstrPattern {
   PRel(n)
 }
 
@@ -529,7 +535,9 @@ fn hipat_mk_ppatvar(id : String) -> @pretyping.ConstrPattern {
 }
 
 ///|
-fn hipat_mk_pref(r : String) -> @pretyping.ConstrPattern raise @library.NotFoundRef {
+fn hipat_mk_pref(
+  r : String,
+) -> @pretyping.ConstrPattern raise @library.NotFoundRef {
   PRef(@library.lib_ref(r))
 }
 
@@ -627,30 +635,17 @@ pub fn match_with_equation(
             let (ctx, cty) = constr_types[0]
             let cty = @engine.of_constr(@kernel.it_mk_prod_or_letin(cty, ctx))
             if @pretyping.is_matching(
-                env,
-                sigma,
-                hipat_rocq_refl_leibniz1_pattern,
-                cty,
+                env, sigma, hipat_rocq_refl_leibniz1_pattern, cty,
               ) {
               (None, hdapp, MonomorphicLeibnizEq(args[0], args[1]))
             } else if @pretyping.is_matching(
-                env,
-                sigma,
-                hipat_rocq_refl_leibniz2_pattern,
-                cty,
+                env, sigma, hipat_rocq_refl_leibniz2_pattern, cty,
               ) {
               (None, hdapp, PolymorphicLeibnizEq(args[0], args[1], args[2]))
             } else if @pretyping.is_matching(
-                env,
-                sigma,
-                hipat_rocq_refl_jm_pattern,
-                cty,
+                env, sigma, hipat_rocq_refl_jm_pattern, cty,
               ) {
-              (
-                None,
-                hdapp,
-                HeterogenousEq(args[0], args[1], args[2], args[3]),
-              )
+              (None, hdapp, HeterogenousEq(args[0], args[1], args[2], args[3]))
             } else {
               raise NoEquationFound
             }
@@ -681,7 +676,7 @@ pub fn is_inductive_equality(
 ) -> Bool {
   let (_, mip) = @kernel.lookup_mind_specif(env, ind)
   let nconstr = mip.mind_consnames.length()
-  nconstr == 1 && @pretyping.constructor_nrealargs(env, { ind, idx: 1 }) == 0
+  nconstr == 1 && @pretyping.constructor_nrealargs(env, { ind, idx: 1, }) == 0
 }
 
 ///|
@@ -777,7 +772,7 @@ pub fn match_with_nodep_ind(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> (@kernel.Constr, @list.List[@kernel.Constr], Int)? raise {
+) -> (@kernel.Constr, @list.List[@kernel.Constr], Int32)? raise {
   let (hdapp, args) = @engine.decompose_app_list(sigma, t)
   match @engine.kind(sigma, hdapp) {
     Ind(ind, _) => {
@@ -999,19 +994,13 @@ fn hipat_match_sigma_data(
 ) raise {
   match @engine.kind(sigma, ex) {
     App(f, [a, p, car, cdr]) if @engine.is_lib_ref(
-        env,
-        sigma,
-        "core.sig.intro",
-        f,
+        env, sigma, "core.sig.intro", f,
       ) => {
       let (_, u) = @engine.dest_construct(sigma, f)
       (@library.build_sigma(), (u, a, p, car, cdr))
     }
     App(f, [a, p, car, cdr]) if @engine.is_lib_ref(
-        env,
-        sigma,
-        "core.sigT.intro",
-        f,
+        env, sigma, "core.sigT.intro", f,
       ) => {
       let (_, u) = @engine.dest_construct(sigma, f)
       (@library.build_sigma_type(), (u, a, p, car, cdr))
@@ -1042,10 +1031,12 @@ pub fn find_sigma_data_decompose(
 
 ///|
 /// Pattern "(sig ?1 ?2)"
-let hipat_rocq_sig_pattern : HipatLazy = hipat_lazy(() => hipat_mk_papp_ref(
-  "core.sig.type",
-  [hipat_mk_ppatvar("X1"), hipat_mk_ppatvar("X2")],
-))
+let hipat_rocq_sig_pattern : HipatLazy = hipat_lazy(() => {
+  hipat_mk_papp_ref("core.sig.type", [
+    hipat_mk_ppatvar("X1"),
+    hipat_mk_ppatvar("X2"),
+  ])
+})
 
 ///|
 /// Match a term of the form [{x:A|P}], returns [A] and [P].
@@ -1133,29 +1124,23 @@ pub fn match_eqdec(
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
 ) -> (Bool, @kernel.GlobRef, @kernel.Constr, @kernel.Constr, @kernel.Constr) raise {
-  let (eqonleft, op, subst) = try
-    (
-      true,
-      hipat_sumbool_type,
-      hipat_try_eqdec(env, sigma, hipat_rocq_eqdec_inf_pattern, t),
-    )
-  catch {
+  let (eqonleft, op, subst) = (
+    true,
+    hipat_sumbool_type,
+    hipat_try_eqdec(env, sigma, hipat_rocq_eqdec_inf_pattern, t),
+  ) catch {
     @pretyping.PatternMatchingFailure =>
-      try
-        (
-          false,
-          hipat_sumbool_type,
-          hipat_try_eqdec(env, sigma, hipat_rocq_eqdec_inf_rev_pattern, t),
-        )
-      catch {
+      (
+        false,
+        hipat_sumbool_type,
+        hipat_try_eqdec(env, sigma, hipat_rocq_eqdec_inf_rev_pattern, t),
+      ) catch {
         @pretyping.PatternMatchingFailure =>
-          try
-            (
-              true,
-              hipat_or_type,
-              hipat_try_eqdec(env, sigma, hipat_rocq_eqdec_pattern, t),
-            )
-          catch {
+          (
+            true,
+            hipat_or_type,
+            hipat_try_eqdec(env, sigma, hipat_rocq_eqdec_pattern, t),
+          ) catch {
             @pretyping.PatternMatchingFailure =>
               (
                 false,
@@ -1201,9 +1186,8 @@ pub fn is_homogeneous_relation(
   }
   match (ctx, @engine.kind(sigma, ar)) {
     (More((_, t), tail=More((_, u), tail=Empty)), Sort(s)) if @engine.ESorts::kind(
-          sigma,
-          s,
-        ).is_prop() &&
+        sigma, s,
+      ).is_prop() &&
       @pretyping.is_conv(env, sigma, t, u) => t
     _ => error()
   }

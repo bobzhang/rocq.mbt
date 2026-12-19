@@ -358,8 +358,8 @@ pub fn eq_object_prefix(op1 : ObjectPrefix, op2 : ObjectPrefix) -> Bool {
 
 ///|
 /// Libobject.discharged_obj
-pub struct DischargedObj {
-  priv rebuild : () -> Obj raise
+struct DischargedObj {
+  rebuild : () -> Obj raise
 }
 
 ///|
@@ -381,9 +381,10 @@ let cache_tab : Map[Int32, StoredDecl] = Map([])
 ///|
 /// The decoders of the payloads of the declared objects, by object name
 /// (see [obj_vo_decode]).
-let obj_decoders : Map[String, (@clib.VoReader) -> Obj raise @clib.VoDecodeError] = Map(
-  [],
-)
+let obj_decoders : Map[
+  String,
+  (@clib.VoReader) -> Obj raise @clib.VoDecodeError,
+] = Map([])
 
 ///|
 fn[A] obj_prj(tag : @clib.DynTag[A], o : Obj) -> A {
@@ -424,7 +425,7 @@ fn[A : @clib.VoCodec, D] declare_object_gen(
   }
   cache_tab[tag.id()] = stored
   obj_decoders[na] = r => {
-    let (v : A) = @clib.vo_decode(r)
+    let v : A = @clib.vo_decode(r)
     @clib.Dyn::inj(v, tag)
   }
   tag
@@ -509,7 +510,9 @@ pub fn[A : @clib.VoCodec, D] declare_object_full(
 
 ///|
 /// Libobject.declare_object: returns the injection into [Obj].
-pub fn[A : @clib.VoCodec, D] declare_object(odecl : ObjectDeclaration[A, A, D]) -> (A) -> Obj {
+pub fn[A : @clib.VoCodec, D] declare_object(
+  odecl : ObjectDeclaration[A, A, D],
+) -> (A) -> Obj {
   let tag = declare_object_full(odecl)
   v => @clib.Dyn::inj(v, tag)
 }
@@ -603,12 +606,12 @@ pub fn obj_vo_decode(r : @clib.VoReader) -> Obj raise @clib.VoDecodeError {
 }
 
 ///|
-pub impl[S : @clib.VoCodec, A : @clib.VoCodec, K : @clib.VoCodec, E : @clib.VoCodec] @clib.VoCodec for ObjectView[
-  S,
-  A,
-  K,
-  E,
-] with vo_encode(self, w) {
+pub impl[
+  S : @clib.VoCodec,
+  A : @clib.VoCodec,
+  K : @clib.VoCodec,
+  E : @clib.VoCodec,
+] @clib.VoCodec for ObjectView[S, A, K, E] with fn vo_encode(self, w) {
   match self {
     ModuleObject(id, s) => {
       w.tag(0)
@@ -646,12 +649,12 @@ pub impl[S : @clib.VoCodec, A : @clib.VoCodec, K : @clib.VoCodec, E : @clib.VoCo
 }
 
 ///|
-pub impl[S : @clib.VoCodec, A : @clib.VoCodec, K : @clib.VoCodec, E : @clib.VoCodec] @clib.VoCodec for ObjectView[
-  S,
-  A,
-  K,
-  E,
-] with vo_decode(r) {
+pub impl[
+  S : @clib.VoCodec,
+  A : @clib.VoCodec,
+  K : @clib.VoCodec,
+  E : @clib.VoCodec,
+] @clib.VoCodec for ObjectView[S, A, K, E] with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let id = r.string()

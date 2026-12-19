@@ -34,9 +34,9 @@
 ///|
 /// [Synterp.t]: the syntactic interpretation state (library stack and
 /// summaries of the synterp phase).
-pub struct VernacstateSynterp {
-  priv lib : @library.LibSynterpState
-  priv summary : @library.SynterpFrozen
+struct VernacstateSynterp {
+  lib : @library.LibSynterpState
+  summary : @library.SynterpFrozen
 }
 
 ///|
@@ -80,9 +80,9 @@ fn vst_synterp_make_shallow(st : VernacstateSynterp) -> VernacstateSynterp {
 ///|
 /// [Interp.System.t] (= [Interp_system.t]): the summaries and the library
 /// stack of the interpretation phase.
-pub struct InterpSystem {
-  priv lib : @library.LibrarySegment[@library.InterpFrozen]
-  priv summary : @library.InterpFrozen
+struct InterpSystem {
+  lib : @library.LibrarySegment[@library.InterpFrozen]
+  summary : @library.InterpFrozen
 }
 
 ///|
@@ -140,8 +140,8 @@ pub fn[A, B] VernacstateSystem::protect(f : (A) -> B raise, x : A) -> B raise {
 
 ///|
 /// [LemmaStack.t]: the stack of the proofs currently opened.
-pub struct LemmaStack {
-  priv stack : @clib.NeList[DeclareProof]
+struct LemmaStack {
+  stack : @clib.NeList[DeclareProof]
 }
 
 ///|

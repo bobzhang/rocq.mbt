@@ -35,8 +35,7 @@ fn cbn_clos_of_app_stack(
   x : CbnClos,
   args : CbnStack,
 ) -> CbnClos {
-  if x.is_id_subst() &&
-    cbn_stack_app_stack_for_all(c => c.is_id_subst(), args) {
+  if x.is_id_subst() && cbn_stack_app_stack_for_all(c => c.is_id_subst(), args) {
     CbnClos::inject(cbn_stack_zip(sigma, (x, args)))
   } else {
     match cbn_stack_list_of_app_stack(args) {
@@ -59,27 +58,30 @@ fn cbn_reduce_array_primitive(
   p : @kernel.CPrimitive,
   args : Array[CbnClos],
 ) -> CbnClos? {
-  let get = (i : Int) => {
+  let get = (i : Int32) => {
     if i < 0 || i >= args.length() {
       raise CbnInvalidArgument
     }
     args[i]
   }
-  let get_int = (i : Int) => match CbnClos::kind(sigma, get(i)) {
-    (_, Int(i)) => Some(i)
-    _ => None
+  let get_int = (i : Int32) => {
+    match CbnClos::kind(sigma, get(i)) {
+      (_, Int(i)) => Some(i)
+      _ => None
+    }
   }
-  let get_array = (i : Int) => CbnClos::array_view(sigma, get(i))
-  let bounded_index = (len : Int, i : Int64) => if @kernel.uint63_le(0L, i) &&
-    @kernel.uint63_lt(i, @kernel.uint63_of_int(len)) {
-    Some(@kernel.uint63_to_int2(i).1.to_int())
-  } else {
-    None
+  let get_array = (i : Int32) => CbnClos::array_view(sigma, get(i))
+  let bounded_index = (len : Int32, i : Int64) => {
+    if @kernel.uint63_le(0L, i) &&
+      @kernel.uint63_lt(i, @kernel.uint63_of_int(len)) {
+      Some(@kernel.uint63_to_int2(i).1.to_int())
+    } else {
+      None
+    }
   }
-  let elems_of_array = (a : CbnArrayView) => Array::makei(
-    a.array_length,
-    a.array_get,
-  )
+  let elems_of_array = (a : CbnArrayView) => {
+    Array::makei(a.array_length, a.array_get)
+  }
   let mk_array = (elems, def, ty) => CbnClos::mk_array(u, elems, def, ty)
   try {
     match p {
@@ -114,10 +116,12 @@ fn cbn_reduce_array_primitive(
             let elems = match bounded_index(a.array_length, i) {
               Some(i) => {
                 let v = get(3)
-                Array::makei(a.array_length, j => if i == j {
-                  v
-                } else {
-                  (a.array_get)(j)
+                Array::makei(a.array_length, j => {
+                  if i == j {
+                    v
+                  } else {
+                    (a.array_get)(j)
+                  }
                 })
               }
               None => elems_of_array(a)
@@ -128,8 +132,7 @@ fn cbn_reduce_array_primitive(
         }
       Arraycopy =>
         match get_array(1) {
-          Some(a) =>
-            Some(mk_array(elems_of_array(a), a.array_default, get(0)))
+          Some(a) => Some(mk_array(elems_of_array(a), a.array_default, get(0)))
           None => None
         }
       Arraylength =>
@@ -196,9 +199,9 @@ fn cbn_magically_constant_of_fixbody(
       if !env.mem_constant(cst) {
         return bd
       }
-      let (_, ((cst, u), _)) = sigma.with_supply(s => @engine.fresh_constant_instance(
-        s, env, cst,
-      ))
+      let (_, ((cst, u), _)) = sigma.with_supply(s => {
+        @engine.fresh_constant_instance(s, env, cst)
+      })
       match env.constant_opt_value_in(cst, u) {
         None => bd
         Some(t) => {
@@ -221,22 +224,30 @@ fn cbn_magically_constant_of_fixbody(
                   QEq(a, b) => {
                     let a = match a {
                       QVar(q) => q
-                      _ => abort("assert false: Cbn.magically_constant_of_fixbody")
+                      _ =>
+                        abort("assert false: Cbn.magically_constant_of_fixbody")
                     }
                     qs = qs.insert(a, b)
                   }
                   ULub(u, v) | UWeak(u, v) => us = us.insert(u, v)
                   UEq(u, v) | ULe(u, v) => {
                     // XXX add something when qsort?
-                    let get = (u : @kernel.Sort) => match u {
-                      SProp | Prop =>
-                        abort("assert false: Cbn.magically_constant_of_fixbody")
-                      Set => @kernel.Level::set()
-                      Type(u) | GSort(_, u) | VSort(_, u) =>
-                        match u.level() {
-                          Some(l) => l
-                          None => abort("Option.get: Cbn.magically_constant_of_fixbody")
-                        }
+                    let get = (u : @kernel.Sort) => {
+                      match u {
+                        SProp | Prop =>
+                          abort(
+                            "assert false: Cbn.magically_constant_of_fixbody",
+                          )
+                        Set => @kernel.Level::set()
+                        Type(u) | GSort(_, u) | VSort(_, u) =>
+                          match u.level() {
+                            Some(l) => l
+                            None =>
+                              abort(
+                                "Option.get: Cbn.magically_constant_of_fixbody",
+                              )
+                          }
+                      }
                     }
                     let gv = get(v)
                     let gu = get(u)
@@ -270,15 +281,14 @@ fn cbn_contract_cofix(
   let names = cofix.decl.names
   let bodies = cofix.decl.bodies
   let nbodies = bodies.length()
-  let current_refold = current_refold.map(cp => CbnClos::mk_app(
-    CbnClos::inject(cp.0),
-    cp.1.rev(),
-  ))
-  let make_Fi = (j : Int) => {
+  let current_refold = current_refold.map(cp => {
+    CbnClos::mk_app(CbnClos::inject(cp.0), cp.1.rev())
+  })
+  let make_Fi = (j : Int32) => {
     let ind = nbodies - j - 1
     let bd = cbn_mk_clos(
       base_subs,
-      @engine.mk_cofix({ index: ind, decl: cofix.decl }),
+      @engine.mk_cofix({ index: ind, decl: cofix.decl, }),
     )
     if bodynum == ind {
       current_refold.unwrap_or(bd)
@@ -380,15 +390,14 @@ fn cbn_contract_fix(
   let names = fix.decl.names
   let bodies = fix.decl.bodies
   let nbodies = recindices.length()
-  let current_refold = current_refold.map(cp => CbnClos::mk_app(
-    CbnClos::inject(cp.0),
-    cp.1.rev(),
-  ))
-  let make_Fi = (j : Int) => {
+  let current_refold = current_refold.map(cp => {
+    CbnClos::mk_app(CbnClos::inject(cp.0), cp.1.rev())
+  })
+  let make_Fi = (j : Int32) => {
     let ind = nbodies - j - 1
     let bd = cbn_mk_clos(
       base_subs,
-      @engine.mk_fix({ recindxs: recindices, index: ind, decl: fix.decl }),
+      @engine.mk_fix({ recindxs: recindices, index: ind, decl: fix.decl, }),
     )
     if bodynum == ind {
       current_refold.unwrap_or(bd)
@@ -542,7 +551,7 @@ priv struct CbnPSubst {
 
 ///|
 /// [Partial_subst.make]
-fn cbn_psubst_make(n : (Int, Int, Int)) -> CbnPSubst {
+fn cbn_psubst_make(n : (Int32, Int32, Int32)) -> CbnPSubst {
   {
     terms: Array::make(n.0, None),
     quals: Array::make(n.1, None),
@@ -552,7 +561,7 @@ fn cbn_psubst_make(n : (Int, Int, Int)) -> CbnPSubst {
 
 ///|
 /// [WriteOnceArray.add]
-fn[A] cbn_write_once(a : Array[A?], i : Int, v : A) -> Array[A?] raise {
+fn[A] cbn_write_once(a : Array[A?], i : Int32, v : A) -> Array[A?] raise {
   guard a[i] is None else {
     raise @clib.InvalidArgument("Tried to add duplicate in NoDupArray.")
   }
@@ -563,20 +572,24 @@ fn[A] cbn_write_once(a : Array[A?], i : Int, v : A) -> Array[A?] raise {
 
 ///|
 /// [Partial_subst.add_term]
-fn CbnPSubst::add_term(self : CbnPSubst, i : Int, t : @kernel.Constr) -> CbnPSubst raise {
-  { ..self, terms: cbn_write_once(self.terms, i - 1, t) }
+fn CbnPSubst::add_term(
+  self : CbnPSubst,
+  i : Int32,
+  t : @kernel.Constr,
+) -> CbnPSubst raise {
+  { ..self, terms: cbn_write_once(self.terms, i - 1, t), }
 }
 
 ///|
 /// [Partial_subst.maybe_add_quality]
 fn CbnPSubst::maybe_add_quality(
   self : CbnPSubst,
-  io : Int?,
+  io : Int32?,
   q : @kernel.Quality,
 ) -> CbnPSubst raise {
   match io {
     None => self
-    Some(i) => { ..self, quals: cbn_write_once(self.quals, i, q) }
+    Some(i) => { ..self, quals: cbn_write_once(self.quals, i, q), }
   }
 }
 
@@ -584,21 +597,23 @@ fn CbnPSubst::maybe_add_quality(
 /// [Partial_subst.maybe_add_univ]
 fn CbnPSubst::maybe_add_univ(
   self : CbnPSubst,
-  io : Int?,
+  io : Int32?,
   u : @kernel.Level,
 ) -> CbnPSubst raise {
   match io {
     None => self
-    Some(i) => { ..self, univs: cbn_write_once(self.univs, i, u) }
+    Some(i) => { ..self, univs: cbn_write_once(self.univs, i, u), }
   }
 }
 
 ///|
 /// [WriteOnceArray.to_array]
 fn[A] cbn_write_once_to_array(a : Array[A?]) -> Array[A] raise {
-  a.map(x => match x {
-    Some(v) => v
-    None => raise @clib.InvalidArgument("Tried to cast non-full NoDupArray.")
+  a.map(x => {
+    match x {
+      Some(v) => v
+      None => raise @clib.InvalidArgument("Tried to cast non-full NoDupArray.")
+    }
   })
 }
 
@@ -724,14 +739,20 @@ fn cbn_match_arg_pattern(
   match p {
     EHole(i) => {
       let t = t.force()
-      let t2 = @engine.it_mk_lambda_or_letin_e(t, { decls: ctx })
+      let t2 = @engine.it_mk_lambda_or_letin_e(t, { decls: ctx, })
       psubst.add_term(i, t2)
     }
     EHoleIgnored => psubst
     ERigid(he) => {
       let (t, stk) = whrec(ctx, (t, cbn_stack_empty()))
       let psubst = cbn_match_rigid_arg_pattern(
-        whrec, env, sigma, ctx, psubst, he.head, t,
+        whrec,
+        env,
+        sigma,
+        ctx,
+        psubst,
+        he.head,
+        t,
       )
       let (psubst, stk) = cbn_apply_rule(
         whrec,
@@ -889,7 +910,7 @@ fn cbn_match_rigid_arg_pattern(
 ///|
 /// [extract_n_stack args n s]
 fn cbn_extract_n_stack(
-  n : Int,
+  n : Int32,
   s : CbnStack,
 ) -> (Array[CbnClos], CbnStack) raise {
   let args = []
@@ -925,12 +946,21 @@ fn cbn_apply_rule(
       let mut psubst = psubst
       for i in 0..<np {
         psubst = cbn_match_arg_pattern(
-          whrec, env, sigma, ctx, psubst, pargs[i], args[i],
+          whrec,
+          env,
+          sigma,
+          ctx,
+          psubst,
+          pargs[i],
+          args[i],
         )
       }
       cbn_apply_rule(whrec, env, sigma, ctx, psubst, e, s)
     }
-    (More(PECase(pind, pret, pbrs), tail=e), More(CbnCase(subs, case, _), tail=s)) => {
+    (
+      More(PECase(pind, pret, pbrs), tail=e),
+      More(CbnCase(subs, case, _), tail=s),
+    ) => {
       if pind != case.ci.ind {
         raise @pretyping.PatternFailure
       }
@@ -1004,7 +1034,7 @@ fn cbn_apply_rules(
       let subst = cbn_write_once_to_array(psubst.terms)
       let qsubst = cbn_write_once_to_array(psubst.quals)
       let usubst = cbn_write_once_to_array(psubst.univs)
-      let usubst : @kernel.Instance = { quals: qsubst, univs: usubst }
+      let usubst : @kernel.Instance = { quals: qsubst, univs: usubst, }
       let rhsu = @engine.Vars::subst_instance_constr(
         @engine.EInstance::make(usubst),
         rule.rhs,
@@ -1082,22 +1112,22 @@ fn cbn_whrec(
   let mut stack = s.1
   while true {
     if @pretyping.debug_RAKAM_is_set() {
-      let pr = (c : CbnClos) => @engine.Internal::print_constr_env(
-        env,
-        sigma,
-        c.force(),
-      )
-      @pretyping.debug_RAKAM(() => @lib.h(
-        @lib.str("<<") +
-        pr(x) +
-        @lib.str("|") +
-        @lib.cut() +
-        cbn_cst_pr(env, sigma, pr, cst_l) +
-        @lib.str("|") +
-        @lib.cut() +
-        cbn_stack_pr(pr, stack) +
-        @lib.str(">>"),
-      ))
+      let pr = (c : CbnClos) => {
+        @engine.Internal::print_constr_env(env, sigma, c.force())
+      }
+      @pretyping.debug_RAKAM(() => {
+        @lib.h(
+          @lib.str("<<") +
+          pr(x) +
+          @lib.str("|") +
+          @lib.cut() +
+          cbn_cst_pr(env, sigma, pr, cst_l) +
+          @lib.str("|") +
+          @lib.cut() +
+          cbn_stack_pr(pr, stack) +
+          @lib.str(">>"),
+        )
+      })
     }
     match cbn_whrec_step(flags, env, sigma, cst_l, x, stack) {
       CbnGo(c, y, sk) => {
@@ -1239,10 +1269,7 @@ fn cbn_reduce_primitive_value(
                     (
                       (
                         CbnClos::inject(
-                          @engine.mk_app_e(
-                            @engine.mk_const_u(kn.0, kn.1),
-                            args,
-                          ),
+                          @engine.mk_app_e(@engine.mk_const_u(kn.0, kn.1), args),
                         ),
                         s,
                       ),
@@ -1271,10 +1298,9 @@ fn cbn_whrec_const(
   c : @kernel.Constant,
   u : @kernel.Instance,
 ) -> CbnStep raise {
-  @pretyping.reduction_effect_hook(env, sigma, c, () => cbn_stack_zip(
-    sigma,
-    (x, cbn_stack_strip_app(stack).0),
-  ))
+  @pretyping.reduction_effect_hook(env, sigma, c, () => {
+    cbn_stack_zip(sigma, (x, cbn_stack_strip_app(stack).0))
+  })
   if !flags.set(CONST(c)) {
     return CbnFold
   }
@@ -1303,7 +1329,7 @@ fn cbn_whrec_const(
             stack,
           ) <
           n => CbnFold
-        Some(UnfoldWhenNoMatch({ recargs, nargs })) => {
+        Some(UnfoldWhenNoMatch({ recargs, nargs, })) => {
           // maybe unfolds
           let (app_sk, sk) = cbn_stack_strip_app(stack)
           let volatile_ = nargs is Some(_)
@@ -1315,7 +1341,13 @@ fn cbn_whrec_const(
                 @engine.mk_const_u(c, u),
                 cst_l,
               )
-              cbn_whrec(flags, env, sigma, cst_l, (CbnClos::inject(body), app_sk))
+              cbn_whrec(
+                flags,
+                env,
+                sigma,
+                cst_l,
+                (CbnClos::inject(body), app_sk),
+              )
             }
             More(curr, tail=remains) =>
               match cbn_stack_strip_n_app(curr, app_sk) {
@@ -1358,8 +1390,10 @@ fn cbn_whrec_const(
                 _ => false
               })
           }
-          if (!recarg_changed &&
-            cbn_equal_stacks(env, sigma, (x, app_sk), (tm2, sk2))) ||
+          if (
+              !recarg_changed &&
+              cbn_equal_stacks(env, sigma, (x, app_sk), (tm2, sk2))
+            ) ||
             cbn_stack_will_expose_iota(sk2) ||
             cbn_is_case(sigma, tm2) {
             CbnFold
@@ -1367,7 +1401,7 @@ fn cbn_whrec_const(
             CbnGo(cst_l2, tm2, sk2.concat(sk))
           }
         }
-        Some(UnfoldWhen({ recargs, nargs })) =>
+        Some(UnfoldWhen({ recargs, nargs, })) =>
           // maybe unfolds
           match recargs {
             // if nargs has been specified
@@ -1407,7 +1441,7 @@ fn cbn_whrec_const(
     }
     Err(HasRules(_, b, r)) => {
       let red_fun = (ctx : @list.List[@kernel.RelDecl], st : CbnState) => {
-        let env = @engine.push_rel_context({ decls: ctx }, env)
+        let env = @engine.push_rel_context({ decls: ctx, }, env)
         cbn_whd_state_gen(flags, env, sigma, st)
       }
       let res = try cbn_apply_rules(red_fun, env, sigma, u, r, stack) catch {
@@ -1529,11 +1563,7 @@ fn cbn_whrec_step(
     (_, Rel(n)) if flags.set(@kernel.fDELTA) =>
       match @engine.lookup_rel(n, env) {
         Some(LocalDef(_, body, _)) =>
-          CbnGo(
-            cbn_cst_empty(),
-            CbnClos::lift(n, CbnClos::inject(body)),
-            stack,
-          )
+          CbnGo(cbn_cst_empty(), CbnClos::lift(n, CbnClos::inject(body)), stack)
         Some(_) => CbnFold
         None => raise @clib.NotFound
       }
@@ -1597,11 +1627,7 @@ fn cbn_whrec_step(
             CbnGo(cbn_cst_empty(), r, s2)
           }
           (args, More(CbnProj(p, _, _), tail=s2)) if use_match =>
-            CbnGo(
-              cbn_cst_empty(),
-              cbn_stack_nth(args, p.npars() + p.arg()),
-              s2,
-            )
+            CbnGo(cbn_cst_empty(), cbn_stack_nth(args, p.npars() + p.arg()), s2)
           (args, More(CbnFix(subs, f, s1, cst_l2), tail=s2)) if use_fix => {
             let x2 = cbn_clos_of_app_stack(sigma, x, args)
             let out_sk = s1.concat(cbn_stack_append_app([x2], s2))
@@ -1654,10 +1680,12 @@ pub fn whd_cbn(
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
 ) -> @kernel.Constr raise {
-  let state = cbn_whd_state_gen(flags, env, sigma, (
-    CbnClos::inject(t),
-    cbn_stack_empty(),
-  ))
+  let state = cbn_whd_state_gen(
+    flags,
+    env,
+    sigma,
+    (CbnClos::inject(t), cbn_stack_empty()),
+  )
   cbn_stack_zip(refold=true, sigma, state)
 }
 
@@ -1684,14 +1712,11 @@ pub fn norm_cbn(
   // before enclosing case/fix/constant frames can refold or discard them.
   fn strongrec(env : @kernel.Env, t : @kernel.Constr) -> @kernel.Constr raise {
     // (not in upstream: deep applications by a loop)
-    let node = (t : @kernel.Constr) => @engine.map_constr_with_full_binders(
-      env,
-      sigma,
-      push_rel_check_zeta,
-      strongrec,
-      env,
-      t,
-    )
+    let node = (t : @kernel.Constr) => {
+      @engine.map_constr_with_full_binders(
+        env, sigma, push_rel_check_zeta, strongrec, env, t,
+      )
+    }
     let t = @engine.kind(sigma, whd_cbn(flags, env, sigma, t))
     match t {
       App(_) =>

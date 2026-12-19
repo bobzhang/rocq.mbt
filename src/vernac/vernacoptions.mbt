@@ -44,7 +44,7 @@ pub fn vernac_set_option(
     raise Failure("List.last")
   }
   let table = if table[table.length() - 1] == "Append" {
-    let table = table[:table.length() - 1].to_array()
+    let table = table[:table.length() - 1].to_owned()
     match table {
       ["Warnings"] | ["Debug"] => ()
       _ =>

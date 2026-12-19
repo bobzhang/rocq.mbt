@@ -13,7 +13,7 @@ let it_started : Ref[Bool] = Ref(false)
 
 ///|
 fn it_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -28,27 +28,27 @@ fn it_kn(s : String) -> @kernel.Constant {
 
 ///|
 fn it_nat_ind() -> @kernel.Inductive {
-  { mind: it_kn("nat"), idx: 0 }
+  { mind: it_kn("nat"), idx: 0, }
 }
 
 ///|
 fn it_bool_ind() -> @kernel.Inductive {
-  { mind: it_kn("bool"), idx: 0 }
+  { mind: it_kn("bool"), idx: 0, }
 }
 
 ///|
 fn it_list_ind() -> @kernel.Inductive {
-  { mind: it_kn("list"), idx: 0 }
+  { mind: it_kn("list"), idx: 0, }
 }
 
 ///|
 fn it_o_c() -> @kernel.Constructor {
-  { ind: it_nat_ind(), idx: 1 }
+  { ind: it_nat_ind(), idx: 1, }
 }
 
 ///|
 fn it_s_c() -> @kernel.Constructor {
-  { ind: it_nat_ind(), idx: 2 }
+  { ind: it_nat_ind(), idx: 2, }
 }
 
 ///|
@@ -68,11 +68,7 @@ fn it_plus_one_kn() -> @kernel.Constant {
 
 ///|
 fn it_push(name : String, gr : @kernel.GlobRef) -> Unit raise {
-  @library.Nametab::push(
-    Until(1),
-    @library.make_path(it_dp(), name),
-    gr,
-  )
+  @library.Nametab::push(Until(1), @library.make_path(it_dp(), name), gr)
 }
 
 ///|
@@ -138,27 +134,30 @@ fn it_setup() -> @kernel.Env raise {
     ignore(
       @library.Global::add_mind(
         "list",
-        it_simple_ind("list", [LocalAssum(it_na("A"), @kernel.mk_set)], [
-            "nil", "cons",
-          ], [
+        it_simple_ind(
+          "list",
+          [LocalAssum(it_na("A"), @kernel.mk_set)],
+          ["nil", "cons"],
+          [
             App(Rel(2), [Rel(1)]),
             Prod(
               it_na("a"),
               Rel(1),
               Prod(it_na("l"), App(Rel(3), [Rel(2)]), App(Rel(4), [Rel(3)])),
             ),
-          ]),
+          ],
+        ),
       ),
     )
     it_push("nat", IndRef(it_nat_ind()))
     it_push("O", ConstructRef(it_o_c()))
     it_push("S", ConstructRef(it_s_c()))
     it_push("bool", IndRef(it_bool_ind()))
-    it_push("true", ConstructRef({ ind: it_bool_ind(), idx: 1 }))
-    it_push("false", ConstructRef({ ind: it_bool_ind(), idx: 2 }))
+    it_push("true", ConstructRef({ ind: it_bool_ind(), idx: 1, }))
+    it_push("false", ConstructRef({ ind: it_bool_ind(), idx: 2, }))
     it_push("list", IndRef(it_list_ind()))
-    it_push("nil", ConstructRef({ ind: it_list_ind(), idx: 1 }))
-    it_push("cons", ConstructRef({ ind: it_list_ind(), idx: 2 }))
+    it_push("nil", ConstructRef({ ind: it_list_ind(), idx: 1, }))
+    it_push("cons", ConstructRef({ ind: it_list_ind(), idx: 2, }))
     let id_body = @kernel.Constr::Lambda(
       it_na("A"),
       @kernel.mk_set,

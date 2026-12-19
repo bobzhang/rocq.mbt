@@ -37,17 +37,14 @@ let partac_command_focus : @proofs.FocusKind[Unit] = @proofs.new_focus_kind(
 fn partac_perform(
   pstate : @vernac.DeclareProof,
   tactic : @vernac.Interpretable,
-  r_goal : Int,
-  r_goalno : Int,
+  r_goal : Int32,
+  r_goalno : Int32,
 ) -> PartacResponse {
   let focus_cond = @proofs.no_cond(partac_command_focus)
   let resp = try {
-    let pstate = pstate.map(f=p => @proofs.Proof::focus(
-      focus_cond,
-      (),
-      r_goalno,
-      p,
-    ))
+    let pstate = pstate.map(f=p => {
+      @proofs.Proof::focus(focus_cond, (), r_goalno, p)
+    })
     let pstate = @vernac.solve(
       pstate~,
       SelectAll,
@@ -71,7 +68,9 @@ fn partac_perform(
             pr = pr + @engine.pr_existential_key(env, sigma, e)
           }
           @lib.user_err(
-            @lib.str("The par: selector requires a tactic that makes no progress or fully") +
+            @lib.str(
+              "The par: selector requires a tactic that makes no progress or fully",
+            ) +
             @lib.str(
               " solves the goal and leaves no unresolved existential variables. The following",
             ) +
@@ -101,7 +100,7 @@ fn partac_perform(
 /// [assign_tac ~abstract res]
 fn partac_assign_tac(
   abstract_ : Bool,
-  res : Array[(Int, (@kernel.Constr, @engine.UState))],
+  res : Array[(Int32, (@kernel.Constr, @engine.UState))],
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(g => {
     let gid = g.goal()
@@ -120,10 +119,7 @@ fn partac_assign_tac(
             @engine.PvUnsafe::tcl_evars(sigma.merge_ustate(ctx))
           })
         }
-        let t = @engine.tcl_then(
-          push_state(uc),
-          @tactics.exact_no_check(pt),
-        )
+        let t = @engine.tcl_then(push_state(uc), @tactics.exact_no_check(pt))
         if abstract_ {
           @tactics.tcl_abstract(None, t)
         } else {
@@ -137,8 +133,8 @@ fn partac_assign_tac(
 ///|
 /// [get_results res]: the built subproofs, or the error of a failed goal.
 fn partac_get_results(
-  res : Array[(Int, PartacResponse)],
-) -> Array[(Int, (@kernel.Constr, @engine.UState))] raise {
+  res : Array[(Int32, PartacResponse)],
+) -> Array[(Int32, (@kernel.Constr, @engine.UState))] raise {
   let out = []
   for r in res {
     match r.1 {

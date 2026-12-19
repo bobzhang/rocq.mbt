@@ -11,7 +11,7 @@ priv struct VfRng {
 }
 
 ///|
-fn VfRng::next(self : VfRng, bound : Int) -> Int {
+fn VfRng::next(self : VfRng, bound : Int32) -> Int32 {
   self.state = self.state * 6364136223846793005UL + 1442695040888963407UL
   ((self.state >> 33) % bound.to_uint64()).to_int()
 }
@@ -35,7 +35,9 @@ fn vf_expected(msg : String) -> Bool {
   msg.contains("has bad magic number") ||
   msg.contains("has bad version number") ||
   // (a changed toolchain name in the summary)
-  msg.contains("Rocq object files need to be compiled with the same OCaml toolchain")
+  msg.contains(
+    "Rocq object files need to be compiled with the same OCaml toolchain",
+  )
 }
 
 ///|
@@ -66,9 +68,15 @@ test "vo files: truncations and byte changes give a library or a catchable error
     ),
   )
   inspect(
-    tc_compile(
-      ["-noinit", "-w", "-deprecated-exact-proof", "-R", dir, "Lib", dir + "/A.v"],
-    ),
+    tc_compile([
+      "-noinit",
+      "-w",
+      "-deprecated-exact-proof",
+      "-R",
+      dir,
+      "Lib",
+      dir + "/A.v",
+    ]),
     content="",
   )
   let file = dir + "/A.vo"
@@ -87,7 +95,7 @@ test "vo files: truncations and byte changes give a library or a catchable error
     let msg = check(data[0:i].to_owned())
     assert_true(msg != "ok")
   }
-  let rng : VfRng = { state: 42UL }
+  let rng : VfRng = { state: 42UL, }
   // 2. random byte changes of the file (most are caught by the digests)
   for _ in 0..<2000 {
     let i = rng.next(data.length())
@@ -129,7 +137,13 @@ test "vo files: truncations and byte changes give a library or a catchable error
     for _ in 0..<1000 {
       let i = rng.next(sdata.length())
       let x = rng.next(256).to_byte()
-      let b = Bytes::makei(sdata.length(), j => if j == i { x } else { sdata[j] })
+      let b = Bytes::makei(sdata.length(), j => {
+        if j == i {
+          x
+        } else {
+          sdata[j]
+        }
+      })
       if check(with_seg(b)) == "ok" {
         ok += 1
       }

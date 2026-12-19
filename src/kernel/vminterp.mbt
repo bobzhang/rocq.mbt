@@ -44,17 +44,17 @@
 
 ///|
 /// Rocq_stack_size / sizeof(value)
-const VM_STACK_SIZE : Int = 4096
+const VM_STACK_SIZE : Int32 = 4096
 
 ///|
 /// Rocq_stack_threshold / sizeof(value)
-pub const VM_STACK_THRESHOLD : Int = 256
+pub const VM_STACK_THRESHOLD : Int32 = 256
 
 ///|
 priv struct VmStack {
   mut data : FixedArray[Value]
   /// rocq_sp
-  mut sp : Int
+  mut sp : Int32
 }
 
 ///|
@@ -66,7 +66,7 @@ let vm_stack : VmStack = {
 ///|
 /// realloc_rocq_stack: [required_space] is a size in words. The stack
 /// pointer [vm_stack.sp] must be up to date.
-fn realloc_vm_stack(required_space : Int) -> Unit {
+fn realloc_vm_stack(required_space : Int32) -> Unit {
   let old = vm_stack.data
   let high = old.length()
   let mut size = high
@@ -85,7 +85,7 @@ fn realloc_vm_stack(required_space : Int) -> Unit {
 
 ///|
 /// CHECK_STACK outside the interpreter.
-fn vm_check_stack(num_args : Int) -> Unit {
+fn vm_check_stack(num_args : Int32) -> Unit {
   if vm_stack.sp - num_args < VM_STACK_THRESHOLD {
     realloc_vm_stack(num_args + VM_STACK_THRESHOLD)
   }
@@ -99,7 +99,7 @@ fn vm_reset_stack() -> Unit {
 
 ///|
 /// rocq_push_ra
-pub fn vm_push_ra(tcode : Int) -> Unit {
+pub fn vm_push_ra(tcode : Int32) -> Unit {
   vm_check_stack(3)
   let sp = vm_stack.sp - 3
   let st = vm_stack.data
@@ -132,7 +132,7 @@ pub fn vm_push_arguments(args : Value) -> Unit {
 
 ///|
 /// rocq_push_vstack
-pub fn vm_push_vstack(stk : FixedArray[Value], max_stack_size : Int) -> Unit {
+pub fn vm_push_vstack(stk : FixedArray[Value], max_stack_size : Int32) -> Unit {
   let len = stk.length()
   vm_check_stack(len)
   vm_stack.sp -= len
@@ -148,7 +148,7 @@ pub fn vm_push_vstack(stk : FixedArray[Value], max_stack_size : Int) -> Unit {
 
 ///|
 /// [Field(env, i)] for an environment (a closure or a fixpoint pointer).
-fn env_field(env : Value, i : Int) -> Value {
+fn env_field(env : Value, i : Int32) -> Value {
   match env {
     VClos(c) => c.env[i - 2]
     _ => vm_field(env, i)
@@ -157,7 +157,7 @@ fn env_field(env : Value, i : Int) -> Value {
 
 ///|
 /// [env - n * 3 * sizeof(value)]: OFFSETCLOSURE.
-fn offset_closure(env : Value, n : Int) -> Value {
+fn offset_closure(env : Value, n : Int32) -> Value {
   match env {
     VFix(b, i) => VFix(b, i - n)
     _ =>
@@ -186,7 +186,7 @@ fn val_double(v : Value) -> Double {
 }
 
 ///|
-fn ra_val(v : Value) -> Int {
+fn ra_val(v : Value) -> Int32 {
   match v {
     VInt(n) => n.to_int()
     _ => abort("Rocq VM: not a return address")
@@ -260,7 +260,7 @@ fn vm_pstring(v : Value) -> Bytes {
 
 ///|
 /// The OCaml primitives of Vmsymtable.eval_caml_prim, by index.
-fn vm_caml_call(k : Int, a1 : Value, a2 : Value, a3 : Value) -> Value {
+fn vm_caml_call(k : Int32, a1 : Value, a2 : Value, a3 : Value) -> Value {
   match k {
     0 => VArray(Parray::make(val_uint(a1), a2))
     1 => vm_parray(a1).get(val_uint(a2))
@@ -286,7 +286,7 @@ fn vm_caml_call(k : Int, a1 : Value, a2 : Value, a3 : Value) -> Value {
 }
 
 ///|
-fn caml_prim_index(v : Value) -> Int {
+fn caml_prim_index(v : Value) -> Int32 {
   match v {
     VInt(k) => k.to_int()
     _ => abort("Rocq VM: not an OCaml primitive")
@@ -317,7 +317,7 @@ priv struct VmTables {
 }
 
 ///|
-let vm_tables : VmTables = { atom_tbl: [], global: [] }
+let vm_tables : VmTables = { atom_tbl: [], global: [], }
 
 // The interpreter ------------------------------------------------------------------
 
@@ -325,12 +325,12 @@ let vm_tables : VmTables = { atom_tbl: [], global: [] }
 /// rocq_interprete_ml: run the code at [pc] with the given registers; the
 /// result is the accumulator at STOP.
 pub fn vm_interprete(
-  pc : Int,
+  pc : Int32,
   accu : Value,
   atom_tbl : FixedArray[Value],
   global : Array[Value],
   env : Value,
-  extra_args : Int,
+  extra_args : Int32,
 ) -> Value raise @lib.Break {
   let saved_atom = vm_tables.atom_tbl
   let saved_global = vm_tables.global
@@ -350,10 +350,10 @@ pub fn vm_interprete(
 
 ///|
 fn vm_interprete_loop(
-  pc0 : Int,
+  pc0 : Int32,
   accu0 : Value,
   env0 : Value,
-  extra_args0 : Int,
+  extra_args0 : Int32,
 ) -> Value raise @lib.Break {
   let code = vm_code()
   let atom_tbl = vm_tables.atom_tbl
@@ -580,7 +580,7 @@ fn vm_interprete_loop(
           for i in 0..<num_args {
             f[i + 1] = stack[sp + i]
           }
-          accu = VClos({ code: pc - 3, env: f })
+          accu = VClos({ code: pc - 3, env: f, })
           sp += num_args
           pc = ra_val(stack[sp])
           env = stack[sp + 1]
@@ -604,7 +604,7 @@ fn vm_interprete_loop(
           for i in 0..<num_args {
             f[i + 1] = stack[sp + i]
           }
-          accu = VClos({ code: pc - 3, env: f })
+          accu = VClos({ code: pc - 3, env: f, })
           sp += num_args
           pc = ra_val(stack[sp])
           env = stack[sp + 1]
@@ -617,7 +617,7 @@ fn vm_interprete_loop(
             f[i + 1] = stack[sp + i]
           }
           sp += rec_pos
-          let partial = VClos({ code: pc, env: f })
+          let partial = VClos({ code: pc, env: f, })
           let block = VBlock(FIX_APP_TAG, [stack[sp], partial])
           sp += 1
           let num_args = extra_args - rec_pos
@@ -626,7 +626,7 @@ fn vm_interprete_loop(
             g[i + 1] = stack[sp + i]
           }
           sp += num_args
-          accu = VClos({ code: accumulate, env: g })
+          accu = VClos({ code: accumulate, env: g, })
           pc = ra_val(stack[sp])
           env = stack[sp + 1]
           extra_args = ra_val(stack[sp + 2])
@@ -644,7 +644,7 @@ fn vm_interprete_loop(
         for i in 0..<nvars {
           f[i] = stack[sp + i]
         }
-        accu = VClos({ code: pc + code[pc], env: f })
+        accu = VClos({ code: pc + code[pc], env: f, })
         pc += 1
         sp += nvars
       }
@@ -663,7 +663,7 @@ fn vm_interprete_loop(
         let fvs = FixedArray::makei(nvars, i => stack[sp + i])
         sp += nvars
         pc += nfuncs
-        accu = VFix({ codes, fvs, types }, start)
+        accu = VFix({ codes, fvs, types, }, start)
       }
       OP_CLOSURECOFIX => {
         let nfunc = code[pc]
@@ -681,7 +681,7 @@ fn vm_interprete_loop(
         // Creation of the accumulate blocks
         for _ in 0..<nfunc {
           sp -= 1
-          stack[sp] = VClos({ code: accumulate, env: [val_int(1)] })
+          stack[sp] = VClos({ code: accumulate, env: [val_int(1)], })
         }
         // Creation of the cofix functions
         let p = sp
@@ -695,7 +695,7 @@ fn vm_interprete_loop(
           for j = nfunc + 1; j <= nfunc + nvars; j = j + 1 {
             f[j - 1] = stack[p + j]
           }
-          let clos = VClos({ code: pc + code[pc + i], env: f })
+          let clos = VClos({ code: pc + code[pc + i], env: f, })
           let block = VBlock(COFIX_TAG, [clos])
           vm_set_field(stack[p + i], 2, block)
         }
@@ -810,7 +810,7 @@ fn vm_interprete_loop(
         sp += 1
         pc += 1
       }
-      OP_PROJ => {
+      OP_PROJ =>
         if is_accu(accu) {
           sp -= 1
           stack[sp] = accu
@@ -849,13 +849,12 @@ fn vm_interprete_loop(
             pc += 1
             let atom = VBlock(PROJ_TAG, [val_int(index), stack[sp]])
             sp += 1
-            accu = VClos({ code: accumulate, env: [atom] })
+            accu = VClos({ code: accumulate, env: [atom], })
           }
         } else {
           accu = vm_field(accu, code[pc])
           pc += 1
         }
-      }
       // Integer constants
       OP_CONST0 | OP_CONST1 | OP_CONST2 | OP_CONST3 =>
         accu = val_int(op - OP_CONST0)
@@ -890,7 +889,7 @@ fn vm_interprete_loop(
           f[size + i] = stack[sp + i]
         }
         sp += n
-        accu = VClos({ code: c.code, env: f })
+        accu = VClos({ code: c.code, env: f, })
         pc = ra_val(stack[sp])
         env = stack[sp + 1]
         extra_args = ra_val(stack[sp + 2])
@@ -956,7 +955,7 @@ fn vm_interprete_loop(
           }
           let atom = VBlock(SWITCH_TAG, [stack[sp], VSwitch(sw)])
           sp += 1
-          accu = VClos({ code: accumulate, env: [atom] })
+          accu = VClos({ code: accumulate, env: [atom], })
         }
       }
       OP_MAKEACCU => {
@@ -966,7 +965,7 @@ fn vm_interprete_loop(
           f[i + 1] = stack[sp + i]
         }
         sp += n
-        accu = VClos({ code: accumulate, env: f })
+        accu = VClos({ code: accumulate, env: f, })
         pc = ra_val(stack[sp])
         env = stack[sp + 1]
         extra_args = ra_val(stack[sp + 2])
@@ -983,7 +982,7 @@ fn vm_interprete_loop(
       }
       OP_BRANCH => pc += code[pc]
       // Primitive integers
-      OP_CHECKADDINT63 => {
+      OP_CHECKADDINT63 =>
         if is_uint63(accu) && is_uint63(stack[sp]) {
           pc += 1
           accu = val_long(uint63_add(val_uint(accu), val_uint(stack[sp])))
@@ -991,8 +990,7 @@ fn vm_interprete_loop(
         } else {
           prim_fail = 2
         }
-      }
-      OP_CHECKADDCINT63 | OP_CHECKADDCARRYCINT63 => {
+      OP_CHECKADDCINT63 | OP_CHECKADDCARRYCINT63 =>
         if is_uint63(accu) && is_uint63(stack[sp]) {
           pc += 1
           let x = val_uint(accu)
@@ -1008,8 +1006,7 @@ fn vm_interprete_loop(
         } else {
           prim_fail = 2
         }
-      }
-      OP_CHECKSUBINT63 => {
+      OP_CHECKSUBINT63 =>
         if is_uint63(accu) && is_uint63(stack[sp]) {
           pc += 1
           accu = val_long(uint63_sub(val_uint(accu), val_uint(stack[sp])))
@@ -1017,8 +1014,7 @@ fn vm_interprete_loop(
         } else {
           prim_fail = 2
         }
-      }
-      OP_CHECKSUBCINT63 | OP_CHECKSUBCARRYCINT63 => {
+      OP_CHECKSUBCINT63 | OP_CHECKSUBCARRYCINT63 =>
         if is_uint63(accu) && is_uint63(stack[sp]) {
           pc += 1
           let x = val_uint(accu)
@@ -1032,8 +1028,7 @@ fn vm_interprete_loop(
         } else {
           prim_fail = 2
         }
-      }
-      OP_CHECKMULINT63 => {
+      OP_CHECKMULINT63 =>
         if is_uint63(accu) && is_uint63(stack[sp]) {
           pc += 1
           accu = val_long(uint63_mul(val_uint(accu), val_uint(stack[sp])))
@@ -1041,364 +1036,355 @@ fn vm_interprete_loop(
         } else {
           prim_fail = 2
         }
-      }
-            OP_CHECKMULCINT63 =>
-              if is_uint63(accu) && is_uint63(stack[sp]) {
-                pc += 1
-                let (h, l) = uint63_mulc(val_uint(accu), val_uint(stack[sp]))
-                accu = vm_pair(val_long(h), val_long(l))
-                sp += 1
-              } else {
-                prim_fail = 2
-              }
-            OP_CHECKDIVINT63 =>
-              if is_uint63(accu) && is_uint63(stack[sp]) {
-                pc += 1
-                accu = val_long(uint63_div(val_uint(accu), val_uint(stack[sp])))
-                sp += 1
-              } else {
-                prim_fail = 2
-              }
-            OP_CHECKMODINT63 =>
-              if is_uint63(accu) && is_uint63(stack[sp]) {
-                pc += 1
-                accu = val_long(uint63_rem(val_uint(accu), val_uint(stack[sp])))
-                sp += 1
-              } else {
-                prim_fail = 2
-              }
-            OP_CHECKDIVSINT63 =>
-              if is_uint63(accu) && is_uint63(stack[sp]) {
-                pc += 1
-                accu = val_long(
-                  uint63_divs(val_uint(accu), val_uint(stack[sp])),
-                )
-                sp += 1
-              } else {
-                prim_fail = 2
-              }
-            OP_CHECKMODSINT63 =>
-              if is_uint63(accu) && is_uint63(stack[sp]) {
-                pc += 1
-                accu = val_long(
-                  uint63_rems(val_uint(accu), val_uint(stack[sp])),
-                )
-                sp += 1
-              } else {
-                prim_fail = 2
-              }
-            OP_CHECKDIVEUCLINT63 =>
-              if is_uint63(accu) && is_uint63(stack[sp]) {
-                pc += 1
-                let x = val_uint(accu)
-                let y = val_uint(stack[sp])
-                if y == 0L {
-                  accu = vm_pair(stack[sp], accu)
-                } else {
-                  accu = vm_pair(
-                    val_long(uint63_div(x, y)),
-                    val_long(uint63_rem(x, y)),
-                  )
-                }
-                sp += 1
-              } else {
-                prim_fail = 2
-              }
-            OP_CHECKDIV21INT63 =>
-              if is_uint63(accu) &&
-                is_uint63(stack[sp]) &&
-                is_uint63(stack[sp + 1]) {
-                pc += 1
-                let (q, r) = uint63_div21(
-                  val_uint(accu),
-                  val_uint(stack[sp]),
-                  val_uint(stack[sp + 1]),
-                )
-                accu = vm_pair(val_long(q), val_long(r))
-                sp += 2
-              } else {
-                prim_fail = 3
-              }
-            OP_CHECKLXORINT63
-            | OP_CHECKLORINT63
-            | OP_CHECKLANDINT63
-            | OP_CHECKLSLINT63
-            | OP_CHECKLSRINT63
-            | OP_CHECKASRINT63 =>
-              if is_uint63(accu) && is_uint63(stack[sp]) {
-                pc += 1
-                let x = val_uint(accu)
-                let y = val_uint(stack[sp])
-                let r = match op {
-                  OP_CHECKLXORINT63 => uint63_l_xor(x, y)
-                  OP_CHECKLORINT63 => uint63_l_or(x, y)
-                  OP_CHECKLANDINT63 => uint63_l_and(x, y)
-                  OP_CHECKLSLINT63 => uint63_l_sl(x, y)
-                  OP_CHECKLSRINT63 => uint63_l_sr(x, y)
-                  _ => uint63_a_sr(x, y)
-                }
-                accu = val_long(r)
-                sp += 1
-              } else {
-                prim_fail = 2
-              }
-            OP_CHECKADDMULDIVINT63 =>
-              if is_uint63(accu) &&
-                is_uint63(stack[sp]) &&
-                is_uint63(stack[sp + 1]) {
-                pc += 1
-                accu = val_long(
-                  uint63_addmuldiv(
-                    val_uint(accu),
-                    val_uint(stack[sp]),
-                    val_uint(stack[sp + 1]),
-                  ),
-                )
-                sp += 2
-              } else {
-                prim_fail = 3
-              }
-            OP_CHECKEQINT63
-            | OP_CHECKLTINT63
-            | OP_CHECKLEINT63
-            | OP_CHECKLTSINT63
-            | OP_CHECKLESINT63 =>
-              if is_uint63(accu) && is_uint63(stack[sp]) {
-                pc += 1
-                let x = val_uint(accu)
-                let y = val_uint(stack[sp])
-                let b = match op {
-                  OP_CHECKEQINT63 => x == y
-                  OP_CHECKLTINT63 => uint63_lt(x, y)
-                  OP_CHECKLEINT63 => uint63_le(x, y)
-                  OP_CHECKLTSINT63 => uint63_lts(x, y)
-                  _ => uint63_les(x, y)
-                }
-                accu = vm_bool(b)
-                sp += 1
-              } else {
-                prim_fail = 2
-              }
-            OP_CHECKCOMPAREINT63 | OP_CHECKCOMPARESINT63 =>
-              if is_uint63(accu) && is_uint63(stack[sp]) {
-                pc += 1
-                let x = val_uint(accu)
-                let y = val_uint(stack[sp])
-                if x == y {
-                  accu = val_int(0)
-                } else {
-                  let b = if op == OP_CHECKCOMPAREINT63 {
-                    uint63_lt(x, y)
-                  } else {
-                    uint63_lts(x, y)
-                  }
-                  accu = val_int(if b { 1 } else { 2 })
-                }
-                sp += 1
-              } else {
-                prim_fail = 2
-              }
-            OP_CHECKHEAD0INT63 | OP_CHECKTAIL0INT63 =>
-              if is_uint63(accu) {
-                pc += 1
-                let x = val_uint(accu)
-                accu = val_long(
-                  if op == OP_CHECKHEAD0INT63 {
-                    uint63_head0(x)
-                  } else {
-                    uint63_tail0(x)
-                  },
-                )
-              } else {
-                prim_fail = 1
-              }
-            // Primitive floats
-            OP_CHECKOPPFLOAT
-            | OP_CHECKABSFLOAT
-            | OP_CHECKSQRTFLOAT
-            | OP_CHECKNEXTUPFLOAT
-            | OP_CHECKNEXTDOWNFLOAT
-            | OP_CHECKNEXTUPFLOATINPLACE
-            | OP_CHECKNEXTDOWNFLOATINPLACE =>
-              if is_double(accu) {
-                pc += 1
-                let x = val_double(accu)
-                let r = match op {
-                  OP_CHECKOPPFLOAT => float64_opp(x)
-                  OP_CHECKABSFLOAT => float64_abs(x)
-                  OP_CHECKSQRTFLOAT => float64_sqrt(x)
-                  OP_CHECKNEXTUPFLOAT | OP_CHECKNEXTUPFLOATINPLACE =>
-                    float64_next_up(x)
-                  _ => float64_next_down(x)
-                }
-                accu = VFloat(r)
-              } else {
-                prim_fail = 1
-              }
-            OP_CHECKEQFLOAT
-            | OP_CHECKLTFLOAT
-            | OP_CHECKLEFLOAT
-            | OP_CHECKEQUALFLOAT =>
-              if is_double(accu) && is_double(stack[sp]) {
-                pc += 1
-                let x = val_double(accu)
-                let y = val_double(stack[sp])
-                let b = match op {
-                  OP_CHECKEQFLOAT => x == y
-                  OP_CHECKLTFLOAT => x < y
-                  OP_CHECKLEFLOAT => x <= y
-                  _ =>
-                    if x == y {
-                      x != 0.0 || float64_sign(x) == float64_sign(y)
-                    } else {
-                      x != x && y != y
-                    }
-                }
-                accu = vm_bool(b)
-                sp += 1
-              } else {
-                prim_fail = 2
-              }
-            OP_CHECKCOMPAREFLOAT =>
-              if is_double(accu) && is_double(stack[sp]) {
-                pc += 1
-                let x = val_double(accu)
-                let y = val_double(stack[sp])
-                sp += 1
-                accu = if x < y {
-                  val_int(1)
-                } else if x > y {
-                  val_int(2)
-                } else if x == y {
-                  val_int(0)
-                } else {
-                  val_int(3)
-                }
-              } else {
-                prim_fail = 2
-              }
-            OP_CHECKCLASSIFYFLOAT =>
-              if is_double(accu) {
-                pc += 1
-                accu = float_class_value(val_double(accu))
-              } else {
-                prim_fail = 1
-              }
-            OP_CHECKADDFLOAT
-            | OP_CHECKSUBFLOAT
-            | OP_CHECKMULFLOAT
-            | OP_CHECKDIVFLOAT =>
-              if is_double(accu) && is_double(stack[sp]) {
-                pc += 1
-                let x = val_double(accu)
-                let y = val_double(stack[sp])
-                sp += 1
-                accu = VFloat(
-                  match op {
-                    OP_CHECKADDFLOAT => float64_add(x, y)
-                    OP_CHECKSUBFLOAT => float64_sub(x, y)
-                    OP_CHECKMULFLOAT => float64_mul(x, y)
-                    _ => float64_div(x, y)
-                  },
-                )
-              } else {
-                prim_fail = 2
-              }
-            OP_CHECKFLOATOFINT63 =>
-              if is_uint63(accu) {
-                pc += 1
-                accu = VFloat(float64_of_uint63(val_uint(accu)))
-              } else {
-                prim_fail = 1
-              }
-            OP_CHECKFLOATNORMFRMANTISSA =>
-              if is_double(accu) {
-                pc += 1
-                accu = val_long(float64_normfr_mantissa(val_double(accu)))
-              } else {
-                prim_fail = 1
-              }
-            OP_CHECKFRSHIFTEXP =>
-              if is_double(accu) {
-                pc += 1
-                let (m, e) = float64_frshiftexp(val_double(accu))
-                accu = vm_pair(VFloat(m), val_long(e))
-              } else {
-                prim_fail = 1
-              }
-            OP_CHECKLDSHIFTEXP =>
-              if is_double(accu) && is_uint63(stack[sp]) {
-                pc += 1
-                accu = VFloat(
-                  float64_ldshiftexp(val_double(accu), val_uint(stack[sp])),
-                )
-                sp += 1
-              } else {
-                prim_fail = 2
-              }
-            // OCaml primitives
-            OP_CHECKCAMLCALL2_1 =>
-              if !is_accu(accu) {
-                pc += 1
-                accu = vm_caml_call(
-                  caml_prim_index(global[code[pc]]),
-                  accu,
-                  stack[sp],
-                  crazy_val,
-                )
-                sp += 1
-                pc += 1
-              } else {
-                pc += code[pc]
-              }
-            OP_CHECKCAMLCALL1 =>
-              if !is_accu(accu) {
-                pc += 1
-                accu = vm_caml_call(
-                  caml_prim_index(global[code[pc]]),
-                  accu,
-                  crazy_val,
-                  crazy_val,
-                )
-                pc += 1
-              } else {
-                pc += code[pc]
-              }
-            OP_CHECKCAMLCALL2 =>
-              if !is_accu(accu) && !is_accu(stack[sp]) {
-                pc += 1
-                accu = vm_caml_call(
-                  caml_prim_index(global[code[pc]]),
-                  accu,
-                  stack[sp],
-                  crazy_val,
-                )
-                sp += 1
-                pc += 1
-              } else {
-                pc += code[pc]
-              }
-            OP_CHECKCAMLCALL3 | OP_CHECKCAMLCALL3_1 =>
-              if !is_accu(accu) &&
-                !is_accu(stack[sp]) &&
-                (op == OP_CHECKCAMLCALL3_1 || !is_accu(stack[sp + 1])) {
-                pc += 1
-                accu = vm_caml_call(
-                  caml_prim_index(global[code[pc]]),
-                  accu,
-                  stack[sp],
-                  stack[sp + 1],
-                )
-                sp += 2
-                pc += 1
-              } else {
-                pc += code[pc]
-              }
-            OP_STOP => {
-              vm_stack.sp = sp
-              return accu
+      OP_CHECKMULCINT63 =>
+        if is_uint63(accu) && is_uint63(stack[sp]) {
+          pc += 1
+          let (h, l) = uint63_mulc(val_uint(accu), val_uint(stack[sp]))
+          accu = vm_pair(val_long(h), val_long(l))
+          sp += 1
+        } else {
+          prim_fail = 2
+        }
+      OP_CHECKDIVINT63 =>
+        if is_uint63(accu) && is_uint63(stack[sp]) {
+          pc += 1
+          accu = val_long(uint63_div(val_uint(accu), val_uint(stack[sp])))
+          sp += 1
+        } else {
+          prim_fail = 2
+        }
+      OP_CHECKMODINT63 =>
+        if is_uint63(accu) && is_uint63(stack[sp]) {
+          pc += 1
+          accu = val_long(uint63_rem(val_uint(accu), val_uint(stack[sp])))
+          sp += 1
+        } else {
+          prim_fail = 2
+        }
+      OP_CHECKDIVSINT63 =>
+        if is_uint63(accu) && is_uint63(stack[sp]) {
+          pc += 1
+          accu = val_long(uint63_divs(val_uint(accu), val_uint(stack[sp])))
+          sp += 1
+        } else {
+          prim_fail = 2
+        }
+      OP_CHECKMODSINT63 =>
+        if is_uint63(accu) && is_uint63(stack[sp]) {
+          pc += 1
+          accu = val_long(uint63_rems(val_uint(accu), val_uint(stack[sp])))
+          sp += 1
+        } else {
+          prim_fail = 2
+        }
+      OP_CHECKDIVEUCLINT63 =>
+        if is_uint63(accu) && is_uint63(stack[sp]) {
+          pc += 1
+          let x = val_uint(accu)
+          let y = val_uint(stack[sp])
+          if y == 0L {
+            accu = vm_pair(stack[sp], accu)
+          } else {
+            accu = vm_pair(
+              val_long(uint63_div(x, y)),
+              val_long(uint63_rem(x, y)),
+            )
+          }
+          sp += 1
+        } else {
+          prim_fail = 2
+        }
+      OP_CHECKDIV21INT63 =>
+        if is_uint63(accu) && is_uint63(stack[sp]) && is_uint63(stack[sp + 1]) {
+          pc += 1
+          let (q, r) = uint63_div21(
+            val_uint(accu),
+            val_uint(stack[sp]),
+            val_uint(stack[sp + 1]),
+          )
+          accu = vm_pair(val_long(q), val_long(r))
+          sp += 2
+        } else {
+          prim_fail = 3
+        }
+      OP_CHECKLXORINT63
+      | OP_CHECKLORINT63
+      | OP_CHECKLANDINT63
+      | OP_CHECKLSLINT63
+      | OP_CHECKLSRINT63
+      | OP_CHECKASRINT63 =>
+        if is_uint63(accu) && is_uint63(stack[sp]) {
+          pc += 1
+          let x = val_uint(accu)
+          let y = val_uint(stack[sp])
+          let r = match op {
+            OP_CHECKLXORINT63 => uint63_l_xor(x, y)
+            OP_CHECKLORINT63 => uint63_l_or(x, y)
+            OP_CHECKLANDINT63 => uint63_l_and(x, y)
+            OP_CHECKLSLINT63 => uint63_l_sl(x, y)
+            OP_CHECKLSRINT63 => uint63_l_sr(x, y)
+            _ => uint63_a_sr(x, y)
+          }
+          accu = val_long(r)
+          sp += 1
+        } else {
+          prim_fail = 2
+        }
+      OP_CHECKADDMULDIVINT63 =>
+        if is_uint63(accu) && is_uint63(stack[sp]) && is_uint63(stack[sp + 1]) {
+          pc += 1
+          accu = val_long(
+            uint63_addmuldiv(
+              val_uint(accu),
+              val_uint(stack[sp]),
+              val_uint(stack[sp + 1]),
+            ),
+          )
+          sp += 2
+        } else {
+          prim_fail = 3
+        }
+      OP_CHECKEQINT63
+      | OP_CHECKLTINT63
+      | OP_CHECKLEINT63
+      | OP_CHECKLTSINT63
+      | OP_CHECKLESINT63 =>
+        if is_uint63(accu) && is_uint63(stack[sp]) {
+          pc += 1
+          let x = val_uint(accu)
+          let y = val_uint(stack[sp])
+          let b = match op {
+            OP_CHECKEQINT63 => x == y
+            OP_CHECKLTINT63 => uint63_lt(x, y)
+            OP_CHECKLEINT63 => uint63_le(x, y)
+            OP_CHECKLTSINT63 => uint63_lts(x, y)
+            _ => uint63_les(x, y)
+          }
+          accu = vm_bool(b)
+          sp += 1
+        } else {
+          prim_fail = 2
+        }
+      OP_CHECKCOMPAREINT63 | OP_CHECKCOMPARESINT63 =>
+        if is_uint63(accu) && is_uint63(stack[sp]) {
+          pc += 1
+          let x = val_uint(accu)
+          let y = val_uint(stack[sp])
+          if x == y {
+            accu = val_int(0)
+          } else {
+            let b = if op == OP_CHECKCOMPAREINT63 {
+              uint63_lt(x, y)
+            } else {
+              uint63_lts(x, y)
             }
-            _ => abort("Rocq VM: Fatal error: bad opcode")
+            accu = val_int(if b { 1 } else { 2 })
+          }
+          sp += 1
+        } else {
+          prim_fail = 2
+        }
+      OP_CHECKHEAD0INT63 | OP_CHECKTAIL0INT63 =>
+        if is_uint63(accu) {
+          pc += 1
+          let x = val_uint(accu)
+          accu = val_long(
+            if op == OP_CHECKHEAD0INT63 {
+              uint63_head0(x)
+            } else {
+              uint63_tail0(x)
+            },
+          )
+        } else {
+          prim_fail = 1
+        }
+      // Primitive floats
+      OP_CHECKOPPFLOAT
+      | OP_CHECKABSFLOAT
+      | OP_CHECKSQRTFLOAT
+      | OP_CHECKNEXTUPFLOAT
+      | OP_CHECKNEXTDOWNFLOAT
+      | OP_CHECKNEXTUPFLOATINPLACE
+      | OP_CHECKNEXTDOWNFLOATINPLACE =>
+        if is_double(accu) {
+          pc += 1
+          let x = val_double(accu)
+          let r = match op {
+            OP_CHECKOPPFLOAT => float64_opp(x)
+            OP_CHECKABSFLOAT => float64_abs(x)
+            OP_CHECKSQRTFLOAT => float64_sqrt(x)
+            OP_CHECKNEXTUPFLOAT | OP_CHECKNEXTUPFLOATINPLACE =>
+              float64_next_up(x)
+            _ => float64_next_down(x)
+          }
+          accu = VFloat(r)
+        } else {
+          prim_fail = 1
+        }
+      OP_CHECKEQFLOAT
+      | OP_CHECKLTFLOAT
+      | OP_CHECKLEFLOAT
+      | OP_CHECKEQUALFLOAT =>
+        if is_double(accu) && is_double(stack[sp]) {
+          pc += 1
+          let x = val_double(accu)
+          let y = val_double(stack[sp])
+          let b = match op {
+            OP_CHECKEQFLOAT => x == y
+            OP_CHECKLTFLOAT => x < y
+            OP_CHECKLEFLOAT => x <= y
+            _ =>
+              if x == y {
+                x != 0.0 || float64_sign(x) == float64_sign(y)
+              } else {
+                x != x && y != y
+              }
+          }
+          accu = vm_bool(b)
+          sp += 1
+        } else {
+          prim_fail = 2
+        }
+      OP_CHECKCOMPAREFLOAT =>
+        if is_double(accu) && is_double(stack[sp]) {
+          pc += 1
+          let x = val_double(accu)
+          let y = val_double(stack[sp])
+          sp += 1
+          accu = if x < y {
+            val_int(1)
+          } else if x > y {
+            val_int(2)
+          } else if x == y {
+            val_int(0)
+          } else {
+            val_int(3)
+          }
+        } else {
+          prim_fail = 2
+        }
+      OP_CHECKCLASSIFYFLOAT =>
+        if is_double(accu) {
+          pc += 1
+          accu = float_class_value(val_double(accu))
+        } else {
+          prim_fail = 1
+        }
+      OP_CHECKADDFLOAT
+      | OP_CHECKSUBFLOAT
+      | OP_CHECKMULFLOAT
+      | OP_CHECKDIVFLOAT =>
+        if is_double(accu) && is_double(stack[sp]) {
+          pc += 1
+          let x = val_double(accu)
+          let y = val_double(stack[sp])
+          sp += 1
+          accu = VFloat(
+            match op {
+              OP_CHECKADDFLOAT => float64_add(x, y)
+              OP_CHECKSUBFLOAT => float64_sub(x, y)
+              OP_CHECKMULFLOAT => float64_mul(x, y)
+              _ => float64_div(x, y)
+            },
+          )
+        } else {
+          prim_fail = 2
+        }
+      OP_CHECKFLOATOFINT63 =>
+        if is_uint63(accu) {
+          pc += 1
+          accu = VFloat(float64_of_uint63(val_uint(accu)))
+        } else {
+          prim_fail = 1
+        }
+      OP_CHECKFLOATNORMFRMANTISSA =>
+        if is_double(accu) {
+          pc += 1
+          accu = val_long(float64_normfr_mantissa(val_double(accu)))
+        } else {
+          prim_fail = 1
+        }
+      OP_CHECKFRSHIFTEXP =>
+        if is_double(accu) {
+          pc += 1
+          let (m, e) = float64_frshiftexp(val_double(accu))
+          accu = vm_pair(VFloat(m), val_long(e))
+        } else {
+          prim_fail = 1
+        }
+      OP_CHECKLDSHIFTEXP =>
+        if is_double(accu) && is_uint63(stack[sp]) {
+          pc += 1
+          accu = VFloat(
+            float64_ldshiftexp(val_double(accu), val_uint(stack[sp])),
+          )
+          sp += 1
+        } else {
+          prim_fail = 2
+        }
+      // OCaml primitives
+      OP_CHECKCAMLCALL2_1 =>
+        if !is_accu(accu) {
+          pc += 1
+          accu = vm_caml_call(
+            caml_prim_index(global[code[pc]]),
+            accu,
+            stack[sp],
+            crazy_val,
+          )
+          sp += 1
+          pc += 1
+        } else {
+          pc += code[pc]
+        }
+      OP_CHECKCAMLCALL1 =>
+        if !is_accu(accu) {
+          pc += 1
+          accu = vm_caml_call(
+            caml_prim_index(global[code[pc]]),
+            accu,
+            crazy_val,
+            crazy_val,
+          )
+          pc += 1
+        } else {
+          pc += code[pc]
+        }
+      OP_CHECKCAMLCALL2 =>
+        if !is_accu(accu) && !is_accu(stack[sp]) {
+          pc += 1
+          accu = vm_caml_call(
+            caml_prim_index(global[code[pc]]),
+            accu,
+            stack[sp],
+            crazy_val,
+          )
+          sp += 1
+          pc += 1
+        } else {
+          pc += code[pc]
+        }
+      OP_CHECKCAMLCALL3 | OP_CHECKCAMLCALL3_1 =>
+        if !is_accu(accu) &&
+          !is_accu(stack[sp]) &&
+          (op == OP_CHECKCAMLCALL3_1 || !is_accu(stack[sp + 1])) {
+          pc += 1
+          accu = vm_caml_call(
+            caml_prim_index(global[code[pc]]),
+            accu,
+            stack[sp],
+            stack[sp + 1],
+          )
+          sp += 2
+          pc += 1
+        } else {
+          pc += code[pc]
+        }
+      OP_STOP => {
+        vm_stack.sp = sp
+        return accu
+      }
+      _ => abort("Rocq VM: Fatal error: bad opcode")
     }
     if prim_fail > 0 {
       // CheckPrimArgs failed: apply the primitive's constant (goto
@@ -1427,5 +1413,4 @@ fn vm_interprete_loop(
 
 ///|
 /// A pseudo-opcode for the [check_stack] label.
-const VM_CHECK_STACK : Int = 1000
-
+const VM_CHECK_STACK : Int32 = 1000

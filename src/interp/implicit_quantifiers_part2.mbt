@@ -18,7 +18,7 @@
 pub fn implicit_quantifiers_free_vars_of_constr_expr(
   c : ConstrExpr,
   l : @list.List[String],
-  bound? : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty(),
+  bound~ : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty(),
 ) -> @list.List[String] raise {
   iq_free_vars_aux(bound, l, c)
 }
@@ -54,8 +54,8 @@ fn iq_free_vars_aux(
       iq_free_vars_found(c.loc, @library.qualid_basename(qid), bdvars, l)
     _ => {
       let g : (String, @sorted_set.SortedSet[String]) -> @sorted_set.SortedSet[
-          String,
-        ] raise = (a, l) => l.insert(a)
+        String,
+      ] raise = (a, l) => l.insert(a)
       fold_constr_expr_with_binders(
         g,
         (bdvars, l, c) => iq_free_vars_aux(bdvars, l, c),
@@ -95,7 +95,7 @@ pub fn implicit_application(
   }
   match is_class {
     None => (ty, env)
-    Some((c, { loc, v: (id, par, inst) })) => {
+    Some((c, { loc, v: (id, par, inst), })) => {
       let fvs = implicit_quantifiers_free_vars_of_constr_expr(
         ty,
         @list.List([]),

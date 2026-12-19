@@ -315,7 +315,7 @@ fn ter_split(c : Char, s : String) -> Array[String] {
   if s.is_empty() {
     []
   } else {
-    s.split(String::make(1, c)).map(v => v.to_string()).to_array()
+    s.split(String::make(1, c)).map(v => v.to_owned()).to_array()
   }
 }
 

@@ -111,10 +111,10 @@ pub type LibraryName = @kernel.DirPath
 ///|
 /// [Declaremods.library_objects]: a library object is made of some
 /// substitutive objects and some "keep" and "escape" objects.
-pub struct LibraryObjects {
-  priv substobjs : Array[@library.LibObject]
-  priv keepobjs : @library.KeepObjects
-  priv escapeobjs : @library.EscapeObjects
+struct LibraryObjects {
+  substobjs : Array[@library.LibObject]
+  keepobjs : @library.KeepObjects
+  escapeobjs : @library.EscapeObjects
 }
 
 // ---------------------------------------------------------------------------

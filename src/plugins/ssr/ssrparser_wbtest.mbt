@@ -22,15 +22,12 @@ test "pr_mmod and pr_mult" {
 test "pr_index, check_index, mk_index" {
   inspect(ssrpa_test_show(pr_index(ArgArg(3))), content="3")
   inspect(ssrpa_test_show(pr_index(noindex)), content="")
-  inspect(
-    ssrpa_test_show(pr_index(ArgVar(@lib.CAst::make("n")))),
-    content="n",
-  )
+  inspect(ssrpa_test_show(pr_index(ArgVar(@lib.CAst::make("n")))), content="n")
   inspect(check_index(5), content="5")
-  let r = try Some(check_index(0)) catch { _ => None }
+  let r = Some(check_index(0)) catch { _ => None }
   assert_true(r is None)
   inspect(mk_index(ArgArg(4)) is ArgArg(4), content="true")
-  let r = try Some(mk_index(ArgArg(-1))) catch { _ => None }
+  let r = Some(mk_index(ArgArg(-1))) catch { _ => None }
   assert_true(r is None)
 }
 
@@ -70,7 +67,9 @@ test "pr_docc and pr_wgen" {
   let clr = @list.List([SsrHyp((None, "x"))])
   inspect(ssrpa_test_show(pr_wgen((clr, None))), content=" {x}")
   inspect(
-    ssrpa_test_show(pr_wgen((@list.List([]), Some(((Id_(SsrHyp((None, "y"))), "@"), None))))),
+    ssrpa_test_show(
+      pr_wgen((@list.List([]), Some(((Id_(SsrHyp((None, "y"))), "@"), None)))),
+    ),
     content=" @y",
   )
 }
@@ -98,22 +97,22 @@ test "pr_hpats and check_ssrhpats" {
   )
   inspect(ssrpa_test_show(pr_hpats(hp)), content="x/=")
   // binders XOR s-item
-  let r = try Some(
-      check_ssrhpats(
-        loc,
-        true,
-        @list.List([IPatId("x"), IPatId("y"), IPatSimpl(Simpl(-1))]),
-      ),
-    ) catch {
-      _ => None
-    }
+  let r = Some(
+    check_ssrhpats(
+      loc,
+      true,
+      @list.List([IPatId("x"), IPatId("y"), IPatSimpl(Simpl(-1))]),
+    ),
+  ) catch {
+    _ => None
+  }
   assert_true(r is None)
   // no s-item allowed without binders
-  let r = try Some(
-      check_ssrhpats(loc, false, @list.List([IPatId("x"), IPatSimpl(Nop)])),
-    ) catch {
-      _ => None
-    }
+  let r = Some(
+    check_ssrhpats(loc, false, @list.List([IPatId("x"), IPatSimpl(Nop)])),
+  ) catch {
+    _ => None
+  }
   assert_true(r is None)
   // a single pattern without binders
   let (((_, ipat), binders), _) = check_ssrhpats(
@@ -129,14 +128,13 @@ test "pr_hpats and check_ssrhpats" {
 test "pr_intros and the |- ipat helpers" {
   inspect(ssrpa_test_show(pr_intros(@lib.spc, @list.List([]))), content="")
   inspect(
-    ssrpa_test_show(pr_intros(@lib.mt, @list.List([IPatId("x"), IPatAnon(Drop)]))),
+    ssrpa_test_show(
+      pr_intros(@lib.mt, @list.List([IPatId("x"), IPatAnon(Drop)])),
+    ),
     content="=>x _",
   )
   let orpat = @list.List([@list.List([IPatId("a")]), @list.List([])])
-  inspect(
-    ssrpa_test_show(pr_iorpat(push_ipat_rewrite(orpat))),
-    content="-> a|",
-  )
+  inspect(ssrpa_test_show(pr_iorpat(push_ipat_rewrite(orpat))), content="-> a|")
   inspect(ssrpa_test_show(pr_iorpat(push_ipat_noop(orpat))), content="- a|")
   inspect(push_ipat_noop(@list.List([])).is_empty(), content="true")
 }
@@ -154,14 +152,16 @@ test "pr_ortacs and pr_hint" {
     @lib.str(s)
   }
 
-  let show = (l : @list.List[String?]) => ssrpa_test_show(
-    pr_ortacs(env, sigma, prt, l),
-  )
+  let show = (l : @list.List[String?]) => {
+    ssrpa_test_show(pr_ortacs(env, sigma, prt, l))
+  }
   inspect(show(@list.List([Some("a"), Some("b")])), content="a | b")
   inspect(show(@list.List([Some("a"), None])), content="a | ")
   inspect(show(@list.List([None, None])), content=" | ")
   inspect(
-    ssrpa_test_show(pr_hint(env, sigma, prt, (true, @list.List([Some("t"), None])))),
+    ssrpa_test_show(
+      pr_hint(env, sigma, prt, (true, @list.List([Some("t"), None]))),
+    ),
     content=(
       #| by [ t |  ]
     ),
@@ -181,7 +181,7 @@ test "ssrparser_int_of_string" {
   inspect(ssrparser_int_of_string("0x1f"), content="31")
   inspect(ssrparser_int_of_string("-2147483648"), content="-2147483648")
   for s in ["", "-", "12a", "2147483648", "_1"] {
-    let r = try Some(ssrparser_int_of_string(s)) catch { _ => None }
+    let r = Some(ssrparser_int_of_string(s)) catch { _ => None }
     assert_true(r is None, msg=s)
   }
 }
@@ -192,7 +192,7 @@ test "is_ssr_reserved, ssrparser_id_of_string" {
   inspect(is_ssr_reserved("x"), content="false")
   inspect(is_ssr_reserved("‗x"), content="false")
   inspect(ssrparser_id_of_string("foo"), content="foo")
-  let r = try Some(ssrparser_id_of_string("1x")) catch { _ => None }
+  let r = Some(ssrparser_id_of_string("1x")) catch { _ => None }
   assert_true(r is None)
 }
 
@@ -233,9 +233,14 @@ test "VoCodec round trip of ssripat values" {
     content=ssrpa_test_show(pr_ipats(ipats)),
   )
   let cl : (@list.List[Wgen], SsrClseq) = (@list.List([]), InAllHyps)
-  let cl2 : (@list.List[Wgen], SsrClseq) = @clib.vo_of_bytes(@clib.vo_to_bytes(cl))
+  let cl2 : (@list.List[Wgen], SsrClseq) = @clib.vo_of_bytes(
+    @clib.vo_to_bytes(cl),
+  )
   assert_true(cl2.1 == InAllHyps)
-  let fmt : SsrFwdFmt = (FwdHint("have", true), @list.List([BFrec(true, false), BFdecl(2)]))
+  let fmt : SsrFwdFmt = (
+    FwdHint("have", true),
+    @list.List([BFrec(true, false), BFdecl(2)]),
+  )
   let fmt2 : SsrFwdFmt = @clib.vo_of_bytes(@clib.vo_to_bytes(fmt))
   assert_true(fmt2.0 == fmt.0 && fmt2.1 == fmt.1)
 }

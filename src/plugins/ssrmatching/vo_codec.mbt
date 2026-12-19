@@ -8,7 +8,7 @@
 // closures and is never stored upstream either).
 
 ///|
-pub impl @clib.VoCodec for Cpattern with vo_encode(self, w) {
+pub impl @clib.VoCodec for Cpattern with fn vo_encode(self, w) {
   @clib.vo_encode(self.kind, w)
   @clib.vo_encode(self.pattern, w)
   match self.interpretation {
@@ -21,8 +21,8 @@ pub impl @clib.VoCodec for Cpattern with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Cpattern with vo_decode(r) {
+pub impl @clib.VoCodec for Cpattern with fn vo_decode(r) {
   let kind = @clib.vo_decode(r)
   let pattern = @clib.vo_decode(r)
-  { kind, pattern, interpretation: None }
+  { kind, pattern, interpretation: None, }
 }

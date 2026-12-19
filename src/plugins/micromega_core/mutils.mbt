@@ -30,16 +30,16 @@
 
 ///|
 /// [ISet.pp]
-pub fn iset_pp(o : StringBuilder, s : @sorted_set.SortedSet[Int]) -> Unit {
+pub fn iset_pp(o : StringBuilder, s : @sorted_set.SortedSet[Int32]) -> Unit {
   s.each(i => o.write_string("\{i} "))
 }
 
 ///|
 /// [IMap.from k m]: the bindings of [m] whose key is at least [k].
 pub fn[V] imap_from(
-  k : Int,
-  m : @sorted_map.SortedMap[Int, V],
-) -> @sorted_map.SortedMap[Int, V] {
+  k : Int32,
+  m : @sorted_map.SortedMap[Int32, V],
+) -> @sorted_map.SortedMap[Int32, V] {
   m.filter((i, _) => i > k - 1)
 }
 
@@ -83,8 +83,15 @@ pub fn[A] finally_(f : () -> A raise, rst : () -> Unit raise) -> A raise {
 
 ///|
 /// [all_pairs]
-pub fn[A, B] all_pairs(f : (A, A) -> B raise?, l : @list.List[A]) -> @list.List[B] raise? {
-  fn pair_with(acc : @list.List[B], e : A, l : @list.List[A]) -> @list.List[B] raise? {
+pub fn[A, B] all_pairs(
+  f : (A, A) -> B raise?,
+  l : @list.List[A],
+) -> @list.List[B] raise? {
+  fn pair_with(
+    acc : @list.List[B],
+    e : A,
+    l : @list.List[A],
+  ) -> @list.List[B] raise? {
     l.fold(init=acc, (acc, x) => acc.prepend(f(e, x)))
   }
   fn xpairs(acc : @list.List[B], l : @list.List[A]) -> @list.List[B] raise? {
@@ -151,7 +158,10 @@ pub fn[A, B] extract_all(
 
 ///|
 /// [simplify]
-pub fn[A] simplify(f : (A) -> A? raise?, sys : @list.List[A]) -> @list.List[A]? raise? {
+pub fn[A] simplify(
+  f : (A) -> A? raise?,
+  sys : @list.List[A],
+) -> @list.List[A]? raise? {
   let (sysp, b) = sys.fold(init=(@list.List([]), false), (acc, c) => {
     let (sysp, b) = acc
     match f(c) {
@@ -173,15 +183,20 @@ pub fn[A, B] generate_acc(
   acc : @list.List[B],
   sys : @list.List[A],
 ) -> @list.List[B] raise? {
-  sys.fold(init=acc, (sysp, c) => match f(c) {
-    None => sysp
-    Some(cp) => sysp.prepend(cp)
+  sys.fold(init=acc, (sysp, c) => {
+    match f(c) {
+      None => sysp
+      Some(cp) => sysp.prepend(cp)
+    }
   })
 }
 
 ///|
 /// [generate]
-pub fn[A, B] generate(f : (A) -> B? raise?, sys : @list.List[A]) -> @list.List[B] raise? {
+pub fn[A, B] generate(
+  f : (A) -> B? raise?,
+  sys : @list.List[A],
+) -> @list.List[B] raise? {
   generate_acc(f, @list.List([]), sys)
 }
 
@@ -238,7 +253,7 @@ pub enum CoqToCaml {}
 
 ///|
 /// [CoqToCaml.nat]
-pub fn CoqToCaml::nat(n : Nat) -> Int {
+pub fn CoqToCaml::nat(n : Nat) -> Int32 {
   let mut n = n
   let mut acc = 0
   while n is S(p) {
@@ -250,7 +265,7 @@ pub fn CoqToCaml::nat(n : Nat) -> Int {
 
 ///|
 /// [CoqToCaml.positive]
-pub fn CoqToCaml::positive(p : Positive) -> Int {
+pub fn CoqToCaml::positive(p : Positive) -> Int32 {
   match p {
     XH => 1
     XI(p) => 1 + 2 * CoqToCaml::positive(p)
@@ -260,7 +275,7 @@ pub fn CoqToCaml::positive(p : Positive) -> Int {
 
 ///|
 /// [CoqToCaml.n]
-pub fn CoqToCaml::n(nt : N) -> Int {
+pub fn CoqToCaml::n(nt : N) -> Int32 {
   match nt {
     N0 => 0
     Npos(p) => CoqToCaml::positive(p)
@@ -269,7 +284,7 @@ pub fn CoqToCaml::n(nt : N) -> Int {
 
 ///|
 /// [CoqToCaml.index]
-pub fn CoqToCaml::index(i : Positive) -> Int {
+pub fn CoqToCaml::index(i : Positive) -> Int32 {
   match i {
     XH => 1
     XI(i) => 1 + 2 * CoqToCaml::index(i)
@@ -299,7 +314,7 @@ pub fn CoqToCaml::z_big_int(x : Z) -> @bigint.BigInt {
 
 ///|
 /// [CoqToCaml.z]
-pub fn CoqToCaml::z(x : Z) -> Int {
+pub fn CoqToCaml::z(x : Z) -> Int32 {
   match x {
     Z0 => 0
     Zpos(p) => CoqToCaml::index(p)
@@ -320,7 +335,7 @@ pub enum CamlToCoq {}
 
 ///|
 /// [CamlToCoq.nat]
-pub fn CamlToCoq::nat(n : Int) -> Nat {
+pub fn CamlToCoq::nat(n : Int32) -> Nat {
   // [let rec nat = function 0 -> O | n -> S (nat (n - 1))] (loops on
   // negative numbers, as upstream)
   let mut acc = O
@@ -334,7 +349,7 @@ pub fn CamlToCoq::nat(n : Int) -> Nat {
 
 ///|
 /// [CamlToCoq.positive]
-pub fn CamlToCoq::positive(n : Int) -> Positive {
+pub fn CamlToCoq::positive(n : Int32) -> Positive {
   if n == 1 {
     XH
   } else if (n & 1) == 1 {
@@ -346,7 +361,7 @@ pub fn CamlToCoq::positive(n : Int) -> Positive {
 
 ///|
 /// [CamlToCoq.n]
-pub fn CamlToCoq::n(nt : Int) -> N {
+pub fn CamlToCoq::n(nt : Int32) -> N {
   if nt < 0 {
     abort("assert false")
   } else if nt == 0 {
@@ -358,7 +373,7 @@ pub fn CamlToCoq::n(nt : Int) -> N {
 
 ///|
 /// [CamlToCoq.index]
-pub fn CamlToCoq::index(n : Int) -> Positive {
+pub fn CamlToCoq::index(n : Int32) -> Positive {
   if n == 1 {
     XH
   } else if (n & 1) == 1 {
@@ -370,7 +385,7 @@ pub fn CamlToCoq::index(n : Int) -> Positive {
 
 ///|
 /// [CamlToCoq.z]
-pub fn CamlToCoq::z(x : Int) -> Z {
+pub fn CamlToCoq::z(x : Int32) -> Z {
   if x == 0 {
     Z0
   } else if x > 0 {
@@ -411,7 +426,10 @@ pub fn CamlToCoq::bigint(x : @bigint.BigInt) -> Z {
 ///|
 /// [CamlToCoq.q]
 pub fn CamlToCoq::q(n : @zarith.Q) -> Q {
-  { qnum: CamlToCoq::bigint(n.num()), qden: CamlToCoq::positive_big_int(n.den()) }
+  {
+    qnum: CamlToCoq::bigint(n.num()),
+    qden: CamlToCoq::positive_big_int(n.den()),
+  }
 }
 
 ///|
@@ -420,7 +438,7 @@ pub enum Cmp {}
 
 ///|
 /// [Cmp.compare_lexical]
-pub fn Cmp::compare_lexical(l : @list.List[() -> Int raise?]) -> Int raise? {
+pub fn Cmp::compare_lexical(l : @list.List[() -> Int32 raise?]) -> Int32 raise? {
   match l {
     Empty => 0 // Equal
     More(f, tail=l) => {
@@ -437,10 +455,10 @@ pub fn Cmp::compare_lexical(l : @list.List[() -> Int raise?]) -> Int raise? {
 ///|
 /// [Cmp.compare_list]
 pub fn[A] Cmp::compare_list(
-  cmp : (A, A) -> Int raise?,
+  cmp : (A, A) -> Int32 raise?,
   l1 : @list.List[A],
   l2 : @list.List[A],
-) -> Int raise? {
+) -> Int32 raise? {
   match (l1, l2) {
     (Empty, Empty) => 0
     (Empty, _) => -1
@@ -462,19 +480,19 @@ pub enum Tag {}
 
 ///|
 /// [Tag.from]
-pub fn Tag::from(i : Int) -> Int {
+pub fn Tag::from(i : Int32) -> Int32 {
   i
 }
 
 ///|
 /// [Tag.next]
-pub fn Tag::next(i : Int) -> Int {
+pub fn Tag::next(i : Int32) -> Int32 {
   i + 1
 }
 
 ///|
 /// [Tag.max]
-pub fn Tag::max(i : Int, j : Int) -> Int {
+pub fn Tag::max(i : Int32, j : Int32) -> Int32 {
   if i >= j {
     i
   } else {
@@ -484,25 +502,25 @@ pub fn Tag::max(i : Int, j : Int) -> Int {
 
 ///|
 /// [Tag.pp]
-pub fn Tag::pp(o : StringBuilder, i : Int) -> Unit {
+pub fn Tag::pp(o : StringBuilder, i : Int32) -> Unit {
   o.write_string(i.to_string())
 }
 
 ///|
 /// [Tag.compare]
-pub fn Tag::compare(i : Int, j : Int) -> Int {
+pub fn Tag::compare(i : Int32, j : Int32) -> Int32 {
   i.compare(j)
 }
 
 ///|
 /// [Tag.to_int]
-pub fn Tag::to_int(x : Int) -> Int {
+pub fn Tag::to_int(x : Int32) -> Int32 {
   x
 }
 
 ///|
 /// [TagSet]
-pub type TagSet = @sorted_set.SortedSet[Int]
+pub type TagSet = @sorted_set.SortedSet[Int32]
 
 ///|
 /// [McPrinter]
@@ -679,7 +697,7 @@ pub enum McHash {}
 
 ///|
 /// [Hash.int_of_eq_op1]
-pub fn McHash::int_of_eq_op1(o : Op1) -> Int {
+pub fn McHash::int_of_eq_op1(o : Op1) -> Int32 {
   match o {
     Equal => 0
     NonEqual => 1
@@ -690,7 +708,7 @@ pub fn McHash::int_of_eq_op1(o : Op1) -> Int {
 
 ///|
 /// [Hash.int_of_eq_op2]
-pub fn McHash::int_of_eq_op2(o : Op2) -> Int {
+pub fn McHash::int_of_eq_op2(o : Op2) -> Int32 {
   match o {
     OpEq => 0
     OpNEq => 1
@@ -715,7 +733,7 @@ pub fn McHash::eq_op2(o1 : Op2, o2 : Op2) -> Bool {
 
 ///|
 /// [Hash.hash_op1]
-pub fn McHash::hash_op1(h : Int, o : Op1) -> Int {
+pub fn McHash::hash_op1(h : Int32, o : Op1) -> Int32 {
   @clib.Combine::combine(h, McHash::int_of_eq_op1(o))
 }
 
@@ -774,7 +792,11 @@ pub fn[A, B] McHash::eq_pair(
 
 ///|
 /// [Hash.hash_pol]
-pub fn[C] McHash::hash_pol(helt : (Int, C) -> Int, acc : Int, p : Pol[C]) -> Int {
+pub fn[C] McHash::hash_pol(
+  helt : (Int32, C) -> Int32,
+  acc : Int32,
+  p : Pol[C],
+) -> Int32 {
   match p {
     Pc(c) => helt(@clib.Combine::combine(acc, 1), c)
     Pinj(p, c) =>
@@ -805,34 +827,34 @@ pub fn[C] McHash::hash_pol(helt : (Int, C) -> Int, acc : Int, p : Pol[C]) -> Int
 ///|
 /// [Hash.hash_pair]
 pub fn[A, B] McHash::hash_pair(
-  h1 : (Int, A) -> Int,
-  h2 : (Int, B) -> Int,
-  h : Int,
+  h1 : (Int32, A) -> Int32,
+  h2 : (Int32, B) -> Int32,
+  h : Int32,
   e : (A, B),
-) -> Int {
+) -> Int32 {
   h2(h1(h, e.0), e.1)
 }
 
 ///|
 /// [Hash.hash_elt]
-pub fn[A] McHash::hash_elt(f : (A) -> Int, h : Int, e : A) -> Int {
+pub fn[A] McHash::hash_elt(f : (A) -> Int32, h : Int32, e : A) -> Int32 {
   @clib.Combine::combine(h, f(e))
 }
 
 ///|
 /// [Hash.hash_string]
-pub fn McHash::hash_string(h : Int, e : String) -> Int {
+pub fn McHash::hash_string(h : Int32, e : String) -> Int32 {
   McHash::hash_elt(@clib.CString::hash, h, e)
 }
 
 ///|
 /// [Hash.hash_z]
-pub fn McHash::hash_z(h : Int, e : Z) -> Int {
+pub fn McHash::hash_z(h : Int32, e : Z) -> Int32 {
   McHash::hash_elt(CoqToCaml::z, h, e)
 }
 
 ///|
 /// [Hash.hash_q]
-pub fn McHash::hash_q(h : Int, e : Q) -> Int {
+pub fn McHash::hash_q(h : Int32, e : Q) -> Int32 {
   McHash::hash_elt(q => CoqToCaml::q_to_num(q).hash_q(), h, e)
 }

@@ -51,9 +51,9 @@ pub(all) enum StartsQuotation {
 
 ///|
 /// [keyword_state] ([ttree]): a trie annotated with the keywords.
-pub struct KeywordState {
-  priv node : (String, StartsQuotation)?
-  priv branch : @sorted_map.SortedMap[Char, KeywordState]
+struct KeywordState {
+  node : (String, StartsQuotation)?
+  branch : @sorted_map.SortedMap[Char, KeywordState]
 }
 
 ///|
@@ -655,13 +655,15 @@ fn comment_stop(ep : Int32) -> Unit raise {
         ep - 1
       }
     }
-    clexer_dbg(() => @lib.str("comment at chars ") +
+    clexer_dbg(() => {
+      @lib.str("comment at chars ") +
       @lib.int(bp) +
       @lib.str("-") +
       @lib.int(ep) +
       @lib.str(":") +
       @lib.fnl() +
-      @lib.str(current_s))
+      @lib.str(current_s)
+    })
     comments.val = comments.val.prepend(((bp, ep), current_s))
   }
   current_comment.reset()

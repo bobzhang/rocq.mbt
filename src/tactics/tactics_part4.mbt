@@ -28,7 +28,7 @@
 /// Continuation of the intro-pattern machinery: [tac thin bound patl].
 type Tac2IpatCont = (
   @list.List[@lib.CAst[String]],
-  Int?,
+  Int32?,
   @proofs.IntroPatterns,
 ) -> @engine.Tactic[Unit] raise
 
@@ -41,7 +41,7 @@ type Tac2IdTac = (String) -> @engine.Tactic[Unit] raise
 /// by Equality with [declare_intro_decomp_eq]).
 let tac2_intro_decomp_eq_function : Ref[
   (
-    (Int) -> @engine.Tactic[Unit] raise,
+    (Int32) -> @engine.Tactic[Unit] raise,
     (
       @kernel.Constr,
       @kernel.GlobRef,
@@ -57,7 +57,7 @@ let tac2_intro_decomp_eq_function : Ref[
 /// intro pattern (Equality does it at initialisation).
 pub fn declare_intro_decomp_eq(
   f : (
-    (Int) -> @engine.Tactic[Unit] raise,
+    (Int32) -> @engine.Tactic[Unit] raise,
     (
       @kernel.Constr,
       @kernel.GlobRef,
@@ -157,21 +157,21 @@ fn tac2_rewrite_hyp_then(
   id : String,
   tac : (@list.List[@lib.CAst[String]]) -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] {
-  let rew_on = (l2r : Bool, cl : @pretyping.Clause) => general_rewrite_clause(
-    l2r,
-    with_evars,
-    (@engine.mk_var(id), NoBindings),
-    cl,
-  )
-  let subst_on = (l2r : Bool, x : String, rhs : @kernel.Constr) => subst_one(
-    true,
-    x,
-    (id, rhs, l2r),
-  )
+  let rew_on = (l2r : Bool, cl : @pretyping.Clause) => {
+    general_rewrite_clause(
+      l2r,
+      with_evars,
+      (@engine.mk_var(id), NoBindings),
+      cl,
+    )
+  }
+  let subst_on = (l2r : Bool, x : String, rhs : @kernel.Constr) => {
+    subst_one(true, x, (id, rhs, l2r))
+  }
   let clear_var_and_eq = (id2 : String) => clear(@list.List([id2, id]))
-  let early_clear = (id2 : String, thin : @list.List[@lib.CAst[String]]) => thin.filter(
-    lid => lid.v != id2,
-  )
+  let early_clear = (id2 : String, thin : @list.List[@lib.CAst[String]]) => {
+    thin.filter(lid => lid.v != id2)
+  }
   @engine.Goal::enter(gl => {
     let env = gl.env()
     let sigma = gl.sigma()
@@ -191,7 +191,10 @@ fn tac2_rewrite_hyp_then(
           (subst_on(l2r, id2, lhs), early_clear(id2, thin))
         } else {
           (
-            tcl_then(rew_on(l2r, @pretyping.on_concl()), clear(@list.List([id]))),
+            tcl_then(
+              rew_on(l2r, @pretyping.on_concl()),
+              clear(@list.List([id])),
+            ),
             thin,
           )
         }
@@ -208,7 +211,10 @@ fn tac2_rewrite_hyp_then(
           )
         } else {
           (
-            tcl_then(rew_on(l2r, @pretyping.on_concl()), clear(@list.List([id]))),
+            tcl_then(
+              rew_on(l2r, @pretyping.on_concl()),
+              clear(@list.List([id])),
+            ),
             thin,
           )
         }
@@ -239,14 +245,14 @@ fn[C] tac2_collect_intro_names(
         IntroAndPattern(l) => @list.List([l])
         IntroOrPattern(ll) => ll
       }
-      ll.fold(init=(@sorted_set.SortedSet::empty(), @sorted_set.SortedSet::empty()), (
-        acc,
-        l,
-      ) => {
-        let (ids1b, ids2b) = acc
-        let (ids1, ids2) = tac2_collect_intro_names(l.concat(l2))
-        (ids1.union(ids1b), ids2.union(ids2b))
-      })
+      ll.fold(
+        init=(@sorted_set.SortedSet::empty(), @sorted_set.SortedSet::empty()),
+        (acc, l) => {
+          let (ids1b, ids2b) = acc
+          let (ids1, ids2) = tac2_collect_intro_names(l.concat(l2))
+          (ids1.union(ids1b), ids2.union(ids2b))
+        },
+      )
     }
     More({ v: IntroAction(IntroInjection(l)), .. }, tail=l2) =>
       tac2_collect_intro_names(l.concat(l2))
@@ -257,8 +263,12 @@ fn[C] tac2_collect_intro_names(
       (ids1, ids2.insert(id))
     }
     More(
-      { v: IntroNaming(IntroAnonymous) | IntroAction(IntroWildcard | IntroRewrite(_)), .. },
-      tail=l
+      {
+        v: IntroNaming(IntroAnonymous)
+        | IntroAction(IntroWildcard | IntroRewrite(_)),
+        ..
+      },
+      tail=l,
     ) => tac2_collect_intro_names(l)
     Empty => (@sorted_set.SortedSet::empty(), @sorted_set.SortedSet::empty())
   }
@@ -289,7 +299,7 @@ fn[C] tac2_check_name_unicity(
   match l {
     More({ v: IntroForthcoming(_), .. }, tail=l) =>
       tac2_check_name_unicity(env, ok, seen, l)
-    More({ loc, v: IntroNaming(IntroIdentifier(id)) }, tail=l) => {
+    More({ loc, v: IntroNaming(IntroIdentifier(id)), }, tail=l) => {
       let found = if ok.contains(id) {
         false
       } else {
@@ -322,7 +332,7 @@ fn[C] tac2_check_name_unicity(
         | IntroAction(IntroWildcard | IntroRewrite(_)),
         ..
       },
-      tail=l
+      tail=l,
     ) => tac2_check_name_unicity(env, ok, seen, l)
     Empty => ()
   }
@@ -354,12 +364,14 @@ fn[C] tac2_make_naming_action(
     // but we prefer to avoid it to avoid this kind of "ugly" names
     IntroWildcard =>
       NamingBasedOn("_H", avoid.union(tac2_explicit_all_intro_names(l)))
-    IntroApplyOn(_, { v: pat, loc }) =>
+    IntroApplyOn(_, { v: pat, loc, }) =>
       tac2_make_naming_pattern(loc?, avoid, l, pat)
     IntroOrAndPattern(_) | IntroInjection(_) | IntroRewrite(_) =>
       NamingAvoid(
         avoid.union(
-          tac2_explicit_intro_names(l.prepend(@lib.CAst::make(IntroAction(pat)))),
+          tac2_explicit_intro_names(
+            l.prepend(@lib.CAst::make(IntroAction(pat))),
+          ),
         ),
       )
   }
@@ -394,7 +406,7 @@ fn tac2_prepare_naming(
 }
 
 ///|
-fn tac2_fit_bound(n : Int, bound : Int?) -> Bool {
+fn tac2_fit_bound(n : Int32, bound : Int32?) -> Bool {
   match bound {
     None => true
     Some(n2) => n == n2
@@ -402,7 +414,7 @@ fn tac2_fit_bound(n : Int, bound : Int?) -> Bool {
 }
 
 ///|
-fn tac2_exceed_bound(n : Int, bound : Int?) -> Bool {
+fn tac2_exceed_bound(n : Int32, bound : Int32?) -> Bool {
   match bound {
     None => false
     Some(n2) => n >= n2
@@ -432,8 +444,8 @@ fn tac2_intro_patterns_core(
   ids : @list.List[String],
   thin : @list.List[@lib.CAst[String]],
   destopt : @proofs.MoveLocation[String],
-  bound : Int?,
-  n : Int,
+  bound : Int32?,
+  n : Int32,
   tac : (@list.List[String], @list.List[@lib.CAst[String]]) -> @engine.Tactic[
     Unit,
   ] raise,
@@ -454,7 +466,7 @@ fn tac2_intro_patterns_core(
         tac,
         @list.List([@lib.CAst::make(IntroNaming(IntroAnonymous))]),
       )
-    More({ loc, v: pat }, tail=l) => {
+    More({ loc, v: pat, }, tail=l) => {
       if tac2_exceed_bound(n, bound) {
         unexpected_extra_pattern(loc?, bound, pat)
       }
@@ -467,70 +479,74 @@ fn tac2_intro_patterns_core(
             dep=onlydeps,
             bound,
             n,
-            ids => tac2_intro_patterns_core(
-              with_evars,
-              avoid,
-              ids,
-              thin,
-              destopt,
-              bound,
-              n + ids.length(),
-              tac,
-              l,
-            ),
-          )
-        }
-        IntroAction(pat) => {
-          let naming = tac2_make_naming_action(avoid, l, pat)
-          tac_intro_then_gen(
-            naming,
-            destopt,
-            force=true,
-            dep=false,
-            id => tac2_intro_pattern_action(
-              loc?,
-              with_evars,
-              pat,
-              thin,
-              destopt,
-              (thin, bound2, patl) => tac2_intro_patterns_core(
+            ids => {
+              tac2_intro_patterns_core(
                 with_evars,
                 avoid,
                 ids,
                 thin,
                 destopt,
-                bound2,
-                0,
-                (ids, thin) => tac2_intro_patterns_core(
+                bound,
+                n + ids.length(),
+                tac,
+                l,
+              )
+            },
+          )
+        }
+        IntroAction(pat) => {
+          let naming = tac2_make_naming_action(avoid, l, pat)
+          tac_intro_then_gen(naming, destopt, force=true, dep=false, id => {
+            tac2_intro_pattern_action(
+              loc?,
+              with_evars,
+              pat,
+              thin,
+              destopt,
+              (thin, bound2, patl) => {
+                tac2_intro_patterns_core(
                   with_evars,
                   avoid,
                   ids,
                   thin,
                   destopt,
-                  bound,
-                  n + 1,
-                  tac,
-                  l,
-                ),
-                patl,
-              ),
+                  bound2,
+                  0,
+                  (ids, thin) => {
+                    tac2_intro_patterns_core(
+                      with_evars,
+                      avoid,
+                      ids,
+                      thin,
+                      destopt,
+                      bound,
+                      n + 1,
+                      tac,
+                      l,
+                    )
+                  },
+                  patl,
+                )
+              },
               id,
-            ),
-          )
+            )
+          })
         }
         IntroNaming(pat) => {
           let naming = tac2_make_naming(avoid, l, pat)
-          tac_intro_then_gen(naming, destopt, force=true, dep=false, id => tac2_intro_patterns_core(
-            with_evars,
-            avoid,
-            ids.prepend(id),
-            thin,
-            destopt,
-            bound,
-            n + 1,
-            tac,
-            l,
-          ))
+          tac_intro_then_gen(naming, destopt, force=true, dep=false, id => {
+            tac2_intro_patterns_core(
+              with_evars,
+              avoid,
+              ids.prepend(id),
+              thin,
+              destopt,
+              bound,
+              n + 1,
+              tac,
+              l,
+            )
+          })
         }
       }
     }
@@ -554,18 +570,15 @@ fn tac2_intro_pattern_action(
       tac2_intro_or_and_pattern(loc?, with_evars, ll, thin, tac, id)
     IntroInjection(l2) => tac2_intro_decomp_eq(loc?, l2, thin, tac, id)
     IntroRewrite(l2r) =>
-      tac2_rewrite_hyp_then(with_evars, thin, l2r, id, thin => tac(
-        thin,
-        None,
-        @list.List([]),
-      ))
-    IntroApplyOn({ loc: loc2, v: f }, { loc, v: pat }) => {
+      tac2_rewrite_hyp_then(with_evars, thin, l2r, id, thin => {
+        tac(thin, None, @list.List([]))
+      })
+    IntroApplyOn({ loc: loc2, v: f, }, { loc, v: pat, }) => {
       let naming = NamingMustBe(@lib.CAst::make(id, loc?))
       let tac_ipat = tac2_prepare_action(loc?, with_evars, destopt, pat)
-      let f = @engine.tcl_bind(tactic_of_delayed(f), c => @engine.tcl_unit((
-        c,
-        @proofs.Bindings::NoBindings,
-      )))
+      let f = @engine.tcl_bind(tactic_of_delayed(f), c => {
+        @engine.tcl_unit((c, @proofs.Bindings::NoBindings))
+      })
       tac2_apply_in_delayed_once(
         true,
         true,
@@ -595,26 +608,30 @@ fn tac2_prepare_action(
   match pat {
     IntroNaming(_) => _ => @engine.tcl_unit(())
     IntroAction(ipat) => {
-      let tac : Tac2IpatCont = (thin, bound, patl) => tac2_intro_patterns_core(
-        with_evars,
-        @sorted_set.SortedSet::empty(),
-        @list.List([]),
-        thin,
-        destopt,
-        bound,
-        0,
-        (_, l) => tac2_clear_wildcards(l),
-        patl,
-      )
-      id => tac2_intro_pattern_action(
-        loc?,
-        with_evars,
-        ipat,
-        @list.List([]),
-        destopt,
-        tac,
-        id,
-      )
+      let tac : Tac2IpatCont = (thin, bound, patl) => {
+        tac2_intro_patterns_core(
+          with_evars,
+          @sorted_set.SortedSet::empty(),
+          @list.List([]),
+          thin,
+          destopt,
+          bound,
+          0,
+          (_, l) => tac2_clear_wildcards(l),
+          patl,
+        )
+      }
+      id => {
+        tac2_intro_pattern_action(
+          loc?,
+          with_evars,
+          ipat,
+          @list.List([]),
+          destopt,
+          tac,
+          id,
+        )
+      }
     }
     IntroForthcoming(_) => one_intro_pattern_expected(loc?)
   }
@@ -624,7 +641,7 @@ fn tac2_prepare_action(
 fn tac2_intro_patterns_head_core(
   with_evars : Bool,
   destopt : @proofs.MoveLocation[String],
-  bound : Int?,
+  bound : Int32?,
   pat : @proofs.IntroPatterns,
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
@@ -648,7 +665,7 @@ fn tac2_intro_patterns_head_core(
 /// [intro_patterns_bound_to with_evars n destopt patt]
 pub fn intro_patterns_bound_to(
   with_evars : Bool,
-  n : Int,
+  n : Int32,
   destopt : @proofs.MoveLocation[String],
   pat : @proofs.IntroPatterns,
 ) -> @engine.Tactic[Unit] {
@@ -727,10 +744,10 @@ fn tac2_prepare_intros_opt(
         pat,
       )
     }
-    Some({ loc, v: IntroNaming(pat) as ipat }) =>
+    Some({ loc, v: IntroNaming(pat) as ipat, }) =>
       // "apply ... in H as id" needs to use id and H is kept iff id<>H
       (tac2_prepare_naming(loc?, pat), loc, ipat)
-    Some({ loc, v: IntroAction(pat) as ipat }) =>
+    Some({ loc, v: IntroAction(pat) as ipat, }) =>
       // "apply ... in H as pat" reuses H so that old H is always cleared
       (
         match dft {
@@ -765,9 +782,9 @@ fn tac2_ipat_of_name(na : @kernel.Name) -> @proofs.IntroPattern? {
 ///|
 fn tac2_head_ident(sigma : @engine.EvarMap, c : @kernel.Constr) -> String? {
   let c = @engine.decompose_app_e(
-    sigma,
-    @engine.decompose_lambda_decls(sigma, c).1,
-  ).0
+      sigma,
+      @engine.decompose_lambda_decls(sigma, c).1,
+    ).0
   if @engine.is_var(sigma, c) {
     tac2_dest_var_opt(sigma, c)
   } else {
@@ -777,7 +794,7 @@ fn tac2_head_ident(sigma : @engine.EvarMap, c : @kernel.Constr) -> String? {
 
 ///|
 fn tac2_general_apply_in(
-  respect_opaque? : Bool = false,
+  respect_opaque~ : Bool = false,
   with_delta : Bool,
   with_destruct : Bool,
   with_evars : Bool,
@@ -811,29 +828,33 @@ fn tac2_general_apply_in(
     guard arr.length() > 0 else { fail("sep_last") }
     let last = arr[arr.length() - 1]
     // We chain apply_in_once, ending with an intro pattern
-    let mut k : (String) -> @engine.Tactic[Unit] raise = id => tac2_apply_in_delayed_once(
-      respect_opaque~,
-      with_delta,
-      with_destruct,
-      with_evars,
-      naming,
-      id,
-      last,
-      id => tcl_then(ipat_tac(id), then_tac),
-    )
-    for i = arr.length() - 2; i >= 0; i = i - 1 {
-      let lem = arr[i]
-      let k0 = k
-      k = id2 => tac2_apply_in_delayed_once(
+    let mut k : (String) -> @engine.Tactic[Unit] raise = id => {
+      tac2_apply_in_delayed_once(
         respect_opaque~,
         with_delta,
         with_destruct,
         with_evars,
-        NamingMustBe(@lib.CAst::make(id)),
-        id2,
-        lem,
-        k0,
+        naming,
+        id,
+        last,
+        id => tcl_then(ipat_tac(id), then_tac),
       )
+    }
+    for i = arr.length() - 2; i >= 0; i = i - 1 {
+      let lem = arr[i]
+      let k0 = k
+      k = id2 => {
+        tac2_apply_in_delayed_once(
+          respect_opaque~,
+          with_delta,
+          with_destruct,
+          with_evars,
+          NamingMustBe(@lib.CAst::make(id)),
+          id2,
+          lem,
+          k0,
+        )
+      }
     }
     k(id)
   })
@@ -852,7 +873,7 @@ pub fn apply_in(
   ipat : @proofs.IntroPattern?,
 ) -> @engine.Tactic[Unit] {
   let lemmas = lemmas.map(kl => {
-    let (k, { loc, v: l }) = kl
+    let (k, { loc, v: l, }) = kl
     (k, @lib.CAst::make(@engine.tcl_unit(l), loc?))
   })
   tac2_general_apply_in(
@@ -934,7 +955,7 @@ fn tac2_letin_tac_gen(
     }
     let rel = @pretyping.relevance_of_term(env, sigma, c)
     let (sigma, (newcl, eq_tac)) = match with_eq {
-      Some((lr, { loc, v: ido })) => {
+      Some((lr, { loc, v: ido, })) => {
         let heq = match ido {
           IntroAnonymous =>
             tac_new_fresh_id(
@@ -969,7 +990,7 @@ fn tac2_letin_tac_gen(
           rel,
           c,
           t,
-          @engine.mk_letin({ name: Name(heq), relevance: r }, refl, eq, ccl),
+          @engine.mk_letin({ name: Name(heq), relevance: r, }, refl, eq, ccl),
         )
         let ans = (
           term,
@@ -990,7 +1011,10 @@ fn tac2_letin_tac_gen(
       None =>
         (
           sigma,
-          (@engine.mk_named_letin(sigma, id, rel, c, t, ccl), @engine.tcl_unit(())),
+          (
+            @engine.mk_named_letin(sigma, id, rel, c, t, ccl),
+            @engine.tcl_unit(()),
+          ),
         )
     }
     tcl_thenlist(
@@ -1048,10 +1072,12 @@ pub fn pose_tac(na : @kernel.Name, c : @kernel.Constr) -> @engine.Tactic[Unit] {
         let nhyps = hyps.push(ProofVar, NLocalDef(id, rel, c, t))
         let (sigma, ev) = @engine.new_pure_evar(relevance~, nhyps, sigma, concl)
         let inst = @engine.identity_subst_val(hyps)
-        let body = @engine.mk_evar((ev, @clib.SList::cons(@engine.mk_rel(1), inst)))
+        let body = @engine.mk_evar(
+          (ev, @clib.SList::cons(@engine.mk_rel(1), inst)),
+        )
         (
           sigma,
-          @engine.mk_letin({ name: Name(id), relevance: rel }, c, t, body),
+          @engine.mk_letin({ name: Name(id), relevance: rel, }, c, t, body),
         )
       }),
     )
@@ -1071,7 +1097,9 @@ pub fn letin_tac(
     let sigma = gl.sigma()
     let env = gl.env()
     let ccl = gl.concl()
-    let abs = @pretyping.AbstractionRequest::AbstractExact(id, c, ty, occs, true)
+    let abs = @pretyping.AbstractionRequest::AbstractExact(
+      id, c, ty, occs, true,
+    )
     let (id, _, depdecls, lastlhyp, ccl, res) = @pretyping.make_abstraction(
       env, sigma, ccl, abs,
     )
@@ -1103,11 +1131,7 @@ pub fn letin_pat_tac(
     let ccl = gl.concl()
     let check : (@kernel.Constr) -> Bool raise = _ => true
     let abs = @pretyping.AbstractionRequest::AbstractPattern(
-      false,
-      check,
-      id,
-      c,
-      occs,
+      false, check, id, c, occs,
     )
     let (id, _, depdecls, lastlhyp, ccl, res) = @pretyping.make_abstraction(
       env, sigma, ccl, abs,
@@ -1134,7 +1158,7 @@ pub fn letin_pat_tac(
 /// ("pose proof" if [by_tac] is [None], "assert"/"enough" otherwise).
 pub fn forward(
   b : Bool,
-  usetac : Option[@engine.Tactic[Unit]?],
+  usetac : @engine.Tactic[Unit]??,
   ipat : @proofs.IntroPattern?,
   c : @kernel.Constr,
 ) -> @engine.Tactic[Unit] {
@@ -1191,7 +1215,10 @@ pub fn forward(
 
 ///|
 /// [pose_proof x t] adds a new hypothesis [x : T] proved by [t].
-pub fn pose_proof(na : @kernel.Name, c : @kernel.Constr) -> @engine.Tactic[Unit] {
+pub fn pose_proof(
+  na : @kernel.Name,
+  c : @kernel.Constr,
+) -> @engine.Tactic[Unit] {
   forward(true, None, tac2_ipat_of_name(na), c)
 }
 
@@ -1233,7 +1260,7 @@ pub fn enough_by(
 ///|
 /// [Specialize.hole] (small code duplication with EClause upstream).
 priv struct Tac2Hole {
-  hole_evar : Int
+  hole_evar : Int32
   hole_deps : Bool
   hole_name : @kernel.Name
 }
@@ -1245,14 +1272,14 @@ fn tac2_specialize_make_evar_clause(
 ) -> @list.List[Tac2Hole] {
   fn clrec(
     holes : @list.List[Tac2Hole],
-    n : Int,
+    n : Int32,
     t : @kernel.Constr,
   ) -> @list.List[Tac2Hole] {
     match @engine.kind(sigma, t) {
       Cast(t, _, _) => clrec(holes, n, t)
       Prod(na, _, t2) => {
         let dep = !@engine.Vars::noccurn(sigma, 1, t2)
-        let hole = { hole_evar: n, hole_deps: dep, hole_name: na.name }
+        let hole = { hole_evar: n, hole_deps: dep, hole_name: na.name, }
         clrec(holes.prepend(hole), n + 1, t2)
       }
       LetIn(_, b, _, t) => clrec(holes, n, @engine.Vars::subst1(b, t))
@@ -1268,17 +1295,21 @@ fn tac2_specialize_make_evar_clause(
 fn tac2_specialize_evar_with_name(
   holes : @list.List[Tac2Hole],
   lid : @lib.CAst[String],
-) -> Int raise {
+) -> Int32 raise {
   let id = lid.v
-  let hole = holes.filter(h => match h.hole_name {
-    Anonymous => false
-    Name(id2) => id == id2
+  let hole = holes.filter(h => {
+    match h.hole_name {
+      Anonymous => false
+      Name(id2) => id == id2
+    }
   })
   match hole {
     Empty => {
-      let mvl = holes.filter_map(h => match h.hole_name {
-        Anonymous => None
-        Name(id) => Some(id)
+      let mvl = holes.filter_map(h => {
+        match h.hole_name {
+          Anonymous => None
+          Name(id) => Some(id)
+        }
       })
       explain_no_such_bound_variable(mvl, lid)
     }
@@ -1290,7 +1321,7 @@ fn tac2_specialize_evar_with_name(
 fn tac2_specialize_evar_of_binder(
   holes : @list.List[Tac2Hole],
   b : @proofs.QuantifiedHypothesis,
-) -> Int raise {
+) -> Int32 raise {
   match b {
     NamedHyp(s) => tac2_specialize_evar_with_name(holes, s)
     AnonHyp(n) => {
@@ -1306,17 +1337,19 @@ fn tac2_specialize_evar_of_binder(
 ///|
 fn tac2_specialize_solve_evar_clause(
   sigma : @engine.EvarMap,
-  unify : (@engine.EvarMap, Int, @kernel.Constr) -> @engine.EvarMap raise,
+  unify : (@engine.EvarMap, Int32, @kernel.Constr) -> @engine.EvarMap raise,
   holes : @list.List[Tac2Hole],
   b : @proofs.Bindings[@kernel.Constr],
 ) -> @engine.EvarMap raise {
   match b {
     NoBindings => sigma
     ImplicitBindings(largs) => {
-      let evs = holes.filter_map(h => if h.hole_deps {
-        Some(h.hole_evar)
-      } else {
-        None
+      let evs = holes.filter_map(h => {
+        if h.hole_deps {
+          Some(h.hole_evar)
+        } else {
+          None
+        }
       })
       let len = evs.length()
       if len == largs.length() {
@@ -1345,7 +1378,7 @@ fn tac2_specialize_solve_evar_clause(
 ///|
 fn tac2_specialize_unify_bindings(
   sigma : @engine.EvarMap,
-  unify : (@engine.EvarMap, Int, @kernel.Constr) -> @engine.EvarMap raise,
+  unify : (@engine.EvarMap, Int32, @kernel.Constr) -> @engine.EvarMap raise,
   ty : @kernel.Constr,
   b : @proofs.Bindings[@kernel.Constr],
 ) -> @engine.EvarMap raise {
@@ -1421,7 +1454,7 @@ pub fn specialize(
         let nty = @kernel.esubst_constr(subst, ty)
         // Solve holes with the provided bindings
         let holes_arr = holes.to_array()
-        let unify = (sigma : @engine.EvarMap, n : Int, c : @kernel.Constr) => {
+        let unify = (sigma : @engine.EvarMap, n : Int32, c : @kernel.Constr) => {
           // [List.nth holes n]: Invalid_argument / Failure "nth"
           if n < 0 {
             raise @clib.InvalidArgument("List.nth")
@@ -1449,14 +1482,16 @@ pub fn specialize(
           c,
           args.map(c => @kernel.esubst_constr(subst, c)),
         )
-        fn lift_set(s : @sorted_set.SortedSet[Int]) -> @sorted_set.SortedSet[Int] {
-          s.fold(init=@sorted_set.SortedSet::empty(), (accu, n) => accu.insert(
-            n - 1,
-          ))
+        fn lift_set(
+          s : @sorted_set.SortedSet[Int32],
+        ) -> @sorted_set.SortedSet[Int32] {
+          s.fold(init=@sorted_set.SortedSet::empty(), (accu, n) => {
+            accu.insert(n - 1)
+          })
         }
 
         fn rebuild(
-          rels : @sorted_set.SortedSet[Int],
+          rels : @sorted_set.SortedSet[Int32],
           ctx : @list.List[@kernel.RelDecl],
           c : @kernel.Constr,
           ty : @kernel.Constr,
@@ -1464,8 +1499,7 @@ pub fn specialize(
           match ctx {
             Empty => (c, ty)
             More(decl, tail=ctx) => {
-              let (c, ty, rels) = if !decl.is_local_assum() ||
-                rels.contains(1) {
+              let (c, ty, rels) = if !decl.is_local_assum() || rels.contains(1) {
                 // We always keep let bindings
                 let rels = lift_set(rels.remove(1))
                 let rels = match decl {
@@ -1500,9 +1534,9 @@ pub fn specialize(
       }
     }
     let head = @engine.decompose_app_e(
-      sigma,
-      @engine.decompose_lambda_decls(sigma, c).1,
-    ).0
+        sigma,
+        @engine.decompose_lambda_decls(sigma, c).1,
+      ).0
     let tac = match @engine.kind(sigma, head) {
       Var(id) if @proofs.pf_ids_of_hyps(gl).contains(id) => {
         // Like assert (id:=id args) but with the concept of specialization

@@ -70,7 +70,8 @@ test "registration: import categories and debug flag of top-level lets" {
     .split(",")
     .map(s => s.to_owned())
     .collect()
-  for name in [
+  for
+    name in [
       "vernacinterp", "dynlink", "mltop-init", "proof-using", "indschemes",
     ] {
     assert_true(flags.contains(name) || flags.contains("-" + name), msg=name)

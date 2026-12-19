@@ -31,7 +31,7 @@
 //   ones).
 
 ///|
-pub impl @clib.VoCodec for AstGlobEnv with vo_encode(self, w) {
+pub impl @clib.VoCodec for AstGlobEnv with fn vo_encode(self, w) {
   @clib.vo_encode(self.ast_ltacvars, w)
   if !self.ast_extra.is_empty() {
     abort(
@@ -50,7 +50,7 @@ pub impl @clib.VoCodec for AstGlobEnv with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for AstGlobEnv with vo_decode(r) {
+pub impl @clib.VoCodec for AstGlobEnv with fn vo_decode(r) {
   let ast_ltacvars = @clib.vo_decode(r)
   let intern_ids = @clib.vo_decode(r)
   let qbinders = @clib.vo_decode(r)
@@ -60,14 +60,14 @@ pub impl @clib.VoCodec for AstGlobEnv with vo_decode(r) {
     ast_extra: @interp.Store::empty(),
     ast_intern_sign: {
       intern_ids,
-      intern_univs: { qbinders, ubinders },
+      intern_univs: { qbinders, ubinders, },
       notation_variable_status: @sorted_map.SortedMap::empty(),
     },
   }
 }
 
 ///|
-pub impl @clib.VoCodec for AstClosureTerm with vo_encode(self, w) {
+pub impl @clib.VoCodec for AstClosureTerm with fn vo_encode(self, w) {
   @clib.vo_encode(self.body, w)
   @clib.vo_encode(self.glob_env, w)
   match self.interp_env {
@@ -81,15 +81,15 @@ pub impl @clib.VoCodec for AstClosureTerm with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for AstClosureTerm with vo_decode(r) {
+pub impl @clib.VoCodec for AstClosureTerm with fn vo_decode(r) {
   let body = @clib.vo_decode(r)
   let glob_env = @clib.vo_decode(r)
   let annotation = @clib.vo_decode(r)
-  { body, glob_env, interp_env: None, annotation }
+  { body, glob_env, interp_env: None, annotation, }
 }
 
 ///|
-pub impl @clib.VoCodec for TacticGrammarObj with vo_encode(self, w) {
+pub impl @clib.VoCodec for TacticGrammarObj with fn vo_encode(self, w) {
   let TacticGrammarObj((key, body, parule)) = self
   @clib.vo_encode(key, w)
   @clib.vo_encode(body, w)
@@ -98,18 +98,18 @@ pub impl @clib.VoCodec for TacticGrammarObj with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for TacticGrammarObj with vo_decode(r) {
+pub impl @clib.VoCodec for TacticGrammarObj with fn vo_decode(r) {
   let key = @clib.vo_decode(r)
   let body = @clib.vo_decode(r)
   let pptac_level = @clib.vo_decode(r)
   let pptac_prods = @clib.vo_decode(r)
-  TacticGrammarObj((key, body, { pptac_level, pptac_prods }))
+  TacticGrammarObj((key, body, { pptac_level, pptac_prods, }))
 }
 
 ///|
 /// OCaml's [int_of_string] on the integers printed by
 /// [NumTok.Signed.to_string] (see the header).
-fn ssrparser_int_of_string(s : String) -> Int raise {
+fn ssrparser_int_of_string(s : String) -> Int32 raise {
   let fail_ = () => Failure("int_of_string")
   let chars = s.to_array()
   let n = chars.length()
@@ -120,7 +120,9 @@ fn ssrparser_int_of_string(s : String) -> Int raise {
     i = i + 1
   }
   let mut base = 10
-  if i + 1 < n && chars[i] == '0' && (chars[i + 1] == 'x' || chars[i + 1] == 'X') {
+  if i + 1 < n &&
+    chars[i] == '0' &&
+    (chars[i + 1] == 'x' || chars[i + 1] == 'X') {
     base = 16
     i = i + 2
   }

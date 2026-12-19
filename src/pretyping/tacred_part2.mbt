@@ -160,10 +160,7 @@ pub fn hnf_constr(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> @kernel.Constr raise {
-  let c = tacred_whd_simpl_orelse_delta_but_fix(env, sigma, (
-    c,
-    @list.List([]),
-  ))
+  let c = tacred_whd_simpl_orelse_delta_but_fix(env, sigma, (c, @list.List([])))
   clos_norm_flags(@kernel.red_betaiota, env, sigma, c)
 }
 
@@ -175,10 +172,12 @@ fn tacred_whd_simpl_with_reds(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> @kernel.Constr raise {
-  let (hd, args) = tacred_whd_simpl_stack(infos, env, sigma, (
-    c,
-    @list.List([]),
-  ))
+  let (hd, args) = tacred_whd_simpl_stack(
+    infos,
+    env,
+    sigma,
+    (c, @list.List([])),
+  )
   @engine.applist(hd, args)
 }
 
@@ -201,25 +200,28 @@ pub fn simpl(
   c : @kernel.Constr,
 ) -> @kernel.Constr raise {
   let infos = tacred_make_simpl_infos(tacred_make_simpl_reds(env))
-  let push : (@kernel.RelDecl, @kernel.Env) -> @kernel.Env raise = (d, env) => @engine.push_rel(
-    d, env,
-  )
+  let push : (@kernel.RelDecl, @kernel.Env) -> @kernel.Env raise = (d, env) => {
+    @engine.push_rel(d, env)
+  }
   fn strongrec(env : @kernel.Env, t : @kernel.Constr) -> @kernel.Constr raise {
     // (not in upstream: deep applications by a loop)
-    let node = (t : @kernel.Constr) => @engine.map_constr_with_full_binders(
-      env,
+    let node = (t : @kernel.Constr) => {
+      @engine.map_constr_with_full_binders(env, sigma, push, strongrec, env, t)
+    }
+    let t = @engine.kind(
       sigma,
-      push,
-      strongrec,
-      env,
-      t,
+      tacred_whd_simpl_with_reds(infos, env, sigma, t),
     )
-    let t = @engine.kind(sigma, tacred_whd_simpl_with_reds(infos, env, sigma, t))
     match t {
       App(_) =>
         @kernel.map_app_spine_pre(
           t,
-          t => @engine.kind(sigma, tacred_whd_simpl_with_reds(infos, env, sigma, t)),
+          t => {
+            @engine.kind(
+              sigma,
+              tacred_whd_simpl_with_reds(infos, env, sigma, t),
+            )
+          },
           t => strongrec(env, t),
           node,
         )
@@ -312,7 +314,7 @@ priv struct TacredContextState {
 /// [traverse] of [e_contextually]
 fn tacred_ctx_traverse(
   st : TacredContextState,
-  nested : Int?,
+  nested : Int32?,
   envc : (@kernel.Env, ConstrPattern),
   t : @kernel.Constr,
 ) -> @kernel.Constr raise {
@@ -371,7 +373,7 @@ fn tacred_ctx_traverse(
 /// [traverse_below] of [e_contextually]
 fn tacred_ctx_traverse_below(
   st : TacredContextState,
-  nested : Int?,
+  nested : Int32?,
   envc : (@kernel.Env, ConstrPattern),
   t : @kernel.Constr,
 ) -> @kernel.Constr raise {
@@ -415,7 +417,7 @@ pub fn e_contextually(
       count: initialize_occurrence_counter(occs),
       // FIXME (upstream): we do suspicious things with this evarmap
       evd: sigma,
-      changed: { val: false },
+      changed: { val: false, },
     }
     let t2 = tacred_ctx_traverse(st, None, (env, c), t)
     check_used_occurrences(st.count)
@@ -435,14 +437,16 @@ pub fn contextually(
   f : (PatvarMap) -> (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise,
 ) -> (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise {
   let f2 = (subst : PatvarMap) => {
-    let g : ChangeFunction = (env, sigma, t) => Changed(
-      (sigma, f(subst)(env, sigma, t)),
-    )
+    let g : ChangeFunction = (env, sigma, t) => {
+      Changed((sigma, f(subst)(env, sigma, t)))
+    }
     g
   }
-  (env, sigma, t) => match e_contextually(byhead, occs, f2)(env, sigma, t) {
-    Changed((_, t)) => t
-    NoChange => t
+  (env, sigma, t) => {
+    match e_contextually(byhead, occs, f2)(env, sigma, t) {
+      Changed((_, t)) => t
+      NoChange => t
+    }
   }
 }
 
@@ -464,13 +468,15 @@ fn tacred_match_value_constr_evaluable_ref(
     (Proj(p, r, c), EvalProjectionRef(p2)) if p.repr == p2 =>
       Some(() => @engine.mk_proj(p.unfold(), r, c))
     (Var(id), EvalVarRef(id2)) if id == id2 =>
-      Some(() => match @engine.lookup_named(id, env) {
-        Some(d) =>
-          match d.get_value() {
-            Some(v) => v
-            None => abort("Option.get")
-          }
-        None => raise @library.NotFound
+      Some(() => {
+        match @engine.lookup_named(id, env) {
+          Some(d) =>
+            match d.get_value() {
+              Some(v) => v
+              None => abort("Option.get")
+            }
+          None => raise @library.NotFound
+        }
       })
     _ => None
   }
@@ -484,8 +490,10 @@ fn tacred_substlin(
   evalref : EvaluableRef,
   occs : Occurrences,
   c : @kernel.Constr,
-) -> (Int, @kernel.Constr) raise {
-  let count : Ref[OccurrencesCount] = { val: initialize_occurrence_counter(occs) }
+) -> (Int32, @kernel.Constr) raise {
+  let count : Ref[OccurrencesCount] = {
+    val: initialize_occurrence_counter(occs),
+  }
   let unit_binder : (@kernel.RelDecl, Unit) -> Unit raise = (_, _) => ()
   fn substrec(u : Unit, c : @kernel.Constr) -> @kernel.Constr raise {
     if occurrences_done(count.val) {
@@ -543,11 +551,7 @@ fn tacred_string_of_evaluable_ref(
 /// [unfold_side_flags]: removing fZETA for finer behaviour would break
 /// many developments.
 let tacred_unfold_side_flags : Array[@kernel.RedKind] = [
-  @kernel.fBETA,
-  @kernel.fMATCH,
-  @kernel.fFIX,
-  @kernel.fCOFIX,
-  @kernel.fZETA,
+  @kernel.fBETA, @kernel.fMATCH, @kernel.fFIX, @kernel.fCOFIX, @kernel.fZETA,
 ]
 
 ///|
@@ -624,7 +628,9 @@ fn tacred_unfoldoccs(
       let (occ, uc) = tacred_substlin(env, sigma, name, occs, c)
       if occ == 0 {
         @lib.user_err(
-          @lib.str(tacred_string_of_evaluable_ref(env, name) + " does not occur."),
+          @lib.str(
+            tacred_string_of_evaluable_ref(env, name) + " does not occur.",
+          ),
         )
       }
       nf_betaiotazeta(env, sigma, uc)
@@ -780,7 +786,7 @@ fn tacred_abstract_scheme(
     ta,
   )
   let na = @engine.named_hd(env, sigma, ta, Anonymous)
-  let na : @kernel.BinderAnnot = { name: na, relevance: r }
+  let na : @kernel.BinderAnnot = { name: na, relevance: r, }
   if @engine.occur_meta(sigma, ta) {
     @lib.user_err(@lib.str("Cannot find a type for the generalisation."))
   }
@@ -813,9 +819,7 @@ pub fn pattern_occs(
     } noraise {
       (sigma, _) =>
         // TODO (upstream): fast path
-        Changed(
-          (sigma, @engine.applist(abstr_trm, loccs_trm.map(p => p.1))),
-        )
+        Changed((sigma, @engine.applist(abstr_trm, loccs_trm.map(p => p.1))))
     }
   }
 }
@@ -851,7 +855,7 @@ fn tacred_reduce_to_ind_gen(
       Ind(ind, u) => {
         let t = nf_betaiota(env, sigma, t)
         check_privacy(env, ind)
-        (Some((ind, u)), @engine.it_mk_prod_or_letin_e(t, { decls: l }))
+        (Some((ind, u)), @engine.it_mk_prod_or_letin_e(t, { decls: l, }))
       }
       Prod(n, ty, t2) =>
         if allow_product {
@@ -862,7 +866,7 @@ fn tacred_reduce_to_ind_gen(
             l.prepend(LocalAssum(n, ty)),
           )
         } else {
-          (None, @engine.it_mk_prod_or_letin_e(t, { decls: l }))
+          (None, @engine.it_mk_prod_or_letin_e(t, { decls: l, }))
         }
       _ => {
         // Last chance: we allow to bypass the Opaque flag (as it was
@@ -871,9 +875,9 @@ fn tacred_reduce_to_ind_gen(
         match @engine.kind(sigma, @engine.decompose_app_e(sigma, t2).0) {
           Ind(ind, u) => {
             check_privacy(env, ind)
-            (Some((ind, u)), @engine.it_mk_prod_or_letin_e(t2, { decls: l }))
+            (Some((ind, u)), @engine.it_mk_prod_or_letin_e(t2, { decls: l, }))
           }
-          _ => (None, @engine.it_mk_prod_or_letin_e(t, { decls: l }))
+          _ => (None, @engine.it_mk_prod_or_letin_e(t, { decls: l, }))
         }
       }
     }
@@ -972,11 +976,13 @@ fn tacred_one_step_reduce(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> @kernel.Constr raise {
-  let infos = tacred_make_simpl_infos((
-    ReductionBehaviourDb::empty(),
-    @kernel.red_betadeltazeta,
-    @kernel.red_betadeltazeta,
-  ))
+  let infos = tacred_make_simpl_infos(
+    (
+      ReductionBehaviourDb::empty(),
+      @kernel.red_betadeltazeta,
+      @kernel.red_betadeltazeta,
+    ),
+  )
   fn redrec(
     x : @kernel.Constr,
     stack : @list.List[@kernel.Constr],
@@ -1078,13 +1084,13 @@ fn tacred_reduce_to_ref_gen(
                 l.prepend(LocalAssum(n, ty)),
               )
             } else if allow_failure {
-              @engine.it_mk_prod_or_letin_e(t, { decls: l })
+              @engine.it_mk_prod_or_letin_e(t, { decls: l, })
             } else {
               tacred_error_cannot_recognize(r)
             }
           _ =>
             if @engine.is_ref_x(env, sigma, r, c) {
-              @engine.it_mk_prod_or_letin_e(t, { decls: l })
+              @engine.it_mk_prod_or_letin_e(t, { decls: l, })
             } else {
               try {
                 let t2 = nf_betaiota(
@@ -1096,7 +1102,7 @@ fn tacred_reduce_to_ref_gen(
               } catch {
                 TacredNotStepReducible =>
                   if allow_failure {
-                    @engine.it_mk_prod_or_letin_e(t, { decls: l })
+                    @engine.it_mk_prod_or_letin_e(t, { decls: l, })
                   } else {
                     tacred_error_cannot_recognize(r)
                   }
@@ -1118,7 +1124,7 @@ fn tacred_reduce_to_ref_gen(
 /// point where this impossibility is plainly visible. Otherwise, it fails
 /// with user error.
 pub fn reduce_to_quantified_ref(
-  allow_failure? : Bool = false,
+  allow_failure~ : Bool = false,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   r : @kernel.GlobRef,
@@ -1130,7 +1136,7 @@ pub fn reduce_to_quantified_ref(
 ///|
 /// [reduce_to_atomic_ref ?allow_failure env sigma ref t]
 pub fn reduce_to_atomic_ref(
-  allow_failure? : Bool = false,
+  allow_failure~ : Bool = false,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   r : @kernel.GlobRef,

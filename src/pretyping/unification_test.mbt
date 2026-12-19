@@ -4,13 +4,13 @@
 // cbv_test.mbt (nat, plus, mult).
 
 ///|
-fn unift_meta_nat() -> (Int, @pretyping.Meta) {
+fn unift_meta_nat() -> (Int32, @pretyping.Meta) {
   let mv = @engine.new_meta()
   (mv, @pretyping.Meta::meta_declare(mv, cbvt_nat(), @pretyping.Meta::empty()))
 }
 
 ///|
-fn unift_value(metas : @pretyping.Meta, mv : Int) -> @kernel.Constr? {
+fn unift_value(metas : @pretyping.Meta, mv : Int32) -> @kernel.Constr? {
   match metas.meta_opt_fvalue(mv) {
     Some(b) => Some(b.rebus)
     None => None
@@ -63,7 +63,14 @@ test "unification: w_unify fails on distinct constructors" {
   let (mv, metas) = unift_meta_nat()
   // S ?M = O has no solution
   let r = try
-    @pretyping.w_unify(metas~, env, sigma, CONV, cbvt_s(@engine.mk_meta(mv)), cbvt_o())
+    @pretyping.w_unify(
+      metas~,
+      env,
+      sigma,
+      CONV,
+      cbvt_s(@engine.mk_meta(mv)),
+      cbvt_o(),
+    )
     |> Some
   catch {
     _ => None
@@ -146,21 +153,27 @@ test "unification: w_unify_to_subterm_all collects distinct instances" {
     metas~,
     env,
     sigma,
-    flags=@pretyping.default_no_delta_unify_flags(@kernel.transparent_state_empty),
+    flags=@pretyping.default_no_delta_unify_flags(
+      @kernel.transparent_state_empty,
+    ),
     (cbvt_s(@engine.mk_meta(mv)), t),
   )
   let vals = res.map(x => unift_value(x.0, mv))
   assert_eq(vals.length(), 2)
   assert_true(
-    vals.any(v => match v {
-      Some(v) => @kernel.eq_constr(v, cbvt_num(0))
-      None => false
+    vals.any(v => {
+      match v {
+        Some(v) => @kernel.eq_constr(v, cbvt_num(0))
+        None => false
+      }
     }),
   )
   assert_true(
-    vals.any(v => match v {
-      Some(v) => @kernel.eq_constr(v, cbvt_num(1))
-      None => false
+    vals.any(v => {
+      match v {
+        Some(v) => @kernel.eq_constr(v, cbvt_num(1))
+        None => false
+      }
     }),
   )
 }
@@ -184,10 +197,7 @@ test "unification: abstract_list_all (recheck_against through Evarconv)" {
       assert_true(@kernel.eq_constr(ty, cbvt_nat()))
       // plus x (S x)
       assert_true(
-        @kernel.eq_constr(
-          body,
-          cbvt_app(cbvt_plus(), [Rel(1), cbvt_s(Rel(1))]),
-        ),
+        @kernel.eq_constr(body, cbvt_app(cbvt_plus(), [Rel(1), cbvt_s(Rel(1))])),
       )
     }
     _ => fail("not an abstraction")
@@ -243,5 +253,4 @@ test "unification: w_coerce_to_type on convertible types" {
   ) catch {
     _ => fail("unexpected error")
   }
-
 }

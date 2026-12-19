@@ -32,9 +32,9 @@ let genconstr_level_registry : @clib.DynRegistry = @clib.DynRegistry::new()
 ///|
 /// [any_tag]: an untyped tag.
 #derive(Eq, Compare, Hash)
-pub struct GenConstrAnyTag {
-  priv id : Int
-  priv name : String
+struct GenConstrAnyTag {
+  id : Int32
+  name : String
 }
 
 ///|
@@ -45,10 +45,10 @@ pub fn GenConstrAnyTag::repr(self : GenConstrAnyTag) -> String {
 
 ///|
 /// [('raw, 'glb) tag]
-pub struct GenConstrTag[R, G] {
-  priv any : GenConstrAnyTag
-  priv raw : @clib.DynTag[R]
-  priv glb : @clib.DynTag[G]
+struct GenConstrTag[R, G] {
+  any : GenConstrAnyTag
+  raw : @clib.DynTag[R]
+  glb : @clib.DynTag[G]
 }
 
 ///|
@@ -73,7 +73,7 @@ pub fn[R : @clib.VoCodec, G : @clib.VoCodec] GenConstr::create(
   }
   genconstr_codecs.register(raw)
   genconstr_codecs.register(glb)
-  { any: { id: t.id(), name }, raw, glb }
+  { any: { id: t.id(), name, }, raw, glb, }
 }
 
 ///|
@@ -96,34 +96,34 @@ pub fn[R, G] GenConstr::repr(tag : GenConstrTag[R, G]) -> String {
 pub fn GenConstr::name(s : String) -> GenConstrAnyTag? {
   match genconstr_registry.name(s) {
     None => None
-    Some(id) => Some({ id, name: s })
+    Some(id) => Some({ id, name: s, })
   }
 }
 
 ///|
 /// [raw = Raw : ('raw, _) tag * 'raw -> raw]
-pub struct GenConstrRaw {
-  priv tag : GenConstrAnyTag
-  priv v : @clib.Dyn
+struct GenConstrRaw {
+  tag : GenConstrAnyTag
+  v : @clib.Dyn
 }
 
 ///|
 /// [glb = Glb : (_, 'glb) tag * 'glb -> glb]
-pub struct GenConstrGlb {
-  priv tag : GenConstrAnyTag
-  priv v : @clib.Dyn
+struct GenConstrGlb {
+  tag : GenConstrAnyTag
+  v : @clib.Dyn
 }
 
 ///|
 /// [Raw (tag, x)]
 pub fn[R, G] GenConstr::raw(tag : GenConstrTag[R, G], x : R) -> GenConstrRaw {
-  { tag: tag.any, v: @clib.Dyn::inj(x, tag.raw) }
+  { tag: tag.any, v: @clib.Dyn::inj(x, tag.raw), }
 }
 
 ///|
 /// [Glb (tag, x)]
 pub fn[R, G] GenConstr::glb(tag : GenConstrTag[R, G], x : G) -> GenConstrGlb {
-  { tag: tag.any, v: @clib.Dyn::inj(x, tag.glb) }
+  { tag: tag.any, v: @clib.Dyn::inj(x, tag.glb), }
 }
 
 ///|
@@ -158,13 +158,13 @@ pub fn[R, G] GenConstrGlb::prj(
 
 ///|
 /// [GenConstr.Register(M)]: a table of (erased) objects indexed by tags.
-pub struct GenConstrRegister[E] {
-  priv mut vals : @sorted_map.SortedMap[GenConstrAnyTag, E]
+struct GenConstrRegister[E] {
+  mut vals : @sorted_map.SortedMap[GenConstrAnyTag, E]
 }
 
 ///|
 pub fn[E] GenConstrRegister::new() -> GenConstrRegister[E] {
-  { vals: @sorted_map.SortedMap::empty() }
+  { vals: @sorted_map.SortedMap::empty(), }
 }
 
 ///|
@@ -230,25 +230,25 @@ fn genconstr_vo_decode_any(
 }
 
 ///|
-pub impl @clib.VoCodec for GenConstrRaw with vo_encode(self, w) {
+pub impl @clib.VoCodec for GenConstrRaw with fn vo_encode(self, w) {
   w.string(self.tag.name)
   genconstr_codecs.encode(self.v, w)
 }
 
 ///|
-pub impl @clib.VoCodec for GenConstrRaw with vo_decode(r) {
+pub impl @clib.VoCodec for GenConstrRaw with fn vo_decode(r) {
   let tag = genconstr_vo_decode_any(r)
-  { tag, v: genconstr_codecs.decode_expected(r, tag.name + "@raw") }
+  { tag, v: genconstr_codecs.decode_expected(r, tag.name + "@raw"), }
 }
 
 ///|
-pub impl @clib.VoCodec for GenConstrGlb with vo_encode(self, w) {
+pub impl @clib.VoCodec for GenConstrGlb with fn vo_encode(self, w) {
   w.string(self.tag.name)
   genconstr_codecs.encode(self.v, w)
 }
 
 ///|
-pub impl @clib.VoCodec for GenConstrGlb with vo_decode(r) {
+pub impl @clib.VoCodec for GenConstrGlb with fn vo_decode(r) {
   let tag = genconstr_vo_decode_any(r)
-  { tag, v: genconstr_codecs.decode_expected(r, tag.name + "@glb") }
+  { tag, v: genconstr_codecs.decode_expected(r, tag.name + "@glb"), }
 }

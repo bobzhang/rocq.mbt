@@ -275,11 +275,7 @@ pub fn wrap_in_bg(diff_tag : String, pp : Pp) -> Pp {
 /// part of the highlight. Preexisting tags may contain only a single
 /// Ppcmd_string; they are placed inside the diff tags. Under some
 /// "impossible" conditions, this raises [DiffFailure].
-pub fn add_diff_tags(
-  which : DiffType,
-  pp : Pp,
-  diffs : DiffList,
-) -> Pp raise {
+pub fn add_diff_tags(which : DiffType, pp : Pp, diffs : DiffList) -> Pp raise {
   let diff_tag = if which == Added { "diff.added" } else { "diff.removed" }
   let diffs : Ref[DiffList] = Ref(diffs)
   let in_diff = Ref(false) // true = buf chars need a tag

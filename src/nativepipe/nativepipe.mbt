@@ -13,15 +13,19 @@
 
 ///|
 #borrow(path)
-extern "C" fn np_is_file(path : Bytes) -> Int = "rocq_np_is_file"
+extern "C" fn np_is_file(path : Bytes) -> Int32 = "rocq_np_is_file"
 
 ///|
 #borrow(path, buf)
-extern "C" fn np_realpath(path : Bytes, buf : FixedArray[Byte], len : Int) -> Int = "rocq_np_realpath"
+extern "C" fn np_realpath(
+  path : Bytes,
+  buf : FixedArray[Byte],
+  len : Int32,
+) -> Int32 = "rocq_np_realpath"
 
 ///|
 #borrow(buf)
-extern "C" fn np_exe_path(buf : FixedArray[Byte], len : Int) -> Int = "rocq_np_exe_path"
+extern "C" fn np_exe_path(buf : FixedArray[Byte], len : Int32) -> Int32 = "rocq_np_exe_path"
 
 ///|
 /// The NUL-terminated string in [buf].
@@ -34,7 +38,7 @@ fn c_string(buf : FixedArray[Byte]) -> String? {
   for i in 0..<n {
     b.write_byte(buf[i])
   }
-  @utf8.decode(b.to_bytes()) catch {
+  try @utf8.decode(b.to_bytes()) catch {
     _ => None
   } noraise {
     s => Some(s)
@@ -65,18 +69,18 @@ fn exe_dir() -> String? {
 
 ///|
 #borrow(path)
-extern "C" fn np_spawn(path : Bytes) -> Int = "rocq_np_spawn"
+extern "C" fn np_spawn(path : Bytes) -> Int32 = "rocq_np_spawn"
 
 ///|
 extern "C" fn np_close() -> Unit = "rocq_np_close"
 
 ///|
 #borrow(buf)
-extern "C" fn np_write(buf : Bytes, len : Int) -> Int = "rocq_np_write"
+extern "C" fn np_write(buf : Bytes, len : Int32) -> Int32 = "rocq_np_write"
 
 ///|
 #borrow(buf)
-extern "C" fn np_read(buf : FixedArray[Byte], len : Int) -> Int = "rocq_np_read"
+extern "C" fn np_read(buf : FixedArray[Byte], len : Int32) -> Int32 = "rocq_np_read"
 
 ///|
 fn c_path(s : String) -> Bytes {
@@ -112,7 +116,7 @@ fn program_dir() -> String? {
   let path = @env.get_env_var("PATH").unwrap_or("")
   for d in path.split(":") {
     // an empty entry is the current directory
-    let d = if d.is_empty() { "." } else { d.to_string() }
+    let d = if d.is_empty() { "." } else { d.to_owned() }
     if is_file(d + "/" + a0) {
       return Some(d)
     }
@@ -135,7 +139,11 @@ pub fn find_worker() -> String? {
     dirs.push(d)
   }
   for dir in dirs {
-    for c in [dir + "/rocq-native-worker", dir + "/../nativeworker/nativeworker.exe"] {
+    for
+      c in [
+        dir + "/rocq-native-worker",
+        dir + "/../nativeworker/nativeworker.exe",
+      ] {
       if is_file(c) {
         return Some(c)
       }
@@ -163,7 +171,7 @@ fn fail(what : String) -> @nativecomp.NativeError {
 
 ///|
 /// The largest reply accepted (bytes).
-let max_reply : Int = 1 << 24
+let max_reply : Int32 = 1 << 24
 
 ///|
 fn ensure_started() -> Unit raise @nativecomp.NativeError {
@@ -177,7 +185,9 @@ fn ensure_started() -> Unit raise @nativecomp.NativeError {
 }
 
 ///|
-fn request(r : @nativecomp.WorkerRequest) -> Int64 raise @nativecomp.NativeError {
+fn request(
+  r : @nativecomp.WorkerRequest,
+) -> Int64 raise @nativecomp.NativeError {
   ensure_started()
   let b = @nativecomp.encode_request(r)
   let msg = @buffer.new(size_hint=b.length() + 4)
@@ -196,9 +206,7 @@ fn request(r : @nativecomp.WorkerRequest) -> Int64 raise @nativecomp.NativeError
     (h[2].to_int() << 16) |
     (h[3].to_int() << 24)
   // a reply is at most a result or an error message
-  guard m > 0 && m <= max_reply else {
-    raise fail("sent a malformed reply")
-  }
+  guard m > 0 && m <= max_reply else { raise fail("sent a malformed reply") }
   let rb = FixedArray::make(m, b'\x00')
   if m > 0 && np_read(rb, m) != 0 {
     raise fail("died")

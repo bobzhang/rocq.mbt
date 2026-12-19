@@ -72,7 +72,7 @@ pub fn constant_body_code(
     .push_named_context(cb.const_hyps.map(d => (SecVar, d)))
     .set_typing_flags(
       if vm_compile_with_env_flag.val {
-        { ..cb.const_typing_flags, enable_VM: env.typing_flags().enable_VM }
+        { ..cb.const_typing_flags, enable_VM: env.typing_flags().enable_VM, }
       } else {
         cb.const_typing_flags
       },

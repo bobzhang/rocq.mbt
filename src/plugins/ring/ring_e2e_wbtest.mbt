@@ -789,7 +789,7 @@ test "ring e2e: field_lemmas not calling its continuation" {
         "Proof.", "constructor. exact bool_rt.", "Qed.",
         // the results are those of ring_lemmas (5 lemmas): [params.(5)] is
         // out of bounds, a noncritical [Invalid_argument]
-        "Ltac field_lemmas sth ext inv_m fspec pspec sspec dspec rk set_lemmas ::= idtac \"no lemmas\".",
+         "Ltac field_lemmas sth ext inv_m fspec pspec sspec dspec rk set_lemmas ::= idtac \"no lemmas\".",
         "Fail Add Field bf : bool_ft.", "Print Fields.",
       ]),
       content=(

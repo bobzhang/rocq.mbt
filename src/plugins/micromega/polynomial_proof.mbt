@@ -26,9 +26,9 @@
 /// [ProofFormat.prf_rule]
 pub(all) enum PrfRule {
   Annot(String, PrfRule)
-  Hyp(Int)
-  Def(Int)
-  Ref(Int)
+  Hyp(Int32)
+  Def(Int32)
+  Ref(Int32)
   Cst(@zarith.Q)
   Zero
   Square(Vect)
@@ -44,10 +44,10 @@ pub(all) enum PrfRule {
 /// [ProofFormat.proof]
 pub(all) enum Proof {
   Done
-  Step(Int, PrfRule, Proof)
-  Split(Int, Vect, Proof, Proof)
-  Enum(Int, PrfRule, Vect, PrfRule, @list.List[Proof])
-  ExProof(Int, Int, Int, Int, Int, Int, Proof) // x = z - t, z >= 0, t >= 0
+  Step(Int32, PrfRule, Proof)
+  Split(Int32, Vect, Proof, Proof)
+  Enum(Int32, PrfRule, Vect, PrfRule, @list.List[Proof])
+  ExProof(Int32, Int32, Int32, Int32, Int32, Int32, Proof) // x = z - t, z >= 0, t >= 0
 }
 
 ///|
@@ -160,7 +160,7 @@ pub fn ProofFormat::output_proof(
 
 ///|
 /// [OrdPrfRule.id_of_constr]
-fn polynomial_id_of_constr(p : PrfRule) -> Int {
+fn polynomial_id_of_constr(p : PrfRule) -> Int32 {
   match p {
     Annot(_) => 0
     Hyp(_) => 1
@@ -180,8 +180,8 @@ fn polynomial_id_of_constr(p : PrfRule) -> Int {
 
 ///|
 /// [OrdPrfRule.compare]
-pub fn PrfRule::compare(p1 : PrfRule, p2 : PrfRule) -> Int {
-  fn cmp_pair(c1 : Int, x2 : PrfRule, y2 : PrfRule) -> Int {
+pub fn PrfRule::compare(p1 : PrfRule, p2 : PrfRule) -> Int32 {
+  fn cmp_pair(c1 : Int32, x2 : PrfRule, y2 : PrfRule) -> Int32 {
     if c1 == 0 {
       PrfRule::compare(x2, y2)
     } else {
@@ -216,17 +216,17 @@ pub fn PrfRule::compare(p1 : PrfRule, p2 : PrfRule) -> Int {
 }
 
 ///|
-pub impl Eq for PrfRule with equal(self, other) {
+pub impl Eq for PrfRule with fn equal(self, other) {
   PrfRule::compare(self, other) == 0
 }
 
 ///|
-pub impl Compare for PrfRule with compare(self, other) {
+pub impl Compare for PrfRule with fn compare(self, other) {
   PrfRule::compare(self, other)
 }
 
 ///|
-pub impl Show for PrfRule with output(self, logger) {
+pub impl Show for PrfRule with fn output(self, logger) {
   let o = StringBuilder()
   ProofFormat::output_prf_rule(o, self) catch {
     _ => o.write_string("<unprintable>")
@@ -235,7 +235,7 @@ pub impl Show for PrfRule with output(self, logger) {
 }
 
 ///|
-pub impl Show for Proof with output(self, logger) {
+pub impl Show for Proof with fn output(self, logger) {
   let o = StringBuilder()
   ProofFormat::output_proof(o, self) catch {
     _ => o.write_string("<unprintable>")
@@ -276,7 +276,7 @@ fn ProofFormat::pr_unit(p : PrfRule) -> Bool {
 
 ///|
 /// [pr_rule_max_hyp]
-fn ProofFormat::pr_rule_max_hyp(p : PrfRule) -> Int {
+fn ProofFormat::pr_rule_max_hyp(p : PrfRule) -> Int32 {
   match p {
     Annot(_, p) => ProofFormat::pr_rule_max_hyp(p)
     Hyp(i) => i
@@ -297,7 +297,7 @@ fn ProofFormat::pr_rule_max_hyp(p : PrfRule) -> Int {
 }
 
 ///|
-fn polynomial_imax(a : Int, b : Int) -> Int {
+fn polynomial_imax(a : Int32, b : Int32) -> Int32 {
   if a >= b {
     a
   } else {
@@ -308,7 +308,7 @@ fn polynomial_imax(a : Int, b : Int) -> Int {
 ///|
 /// [pr_rule_max_def] (as upstream, [Annot] is looked through with
 /// [pr_rule_max_hyp])
-fn ProofFormat::pr_rule_max_def(p : PrfRule) -> Int {
+fn ProofFormat::pr_rule_max_def(p : PrfRule) -> Int32 {
   match p {
     Annot(_, p) => ProofFormat::pr_rule_max_hyp(p)
     Hyp(_) => -1
@@ -326,7 +326,7 @@ fn ProofFormat::pr_rule_max_def(p : PrfRule) -> Int {
 
 ///|
 /// [proof_max_def]
-fn ProofFormat::proof_max_def(p : Proof) -> Int {
+fn ProofFormat::proof_max_def(p : Proof) -> Int32 {
   match p {
     Done => -1
     Step(i, pr, prf) =>
@@ -365,13 +365,13 @@ fn ProofFormat::proof_max_def(p : Proof) -> Int {
 ///|
 /// The inner [pr_rule_def_cut m id p]: gives an explicit [id] to cut rules.
 fn ProofFormat::pr_rule_def_cut_rec(
-  m : @sorted_map.SortedMap[PrfRule, Int],
-  id : Int,
+  m : @sorted_map.SortedMap[PrfRule, Int32],
+  id : Int32,
   p : PrfRule,
 ) -> (
-  @list.List[(Int, PrfRule)],
-  @sorted_map.SortedMap[PrfRule, Int],
-  Int,
+  @list.List[(Int32, PrfRule)],
+  @sorted_map.SortedMap[PrfRule, Int32],
+  Int32,
   PrfRule,
 ) {
   match p {
@@ -413,13 +413,13 @@ fn ProofFormat::pr_rule_def_cut_rec(
 ///|
 /// [pr_rule_def_cut m id p] (does not define top-level cuts)
 fn ProofFormat::pr_rule_def_cut(
-  m : @sorted_map.SortedMap[PrfRule, Int],
-  id : Int,
+  m : @sorted_map.SortedMap[PrfRule, Int32],
+  id : Int32,
   p : PrfRule,
 ) -> (
-  @list.List[(Int, PrfRule)],
-  @sorted_map.SortedMap[PrfRule, Int],
-  Int,
+  @list.List[(Int32, PrfRule)],
+  @sorted_map.SortedMap[PrfRule, Int32],
+  Int32,
   PrfRule,
 ) {
   match p {
@@ -442,14 +442,17 @@ fn ProofFormat::implicit_cut(p : PrfRule) -> PrfRule {
 
 ///|
 /// [pr_rule_collect_defs]
-fn ProofFormat::pr_rule_collect_defs(pr : PrfRule) -> @sorted_set.SortedSet[Int] {
+fn ProofFormat::pr_rule_collect_defs(
+  pr : PrfRule,
+) -> @sorted_set.SortedSet[Int32] {
   match pr {
     Annot(_, pr) => ProofFormat::pr_rule_collect_defs(pr)
     Def(i) => @sorted_set.SortedSet::singleton(i)
     Hyp(_) => @sorted_set.SortedSet::empty()
     Ref(_) => @sorted_set.SortedSet::empty()
     Cst(_) | Zero | Square(_) => @sorted_set.SortedSet::empty()
-    MulC(_, pr) | Gcd(_, pr) | CutPrf(pr) => ProofFormat::pr_rule_collect_defs(pr)
+    MulC(_, pr) | Gcd(_, pr) | CutPrf(pr) =>
+      ProofFormat::pr_rule_collect_defs(pr)
     MulPrf(p1, p2) | AddPrf(p1, p2) | LetPrf(p1, p2) =>
       ProofFormat::pr_rule_collect_defs(p1).union(
         ProofFormat::pr_rule_collect_defs(p2),
@@ -505,8 +508,12 @@ pub fn ProofFormat::mul_proof(p1 : PrfRule, p2 : PrfRule) -> PrfRule {
 
 ///|
 /// [prf_rule_of_map]
-fn ProofFormat::prf_rule_of_map(m : @sorted_map.SortedMap[PrfRule, Vect]) -> PrfRule {
-  m.fold(init=Zero, (acc, k, v) => ProofFormat::add_proof(ProofFormat::smulc(v, k), acc))
+fn ProofFormat::prf_rule_of_map(
+  m : @sorted_map.SortedMap[PrfRule, Vect],
+) -> PrfRule {
+  m.fold(init=Zero, (acc, k, v) => {
+    ProofFormat::add_proof(ProofFormat::smulc(v, k), acc)
+  })
 }
 
 ///|
@@ -519,16 +526,21 @@ fn ProofFormat::dev_prf_rule(
     Hyp(_) | Def(_) | Ref(_) | Cst(_) | Zero | Square(_) =>
       @sorted_map.SortedMap::singleton(p, LinPoly::constant(@zarith.Q::one()))
     MulC(v, p) =>
-      polynomial_map_map(v1 => LinPoly::product(v, v1), ProofFormat::dev_prf_rule(p))
+      polynomial_map_map(
+        v1 => LinPoly::product(v, v1),
+        ProofFormat::dev_prf_rule(p),
+      )
     AddPrf(p1, p2) => {
       // right-to-left evaluation of the arguments of [merge]
       let d2 = ProofFormat::dev_prf_rule(p2)
       let d1 = ProofFormat::dev_prf_rule(p1)
       polynomial_map_merge(
-        (_, o1, o2) => match (o1, o2) {
-          (None, None) => None
-          (None, Some(v)) | (Some(v), None) => Some(v)
-          (Some(v1), Some(v2)) => Some(LinPoly::addition(v1, v2))
+        (_, o1, o2) => {
+          match (o1, o2) {
+            (None, None) => None
+            (None, Some(v)) | (Some(v), None) => Some(v)
+            (Some(v1), Some(v2)) => Some(LinPoly::addition(v1, v2))
+          }
         },
         d1,
         d2,
@@ -580,7 +592,9 @@ fn ProofFormat::simplify_prf_rule(p : PrfRule) -> PrfRule raise @clib.NotFound {
 ///|
 /// [ProofFormat.simplify_proof p] removes proof steps that are never
 /// re-used.
-pub fn ProofFormat::simplify_proof(p : Proof) -> (Proof, @sorted_set.SortedSet[Int]) {
+pub fn ProofFormat::simplify_proof(
+  p : Proof,
+) -> (Proof, @sorted_set.SortedSet[Int32]) {
   match p {
     Done => (Done, @sorted_set.SortedSet::empty())
     Step(i, pr, Done) => (p, ProofFormat::pr_rule_collect_defs(pr).insert(i))
@@ -608,7 +622,9 @@ pub fn ProofFormat::simplify_proof(p : Proof) -> (Proof, @sorted_set.SortedSet[I
     }
     Enum(i, p1, v, p2, pl) => {
       let (pl, hl) = pl.map(ProofFormat::simplify_proof).unzip()
-      let hyps = hl.fold(init=@sorted_set.SortedSet::empty(), (a, b) => a.union(b))
+      let hyps = hl.fold(init=@sorted_set.SortedSet::empty(), (a, b) => {
+        a.union(b)
+      })
       (
         Enum(i, p1, v, p2, pl),
         ProofFormat::pr_rule_collect_defs(p1)
@@ -631,9 +647,9 @@ pub fn ProofFormat::simplify_proof(p : Proof) -> (Proof, @sorted_set.SortedSet[I
 ///|
 /// The inner [normalise_proof id prf]
 fn ProofFormat::normalise_proof_rec(
-  id : Int,
+  id : Int32,
   prf : Proof,
-) -> (Int, Proof) raise @clib.NotFound {
+) -> (Int32, Proof) raise @clib.NotFound {
   match prf {
     Done => (id, Done)
     Step(i, Gcd(_, p), Done) =>
@@ -671,7 +687,9 @@ fn ProofFormat::normalise_proof_rec(
         id,
         ProofFormat::implicit_cut(p2),
       )
-      let (ids, prfs) = pl.map(p => ProofFormat::normalise_proof_rec(id, p)).unzip()
+      let (ids, prfs) = pl
+        .map(p => ProofFormat::normalise_proof_rec(id, p))
+        .unzip()
       (
         ids.fold(init=0, polynomial_imax),
         bds2
@@ -687,9 +705,9 @@ fn ProofFormat::normalise_proof_rec(
 ///|
 /// [ProofFormat.normalise_proof]
 pub fn ProofFormat::normalise_proof(
-  id : Int,
+  id : Int32,
   prf : Proof,
-) -> (Int, Proof) raise @clib.NotFound {
+) -> (Int32, Proof) raise @clib.NotFound {
   let prf = ProofFormat::simplify_proof(prf).0
   let res = ProofFormat::normalise_proof_rec(id, prf)
   if polynomial_debug {
@@ -706,7 +724,7 @@ pub fn ProofFormat::normalise_proof(
 ///|
 /// [ProofFormat.proof_of_farkas env vect]
 pub fn ProofFormat::proof_of_farkas(
-  env : @sorted_map.SortedMap[Int, PrfRule],
+  env : @sorted_map.SortedMap[Int32, PrfRule],
   vect : Vect,
 ) -> PrfRule raise @clib.NotFound {
   Vect::fold(
@@ -725,36 +743,42 @@ pub fn ProofFormat::proof_of_farkas(
 ///|
 /// [ProofFormat.Env.t]: environments are of the form refs @ defs @ hyps
 pub struct ProofFormatEnv {
-  lref : Int
-  ndefs : Int // Size of ldefs
-  ldefs : @sorted_map.SortedMap[Int, Int]
-  nhyps : Int
+  lref : Int32
+  ndefs : Int32 // Size of ldefs
+  ldefs : @sorted_map.SortedMap[Int32, Int32]
+  nhyps : Int32
 }
 
 ///|
 /// [Env.push_ref]
 fn ProofFormatEnv::push_ref(e : ProofFormatEnv) -> ProofFormatEnv {
-  { ..e, lref: e.lref + 1 }
+  { ..e, lref: e.lref + 1, }
 }
 
 ///|
 /// [Env.push_def]
-fn ProofFormatEnv::push_def(i : Int, e : ProofFormatEnv) -> ProofFormatEnv raise Failure {
+fn ProofFormatEnv::push_def(
+  i : Int32,
+  e : ProofFormatEnv,
+) -> ProofFormatEnv raise Failure {
   if e.lref != 0 {
     raise Failure("Cannot push def")
   }
-  { ..e, ndefs: e.ndefs + 1, ldefs: e.ldefs.insert(i, e.ndefs) }
+  { ..e, ndefs: e.ndefs + 1, ldefs: e.ldefs.insert(i, e.ndefs), }
 }
 
 ///|
 /// [ProofFormat.Env.make]
-pub fn ProofFormatEnv::make(n : Int) -> ProofFormatEnv {
-  { nhyps: n, ndefs: 0, lref: 0, ldefs: @sorted_map.SortedMap::empty() }
+pub fn ProofFormatEnv::make(n : Int32) -> ProofFormatEnv {
+  { nhyps: n, ndefs: 0, lref: 0, ldefs: @sorted_map.SortedMap::empty(), }
 }
 
 ///|
 /// [Env.id_of_def]
-fn ProofFormatEnv::id_of_def(def : Int, e : ProofFormatEnv) -> Int raise Failure {
+fn ProofFormatEnv::id_of_def(
+  def : Int32,
+  e : ProofFormatEnv,
+) -> Int32 raise Failure {
   match e.ldefs.get(def) {
     Some(pos) => e.lref + (e.ndefs - pos - 1)
     None => raise Failure("Cannot find def")
@@ -763,7 +787,10 @@ fn ProofFormatEnv::id_of_def(def : Int, e : ProofFormatEnv) -> Int raise Failure
 
 ///|
 /// [Env.id_of_hyp]
-fn ProofFormatEnv::id_of_hyp(h : Int, e : ProofFormatEnv) -> Int raise Failure {
+fn ProofFormatEnv::id_of_hyp(
+  h : Int32,
+  e : ProofFormatEnv,
+) -> Int32 raise Failure {
   if 0 <= h && h < e.nhyps {
     e.lref + e.ndefs + h
   } else {
@@ -837,7 +864,9 @@ fn ProofFormat::cmpl_prf_rule_z(
 
 ///|
 /// [cmpl_pol_z]
-fn ProofFormat::cmpl_pol_z(lp : Vect) -> @micromega_core.Pol[@micromega_core.Z] raise {
+fn ProofFormat::cmpl_pol_z(
+  lp : Vect,
+) -> @micromega_core.Pol[@micromega_core.Z] raise {
   let cst = (x : @zarith.Q) => @micromega_core.CamlToCoq::bigint(x.num())
   try @micromega_core.norm_z(LinPoly::rocq_poly_of_linpol(cst, lp)) catch {
     @clib.NotFound as x => {
@@ -861,11 +890,17 @@ fn ProofFormat::cmpl_proof(
     Step(i, p, prf) =>
       match p {
         CutPrf(pp) => {
-          let rest = ProofFormat::cmpl_proof(ProofFormatEnv::push_def(i, env), prf)
+          let rest = ProofFormat::cmpl_proof(
+            ProofFormatEnv::push_def(i, env),
+            prf,
+          )
           @micromega_core.CutProof(ProofFormat::cmpl_prf_rule_z(env, pp), rest)
         }
         _ => {
-          let rest = ProofFormat::cmpl_proof(ProofFormatEnv::push_def(i, env), prf)
+          let rest = ProofFormat::cmpl_proof(
+            ProofFormatEnv::push_def(i, env),
+            prf,
+          )
           @micromega_core.RatProof(ProofFormat::cmpl_prf_rule_z(env, p), rest)
         }
       }

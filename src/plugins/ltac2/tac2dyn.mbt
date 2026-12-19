@@ -24,11 +24,11 @@ let tac2dyn_arg_glb_registry : @clib.DynRegistry = @clib.DynRegistry::new()
 
 ///|
 /// Names of the tags, by id (for decoding).
-let tac2dyn_tag_names : Map[Int, String] = Map([])
+let tac2dyn_tag_names : Map[Int32, String] = Map([])
 
 ///|
 /// Id of the tag of each glob-level [DynTag] id.
-let tac2dyn_glb_ids : Map[Int, Int] = Map([])
+let tac2dyn_glb_ids : Map[Int32, Int32] = Map([])
 
 ///|
 /// Codecs of the raw payloads of [CTacExt] (keyed by the tag name).
@@ -44,9 +44,9 @@ pub let arg_glb_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs::new(
 
 ///|
 /// [('a, 'b) Arg.tag]
-pub struct ArgTag[A, B] {
-  priv raw : @clib.DynTag[A]
-  priv glb : @clib.DynTag[B]
+struct ArgTag[A, B] {
+  raw : @clib.DynTag[A]
+  glb : @clib.DynTag[B]
 }
 
 ///|
@@ -65,7 +65,7 @@ pub fn[A : @clib.VoCodec, B : @clib.VoCodec] ArgTag::create(
   arg_glb_codecs.register(glb)
   tac2dyn_tag_names[raw.id()] = name
   tac2dyn_glb_ids[glb.id()] = raw.id()
-  { raw, glb }
+  { raw, glb, }
 }
 
 ///|
@@ -76,7 +76,7 @@ pub fn[A, B] ArgTag::repr(self : ArgTag[A, B]) -> String {
 
 ///|
 /// The unique integer of the tag.
-pub fn[A, B] ArgTag::id(self : ArgTag[A, B]) -> Int {
+pub fn[A, B] ArgTag::id(self : ArgTag[A, B]) -> Int32 {
   self.raw.id()
 }
 
@@ -91,29 +91,29 @@ pub fn[A1, B1, A2, B2] ArgTag::eq(
 
 ///|
 /// [('a, _) Arg.tag * 'a] (the payload of [CTacExt]).
-pub struct RawExt {
-  priv id : Int
-  priv name : String
-  priv v : @clib.Dyn
+struct RawExt {
+  id : Int32
+  name : String
+  v : @clib.Dyn
 }
 
 ///|
 /// [Arg.glb = Glb : (_, 'a) tag * 'a] (the payload of [GTacExt] and
 /// [FrExtn]).
-pub struct GlbExt {
-  priv id : Int
-  priv name : String
-  priv v : @clib.Dyn
+struct GlbExt {
+  id : Int32
+  name : String
+  v : @clib.Dyn
 }
 
 ///|
 pub fn[A, B] ArgTag::inj_raw(self : ArgTag[A, B], x : A) -> RawExt {
-  { id: self.raw.id(), name: self.raw.repr(), v: @clib.Dyn::inj(x, self.raw) }
+  { id: self.raw.id(), name: self.raw.repr(), v: @clib.Dyn::inj(x, self.raw), }
 }
 
 ///|
 pub fn[A, B] ArgTag::inj_glb(self : ArgTag[A, B], x : B) -> GlbExt {
-  { id: self.raw.id(), name: self.raw.repr(), v: @clib.Dyn::inj(x, self.glb) }
+  { id: self.raw.id(), name: self.raw.repr(), v: @clib.Dyn::inj(x, self.glb), }
 }
 
 ///|
@@ -129,7 +129,7 @@ pub fn[A, B] GlbExt::prj(self : GlbExt, tag : ArgTag[A, B]) -> B? {
 }
 
 ///|
-pub fn RawExt::tag_id(self : RawExt) -> Int {
+pub fn RawExt::tag_id(self : RawExt) -> Int32 {
   self.id
 }
 
@@ -139,7 +139,7 @@ pub fn RawExt::tag_repr(self : RawExt) -> String {
 }
 
 ///|
-pub fn GlbExt::tag_id(self : GlbExt) -> Int {
+pub fn GlbExt::tag_id(self : GlbExt) -> Int32 {
   self.id
 }
 
@@ -149,31 +149,31 @@ pub fn GlbExt::tag_repr(self : GlbExt) -> String {
 }
 
 ///|
-pub impl @clib.VoCodec for RawExt with vo_encode(self, w) {
+pub impl @clib.VoCodec for RawExt with fn vo_encode(self, w) {
   arg_raw_codecs.encode(self.v, w)
 }
 
 ///|
-pub impl @clib.VoCodec for RawExt with vo_decode(r) {
+pub impl @clib.VoCodec for RawExt with fn vo_decode(r) {
   let v = arg_raw_codecs.decode(r)
   match tac2dyn_tag_names.get(v.tag_id()) {
-    Some(name) => { id: v.tag_id(), name, v }
+    Some(name) => { id: v.tag_id(), name, v, }
     None => raise @clib.VoDecodeError("Ltac2 raw extension: unknown tag")
   }
 }
 
 ///|
-pub impl @clib.VoCodec for GlbExt with vo_encode(self, w) {
+pub impl @clib.VoCodec for GlbExt with fn vo_encode(self, w) {
   arg_glb_codecs.encode(self.v, w)
 }
 
 ///|
-pub impl @clib.VoCodec for GlbExt with vo_decode(r) {
+pub impl @clib.VoCodec for GlbExt with fn vo_decode(r) {
   let v = arg_glb_codecs.decode(r)
   match tac2dyn_glb_ids.get(v.tag_id()) {
     Some(id) =>
       match tac2dyn_tag_names.get(id) {
-        Some(name) => { id, name, v }
+        Some(name) => { id, name, v, }
         None => raise @clib.VoDecodeError("Ltac2 glob extension: unknown tag")
       }
     None => raise @clib.VoDecodeError("Ltac2 glob extension: unknown tag")

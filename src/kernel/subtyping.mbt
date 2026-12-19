@@ -440,11 +440,7 @@ fn[S] subtyping_check_inductive(
     let pb = if is_ctor { CONV } else { CUMUL }
     subtyping_check_conv(trace, l, err, (cst, ustate), poly, pb, env, o1, o2)
   }
-  let check_packet = (
-    cst : S,
-    p1 : OneInductiveBody,
-    p2 : OneInductiveBody,
-  ) => {
+  let check_packet = (cst : S, p1 : OneInductiveBody, p2 : OneInductiveBody) => {
     if p1.mind_consnames != p2.mind_consnames {
       raise sig_mismatch(
         trace,

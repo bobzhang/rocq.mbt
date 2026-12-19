@@ -29,7 +29,7 @@ let subst_register : GenRegister[
 /// [substitute wit]: the substitution function of a base generic type.
 pub fn[R, G, T] Gensubst::substitute(
   wit : GenargType[R, G, T],
-) -> ((@kernel.Substitution, G) -> G raise) {
+) -> (@kernel.Substitution, G) -> G raise {
   let f = subst_register.obj(wit)
   let w = Genarg::glbwit(wit)
   (s, x) => Genarg::out_gen(w, f(s, Genarg::in_gen(w, x)))
@@ -42,11 +42,13 @@ pub fn[R, G, T] Gensubst::register_subst0(
   f : (@kernel.Substitution, G) -> G,
 ) -> Unit {
   let w = Genarg::glbwit(wit)
-  subst_register.register0(wit, (s, g) => Genarg::in_gen(
-    w,
-    // kept: non-raising closure type (the registered function cannot raise)
-    f(s, Genarg::out_gen(w, g) catch { _ => abort("Failure: out_gen") }),
-  ))
+  subst_register.register0(wit, (s, g) => {
+    Genarg::in_gen(
+      w,
+      // kept: non-raising closure type (the registered function cannot raise)
+      f(s, Genarg::out_gen(w, g) catch { _ => abort("Failure: out_gen") }),
+    )
+  })
 }
 
 ///|
@@ -56,7 +58,7 @@ pub fn Gensubst::generic_substitute(
   g : GenericArgument[GLevel],
 ) -> GenericArgument[GLevel] {
   match g.repr {
-    ExtraArgType(s) => (subst_register.obj_of_tag(s))(subs, g)
+    ExtraArgType(s) => subst_register.obj_of_tag(s)(subs, g)
     _ => abort("Assert_failure: Genarg.get_arg_tag on a non-base type")
   }
 }

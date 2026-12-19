@@ -18,9 +18,7 @@ fn[A] t2print_pr_relid(
 
 ///|
 /// [swap_tuple_relid]
-fn[A] t2print_swap_tuple_relid(
-  r : OrRelid[OrTuple[A]],
-) -> OrTuple[OrRelid[A]] {
+fn[A] t2print_swap_tuple_relid(r : OrRelid[OrTuple[A]]) -> OrTuple[OrRelid[A]] {
   match r {
     RelId(x) => Other(RelId(x))
     AbsKn(Tuple(n)) => Tuple(n)
@@ -408,15 +406,10 @@ fn t2print_pr_rawexpr(
         E0 | E1 | E2 | E3 | E4 => t2print_paren
         E5 => t2print_noparen
       }
-      let pprec = if isrec {
-        @lib.str("rec") + @lib.spc()
-      } else {
-        @lib.mt()
-      }
-      let avoidbnd = bnd.fold(init=avoid, (avoid, b) => ids_of_pattern(
-        avoid,
-        b.0,
-      ))
+      let pprec = if isrec { @lib.str("rec") + @lib.spc() } else { @lib.mt() }
+      let avoidbnd = bnd.fold(init=avoid, (avoid, b) => {
+        ids_of_pattern(avoid, b.0)
+      })
       let pr_bnd = (b : (RawPatexpr, RawTacexpr)) => {
         let (pat, e) = b
         let avoid = if isrec { avoidbnd } else { avoid }
@@ -574,8 +567,8 @@ fn t2print_pr_rawexpr(
         tynames.push(na)
       }
       let avoid = avoid
-      let tynames = (i : Int) => tynames[i]
-      let pr_arg = (a : (@kernel.Name, RawTacexpr, GlbTypexpr[Int]?)) => {
+      let tynames = (i : Int32) => tynames[i]
+      let pr_arg = (a : (@kernel.Name, RawTacexpr, GlbTypexpr[Int32]?)) => {
         let (pat, arg, ty) = a
         let bnd = match ty {
           Some(ty) => {
@@ -684,7 +677,9 @@ fn t2print_pr_one_strtyp(
     Empty => @lib.mt()
     More(x, tail=Empty) => @printing.pr_lident(x) + @lib.spc()
     _ =>
-      @lib.surround(@lib.prlist_with_sep(@lib.pr_comma, @printing.pr_lident, params)) +
+      @lib.surround(
+        @lib.prlist_with_sep(@lib.pr_comma, @printing.pr_lident, params),
+      ) +
       @lib.spc()
   }
   let ppredef = if redef {
@@ -697,11 +692,9 @@ fn t2print_pr_one_strtyp(
     CTydDef(Some(typ)) => ppredef + t2print_pr_rawtype_gen(T5_r, typ)
     CTydAlg(Empty) => ppredef + @lib.str("[ ]")
     CTydAlg(ctors) => {
-      let pr_one_ctor = (c : (
-        @vernac.VernacFlags,
-        @vernac.Lident,
-        @list.List[RawTypexpr],
-      )) => {
+      let pr_one_ctor = (
+        c : (@vernac.VernacFlags, @vernac.Lident, @list.List[RawTypexpr]),
+      ) => {
         let (atts, na, typs) = c
         let pptyps = if typs.is_empty() {
           @lib.mt()
@@ -715,7 +708,10 @@ fn t2print_pr_one_strtyp(
             ),
           )
         }
-        @lib.hov(2, @vernac.pr_vernac_attributes(atts) + @lib.str(na.v) + pptyps)
+        @lib.hov(
+          2,
+          @vernac.pr_vernac_attributes(atts) + @lib.str(na.v) + pptyps,
+        )
       }
       let ppctors = match ctors {
         Empty => @lib.str("[ ]")
@@ -851,7 +847,7 @@ pub fn pr_syntax_class(s : Sexpr) -> @lib.Pp {
 /// [subst_type subst t] (the private one of Tac2print).
 fn[A] t2print_subst_type(
   subst : Array[GlbTypexpr[A]],
-  t : GlbTypexpr[Int],
+  t : GlbTypexpr[Int32],
 ) -> GlbTypexpr[A] raise {
   match t {
     GTypVar(id) => {
@@ -987,7 +983,9 @@ fn[A] t2print_pr_valexpr_gen(
                     alg.galg_constructors,
                   )
                   let knc = t2print_change_kn_label(kn, id)
-                  let args = t2print_pr_constrargs(env, sigma, params, args, tpe)
+                  let args = t2print_pr_constrargs(
+                    env, sigma, params, args, tpe,
+                  )
                   paren(pr_constructor(knc) + @lib.spc() + args)
                 }
               GTydRec(rcd) => {
@@ -1030,11 +1028,7 @@ fn[A] t2print_pr_valexpr_gen(
         @lib.hv(
           2,
           @lib.str("(") +
-          @lib.prlist_with_sep(
-            @lib.pr_comma,
-            p => p,
-            @list.List(prs[:]),
-          ) +
+          @lib.prlist_with_sep(@lib.pr_comma, p => p, @list.List(prs[:])) +
           @lib.str(")"),
         )
       } else {
@@ -1051,20 +1045,16 @@ fn[A] t2print_pr_constrargs(
   sigma : @engine.EvarMap,
   params : @list.List[GlbTypexpr[A]],
   args : Array[Valexpr],
-  tpe : @list.List[GlbTypexpr[Int]],
+  tpe : @list.List[GlbTypexpr[Int32]],
 ) -> @lib.Pp raise {
   let subst = params.to_array()
   let tpe = tpe.map(t => t2print_subst_type(subst, t))
   let args = @list.List(args[:])
   let args = t2print_list_combine(args, tpe)
   t2print_pr_sequence(
-    (p : (Valexpr, GlbTypexpr[A])) => t2print_pr_valexpr_gen(
-      env,
-      sigma,
-      E0,
-      p.0,
-      p.1,
-    ),
+    (p : (Valexpr, GlbTypexpr[A])) => {
+      t2print_pr_valexpr_gen(env, sigma, E0, p.0, p.1)
+    },
     args,
   )
 }
@@ -1076,7 +1066,7 @@ fn[A] t2print_pr_record(
   sigma : @engine.EvarMap,
   params : @list.List[GlbTypexpr[A]],
   args : Array[Valexpr],
-  rcd : @list.List[(String, Bool, GlbTypexpr[Int])],
+  rcd : @list.List[(String, Bool, GlbTypexpr[Int32])],
 ) -> @lib.Pp raise {
   let subst = params.to_array()
   let rcd = rcd.map(f => {
@@ -1132,7 +1122,9 @@ fn t2print_register_init(
   f : (@kernel.Env, @engine.EvarMap, Valexpr) -> @lib.Pp raise,
 ) -> Unit {
   let kn = @kernel.KerName::make(rocq_prefix, n)
-  register_val_printer(kn, { val_printer: (env, sigma, v, _) => f(env, sigma, v) })
+  register_val_printer(kn, {
+    val_printer: (env, sigma, v, _) => f(env, sigma, v),
+  })
 }
 
 ///|
@@ -1180,10 +1172,7 @@ fn init_tac2print_1() -> Unit {
   })
   t2print_register_init("err", (_, _, e) => {
     let e = to_err(e)
-    @lib.hov(
-      2,
-      @lib.str("err:(") + exninfo_iprint_no_report(e) + @lib.str(")"),
-    )
+    @lib.hov(2, @lib.str("err:(") + exninfo_iprint_no_report(e) + @lib.str(")"))
   })
   {
     let kn = @kernel.KerName::make(rocq_prefix, "array")
@@ -1211,23 +1200,21 @@ fn init_tac2print_1() -> Unit {
     }
     register_val_printer(kn, { val_printer, })
   }
-  {
-    let dp = @library.dirpath_of_string("Ltac2.Module") catch {
-      _ => abort("Tac2print: invalid directory path")
-    }
-    let kn = @kernel.KerName::make(MPfile(dp), "t")
-    let val_printer : (
-      @kernel.Env,
-      @engine.EvarMap,
-      Valexpr,
-      @list.List[GlbTypexpr[Unit]],
-    ) -> @lib.Pp raise = (_env, _sigma, v, _arg) => {
-      let v = to_modpath(v)
-      // XXX nametab based printing? if so share with tac2core
-      @lib.str("module:(") + v.print() + @lib.str(")")
-    }
-    register_val_printer(kn, { val_printer, })
+  let dp = @library.dirpath_of_string("Ltac2.Module") catch {
+    _ => abort("Tac2print: invalid directory path")
   }
+  let kn = @kernel.KerName::make(MPfile(dp), "t")
+  let val_printer : (
+    @kernel.Env,
+    @engine.EvarMap,
+    Valexpr,
+    @list.List[GlbTypexpr[Unit]],
+  ) -> @lib.Pp raise = (_env, _sigma, v, _arg) => {
+    let v = to_modpath(v)
+    // XXX nametab based printing? if so share with tac2core
+    @lib.str("module:(") + v.print() + @lib.str(")")
+  }
+  register_val_printer(kn, { val_printer, })
 }
 
 ///|
@@ -1245,8 +1232,7 @@ fn t2print_pr_profile_frame(f : Frame) -> @lib.Pp raise {
       @lib.str(":") +
       @lib.str(ml.mltac_tactic) +
       @lib.str(">")
-    FrExtn(tag) =>
-      @lib.str("<extn:") + @lib.str(tag.tag_repr()) + @lib.str(">")
+    FrExtn(tag) => @lib.str("<extn:") + @lib.str(tag.tag_repr()) + @lib.str(">")
   }
 }
 

@@ -5,14 +5,14 @@
 fn compare_head_gen_proj(
   env : @kernel.Env,
   sigma : EvarMap,
-  equ : ((@kernel.GlobRef, Int)?, @kernel.Instance, @kernel.Instance) -> Bool,
+  equ : ((@kernel.GlobRef, Int32)?, @kernel.Instance, @kernel.Instance) -> Bool,
   eqs : (@kernel.Sort, @kernel.Sort) -> Bool,
   eqev : (
-    (Int, @clib.SList[@kernel.Constr]),
-    (Int, @clib.SList[@kernel.Constr]),
+    (Int32, @clib.SList[@kernel.Constr]),
+    (Int32, @clib.SList[@kernel.Constr]),
   ) -> Bool,
-  eqc : (Int, @kernel.Constr, @kernel.Constr) -> Bool,
-  nargs : Int,
+  eqc : (Int32, @kernel.Constr, @kernel.Constr) -> Bool,
+  nargs : Int32,
   m : @kernel.Constr,
   n : @kernel.Constr,
 ) -> Bool {
@@ -21,16 +21,18 @@ fn compare_head_gen_proj(
     c : @kernel.Constr,
     f : @kernel.Constr,
     args : Array[@kernel.Constr],
-  ) => match kind(sigma, f) {
-    Const(p2, _) if env.projection_repr_constant(p.repr) == p2 => {
-      let npars = p.npars()
-      if args.length() == npars + 1 {
-        eqc(0, c, args[npars])
-      } else {
-        false
+  ) => {
+    match kind(sigma, f) {
+      Const(p2, _) if env.projection_repr_constant(p.repr) == p2 => {
+        let npars = p.npars()
+        if args.length() == npars + 1 {
+          eqc(0, c, args[npars])
+        } else {
+          false
+        }
       }
+      _ => false
     }
-    _ => false
   }
   match (kind(sigma, m), kind(sigma, n)) {
     (Proj(p, _, c), App(f, args)) | (App(f, args), Proj(p, _, c)) =>
@@ -63,15 +65,9 @@ pub fn eq_constr_universes_proj(
     return Some(univ_problem_set_empty)
   }
   let cstrs = Ref(univ_problem_set_empty)
-  let eq_univs = (refargs, l, l2) => eq_universes(
-    env,
-    sigma,
-    cstrs,
-    CONV,
-    refargs,
-    l,
-    l2,
-  )
+  let eq_univs = (refargs, l, l2) => {
+    eq_universes(env, sigma, cstrs, CONV, refargs, l, l2)
+  }
   let eq_sorts = (s1 : @kernel.Sort, s2 : @kernel.Sort) => {
     let s1 = ESorts::kind(sigma, s1)
     let s2 = ESorts::kind(sigma, s2)
@@ -80,7 +76,7 @@ pub fn eq_constr_universes_proj(
     }
     true
   }
-  fn eq_constr2(nargs : Int, m : @kernel.Constr, n : @kernel.Constr) -> Bool {
+  fn eq_constr2(nargs : Int32, m : @kernel.Constr, n : @kernel.Constr) -> Bool {
     // (not in upstream: deep applications by a loop; two applications are
     // compared by [compare_head_gen_leq_with], the case of projections of
     // [compare_head_gen_proj] being for one projection)
@@ -89,22 +85,21 @@ pub fn eq_constr_universes_proj(
       c => kind_nocast(sigma, c),
       true,
       eq_constr2,
-      (nargs, m, n) => compare_head_gen_proj(
-        env,
-        sigma,
-        eq_univs,
-        eq_sorts,
-        (e1, e2) => eq_existential_e(
+      (nargs, m, n) => {
+        compare_head_gen_proj(
+          env,
           sigma,
-          (a, b) => eq_constr2(0, a, b),
-          e1,
-          e2,
-        ),
-        eq_constr2,
-        nargs,
-        m,
-        n,
-      ),
+          eq_univs,
+          eq_sorts,
+          (e1, e2) => {
+            eq_existential_e(sigma, (a, b) => eq_constr2(0, a, b), e1, e2)
+          },
+          eq_constr2,
+          nargs,
+          m,
+          n,
+        )
+      },
       nargs,
       m,
       n,

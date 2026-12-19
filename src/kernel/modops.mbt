@@ -50,7 +50,12 @@ pub(all) enum SignatureMismatchError {
     t1~ : Constr,
     t2~ : Constr,
   )
-  IncompatibleQualities(err~ : EliminationError, env~ : Env, t1~ : Constr, t2~ : Constr)
+  IncompatibleQualities(
+    err~ : EliminationError,
+    env~ : Env,
+    t1~ : Constr,
+    t2~ : Constr,
+  )
   IncompatiblePolymorphism(Env, Constr, Constr)
   IncompatibleUnivConstraints(
     env~ : Env,

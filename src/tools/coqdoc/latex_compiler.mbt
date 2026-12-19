@@ -39,7 +39,7 @@ fn clean_temp_files(basefile : String) -> Unit {
 }
 
 ///|
-fn clean_and_exit(file : String, res : Int) -> Unit {
+fn clean_and_exit(file : String, res : Int32) -> Unit {
   clean_temp_files(file)
   @boot.exit(res)
 }
@@ -63,8 +63,8 @@ fn latex_compile(
   let texfile = bs(@sysio.temp_file("coqdoc", ".tex"))
   let basefile = bsub(texfile, 0, texfile.length() - 4)
   let final_out_to = prefs.val.out_to
-  prefs.val = { ..prefs.val, out_to: File(texfile) }
-  prefs.val = { ..prefs.val, output_dir: @boot.Filename::dirname(texfile) }
+  prefs.val = { ..prefs.val, out_to: File(texfile), }
+  prefs.val = { ..prefs.val, output_dir: @boot.Filename::dirname(texfile), }
   produce_document(fl)
   let latexexe = if otypes.contains(Pdf) { "pdflatex" } else { "latex" }
   let latexcmd = {

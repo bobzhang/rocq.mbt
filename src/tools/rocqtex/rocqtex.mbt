@@ -280,7 +280,7 @@ fn int_of_string_opt(s : String) -> Int64? {
   // negate (on 64 bits, as [caml_parse_intnat]), then wrap around to 63
   // bits ([Val_long]): the unsigned syntaxes wrap, and -2^62 stays min_int
   let res = if neg { -res } else { res }
-  Some((res << 1) >> 1)
+  Some(res << 1 >> 1)
 }
 
 // ---------------------------------------------------------------------------

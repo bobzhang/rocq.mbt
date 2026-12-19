@@ -4,11 +4,11 @@
 
 ///|
 #borrow(buf)
-extern "C" fn nw_read(buf : FixedArray[Byte], len : Int) -> Int = "rocq_nw_read"
+extern "C" fn nw_read(buf : FixedArray[Byte], len : Int32) -> Int32 = "rocq_nw_read"
 
 ///|
 #borrow(buf)
-extern "C" fn nw_write(buf : Bytes, len : Int) -> Int = "rocq_nw_write"
+extern "C" fn nw_write(buf : Bytes, len : Int32) -> Int32 = "rocq_nw_write"
 
 ///|
 fn read_message() -> Bytes? {
