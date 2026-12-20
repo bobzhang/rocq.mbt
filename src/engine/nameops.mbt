@@ -73,7 +73,7 @@ fn cut_ident(skip_quote : Bool, s : String) -> Int32 {
       // ident made of _ and digits only [and ' if skip_quote]: don't cut it
       slen
     } else {
-      let c = s.code_unit_at(n - 1).to_int()
+      let c = s[n - 1].to_int()
       if c == '0'.to_int() && n != slen {
         numpart(n - 1, n2)
       } else if '0'.to_int() <= c && c <= '9'.to_int() {
@@ -112,7 +112,7 @@ pub fn repr_ident(s : String) -> (String, Int32?) {
 pub fn make_ident(sa : String, n : Int32?) -> String {
   match n {
     Some(n) => {
-      let c = sa.code_unit_at(sa.length() - 1).to_int()
+      let c = sa[sa.length() - 1].to_int()
       if c < '0'.to_int() || c > '9'.to_int() {
         sa + n.to_string()
       } else {
@@ -176,7 +176,7 @@ pub fn increment_subscript(id : String) -> String {
 ///|
 /// Nameops.has_subscript
 pub fn has_subscript(id : String) -> Bool {
-  is_digit(Int32::unsafe_to_char(id.code_unit_at(id.length() - 1).to_int()))
+  is_digit(Int32::unsafe_to_char(id[id.length() - 1].to_int()))
 }
 
 ///|
@@ -186,7 +186,7 @@ pub fn get_subscript(id : String) -> (String, Subscript) {
   let mut pos = len - 1
   let suf : Array[Int32] = []
   while pos >= 0 {
-    let c = id.code_unit_at(pos).to_int()
+    let c = id[pos].to_int()
     if c >= '0'.to_int() && c <= '9'.to_int() {
       suf.push(c - '0'.to_int())
       pos -= 1
@@ -971,7 +971,7 @@ pub fn string_of_meta(m : Int32) -> String {
 fn digits_to_int(s : String) -> Int32 {
   let mut n = 0
   for i in 0..<s.length() {
-    n = n * 10 + (s.code_unit_at(i).to_int() - '0'.to_int())
+    n = n * 10 + (s[i].to_int() - '0'.to_int())
   }
   n
 }
