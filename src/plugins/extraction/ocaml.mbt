@@ -265,7 +265,7 @@ fn ocaml_string_get(s : String, i : Int32) -> Char raise {
   if i < 0 || i >= s.length() {
     raise @clib.InvalidArgument("index out of bounds")
   }
-  s.code_unit_at(i).to_int().unsafe_to_char()
+  s[i].to_int().unsafe_to_char()
 }
 
 ///|
@@ -273,7 +273,7 @@ fn ocaml_string_get(s : String, i : Int32) -> Char raise {
 /// [stop = String.length s]: the indices are in bounds)
 fn ocaml_substring_all_opchars(s : String, start : Int32, stop : Int32) -> Bool {
   for i = start; i < stop; i = i + 1 {
-    let c = s.code_unit_at(i).to_int().unsafe_to_char()
+    let c = s[i].to_int().unsafe_to_char()
     if !ocaml_operator_chars.contains(c) {
       return false
     }
@@ -290,11 +290,11 @@ fn ocaml_string_trim(s : String) -> String {
   }
   let len = s.length()
   let mut i = 0
-  while i < len && is_space(s.code_unit_at(i)) {
+  while i < len && is_space(s[i]) {
     i = i + 1
   }
   let mut j = len - 1
-  while j >= i && is_space(s.code_unit_at(j)) {
+  while j >= i && is_space(s[j]) {
     j = j - 1
   }
   if i == 0 && j == len - 1 {

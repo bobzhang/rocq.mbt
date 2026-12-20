@@ -143,7 +143,7 @@ fn parse_dir(s : String) -> Array[String] raise @lib.UserError {
       break
     }
     let mut pos = n
-    while pos < len && s.code_unit_at(pos) != '.' {
+    while pos < len && s[pos] != '.' {
       pos += 1
     }
     if pos == n {
