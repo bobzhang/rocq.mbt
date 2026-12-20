@@ -1045,7 +1045,7 @@ pub struct WithLocalState[S0, S] {
 
 ///|
 /// Make a [with_local_state] record.
-pub fn[S0, S] WithLocalState::new(
+pub fn[S0, S] WithLocalState::WithLocalState(
   f : (S0, () -> Unit raise) -> S raise,
 ) -> WithLocalState[S0, S] {
   { with_local_state: f, }

@@ -131,7 +131,7 @@ let tacarg_defined_tacvalue : Ref[Bool] = Ref(false)
 
 ///|
 /// The registry of the constructor of [tacvalue].
-let tacarg_tacvalue_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+let tacarg_tacvalue_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// [Internal.define_tacvalue ()]: the injection into [tacvalue] and its

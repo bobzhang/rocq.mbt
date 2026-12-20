@@ -13,7 +13,7 @@ struct DynRegistry {
 }
 
 ///|
-pub fn DynRegistry::new() -> DynRegistry {
+pub fn DynRegistry::DynRegistry() -> DynRegistry {
   { names: Map([]), by_id: Map([]), next: 0, }
 }
 

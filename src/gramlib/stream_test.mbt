@@ -49,8 +49,8 @@ test "LStream: locations and positions" {
 
 ///|
 test "Tag / Univ: typed injection into Obj" {
-  let int_list : @gramlib.Tag[Array[Int32]] = @gramlib.Tag::new("int list")
-  let str_tag : @gramlib.Tag[String] = @gramlib.Tag::new("string")
+  let int_list : @gramlib.Tag[Array[Int32]] = @gramlib.Tag("int list")
+  let str_tag : @gramlib.Tag[String] = @gramlib.Tag("string")
   let o = int_list.to_obj([1, 2, 3])
   debug_inspect(int_list.of_obj(o), content="Some([1, 2, 3])")
   debug_inspect(str_tag.of_obj(o), content="None")

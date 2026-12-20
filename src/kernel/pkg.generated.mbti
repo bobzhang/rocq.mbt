@@ -2963,9 +2963,7 @@ pub(all) enum GuardError {
   CoFixGuardError(CoFixGuardError)
 }
 
-pub struct HConstr {
-  // private fields
-}
+type HConstr
 pub fn HConstr::equal(Self, Self) -> Bool
 pub fn HConstr::hash(Self) -> Int32
 pub fn HConstr::hcons(Self) -> (Int32, Constr)
@@ -2976,9 +2974,7 @@ pub fn HConstr::refcount(Self) -> Int32
 pub fn HConstr::self_(Self) -> Constr
 pub fn HConstr::tag(Self) -> Int32
 
-pub struct HConstrTbl[V] {
-  // private fields
-}
+type HConstrTbl[V]
 pub fn[V] HConstrTbl::add(Self[V], HConstr, V) -> Unit
 pub fn[V] HConstrTbl::create() -> Self[V]
 pub fn[V] HConstrTbl::find_opt(Self[V], HConstr) -> V?
@@ -3666,9 +3662,7 @@ pub(all) struct ParameterEntry {
   parameter_entry_inline_code : Int32?
 }
 
-pub struct Parray[A] {
-  // private fields
-}
+type Parray[A]
 pub fn[A] Parray::copy(Self[A]) -> Self[A]
 pub fn[A] Parray::default(Self[A]) -> A
 pub fn[A, B] Parray::fold_left(Self[A], (B, A) -> B raise?, B) -> B raise?
@@ -3686,9 +3680,7 @@ pub(all) struct Patches {
   reloc_infos : Array[Reloc]
 }
 
-pub struct PathExplanation {
-  // private fields
-}
+type PathExplanation
 pub fn PathExplanation::force(Self) -> (Level, Array[(ConstraintKind, Level)])
 
 #derive(Eq, @debug.Debug)
@@ -3813,9 +3805,7 @@ pub fn QGlobal::raw_pr(Self) -> @lib.Pp
 pub fn QGlobal::to_string(Self) -> String
 pub impl @clib.VoCodec for QGlobal
 
-pub struct QGraph {
-  // private fields
-}
+type QGraph
 pub fn QGraph::add_quality(Self, Quality) -> Self raise
 pub fn QGraph::add_quality_lenient(Self, Quality) -> Self raise EliminationErrorExn
 pub fn QGraph::add_rigid_path(Self, Quality, Quality) -> Self raise EliminationErrorExn
@@ -3848,9 +3838,7 @@ pub(all) enum QGraphExplanation {
   Other(@lib.Pp)
 }
 
-pub struct QGraphPathExplanation {
-  // private fields
-}
+type QGraphPathExplanation
 pub fn QGraphPathExplanation::force(Self) -> (Quality, Array[(@lib.ConstraintType, Quality)])
 pub fn QGraphPathExplanation::make(() -> (Quality, Array[(@lib.ConstraintType, Quality)])) -> Self
 

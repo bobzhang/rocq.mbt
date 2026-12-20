@@ -28,7 +28,7 @@ pub struct Flags {
 
 ///|
 /// [Flags { reds }]
-pub fn Flags::new(reds : @kernel.Reds) -> Flags {
+pub fn Flags::Flags(reds : @kernel.Reds) -> Flags {
   { reds, }
 }
 

@@ -169,9 +169,7 @@ pub(all) struct CustomToplevel[A, B] {
   run : (A, @sysinit.Coqargs, B) -> Unit raise
 }
 
-pub struct InputBuffer {
-  // private fields
-}
+type InputBuffer
 
 pub(all) enum RunMode {
   Interactive

@@ -114,7 +114,7 @@ fn default_max_indent(margin : Int32) -> Int32 {
 }
 
 ///|
-fn FormatState::new(
+fn FormatState::FormatState(
   margin~ : Int32,
   max_indent? : Int32,
   open_tag? : (String) -> String,
@@ -508,7 +508,7 @@ pub struct FormatGeometry {
 
 ///|
 /// The geometry of a fresh formatter ([Format.pp_make_formatter]).
-pub fn FormatGeometry::new() -> FormatGeometry {
+pub fn FormatGeometry::FormatGeometry() -> FormatGeometry {
   { margin: 78, min_space_left: 10, max_indent: 68, }
 }
 
@@ -580,4 +580,4 @@ pub fn FormatGeometry::max_indent(self : FormatGeometry) -> Int32 {
 ///|
 /// The geometry of [Format.str_formatter], used by [string_of_ppcmds]
 /// (changed by [Topfmt.set_margin]).
-pub let str_formatter_geometry : FormatGeometry = FormatGeometry::new()
+pub let str_formatter_geometry : FormatGeometry = FormatGeometry()

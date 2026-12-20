@@ -1169,25 +1169,17 @@ pub(all) suberror VariableHasNoValue {
 }
 
 // Types and methods
-pub struct Btermdn[Z] {
-  // private fields
-}
+type Btermdn[Z]
 pub fn[Z : Compare] Btermdn::add(Self[Z], BtermdnPattern, Z) -> Self[Z]
 pub fn[Z] Btermdn::empty() -> Self[Z]
 pub fn[Z] Btermdn::lookup(Self[Z], approximate~ : (BtermdnCache, BtermdnSyntactic)?, @kernel.Env, @engine.EvarMap, @kernel.TransparentState?, @kernel.Constr) -> @list.List[Z]
 pub fn[Z : Compare] Btermdn::rmv(Self[Z], BtermdnPattern, Z) -> Self[Z]
 
-pub struct BtermdnCache {
-  // private fields
-}
+type BtermdnCache
 
-pub struct BtermdnPattern {
-  // private fields
-}
+type BtermdnPattern
 
-pub struct BtermdnSyntactic {
-  // private fields
-}
+type BtermdnSyntactic
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Conditions {
@@ -1203,9 +1195,7 @@ pub(all) enum CoreDestructionArg[A] {
 }
 pub impl[A : @clib.VoCodec] @clib.VoCodec for CoreDestructionArg[A]
 
-pub struct Dn[Y, Z] {
-  // private fields
-}
+type Dn[Y, Z]
 pub fn[Y : Compare, Z : Compare] Dn::add(Self[Y, Z], DnPattern[Y], Z) -> Self[Y, Z]
 pub fn[Y, Z] Dn::empty() -> Self[Y, Z]
 pub fn[Y : Compare, Z, T] Dn::lookup(Self[Y, Z], (T) -> DnLookupRes[(Y, @list.List[T])] raise?, T) -> @list.List[Z] raise?
@@ -1218,9 +1208,7 @@ pub(all) enum DnLookupRes[R] {
   Everything
 }
 
-pub struct DnPattern[Y] {
-  // private fields
-}
+type DnPattern[Y]
 
 pub(all) struct EClause {
   cl_holes : @list.List[EClauseHole]
@@ -1298,28 +1286,20 @@ pub fn[R, G] Gentactic::register_subst(GentacticTag[R, G], (@kernel.Substitution
 pub fn[R, G] Gentactic::repr(GentacticTag[R, G]) -> String
 pub fn Gentactic::subst(@kernel.Substitution, GlobGenericTactic) -> GlobGenericTactic raise
 
-pub struct GentacticAnyTag {
-  // private fields
-}
+type GentacticAnyTag
 pub fn GentacticAnyTag::id(Self) -> Int32
 pub fn GentacticAnyTag::repr(Self) -> String
 
-pub struct GentacticMap[V] {
-  // private fields
-}
+type GentacticMap[V]
 pub fn[R, G, V] GentacticMap::add(Self[V], GentacticTag[R, G], V) -> Self[V]
 pub fn[V] GentacticMap::empty() -> Self[V]
 pub fn[R, G, V] GentacticMap::find(Self[V], GentacticTag[R, G]) -> V raise @clib.NotFound
 pub fn[R, G, V] GentacticMap::mem(Self[V], GentacticTag[R, G]) -> Bool
 
-pub struct GentacticTag[R, G] {
-  // private fields
-}
+type GentacticTag[R, G]
 pub fn[R, G] GentacticTag::to_any(Self[R, G]) -> GentacticAnyTag
 
-pub struct GlobGenericTactic {
-  // private fields
-}
+type GlobGenericTactic
 pub fn[R, G] GlobGenericTactic::prj(Self, GentacticTag[R, G]) -> G?
 pub fn GlobGenericTactic::tag(Self) -> GentacticAnyTag
 pub impl @clib.VoCodec for GlobGenericTactic
@@ -1337,9 +1317,7 @@ pub(all) struct GlobRedFlag[A] {
 }
 pub impl[A : @clib.VoCodec] @clib.VoCodec for GlobRedFlag[A]
 
-pub struct Handle {
-  // private fields
-}
+type Handle
 
 pub struct Hint {
   hint_term : (@kernel.GlobRef, @kernel.Instance)
@@ -1359,9 +1337,7 @@ pub(all) enum HintAstGen[A] {
 }
 pub impl[A : @clib.VoCodec] @clib.VoCodec for HintAstGen[A]
 
-pub struct HintDb {
-  // private fields
-}
+type HintDb
 pub fn HintDb::add_cut(Self, @kernel.Env, HintsPathGen[@kernel.GlobRef]) -> Self
 pub fn HintDb::add_modes(Self, HintModes) -> Self
 pub fn HintDb::cut(Self) -> HintsPathGen[@kernel.GlobRef]
@@ -1482,9 +1458,7 @@ pub(all) enum InversionStatus {
   NoDep
 }
 
-pub struct Locmap {
-  // private fields
-}
+type Locmap
 pub fn Locmap::default(@lib.Loc?) -> Self
 pub fn Locmap::lookup(locmap~ : Self, @kernel.Inductive) -> @lib.Loc?
 pub fn Locmap::make(default_? : @lib.Loc, @kernel.KerPair, @list.List[@lib.Loc?]) -> Self
@@ -1510,9 +1484,7 @@ pub(all) struct PureStrategy[A] {
   strategy : (StrategyInput[A]) -> (A, RewResult) raise
 }
 
-pub struct RawGenericTactic {
-  // private fields
-}
+type RawGenericTactic
 pub fn[R, G] RawGenericTactic::prj(Self, GentacticTag[R, G]) -> R?
 pub fn RawGenericTactic::tag(Self) -> GentacticAnyTag
 pub impl @clib.VoCodec for RawGenericTactic
@@ -1669,9 +1641,7 @@ pub(all) enum SchemeDependency {
 }
 
 #derive(Eq, @debug.Debug)
-pub struct SchemeKind[A] {
-  // private fields
-}
+type SchemeKind[A]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum SearchStrategy {
@@ -1774,13 +1744,9 @@ pub(all) struct TcSearch {
 }
 pub fn TcSearch::eauto_tac((HintModes, @kernel.TransparentState), unique? : Bool, only_classes~ : Bool, best_effort~ : Bool, strategy? : SearchStrategy, depth~ : Int32?, dep~ : Bool, @list.List[HintDb]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
-pub struct UserRed[R, G] {
-  // private fields
-}
+type UserRed[R, G]
 
-pub struct UserRedExpr[L] {
-  // private fields
-}
+type UserRedExpr[L]
 pub impl[L : @pretyping.GenLevel] @clib.VoCodec for UserRedExpr[L]
 
 pub(all) struct UserRedSpec[R, G] {

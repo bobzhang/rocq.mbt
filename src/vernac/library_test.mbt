@@ -17,7 +17,7 @@ let libt_ml_declared : Ref[Bool] = Ref(false)
 ///|
 /// The store and the file system of the tests: the directory "/lib" holds
 /// the files of the store.
-let libt_mem : @vernac.LibraryMemStore = @vernac.LibraryMemStore::new()
+let libt_mem : @vernac.LibraryMemStore = @vernac.LibraryMemStore()
 
 ///|
 let libt_lib_files : Array[String] = []

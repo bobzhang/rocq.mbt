@@ -218,9 +218,7 @@ pub(all) suberror WarnError {
 }
 
 // Types and methods
-pub struct AcyclicGraph[P] {
-  // private fields
-}
+type AcyclicGraph[P]
 pub fn[P : Compare] AcyclicGraph::add(Self[P], P, rank? : Int32) -> Self[P] raise AlreadyDeclared
 pub fn[P : Compare] AcyclicGraph::check_declared(Self[P], @sorted_set.SortedSet[P]) -> @sorted_set.SortedSet[P]?
 pub fn[P : Compare] AcyclicGraph::check_eq(Self[P], P, P) -> Bool raise Anomaly
@@ -375,16 +373,12 @@ pub fn[A, B] DAst::with_loc_val(Self[A], (Loc?, A) -> B raise?) -> B raise?
 pub fn[A, B] DAst::with_val(Self[A], (A) -> B raise?) -> B raise?
 pub impl[A : @clib.VoCodec] @clib.VoCodec for DAst[A]
 
-pub struct DAstThunk[A] {
-  // private fields
-}
+type DAstThunk[A]
 pub fn[A] DAstThunk::get(Self[A]) -> A
 pub fn[A] DAstThunk::thunk(() -> A) -> Self[A]
 pub fn[A] DAstThunk::value(A) -> Self[A]
 
-pub struct DeprAndUserWarnings[A, Q] {
-  // private fields
-}
+type DeprAndUserWarnings[A, Q]
 pub fn[A] DeprAndUserWarnings::create(default? : WarnStatus, object_name~ : String, warning_name_base~ : String, (A) -> Pp) -> Self[A, Unit]
 pub fn[A, Q] DeprAndUserWarnings::create_qf(default? : WarnStatus, object_name~ : String, warning_name_base~ : String, pp_qf~ : (Q) -> Pp, (A) -> Pp) -> Self[A, Q]
 pub fn[A] DeprAndUserWarnings::warn(Self[A, Unit], loc? : Loc, A, UserWarn) -> Unit raise
@@ -403,9 +397,7 @@ pub fn[Q] Deprecation::make_with_qf(Self, use_instead? : Q) -> DeprecationWithQf
 pub fn[Q] Deprecation::with_empty_qf(Self) -> DeprecationWithQf[Q]
 pub impl @clib.VoCodec for Deprecation
 
-pub struct DeprecationWarning[B, Q] {
-  // private fields
-}
+type DeprecationWarning[B, Q]
 pub fn[B, Q] DeprecationWarning::emit(Self[B, Q], B, DeprecationWithQf[Q], loc? : Loc) -> Unit raise WarnError
 
 #derive(Eq, @debug.Debug)
@@ -486,9 +478,9 @@ pub struct FormatGeometry {
   mut min_space_left : Int32
   mut max_indent : Int32
 }
+pub fn FormatGeometry::FormatGeometry() -> Self
 pub fn FormatGeometry::margin(Self) -> Int32
 pub fn FormatGeometry::max_indent(Self) -> Int32
-pub fn FormatGeometry::new() -> Self
 pub fn FormatGeometry::set_margin(Self, Int32) -> Unit
 pub fn FormatGeometry::set_max_indent(Self, Int32) -> Unit
 pub fn FormatGeometry::set_min_space_left(Self, Int32) -> Unit
@@ -534,9 +526,7 @@ pub(all) enum LocSource {
 }
 pub impl @clib.VoCodec for LocSource
 
-pub struct ObjDelayedSegment {
-  // private fields
-}
+type ObjDelayedSegment
 pub fn ObjDelayedSegment::digest(Self) -> String
 pub fn ObjDelayedSegment::filename(Self) -> String
 pub fn ObjDelayedSegment::force(Self) -> Bytes raise
@@ -549,23 +539,18 @@ pub fn ObjFile::open_in(file~ : String, Bytes) -> ObjFileIn raise
 pub fn ObjFile::open_out() -> ObjFileOut
 pub fn[T] ObjFile::with_magic_number_check(loc? : Loc, () -> T raise) -> T raise
 
-pub struct ObjFileIn {
-  // private fields
-}
+type ObjFileIn
 pub fn ObjFileIn::filename(Self) -> String
 pub fn ObjFileIn::get_segment(Self, String) -> (Bytes, String) raise
 pub fn ObjFileIn::get_segment_delayed(Self, String) -> ObjDelayedSegment raise
 pub fn ObjFileIn::segments(Self) -> Array[(String, Int32, Int32, String)]
 
-pub struct ObjFileOut {
-  // private fields
-}
+type ObjFileOut
 pub fn ObjFileOut::contents(Self) -> Bytes
 pub fn ObjFileOut::marshal_out_segment(Self, String, Bytes) -> String
 
-pub struct Partition {
-  // private fields
-}
+type Partition
+pub fn Partition::Partition(Int32) -> Self
 pub fn[A] Partition::fold(Self, Int32, (Int32, A) -> A raise?, A) -> A raise?
 pub fn[A] Partition::fold_all(Self, (Int32, A) -> A raise?, A) -> A raise?
 pub fn Partition::is_marked(Self, Int32) -> Bool
@@ -574,7 +559,6 @@ pub fn Partition::iter(Self, Int32, (Int32) -> Unit raise?) -> Unit raise?
 pub fn Partition::iter_all(Self, (Int32) -> Unit raise?) -> Unit raise?
 pub fn Partition::length(Self) -> Int32
 pub fn Partition::mark(Self, Int32) -> Unit
-pub fn Partition::new(Int32) -> Self
 pub fn Partition::partition(Self, Int32) -> Int32
 pub fn Partition::represent(Int32) -> Int32
 pub fn Partition::size(Self, Int32) -> Int32
@@ -611,9 +595,7 @@ pub fn Quickfix::print(Array[Self]) -> Pp
 pub fn Quickfix::register((Error) -> Array[Self]) -> Unit
 
 #derive(Compare, Eq, Hash, @debug.Debug)
-pub struct Stateid {
-  // private fields
-}
+type Stateid
 pub fn Stateid::dummy() -> Self
 pub fn Stateid::fresh() -> Self
 pub fn Stateid::initial() -> Self
@@ -658,9 +640,7 @@ pub fn[A] UserWarnWithQf::is_empty_qf(Self[A]) -> Bool
 pub fn[A, B] UserWarnWithQf::map_qf(Self[A], (A) -> B) -> Self[B]
 pub impl[A : @clib.VoCodec] @clib.VoCodec for UserWarnWithQf[A]
 
-pub struct UserWarning {
-  // private fields
-}
+type UserWarning
 pub fn UserWarning::create(default? : WarnStatus, warning_name_if_no_cats~ : String) -> Self
 pub fn UserWarning::warn(Self, loc? : Loc, UserWarnMsg) -> Unit raise
 

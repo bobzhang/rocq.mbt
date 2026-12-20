@@ -32,7 +32,7 @@
 //   error-polymorphic ([raise?]).
 
 ///|
-let gint_store_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+let gint_store_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// [Store.field]
@@ -221,7 +221,7 @@ let gint_intern_register : @pretyping.GenRegister[
     GlobSign,
     @pretyping.GenericArgument[@pretyping.GLevel],
   ) raise,
-] = @pretyping.GenRegister::new("intern")
+] = @pretyping.GenRegister("intern")
 
 ///|
 /// Erased [CInternObj] / [InternPatObj] functions.
@@ -232,11 +232,11 @@ type GintCInternFun = (@lib.Loc?, GlobSign, @pretyping.GenConstrRaw) -> (
 
 ///|
 /// [CIntern = GenConstr.Register (CInternObj)]
-let gint_cintern_register : @pretyping.GenConstrRegister[GintCInternFun] = @pretyping.GenConstrRegister::new()
+let gint_cintern_register : @pretyping.GenConstrRegister[GintCInternFun] = @pretyping.GenConstrRegister()
 
 ///|
 /// [InternPat = GenConstr.Register (InternPatObj)]
-let gint_intern_pat_register : @pretyping.GenConstrRegister[GintCInternFun] = @pretyping.GenConstrRegister::new()
+let gint_intern_pat_register : @pretyping.GenConstrRegister[GintCInternFun] = @pretyping.GenConstrRegister()
 
 ///|
 /// Erased [NtnSubstObj] functions.
@@ -248,7 +248,7 @@ type GintNtnSubstFun = (
 
 ///|
 /// [NtnSubst = GenConstr.Register (NtnSubstObj)]
-let gint_ntn_subst_register : @pretyping.GenConstrRegister[GintNtnSubstFun] = @pretyping.GenConstrRegister::new()
+let gint_ntn_subst_register : @pretyping.GenConstrRegister[GintNtnSubstFun] = @pretyping.GenConstrRegister()
 
 ///|
 /// [intern wit]: the internalization function of a base generic type.

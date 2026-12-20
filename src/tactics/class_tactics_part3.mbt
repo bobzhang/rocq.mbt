@@ -62,7 +62,7 @@ fn ctac_split_evars(
   env : @kernel.Env,
   evm : @engine.EvarMap,
 ) -> @list.List[@sorted_set.SortedSet[Int32]] raise {
-  let p : CtacIntpart = @clib.UnionFind::new()
+  let p : CtacIntpart = @clib.UnionFind()
   ctac_evar_dependencies(pred, evm, p)
   ctac_deps_of_constraints(evm.extract_all_conv_pbs().1, evm, p)
   let part = p.partition()

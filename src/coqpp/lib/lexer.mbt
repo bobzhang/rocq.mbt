@@ -143,7 +143,7 @@ struct Lexer {
 }
 
 ///|
-pub fn Lexer::new(src : String, fname~ : String = "") -> Lexer {
+pub fn Lexer::Lexer(src : String, fname~ : String = "") -> Lexer {
   let p = { fname, lnum: 1, bol: 0, cnum: 0, }
   {
     src: src.to_array(),
@@ -498,7 +498,7 @@ pub fn tokenize(
   src : String,
   fname~ : String = "",
 ) -> Array[Token] raise CoqppError {
-  let lexer = Lexer::new(src, fname~)
+  let lexer = Lexer(src, fname~)
   let toks = []
   while true {
     let t = lexer.token()

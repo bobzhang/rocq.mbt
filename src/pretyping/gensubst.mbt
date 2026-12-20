@@ -23,7 +23,7 @@ pub type SubstFun[G] = (@kernel.Substitution, G) -> G
 /// [Subst = Register (SubstObj)], with erased objects.
 let subst_register : GenRegister[
   (@kernel.Substitution, GenericArgument[GLevel]) -> GenericArgument[GLevel],
-] = GenRegister::new("subst")
+] = GenRegister("subst")
 
 ///|
 /// [substitute wit]: the substitution function of a base generic type.
@@ -67,7 +67,7 @@ pub fn Gensubst::generic_substitute(
 /// [CSubst = GenConstr.Register(CSubstObj)], with erased objects.
 let csubst_register : GenConstrRegister[
   (@kernel.Substitution, GenConstrGlb) -> GenConstrGlb,
-] = GenConstrRegister::new()
+] = GenConstrRegister()
 
 ///|
 /// [register_constr_subst tag f]

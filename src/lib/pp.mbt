@@ -315,7 +315,7 @@ pub fn Pp::to_string_with(
   open_tag? : (String) -> String,
   close_tag? : (String) -> String,
 ) -> String {
-  let st = FormatState::new(margin~, max_indent?, open_tag?, close_tag?)
+  let st = FormatState(margin~, max_indent?, open_tag?, close_tag?)
   st.open_box(0, Box)
   pp_with(st, self)
   st.close_box()
@@ -347,7 +347,7 @@ pub fn Pp::print_with_formatter(
   out_string~ : (String) -> Unit,
   out_newline~ : () -> Unit,
 ) -> Unit {
-  let st = FormatState::new(
+  let st = FormatState(
     margin~,
     max_indent~,
     open_tag?=mark_open_tag,

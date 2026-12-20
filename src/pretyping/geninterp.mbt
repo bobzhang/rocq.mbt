@@ -30,7 +30,7 @@ pub enum Geninterp {}
 
 ///|
 /// The registry of toplevel value types ([ValT = Dyn.Make ()]).
-let valt_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+let valt_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// ['a Val.typ]: a dynamic type of toplevel values.
@@ -263,7 +263,7 @@ priv struct ValReprErased {
 
 ///|
 /// [ValRepr = Register(ValReprObj)]
-let val_repr_register : GenRegister[ValReprErased] = GenRegister::new("valrepr")
+let val_repr_register : GenRegister[ValReprErased] = GenRegister("valrepr")
 
 ///|
 fn val_tag_repr_of(t : ArgumentType) -> ValTagRepr {

@@ -1264,13 +1264,9 @@ pub(all) struct AbbrevData {
 }
 pub impl @clib.VoCodec for AbbrevData
 
-pub struct AnyMapTag {
-  // private fields
-}
+type AnyMapTag
 
-pub struct ArgTag[A, B] {
-  // private fields
-}
+type ArgTag[A, B]
 pub fn[A : @clib.VoCodec, B : @clib.VoCodec] ArgTag::create(String) -> Self[A, B]
 pub fn[A1, B1, A2, B2] ArgTag::eq(Self[A1, B1], Self[A2, B2]) -> Bool
 pub fn[A, B] ArgTag::id(Self[A, B]) -> Int32
@@ -1301,9 +1297,7 @@ pub(all) struct Clause {
   concl_occs : Occurrences
 }
 
-pub struct Closure {
-  // private fields
-}
+type Closure
 pub fn Closure::arity(Self) -> Int32
 
 pub(all) struct CompileInfo {
@@ -1390,9 +1384,7 @@ pub(all) struct GlbAlgType {
 }
 pub impl @clib.VoCodec for GlbAlgType
 
-pub struct GlbExt {
-  // private fields
-}
+type GlbExt
 pub fn[A, B] GlbExt::prj(Self, ArgTag[A, B]) -> B?
 pub fn GlbExt::tag_id(Self) -> Int32
 pub fn GlbExt::tag_repr(Self) -> String
@@ -1472,9 +1464,7 @@ pub(all) enum IntroPatternNaming {
 
 type LtacState
 
-pub struct MapTag[A, S, M] {
-  // private fields
-}
+type MapTag[A, S, M]
 
 pub(all) struct MapType[A, S, M] {
   s_empty : S
@@ -1779,9 +1769,7 @@ pub(all) struct QRewritingR {
   rew_equatn : @lib.CAst[(@lib.CAst[@interp.ConstrExprR], @lib.CAst[QBindingsR])]
 }
 
-pub struct RawExt {
-  // private fields
-}
+type RawExt
 pub fn[A, B] RawExt::prj(Self, ArgTag[A, B]) -> A?
 pub fn RawExt::tag_id(Self) -> Int32
 pub fn RawExt::tag_repr(Self) -> String
@@ -1847,9 +1835,7 @@ pub(all) enum Sexpr {
 }
 pub impl @clib.VoCodec for Sexpr
 
-pub struct Spec[F] {
-  // private fields
-}
+type Spec[F]
 
 pub(all) enum Strexpr {
   StrVal(Bool, Bool, @list.List[(@lib.CAst[@kernel.Name], @lib.CAst[RawTacexprR])])
@@ -1964,14 +1950,10 @@ pub(all) enum Tacref {
 pub impl @clib.VoCodec for Tacref
 pub impl Compare for Tacref
 
-pub struct TaggedMap {
-  // private fields
-}
+type TaggedMap
 pub fn[A, S, M] TaggedMap::prj(Self, MapTag[A, S, M]) -> M?
 
-pub struct TaggedSet {
-  // private fields
-}
+type TaggedSet
 pub fn[A, S, M] TaggedSet::prj(Self, MapTag[A, S, M]) -> S?
 
 #derive(Eq, @debug.Debug)

@@ -400,7 +400,7 @@ struct TacStore {
 }
 
 ///|
-let tacenv_store_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+let tacenv_store_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// [TacStore.field name]: declares a new field of the store. Names must be

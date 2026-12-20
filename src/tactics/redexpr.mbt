@@ -329,11 +329,11 @@ priv struct RedexprUserSpecAny {
 
 ///|
 /// [User.Dyn]
-let redexpr_user_dyn : @clib.DynRegistry = @clib.DynRegistry::new()
+let redexpr_user_dyn : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// Tags of the raw and glob payloads of the user reductions.
-let redexpr_user_level_dyn : @clib.DynRegistry = @clib.DynRegistry::new()
+let redexpr_user_level_dyn : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// [User.map]
@@ -391,7 +391,7 @@ let redexpr_user_names : Map[Int32, String] = Map([])
 ///|
 /// The codecs of the raw and glob payloads of the user reductions (a
 /// [Declare Reduction] may store one in a compiled library).
-let redexpr_user_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs::new(
+let redexpr_user_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs(
   "user reduction",
 )
 

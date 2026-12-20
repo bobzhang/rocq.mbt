@@ -21,15 +21,15 @@
 
 ///|
 /// [MapTagDyn = Dyn.Make ()]
-let t2core_map_tag_dyn : @clib.DynRegistry = @clib.DynRegistry::new()
+let t2core_map_tag_dyn : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// The tags of the sets of the map tags.
-let t2core_map_tag_set_dyn : @clib.DynRegistry = @clib.DynRegistry::new()
+let t2core_map_tag_set_dyn : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// The tags of the maps of the map tags.
-let t2core_map_tag_map_dyn : @clib.DynRegistry = @clib.DynRegistry::new()
+let t2core_map_tag_map_dyn : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// [module type MapType]: [S : CSig.USetS] on the elements [A] (sets of

@@ -49,7 +49,7 @@ type EState = @gramlib.EState[Unit, Token, Pat]
 
 ///|
 /// The grammar (OCaml: the functor application `Grammar.GMake(CLexer)`).
-let grammar : G = @gramlib.Grammar::new(lexer())
+let grammar : G = @gramlib.Grammar(lexer())
 
 ///|
 /// The global entry state (OCaml: `Procq.gstate`).
@@ -103,7 +103,7 @@ pub struct TPattern {
 pub fn[T] Procq::entry_make(name : String) -> Entry[T] {
   let (es, e) = @gramlib.Entry::make(name, estate.val)
   estate.val = es
-  { entry: e, tag: @gramlib.Tag::new(name), }
+  { entry: e, tag: @gramlib.Tag(name), }
 }
 
 ///|
@@ -223,7 +223,7 @@ pub fn[S, A] Procq::production_make(
 pub fn[A, R] Procq::rules_make(r : Rule[Unit, A, R], act : A) -> Rules[R] {
   {
     make: rtag => {
-      let stag : @gramlib.Tag[Unit] = @gramlib.Tag::new("anonymous")
+      let stag : @gramlib.Tag[Unit] = @gramlib.Tag("anonymous")
       @gramlib.Rules::make_curried(r.rule, (r.conv)(stag, rtag, act))
     },
   }
@@ -338,7 +338,7 @@ pub fn[S, T] Procq::symbol_opt(s : Symbol[S, T]) -> Symbol[S, T?] {
 ///|
 /// `Procq.Symbol.rules`.
 pub fn[S, R] Procq::symbol_rules(rs : Array[Rules[R]]) -> Symbol[S, R] {
-  let tag : @gramlib.Tag[R] = @gramlib.Tag::new("rules")
+  let tag : @gramlib.Tag[R] = @gramlib.Tag("rules")
   {
     sym: grammar.rules(rs.map(r => (r.make)(tag))),
     prj: (_, o) => project(tag, o),

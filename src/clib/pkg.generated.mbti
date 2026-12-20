@@ -137,9 +137,7 @@ pub fn Combine::combine64(Int64, Int64) -> Int64
 pub fn Combine::combinesmall(Int32, Int32) -> Int32
 pub fn Combine::combinesmall64(Int64, Int64) -> Int64
 
-pub struct Diff2[T, E] {
-  // private fields
-}
+type Diff2[T, E]
 pub fn[T, E : Eq] Diff2::diff(Self[T, E], equal? : (E, E) -> Bool, T, T) -> @list.List[Diff2Edit[E]]
 pub fn[T, E : Eq, A] Diff2::fold_left(Self[T, E], equal? : (E, E) -> Bool, f~ : (A, Diff2Edit[E]) -> A raise?, init~ : A, T, T) -> A raise?
 pub fn[T, E : Eq] Diff2::iter(Self[T, E], equal? : (E, E) -> Bool, f~ : (Diff2Edit[E]) -> Unit raise?, T, T) -> Unit raise?
@@ -158,25 +156,19 @@ pub(all) struct Diff2SeqType[T, E] {
   length : (T) -> Int32
 }
 
-pub struct Dyn {
-  // private fields
-}
+type Dyn
 pub fn[A] Dyn::inj(A, DynTag[A]) -> Self
 pub fn[A] Dyn::prj(Self, DynTag[A]) -> A?
 pub fn Dyn::tag_id(Self) -> Int32
 
-pub struct DynRegistry {
-  // private fields
-}
+type DynRegistry
+pub fn DynRegistry::DynRegistry() -> Self
 pub fn[A] DynRegistry::create(Self, String) -> DynTag[A] raise DynAlreadyRegistered
 pub fn DynRegistry::dump(Self) -> Array[(Int32, String)]
 pub fn[A] DynRegistry::make_dyn_tag(Self, String) -> ((A) -> Dyn, (Dyn) -> A, DynTag[A]) raise DynAlreadyRegistered
 pub fn DynRegistry::name(Self, String) -> Int32?
-pub fn DynRegistry::new() -> Self
 
-pub struct DynTag[A] {
-  // private fields
-}
+type DynTag[A]
 pub fn[A, B] DynTag::compare_tag(Self[A], Self[B]) -> Int32
 pub fn[A] DynTag::id(Self[A]) -> Int32
 pub fn[A] DynTag::repr(Self[A]) -> String
@@ -225,9 +217,7 @@ pub(all) struct HashsetStats {
   bucket_histogram : Array[Int32]
 }
 
-pub struct IStream[A] {
-  // private fields
-}
+type IStream[A]
 pub fn[A] IStream::app(Self[A], Self[A]) -> Self[A]
 pub fn[A] IStream::concat(Self[Self[A]]) -> Self[A]
 pub fn[A, B] IStream::concat_map(Self[A], (A) -> Self[B]) -> Self[B]
@@ -267,9 +257,7 @@ pub fn[A] NeList::singleton(A) -> Self[A]
 pub fn[A] NeList::tail(Self[A]) -> Self[A]?
 pub fn[A] NeList::to_list(Self[A]) -> @list.List[A]
 
-pub struct Range[A] {
-  // private fields
-}
+type Range[A]
 pub fn[A] Range::cons(A, Self[A]) -> Self[A]
 pub fn[A] Range::empty() -> Self[A]
 pub fn[A, B] Range::fold_left(Self[A], (B, A) -> B raise?, B) -> B raise?
@@ -358,12 +346,10 @@ pub fn[A, B, C] Union::fold_left(Self[A, B], (C, A) -> C raise?, (C, B) -> C rai
 pub fn[A, B, C, D] Union::map(Self[A, B], (A) -> C raise?, (B) -> D raise?) -> Self[C, D] raise?
 pub impl[A : VoCodec, B : VoCodec] VoCodec for Union[A, B]
 
-pub struct UnionFind[A] {
-  // private fields
-}
+type UnionFind[A]
+pub fn[A] UnionFind::UnionFind() -> Self[A]
 pub fn[A : Compare] UnionFind::add(Self[A], A) -> Unit
 pub fn[A : Compare] UnionFind::find(Self[A], A) -> A?
-pub fn[A] UnionFind::new() -> Self[A]
 pub fn[A] UnionFind::partition(Self[A]) -> Array[@sorted_set.SortedSet[A]]
 pub fn[A : Compare] UnionFind::union(Self[A], A, A) -> Unit
 pub fn[A : Compare] UnionFind::union_set(Self[A], @sorted_set.SortedSet[A]) -> Unit
@@ -374,18 +360,15 @@ pub(all) enum Until[A] {
   Cont(A)
 }
 
-pub struct VoDynCodecs {
-  // private fields
-}
+type VoDynCodecs
+pub fn VoDynCodecs::VoDynCodecs(String) -> Self
 pub fn VoDynCodecs::decode(Self, VoReader) -> Dyn raise VoDecodeError
 pub fn VoDynCodecs::decode_expected(Self, VoReader, String) -> Dyn raise VoDecodeError
 pub fn VoDynCodecs::encode(Self, Dyn, VoWriter) -> Unit
-pub fn VoDynCodecs::new(String) -> Self
 pub fn[A : VoCodec] VoDynCodecs::register(Self, DynTag[A]) -> Unit
 
-pub struct VoReader {
-  // private fields
-}
+type VoReader
+pub fn VoReader::VoReader(Bytes) -> Self raise VoDecodeError
 pub fn VoReader::at_end(Self) -> Bool
 pub fn VoReader::bool(Self) -> Bool raise VoDecodeError
 pub fn VoReader::byte(Self) -> Byte raise VoDecodeError
@@ -393,7 +376,6 @@ pub fn VoReader::bytes(Self) -> Bytes raise VoDecodeError
 pub fn[A] VoReader::ext(Self, DynTag[A], () -> A raise VoDecodeError) -> A raise VoDecodeError
 pub fn VoReader::int64(Self) -> Int64 raise VoDecodeError
 pub fn VoReader::length(Self) -> Int32 raise VoDecodeError
-pub fn VoReader::new(Bytes) -> Self raise VoDecodeError
 pub fn VoReader::side_table(Self, String) -> Self raise VoDecodeError
 pub fn VoReader::string(Self) -> String raise VoDecodeError
 pub fn VoReader::tag(Self) -> Int32 raise VoDecodeError
@@ -402,16 +384,13 @@ pub fn VoReader::varint(Self) -> Int32 raise VoDecodeError
 
 type VoSharedOut[T]
 
-pub struct VoSharedTable[T] {
-  // private fields
-}
+type VoSharedTable[T]
+pub fn[T] VoSharedTable::VoSharedTable(String) -> Self[T]
 pub fn[T : VoCodec] VoSharedTable::decode(Self[T], VoReader) -> T raise VoDecodeError
 pub fn[T : VoCodec] VoSharedTable::encode(Self[T], T, VoWriter) -> Unit
-pub fn[T] VoSharedTable::new(String) -> Self[T]
 
-pub struct VoWriter {
-  // private fields
-}
+type VoWriter
+pub fn VoWriter::VoWriter() -> Self
 pub fn VoWriter::append(Self, Self) -> Unit
 pub fn VoWriter::bool(Self, Bool) -> Unit
 pub fn VoWriter::byte(Self, Byte) -> Unit
@@ -419,7 +398,6 @@ pub fn VoWriter::bytes(Self, Bytes) -> Unit
 pub fn VoWriter::contents(Self) -> Bytes
 pub fn[A] VoWriter::ext(Self, DynTag[A], () -> A) -> A
 pub fn VoWriter::int64(Self, Int64) -> Unit
-pub fn VoWriter::new() -> Self
 pub fn VoWriter::scratch(Self) -> Self
 pub fn VoWriter::side_table(Self, String) -> Self
 pub fn VoWriter::string(Self, String) -> Unit

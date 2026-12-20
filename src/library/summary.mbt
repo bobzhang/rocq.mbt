@@ -51,7 +51,7 @@ pub enum Summary {}
 
 ///|
 /// The OCaml [Summary.Dyn] registry.
-let summary_dyn : @clib.DynRegistry = @clib.DynRegistry::new()
+let summary_dyn : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 priv struct SummaryEntry {
@@ -469,7 +469,7 @@ struct Observable[V] {
 
 ///|
 /// Summary.MakeObservable (functor application).
-pub fn[V] Observable::new(
+pub fn[V] Observable::Observable(
   stage~ : Stage,
   is_local~ : Bool,
   name~ : String,

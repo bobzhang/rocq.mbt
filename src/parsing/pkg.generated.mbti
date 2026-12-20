@@ -202,9 +202,7 @@ pub fn CLexer::terminal(String) -> TokP[Unit]
 pub fn CLexer::terminal_exn(String) -> TokP[Unit] raise
 pub fn CLexer::terminal_number(String) -> TokP[@interp.NumUnsigned]
 
-pub struct Codec[T] {
-  // private fields
-}
+type Codec[T]
 
 pub(all) enum ConstrEntryKeyGen[C, A] {
   ETIdent
@@ -235,9 +233,7 @@ pub struct Entry[T] {
   // private fields
 }
 
-pub struct EntryCommand[A, B] {
-  // private fields
-}
+type EntryCommand[A, B]
 
 pub(all) struct EntryExtension[A, B] {
   eext_fun : (A, Entry[B], GramState) -> GramState
@@ -255,22 +251,16 @@ pub fn[A, B, C] Extend::tulist1(TyUserSymbol[A, B, C]) -> TyUserSymbol[@list.Lis
 pub fn[A, B, C] Extend::tulist1sep(TyUserSymbol[A, B, C], String) -> TyUserSymbol[@list.List[A], @list.List[B], @list.List[C]]
 pub fn[A, B, C] Extend::tuopt(TyUserSymbol[A, B, C]) -> TyUserSymbol[A?, B?, C?]
 
-pub struct ExtendRule {
-  // private fields
-}
+type ExtendRule
 
 pub(all) enum ExtendStatement[R] {
   Reuse(String?, Array[Production[R]])
   Fresh(@gramlib.Position, Array[(String?, @gramlib.GAssoc?, Array[Production[R]])])
 }
 
-pub struct FrozenT {
-  // private fields
-}
+type FrozenT
 
-pub struct GramState {
-  // private fields
-}
+type GramState
 pub fn GramState::empty() -> Self
 pub fn[A] GramState::field(String) -> @clib.DynTag[A]
 pub fn[A] GramState::get(Self, @clib.DynTag[A]) -> A?
@@ -278,9 +268,7 @@ pub fn GramState::merge(Self, Self) -> Self
 pub fn[A] GramState::remove(Self, @clib.DynTag[A]) -> Self
 pub fn[A] GramState::set(Self, @clib.DynTag[A], A) -> Self
 
-pub struct GrammarCommand[A] {
-  // private fields
-}
+type GrammarCommand[A]
 
 pub(all) enum GrammarConstrProdItem {
   GramConstrTerminal(TPattern)
@@ -294,9 +282,7 @@ pub(all) struct GrammarExtension[A] {
   gext_eq : (A, A) -> Bool
 }
 
-pub struct KeywordState {
-  // private fields
-}
+type KeywordState
 
 #derive(Eq, @debug.Debug)
 pub(all) enum LexerError {
@@ -346,9 +332,7 @@ pub(all) struct OneNotationGrammar {
 }
 pub impl @clib.VoCodec for OneNotationGrammar
 
-pub struct Parsable {
-  // private fields
-}
+type Parsable
 
 #alias(Pcoq, deprecated)
 pub enum Procq {
@@ -416,9 +400,7 @@ pub fn[T] Procq::tpattern(TokP[T]) -> TPattern
 pub fn Procq::unfreeze(FrozenT) -> Unit raise
 pub fn[A, B] Procq::with_grammar_rule_protection((A) -> B raise, A) -> B raise
 
-pub struct Production[R] {
-  // private fields
-}
+type Production[R]
 
 pub(all) enum ProductionLevel {
   NextLevel
@@ -438,9 +420,7 @@ pub struct Rule[S, A, R] {
   // private fields
 }
 
-pub struct Rules[R] {
-  // private fields
-}
+type Rules[R]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum StartsQuotation {

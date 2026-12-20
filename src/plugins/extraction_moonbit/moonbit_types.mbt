@@ -14,7 +14,7 @@ priv struct Ctx {
 }
 
 ///|
-fn Ctx::new(table : @extraction.State) -> Ctx {
+fn Ctx::Ctx(table : @extraction.State) -> Ctx {
   { table, fresh: 0, in_conv: false, }
 }
 

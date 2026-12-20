@@ -36,15 +36,15 @@ pub(all) struct Gentactic {}
 
 ///|
 /// [TDyn = Dyn.Make ()]: the registry of tag names.
-let gtac_tdyn : @clib.DynRegistry = @clib.DynRegistry::new()
+let gtac_tdyn : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// Tags injecting raw values.
-let gtac_raw_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+let gtac_raw_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// Tags injecting globalized values.
-let gtac_glb_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+let gtac_glb_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// [('raw, 'glb) tag]
@@ -476,14 +476,10 @@ fn init_gentactic() -> Unit {
 /// The codecs of the raw and glob values of the generic tactics (stored in
 /// compiled libraries, e.g. by [Hint Extern] or a tactic option):
 /// [Gentactic::make] registers them.
-let gtac_raw_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs::new(
-  "generic tactic",
-)
+let gtac_raw_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs("generic tactic")
 
 ///|
-let gtac_glb_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs::new(
-  "generic tactic",
-)
+let gtac_glb_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs("generic tactic")
 
 ///|
 fn gtac_vo_decode_any(

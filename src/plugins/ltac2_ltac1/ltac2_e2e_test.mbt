@@ -38,7 +38,7 @@ struct L2E2e {
 }
 
 ///|
-let l2e2e_mem : @vernac.LibraryMemStore = @vernac.LibraryMemStore::new()
+let l2e2e_mem : @vernac.LibraryMemStore = @vernac.LibraryMemStore()
 
 ///|
 /// The directories of the in-memory file system.

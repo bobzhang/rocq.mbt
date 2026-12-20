@@ -1277,13 +1277,9 @@ pub fn[I, O, E] BackState::set(O) -> Self[Unit, I, O, E]
 pub fn[A, S, E] BackState::split(Self[A, S, S, E]) -> Self[Result[(A, (E) -> Self[A, S, S, E] raise), E], S, S, E]
 pub fn[A, I, O, E] BackState::zero(E) -> Self[A, I, O, E]
 
-pub struct CSubst {
-  // private fields
-}
+type CSubst
 
-pub struct ClearCache {
-  // private fields
-}
+type ClearCache
 
 pub(all) enum ClearDependencyErrorKind {
   OccurHypInSimpleClause(String?)
@@ -1400,9 +1396,7 @@ pub(all) enum EvarKind {
   RewriteRulePattern(@kernel.Name)
 }
 
-pub struct EvarMap {
-  // private fields
-}
+type EvarMap
 pub fn EvarMap::add(Self, Int32, EvarInfo) -> Self
 pub fn EvarMap::add_constraints(Self, UnivProblemSet) -> Self raise
 pub fn EvarMap::add_conv_pb(Self, tail? : Bool, (@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr)) -> Self
@@ -1560,9 +1554,7 @@ pub fn EvarMap::ustate(Self) -> UState
 pub fn[A] EvarMap::with_sort_context_set(Self, loc? : @lib.Loc, sort_rigid? : Bool, src? : ConstraintSource, Rigid, (A, SortContextSet)) -> (Self, A) raise
 pub fn[A] EvarMap::with_supply(Self, (Supply) -> (Supply, A) raise?) -> (Self, A) raise?
 
-pub struct EvarNames {
-  // private fields
-}
+type EvarNames
 pub fn EvarNames::add(Self, String, Int32, parent? : Int32) -> Self
 pub fn EvarNames::add_fresh(Self, String, Int32, parent? : Int32) -> Self
 pub fn EvarNames::empty() -> Self
@@ -1573,18 +1565,12 @@ pub fn EvarNames::remove(Self, Int32) -> Self
 pub fn EvarNames::resolve(Self, @lib.CAst[@library.FullPath]) -> Int32? raise @lib.UserError
 pub fn EvarNames::transfer_name(Self, Int32, Int32) -> Self
 
-pub struct ExpandHandle {
-  // private fields
-}
+type ExpandHandle
 pub fn ExpandHandle::liftn(Self, Int32) -> Self
 
-pub struct ExtNamedContext {
-  // private fields
-}
+type ExtNamedContext
 
-pub struct Filter {
-  // private fields
-}
+type Filter
 pub fn Filter::apply_subfilter(Self, Array[Bool]) -> Self
 pub fn Filter::compose(Self, Self) -> Self
 pub fn Filter::equal(Self, Self) -> Bool
@@ -1605,9 +1591,7 @@ pub(all) enum FilterCompact {
   FFCons(Int32, FilterCompact)
 }
 
-pub struct Fresh {
-  // private fields
-}
+type Fresh
 pub fn Fresh::add(Self, String) -> Self
 pub fn Fresh::empty() -> Self
 pub fn Fresh::fresh(Self, String) -> (String, Self)
@@ -1620,16 +1604,12 @@ pub fn Fresh::of_set(@sorted_set.SortedSet[String]) -> Self
 pub fn Fresh::remove(Self, String) -> Self
 pub fn Fresh::union(Self, Self) -> Self
 
-pub struct FutureGoals {
-  // private fields
-}
+type FutureGoals
 pub fn FutureGoals::comb(Self) -> Array[Int32]
 pub fn FutureGoals::filter(Self, (Int32) -> Bool raise?) -> Self raise?
 pub fn FutureGoals::map_filter(Self, (Int32) -> Int32? raise?) -> Self raise?
 
-pub struct Generator[A] {
-  // private fields
-}
+type Generator[A]
 pub fn Generator::fresh() -> Self[Fresh]
 pub fn[A] Generator::gen_ident(Self[A], mangle? : Bool, filter? : (String) -> Bool, String, A) -> (String, A)
 pub fn Generator::idset() -> Self[@sorted_set.SortedSet[String]]
@@ -1649,9 +1629,7 @@ pub(all) enum GlobEvarKind {
 }
 pub impl @clib.VoCodec for GlobEvarKind
 
-pub struct Goal {
-  // private fields
-}
+type Goal
 pub fn Goal::concl(Self) -> @kernel.Constr
 pub fn Goal::enter((Self) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error] raise) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
 pub fn[A] Goal::enter_one(loc? : String, (Self) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error] raise) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
@@ -1753,9 +1731,7 @@ pub(all) struct MinimExtra {
 }
 pub fn MinimExtra::union(Self, Self) -> Self
 
-pub struct NonLogical[A] {
-  // private fields
-}
+type NonLogical[A]
 pub fn[A] NonLogical::alloc_limit(Int64, Self[A]) -> Self[Result[(A, Int64), Unit]]
 pub fn[A] NonLogical::assign(@ref.Ref[A], A) -> Self[Unit]
 pub fn[A, B] NonLogical::bind(Self[A], (A) -> Self[B] raise) -> Self[B]
@@ -1861,9 +1837,7 @@ pub(all) struct PvUnsafeRepr {
 pub fn[A] PvUnsafeRepr::make(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
 pub fn[A] PvUnsafeRepr::repr(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
 
-pub struct QState {
-  // private fields
-}
+type QState
 pub fn QState::add(Self, check_fresh~ : Bool, rigid~ : Bool, @kernel.QVar) -> Self raise
 pub fn QState::collapse(Self, except? : @sorted_set.SortedSet[@kernel.QVar], only_above_prop~ : Bool) -> Self raise @kernel.EliminationErrorExn
 pub fn QState::elims(Self) -> @kernel.QGraph
@@ -1931,9 +1905,7 @@ pub(all) enum Rigid {
 }
 pub impl @clib.VoCodec for Rigid
 
-pub struct SideEffects {
-  // private fields
-}
+type SideEffects
 
 pub(all) struct Solution {
 }
@@ -1957,9 +1929,7 @@ pub(all) struct Status {
 }
 pub fn Status::put(Bool) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
 
-pub struct Store {
-  // private fields
-}
+type Store
 pub fn[A] Store::get(Self, @clib.DynTag[A]) -> A?
 pub fn Store::is_empty(Self) -> Bool
 pub fn Store::merge(Self, Self) -> Self
@@ -1981,9 +1951,7 @@ pub(all) struct Subscript {
 pub fn Subscript::succ(Self) -> Self
 pub impl Compare for Subscript
 
-pub struct Substituend {
-  // private fields
-}
+type Substituend
 
 #derive(Eq, @debug.Debug)
 pub struct Supply {
@@ -2054,9 +2022,7 @@ pub fn UPairSet::filter(Self, ((@kernel.Level, @kernel.Level)) -> Bool) -> Self
 pub fn UPairSet::is_empty(Self) -> Bool
 pub fn UPairSet::union(Self, Self) -> Self
 
-pub struct UState {
-  // private fields
-}
+type UState
 pub fn UState::add_constraints(Self, src? : ConstraintSource, UnivProblemSet) -> Self raise
 pub fn UState::add_forgotten_univ(Self, @kernel.Level) -> Self raise
 pub fn UState::add_poly_constraints(Self, src? : ConstraintSource, @kernel.PConstraints) -> Self raise
@@ -2145,9 +2111,7 @@ pub(all) struct UStateNames {
   urev : @sorted_map.SortedMap[@kernel.Level, UInfo]
 }
 
-pub struct UndefinedEvarsCache {
-  // private fields
-}
+type UndefinedEvarsCache
 
 pub struct UnivFlex {
   subst : @sorted_map.SortedMap[@kernel.Level, @kernel.Universe?]

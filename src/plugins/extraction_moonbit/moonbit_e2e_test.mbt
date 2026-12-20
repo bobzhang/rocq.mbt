@@ -15,7 +15,7 @@ struct ME2e {
 }
 
 ///|
-let me2e_mem : @vernac.LibraryMemStore = @vernac.LibraryMemStore::new()
+let me2e_mem : @vernac.LibraryMemStore = @vernac.LibraryMemStore()
 
 ///|
 /// The files written by extraction (path, contents), in writing order.

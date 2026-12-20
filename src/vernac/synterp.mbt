@@ -915,7 +915,7 @@ fn syn_synterp_begin_section(poly~ : Bool, lid : Lident) -> Unit raise {
 ///|
 /// [with_synterp_state]
 fn syn_with_synterp_state() -> WithLocalState[Unit, VernacstateSynterp] {
-  WithLocalState::new((_, f) => {
+  WithLocalState((_, f) => {
     let st = VernacstateSynterp::freeze()
     f()
     let transient_st = VernacstateSynterp::freeze()

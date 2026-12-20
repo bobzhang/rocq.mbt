@@ -23,11 +23,11 @@ pub enum GenConstr {}
 
 ///|
 /// [GenConstr.D = Dyn.Make ()]
-let genconstr_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+let genconstr_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// Registry of the per-level dynamic tags.
-let genconstr_level_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+let genconstr_level_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// [any_tag]: an untyped tag.
@@ -163,7 +163,7 @@ struct GenConstrRegister[E] {
 }
 
 ///|
-pub fn[E] GenConstrRegister::new() -> GenConstrRegister[E] {
+pub fn[E] GenConstrRegister::GenConstrRegister() -> GenConstrRegister[E] {
   { vals: @sorted_map.SortedMap::empty(), }
 }
 
@@ -214,9 +214,7 @@ pub fn[E] GenConstrRegister::get(
 /// The codecs of the values of the tags of [genconstr_level_registry]
 /// (generic terms are stored in compiled libraries, e.g. [ltac:(...)] in a
 /// notation): every tag registers its raw and glob codecs when created.
-let genconstr_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs::new(
-  "generic term",
-)
+let genconstr_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs("generic term")
 
 ///|
 fn genconstr_vo_decode_any(

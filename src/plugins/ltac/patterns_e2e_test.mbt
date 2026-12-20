@@ -51,7 +51,7 @@ struct CE2e {
 }
 
 ///|
-let ce2e_mem : @vernac.LibraryMemStore = @vernac.LibraryMemStore::new()
+let ce2e_mem : @vernac.LibraryMemStore = @vernac.LibraryMemStore()
 
 ///|
 /// The directories of the in-memory file system.

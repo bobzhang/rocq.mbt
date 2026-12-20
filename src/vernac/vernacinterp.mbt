@@ -48,7 +48,7 @@ fn[S0] vint_with_interp_state(
   unfreeze_transient~ : (S0) -> Unit raise,
   st : Vernacstate,
 ) -> WithLocalState[S0, Unit] {
-  WithLocalState::new((synterp_st, f) => {
+  WithLocalState((synterp_st, f) => {
     unfreeze_transient(synterp_st)
     f()
     VernacstateInterp::invalidate_cache()

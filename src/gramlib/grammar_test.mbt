@@ -203,7 +203,7 @@ fn ipow(a : Int32, b : Int32) -> Int32 {
 /// main: [ [ expr EOI ] ]
 /// ```
 fn make_grammar() -> (G, GS, @gramlib.Entry, @gramlib.Entry) raise {
-  let g = @gramlib.Grammar::new(test_lexer())
+  let g = @gramlib.Grammar(test_lexer())
   let estate = @gramlib.EState::empty()
   let (estate, expr) = @gramlib.Entry::make("expr", estate)
   let (estate, main) = @gramlib.Entry::make("main", estate)
@@ -628,7 +628,7 @@ test "accumulate_in / all_in / add_extend_kws / generalize_symbol" {
 
 ///|
 test "parsable comments and loc" {
-  let g = @gramlib.Grammar::new(test_lexer())
+  let g = @gramlib.Grammar(test_lexer())
   let (g2, gs, _, main) = make_grammar()
   ignore(g)
   let p = g2.parsable(@gramlib.Stream::of_string("1 {one} + {two} 2"))
@@ -651,7 +651,7 @@ test "parsable comments and loc" {
 /// `@[<hov 0>` box, a nested rule list goes to a new line when it does not
 /// fit after the common prefix, and is aligned with its `[` otherwise.
 fn make_term_grammar() -> (G, GS, @gramlib.Entry) raise {
-  let g = @gramlib.Grammar::new(test_lexer())
+  let g = @gramlib.Grammar(test_lexer())
   let estate = @gramlib.EState::empty()
   let (estate, term) = @gramlib.Entry::make("term", estate)
   let mk = (name : String, estate : @gramlib.EState[Unit, Tok, Pat]) => {

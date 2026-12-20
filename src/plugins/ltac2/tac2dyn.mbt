@@ -17,10 +17,10 @@
 //   is [@clib.DynTag[A]] ([ValTag[A]]), created by [val_create].
 
 ///|
-let tac2dyn_arg_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+let tac2dyn_arg_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
-let tac2dyn_arg_glb_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+let tac2dyn_arg_glb_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// Names of the tags, by id (for decoding).
@@ -32,13 +32,13 @@ let tac2dyn_glb_ids : Map[Int32, Int32] = Map([])
 
 ///|
 /// Codecs of the raw payloads of [CTacExt] (keyed by the tag name).
-pub let arg_raw_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs::new(
+pub let arg_raw_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs(
   "Ltac2 raw extension",
 )
 
 ///|
 /// Codecs of the glob payloads of [GTacExt] (keyed by the tag name).
-pub let arg_glb_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs::new(
+pub let arg_glb_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs(
   "Ltac2 glob extension",
 )
 
@@ -182,7 +182,7 @@ pub impl @clib.VoCodec for GlbExt with fn vo_decode(r) {
 
 ///|
 /// [Val = Dyn.Make ()]: the toplevel values of Ltac2 ([ValExt]).
-pub let tac2_val_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+pub let tac2_val_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// ['a Val.tag]

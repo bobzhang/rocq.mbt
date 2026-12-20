@@ -157,7 +157,7 @@ struct LibraryMemStore {
 }
 
 ///|
-pub fn LibraryMemStore::new() -> LibraryMemStore {
+pub fn LibraryMemStore::LibraryMemStore() -> LibraryMemStore {
   { files: Map([]), }
 }
 

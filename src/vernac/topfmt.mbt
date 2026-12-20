@@ -155,7 +155,7 @@ pub fn Formatter::make(
   out_flush : () -> Unit,
 ) -> Formatter {
   {
-    geometry: @lib.FormatGeometry::new(),
+    geometry: @lib.FormatGeometry(),
     max_boxes: 0x7fffffff,
     ellipsis: ".",
     mark_tags: false,

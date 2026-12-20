@@ -635,17 +635,11 @@ pub(all) struct AliasTactic {
 }
 pub impl @clib.VoCodec for AliasTactic
 
-pub struct ArgumentIntern[A, B] {
-  // private fields
-}
+type ArgumentIntern[A, B]
 
-pub struct ArgumentInterp[B, C] {
-  // private fields
-}
+type ArgumentInterp[B, C]
 
-pub struct ArgumentSubst[B] {
-  // private fields
-}
+type ArgumentSubst[B]
 
 #derive(Eq, Show)
 pub(all) enum BinaryStrategy {
@@ -848,9 +842,7 @@ pub(all) struct MlTacticName {
 }
 pub impl @clib.VoCodec for MlTacticName
 
-pub struct MlTySig[R, A] {
-  // private fields
-}
+type MlTySig[R, A]
 
 #derive(Eq, Show)
 pub(all) enum NaryStrategy {
@@ -897,9 +889,7 @@ pub(all) struct TacMatchResult[A] {
   lhs : A
 }
 
-pub struct TacStore {
-  // private fields
-}
+type TacStore
 pub fn TacStore::empty() -> Self
 pub fn[A] TacStore::field(String) -> @clib.DynTag[A]
 pub fn[A] TacStore::get(Self, @clib.DynTag[A]) -> A?
@@ -908,9 +898,7 @@ pub fn TacStore::merge(Self, Self) -> Self
 pub fn[A] TacStore::remove(Self, @clib.DynTag[A]) -> Self
 pub fn[A] TacStore::set(Self, @clib.DynTag[A], A) -> Self
 
-pub struct TacValue {
-  // private fields
-}
+type TacValue
 
 pub enum TacargInternal {
 }
@@ -941,13 +929,9 @@ pub fn[R] Tacentries::ty_ident(String, TySig[R]) -> TySig[R]
 pub fn[R] Tacentries::ty_ml(TySig[R], R) -> TyML
 pub fn Tacentries::ty_nil() -> TySig[(InterpSign) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise]
 
-pub struct TacticArgument[A, B, C] {
-  // private fields
-}
+type TacticArgument[A, B, C]
 
-pub struct TacticGrammarObj {
-  // private fields
-}
+type TacticGrammarObj
 pub impl @clib.VoCodec for TacticGrammarObj
 
 type TentSigItem
@@ -957,13 +941,9 @@ pub(all) enum Test[I] {
 }
 pub impl[I : @clib.VoCodec] @clib.VoCodec for Test[I]
 
-pub struct TyML {
-  // private fields
-}
+type TyML
 
-pub struct TySig[R] {
-  // private fields
-}
+type TySig[R]
 
 #derive(Eq, Show)
 pub(all) enum UnaryStrategy {

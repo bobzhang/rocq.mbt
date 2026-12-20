@@ -140,7 +140,7 @@ test "code blocks: multi-line strings" {
 
 ///|
 test "code blocks: locations" {
-  let lexer = @lib.Lexer::new("END\n  { a\n b }\nEND", fname="f.mlg")
+  let lexer = @lib.Lexer("END\n  { a\n b }\nEND", fname="f.mlg")
   ignore(lexer.token())
   match lexer.token() {
     CODE(c) => {

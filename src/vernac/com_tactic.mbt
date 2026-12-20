@@ -16,7 +16,7 @@
 
 ///|
 /// [Dyn.Make ()] of ComTactic.
-let ctac_dyn : @clib.DynRegistry = @clib.DynRegistry::new()
+let ctac_dyn : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// [interp_map]: the registered interpreters, by tag id.

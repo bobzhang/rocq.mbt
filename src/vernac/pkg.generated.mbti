@@ -1081,9 +1081,7 @@ pub fn[C] CInfo::get_typ(Self[C]) -> C
 pub fn[C] CInfo::make(loc? : @lib.Loc, name~ : String, typ~ : C, args? : @list.List[@kernel.Name], impargs? : @list.List[@lib.CAst[(@kernel.Name, Bool)?]]) -> Self[C] raise
 pub fn CInfo::to_constr(@engine.EvarMap, Self[@kernel.Constr]) -> Self[@kernel.Constr]
 
-pub struct CacheObj {
-  // private fields
-}
+type CacheObj
 pub fn[A] CacheObj::make(synterp~ : () -> A raise, interp~ : (A) -> Unit raise) -> Self
 
 pub(all) enum ClassesEvent {
@@ -1274,17 +1272,13 @@ pub(all) enum DeclareConstantEntry {
   SymbolEntry(DeclareSymbolEntry)
 }
 
-pub struct DeclareHook {
-  // private fields
-}
+type DeclareHook
 pub fn DeclareHook::call(hook? : Self, DeclareHookS) -> Unit raise
 pub fn DeclareHook::make((DeclareHookS) -> Unit raise) -> Self
 pub fn DeclareHook::seq(Self, Self) -> Self
 pub fn DeclareHook::seqs(@list.List[Self]) -> Self
 
-pub struct DeclareHookG[A] {
-  // private fields
-}
+type DeclareHookG[A]
 pub fn[A] DeclareHookG::call_g(hook? : Self[A], DeclareHookS, A) -> A raise
 pub fn[A] DeclareHookG::make_g((DeclareHookS, A) -> A raise) -> Self[A]
 
@@ -1342,9 +1336,7 @@ pub struct DeclarePrimitiveEntry {
 }
 
 #alias(ProofState)
-pub struct DeclareProof {
-  // private fields
-}
+type DeclareProof
 pub fn DeclareProof::by(@kernel.Env, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Self) -> (Self, Bool) raise
 pub fn DeclareProof::close_future_proof(feedback_id~ : @lib.Stateid, Self, Future[ClosedProofOutput]) -> ProofObject
 pub fn DeclareProof::close_proof(warn_incomplete? : Bool, opaque_~ : OpacityFlag, keep_body_ucst_separate~ : Bool, Self) -> ProofObject raise
@@ -1559,9 +1551,7 @@ pub(all) struct FormatterStagFunctions {
   print_close_stag : (String) -> String?
 }
 
-pub struct Future[A] {
-  // private fields
-}
+type Future[A]
 pub fn[A, B] Future::chain(Self[A], (A) -> B raise) -> Self[B] raise
 pub fn[A] Future::compute(Self[A]) -> FutureValue[A] raise NotReady
 pub fn[A] Future::create(fix_exn~ : StateidExnInfo?, () -> A raise) -> Self[A]
@@ -1612,9 +1602,7 @@ pub(all) enum GlobSearchWhere {
   Anywhere
 }
 
-pub struct GoalMap {
-  // private fields
-}
+type GoalMap
 
 pub(all) enum GoalReference {
   OpenSubgoals
@@ -1680,17 +1668,11 @@ pub(all) enum InstanceFlag {
   NoInstance
 }
 
-pub struct InterpFun {
-  // private fields
-}
+type InterpFun
 
-pub struct InterpSystem {
-  // private fields
-}
+type InterpSystem
 
-pub struct Interpretable {
-  // private fields
-}
+type Interpretable
 
 pub(all) enum LateInit {
   Explicit(@lib.Loc?)
@@ -1698,9 +1680,7 @@ pub(all) enum LateInit {
   NotRequired
 }
 
-pub struct LemmaStack {
-  // private fields
-}
+type LemmaStack
 pub fn LemmaStack::get_all_proof_names(Self) -> @list.List[String]
 pub fn LemmaStack::get_top(Self) -> DeclareProof
 pub fn LemmaStack::map(Self, f~ : (DeclareProof) -> DeclareProof raise?) -> Self raise?
@@ -1731,20 +1711,16 @@ pub struct LibraryDisk {
 }
 pub impl @clib.VoCodec for LibraryDisk
 
-pub struct LibraryMemStore {
-  // private fields
-}
+type LibraryMemStore
+pub fn LibraryMemStore::LibraryMemStore() -> Self
 pub fn LibraryMemStore::files(Self) -> Array[String]
 pub fn LibraryMemStore::find(Self, String) -> Bytes?
 pub fn LibraryMemStore::mem(Self, String) -> Bool
-pub fn LibraryMemStore::new() -> Self
 pub fn LibraryMemStore::remove(Self, String) -> Unit
 pub fn LibraryMemStore::set(Self, String, Bytes) -> Unit
 pub fn LibraryMemStore::store(Self) -> LibraryStore
 
-pub struct LibraryObjects {
-  // private fields
-}
+type LibraryObjects
 pub impl @clib.VoCodec for LibraryObjects
 
 pub(all) struct LibraryStore {
@@ -1760,9 +1736,7 @@ pub struct LibrarySummaryDisk {
 }
 pub impl @clib.VoCodec for LibrarySummaryDisk
 
-pub struct LibraryT {
-  // private fields
-}
+type LibraryT
 pub impl @clib.VoCodec for LibraryT
 
 #derive(Eq)
@@ -1889,9 +1863,7 @@ pub(all) enum NotationFormat {
 type NotationInterpretationDecl
 
 #alias(ProgState)
-pub struct OblState {
-  // private fields
-}
+type OblState
 pub fn OblState::empty() -> Self
 pub fn OblState::view(Self) -> @sorted_map.SortedMap[String, OblStateView]
 
@@ -1955,9 +1927,7 @@ pub(all) enum OpaqueAccessKind {
   Access
 }
 
-pub struct OpaqueDisk {
-  // private fields
-}
+type OpaqueDisk
 pub fn OpaqueDisk::length(Self) -> Int32
 pub impl @clib.VoCodec for OpaqueDisk
 
@@ -1974,9 +1944,7 @@ pub fn OpaquesSummary::inline(except? : @sorted_set.SortedSet[Int32]) -> Unit ra
 pub fn OpaquesSummary::join(except? : @sorted_set.SortedSet[Int32]) -> Unit raise
 pub fn OpaquesSummary::unfreeze(OpaquesTable) -> Unit
 
-pub struct OpaquesTable {
-  // private fields
-}
+type OpaquesTable
 
 #derive(Eq, @debug.Debug)
 pub(all) enum OptionSetting {
@@ -2001,9 +1969,7 @@ pub(all) struct OutputFileSystem {
 type PProofEntry[B]
 
 #derive(Compare, Eq, Hash, @debug.Debug)
-pub struct PluginSpec {
-  // private fields
-}
+type PluginSpec
 pub fn PluginSpec::add_deps(@list.List[Self]) -> @list.List[(Bool, Self)] raise MltopError
 pub fn PluginSpec::digest(Self) -> @list.List[String]
 pub fn PluginSpec::is_loaded(Self) -> Bool
@@ -2168,9 +2134,7 @@ pub struct ProofModeEntry {
 }
 pub fn[R, G] ProofModeEntry::make(command_entry~ : @parsing.Entry[VernacExprGen[SynterpVernacExpr]], wit_tactic_expr~ : @tactics.GentacticTag[R, G], tactic_expr_entry~ : @parsing.Entry[R]) -> Self
 
-pub struct ProofObject {
-  // private fields
-}
+type ProofObject
 
 pub enum ProofUsing {
 }
@@ -2309,9 +2273,7 @@ pub(all) enum SearchItem {
   SearchKind((Discharge, @interp.LogicalKind))
 }
 
-pub struct SearchRegexp {
-  // private fields
-}
+type SearchRegexp
 pub fn SearchRegexp::regexp(String) -> Self raise Failure
 pub fn SearchRegexp::string_match(Self, String, Int32) -> Bool
 
@@ -2581,13 +2543,9 @@ pub(all) enum TodoProofs {
   ProofsTodoSomeEmpty(@sorted_set.SortedSet[Int32])
 }
 
-pub struct TyML {
-  // private fields
-}
+type TyML
 
-pub struct TySig[R, S] {
-  // private fields
-}
+type TySig[R, S]
 
 pub struct TypedVernacGen[R] {
   spec : StateGen[ProgKind, ProofKind, OpaqueAccessKind]
@@ -2742,9 +2700,7 @@ pub fn VernacstateStm::pstate(Vernacstate) -> (LemmaStack?, Int32, Int32) raise 
 pub fn VernacstateStm::same_env(Vernacstate, Vernacstate) -> Bool raise @clib.NotFound
 pub fn VernacstateStm::set_pstate(Vernacstate, (LemmaStack?, Int32, Int32)) -> Vernacstate raise
 
-pub struct VernacstateSynterp {
-  // private fields
-}
+type VernacstateSynterp
 pub fn VernacstateSynterp::freeze() -> Self
 pub fn VernacstateSynterp::init() -> Self
 pub fn VernacstateSynterp::parsing(Self) -> @parsing.FrozenT raise @clib.NotFound
@@ -2796,7 +2752,7 @@ pub(all) struct VoPath {
 pub struct WithLocalState[S0, S] {
   with_local_state : (S0, () -> Unit raise) -> S raise
 }
-pub fn[S0, S] WithLocalState::new((S0, () -> Unit raise) -> S raise) -> Self[S0, S]
+pub fn[S0, S] WithLocalState::WithLocalState((S0, () -> Unit raise) -> S raise) -> Self[S0, S]
 
 // Type aliases
 pub type AnonAbstractingTac = Bool

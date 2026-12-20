@@ -894,7 +894,7 @@ pub type PatInterpFun[G] = (@kernel.Env, @engine.EvarMap, LtacVarMap, G) -> Cons
 
 ///|
 /// [InterpPat = GenConstr.Register(InterpPatObj)], with erased objects.
-let interp_pat_register : GenConstrRegister[PatInterpFun[GenConstrGlb]] = GenConstrRegister::new()
+let interp_pat_register : GenConstrRegister[PatInterpFun[GenConstrGlb]] = GenConstrRegister()
 
 ///|
 /// [interp_pat tag]

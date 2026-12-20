@@ -848,7 +848,7 @@ fn mb_pp_sel(
   sel : @extraction.MlModuleStructure,
   buf : StringBuilder,
 ) -> Unit raise {
-  let c = Ctx::new(table)
+  let c = Ctx(table)
   for e in sel {
     match e.1 {
       SEdecl(d) => buf.write_string(mb_pp_decl(c, conv, d))
@@ -1015,7 +1015,7 @@ fn mb_pp_decl_descr(
   d : @extraction.MlDecl,
 ) -> @lib.Pp raise {
   mb_collect_decl(d)
-  let c = Ctx::new(table)
+  let c = Ctx(table)
   let s = mb_pp_decl(c, false, d)
   let mut text = s
   while text.has_suffix("\n") {

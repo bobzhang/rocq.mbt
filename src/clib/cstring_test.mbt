@@ -93,7 +93,7 @@ test "cstring edit distance" {
 
 ///|
 test "unionfind" {
-  let uf : @clib.UnionFind[Int32] = @clib.UnionFind::new()
+  let uf : @clib.UnionFind[Int32] = @clib.UnionFind()
   uf.union(3, 1)
   uf.union(5, 4)
   uf.union(4, 3)
@@ -114,7 +114,7 @@ test "unionfind" {
 
 ///|
 test "dyn and istream" {
-  let reg = @clib.DynRegistry::new()
+  let reg = @clib.DynRegistry()
   let tint : @clib.DynTag[Int32] = reg.create("int")
   let tstr : @clib.DynTag[String] = reg.create("string")
   let d = @clib.Dyn::inj(42, tint)

@@ -113,11 +113,11 @@ pub(all) struct SyntaxClassDecl[G] {
 
 ///|
 /// [SynclassDyn = Dyn.Make ()]
-let t2syn_synclass_dyn : @clib.DynRegistry = @clib.DynRegistry::new()
+let t2syn_synclass_dyn : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// The codecs of the arguments of the syntax classes (by tag name).
-let t2syn_synclass_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs::new(
+let t2syn_synclass_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs(
   "ltac2 syntax class",
 )
 

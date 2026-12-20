@@ -404,9 +404,7 @@ pub(all) enum DischargedItem {
   DischargedLeaf(DischargedObj)
 }
 
-pub struct DischargedObj {
-  // private fields
-}
+type DischargedObj
 
 pub(all) struct EscapeObjects {
   escape_objects : Array[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]]
@@ -448,9 +446,7 @@ pub impl @clib.VoCodec for FullPath
 pub impl Compare for FullPath
 pub impl Show for FullPath
 
-pub struct FunctionalNametab[E] {
-  // private fields
-}
+type FunctionalNametab[E]
 pub fn[E : Eq] FunctionalNametab::completion_candidates(Self[E], @lib.CAst[FullPath]) -> Array[E]
 pub fn[E] FunctionalNametab::empty((E) -> String?) -> Self[E]
 pub fn[E] FunctionalNametab::exists(Self[E], FullPath) -> Bool raise
@@ -558,9 +554,7 @@ pub fn Global::start_module(String) -> @kernel.ModPath raise
 pub fn Global::typing_flags() -> @kernel.TypingFlags
 pub fn Global::universes() -> @kernel.UGraph
 
-pub struct ImperativeNametab[E] {
-  // private fields
-}
+type ImperativeNametab[E]
 pub fn[E : Eq] ImperativeNametab::completion_candidates(Self[E], @lib.CAst[FullPath]) -> Array[E]
 pub fn[E] ImperativeNametab::easy_no_warn(is_var? : (E) -> String?, stage~ : Stage, summary_name~ : String) -> Self[E]
 pub fn[E] ImperativeNametab::exists(Self[E], FullPath) -> Bool raise
@@ -587,9 +581,7 @@ pub(all) struct IndirectAccessor {
   access_unchecked : (@kernel.OpaqueProof) -> Bool raise @lib.UserError
 }
 
-pub struct InterpFrozen {
-  // private fields
-}
+type InterpFrozen
 pub fn InterpFrozen::empty_frozen() -> Self
 pub fn InterpFrozen::freeze_summaries() -> Self
 pub fn InterpFrozen::init_summaries() -> Unit raise
@@ -683,9 +675,7 @@ pub(all) enum Locality {
 }
 pub impl @clib.VoCodec for Locality
 
-pub struct NameTree[E] {
-  // private fields
-}
+type NameTree[E]
 pub fn[E] NameTree::empty() -> Self[E]
 pub fn[E] NameTree::exists(Self[E], FullPath) -> Bool raise
 pub fn[E] NameTree::find(Self[E], FullPath) -> E raise
@@ -791,14 +781,12 @@ pub(all) enum ObjectView[Subs, Alg, Keep, Esc] {
 }
 pub impl[S : @clib.VoCodec, A : @clib.VoCodec, K : @clib.VoCodec, E : @clib.VoCodec] @clib.VoCodec for ObjectView[S, A, K, E]
 
-pub struct Observable[V] {
-  // private fields
-}
+type Observable[V]
+pub fn[V] Observable::Observable(stage~ : Stage, is_local~ : Bool, name~ : String) -> Self[V]
 pub fn[V] Observable::activate(Self[V], String) -> Unit
 pub fn[V] Observable::all_active(Self[V]) -> Array[(String, V)]
 pub fn[V] Observable::deactivate(Self[V], String) -> Unit
 pub fn[V] Observable::is_active(Self[V], String) -> Bool
-pub fn[V] Observable::new(stage~ : Stage, is_local~ : Bool, name~ : String) -> Self[V]
 pub fn[V] Observable::register(Self[V], name~ : String, override_? : Bool, V) -> String
 
 #derive(Eq, @debug.Debug)
@@ -932,9 +920,7 @@ pub(all) struct SummaryDeclaration[A] {
   init_function : () -> Unit raise
 }
 
-pub struct SynterpFrozen {
-  // private fields
-}
+type SynterpFrozen
 pub fn SynterpFrozen::empty_frozen() -> Self
 pub fn SynterpFrozen::freeze_summaries() -> Self
 pub fn SynterpFrozen::init_summaries() -> Unit raise
@@ -942,9 +928,7 @@ pub fn SynterpFrozen::make_marshallable(Self) -> Self
 pub fn[A] SynterpFrozen::project_from_summary(Self, @clib.DynTag[A]) -> A raise @clib.NotFound
 pub fn SynterpFrozen::unfreeze_summaries(Self, partial? : Bool) -> Unit raise
 
-pub struct Table[T] {
-  // private fields
-}
+type Table[T]
 pub fn[T : Compare] Table::active(Self[T], T) -> Bool
 pub fn[T] Table::set(Self[T], Locality, T, Bool) -> Unit raise
 pub fn[T] Table::v(Self[T]) -> @sorted_set.SortedSet[T]
@@ -978,9 +962,7 @@ pub(all) enum Visibility {
   Exactly(Int32)
 }
 
-pub struct WarnedNametab[E, W] {
-  // private fields
-}
+type WarnedNametab[E, W]
 pub fn[E : Eq, W] WarnedNametab::completion_candidates(Self[E, W], @lib.CAst[FullPath]) -> Array[E]
 pub fn[E : Compare] WarnedNametab::easy(is_var? : (E) -> String?, stage~ : Stage, summary_name~ : String, object_name~ : String, warning_name_base~ : String, debug_pr~ : (E) -> String) -> Self[E, @lib.UserWarnWithQf[E]]
 pub fn[E, W] WarnedNametab::exists(Self[E, W], FullPath) -> Bool raise

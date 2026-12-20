@@ -248,9 +248,7 @@ pub(all) struct CannotMoveHypInfo {
   hyp : String
 }
 
-pub struct Clausenv {
-  // private fields
-}
+type Clausenv
 
 pub(all) struct ClenvInternal {
 }
@@ -298,9 +296,7 @@ pub(all) enum OrAndIntroPatternExpr[C] {
 }
 pub impl[C : @clib.VoCodec] @clib.VoCodec for OrAndIntroPatternExpr[C]
 
-pub struct Proof {
-  // private fields
-}
+type Proof
 pub fn Proof::all_goals(Self) -> @sorted_set.SortedSet[Int32]
 pub fn Proof::background_subgoals(Self) -> @list.List[Int32]
 pub fn Proof::compact(Self) -> Self

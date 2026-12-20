@@ -237,7 +237,7 @@ fn basic_default(name : String) -> PrinterResult {
 
 ///|
 /// [Print = Register (PrintObj)]
-let print_register : @pretyping.GenRegister[GenPrinterErased] = @pretyping.GenRegister::new(
+let print_register : @pretyping.GenRegister[GenPrinterErased] = @pretyping.GenRegister(
   "printer",
   default=tag => {
     let name = tag.repr()
@@ -358,7 +358,7 @@ priv struct CPrinterErased {
 
 ///|
 /// [CPrint = GenConstr.Register (CPrintObj)]
-let cprint_register : @pretyping.GenConstrRegister[CPrinterErased] = @pretyping.GenConstrRegister::new()
+let cprint_register : @pretyping.GenConstrRegister[CPrinterErased] = @pretyping.GenConstrRegister()
 
 ///|
 /// [register_constr_print tag raw glb]

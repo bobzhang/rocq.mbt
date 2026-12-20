@@ -24,7 +24,7 @@ pub struct Tag[A] {
 }
 
 ///|
-pub fn[A] Tag::new(name : String) -> Tag[A] {
+pub fn[A] Tag::Tag(name : String) -> Tag[A] {
   univ_counter.val += 1
   { id: univ_counter.val, name, cell: Ref(None), }
 }
