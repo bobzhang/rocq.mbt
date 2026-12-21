@@ -5,18 +5,21 @@
 // pptactic.ml).
 
 ///|
-fn pptac_t_tac(r : RawTacticExprR) -> RawTacticExpr {
+fn pptac_t_tac(r : @ltac.RawTacticExprR) -> @ltac.RawTacticExpr {
   @lib.CAst::make(r)
 }
 
 ///|
-fn pptac_t_ref(s : String) -> RawTacticArg {
+fn pptac_t_ref(s : String) -> @ltac.RawTacticArg {
   Reference(@library.qualid_of_ident(s))
 }
 
 ///|
 /// [f a1 ... an] (a reference applied to arguments)
-fn pptac_t_call(f : String, args : Array[RawTacticArg]) -> RawTacticExpr {
+fn pptac_t_call(
+  f : String,
+  args : Array[@ltac.RawTacticArg],
+) -> @ltac.RawTacticExpr {
   pptac_t_tac(
     TacArg(
       TacCall(@lib.CAst::make((@library.qualid_of_ident(f), @list.List(args)))),
@@ -26,7 +29,7 @@ fn pptac_t_call(f : String, args : Array[RawTacticArg]) -> RawTacticExpr {
 
 ///|
 /// A tactic name alone ([TacArg (Reference r)])
-fn pptac_t_name(f : String) -> RawTacticExpr {
+fn pptac_t_name(f : String) -> @ltac.RawTacticExpr {
   pptac_t_tac(TacArg(pptac_t_ref(f)))
 }
 
@@ -36,10 +39,10 @@ fn pptac_t_constr(s : String) -> @interp.ConstrExpr raise {
 }
 
 ///|
-fn pptac_t_print(t : RawTacticExpr) -> String raise {
+fn pptac_t_print(t : @ltac.RawTacticExpr) -> String raise {
   let env = @library.Global::env()
   let sigma = @engine.EvarMap::from_env(env)
-  @lib.string_of_ppcmds(pr_raw_tactic(env, sigma, t))
+  @lib.string_of_ppcmds(@ltac.pr_raw_tactic(env, sigma, t))
 }
 
 ///|
@@ -62,7 +65,7 @@ test "pptactic: intros n; induction n as [|n IH]" {
       ]),
     ),
   )
-  let clause : InductionClause[@interp.ConstrExpr, RNam] = (
+  let clause : @ltac.InductionClause[@interp.ConstrExpr, @ltac.RNam] = (
     (None, ElimOnIdent(@lib.CAst::make("n"))),
     (None, Some(ArgArg(ipat))),
     None,
@@ -103,7 +106,7 @@ test "pptactic: repeat (try (first [left | right]))" {
 ///|
 test "pptactic: match goal" {
   let h = @lib.CAst::make(@kernel.Name::Name("H"))
-  let rule : MatchRule[@interp.ConstrExpr, RawTacticExpr] = Pat(
+  let rule : @ltac.MatchRule[@interp.ConstrExpr, @ltac.RawTacticExpr] = Pat(
     @list.List([Hyp(h, Term(pptac_t_constr("_")))]),
     Term(pptac_t_constr("_")),
     pptac_t_call("exact", [pptac_t_ref("H")]),
@@ -142,7 +145,7 @@ test "pptactic: match term (print_ltac.out, t4)" {
       ),
     ),
   )
-  let rule : MatchRule[@interp.ConstrExpr, RawTacticExpr] = Pat(
+  let rule : @ltac.MatchRule[@interp.ConstrExpr, @ltac.RawTacticExpr] = Pat(
     @list.List([]),
     Term(pptac_t_constr("?A")),
     rhs,
@@ -164,7 +167,7 @@ test "pptactic: fun x => idtac x" {
 
 ///|
 test "pptactic: let x := constr:(1) in idtac x" {
-  let arg : RawTacticArg = TacGeneric(
+  let arg : @ltac.RawTacticArg = TacGeneric(
     Some("constr"),
     @pretyping.Genarg::in_gen(
       @pretyping.Genarg::rawwit(@tactics.wit_constr),
@@ -319,8 +322,8 @@ test "pptactic: line breaking of a long sequence" {
 fn pptac_t_rewrite(
   orient : Bool,
   m : @tactics.Multi,
-  cl : @pretyping.ClauseExpr[RNam],
-) -> RawTacticExpr raise {
+  cl : @pretyping.ClauseExpr[@ltac.RNam],
+) -> @ltac.RawTacticExpr raise {
   pptac_t_tac(
     TacAtom(
       TacRewrite(
@@ -335,7 +338,7 @@ fn pptac_t_rewrite(
 
 ///|
 test "pptactic: rewrite and clauses" {
-  let cl : @pretyping.ClauseExpr[RNam] = {
+  let cl : @pretyping.ClauseExpr[@ltac.RNam] = {
     onhyps: Some(
       @list.List([
         (
@@ -352,7 +355,7 @@ test "pptactic: rewrite and clauses" {
   )
   // On the conclusion only (the default clause): upstream prints both the
   // space of [pr_non_empty_arg] and the one of [pr_with_occurrences mt]
-  let cl : @pretyping.ClauseExpr[RNam] = {
+  let cl : @pretyping.ClauseExpr[@ltac.RNam] = {
     onhyps: Some(@list.List([])),
     concl_occs: OnlyOccurrences(@list.List([ArgArg(1)])),
   }
@@ -360,7 +363,7 @@ test "pptactic: rewrite and clauses" {
     pptac_t_print(pptac_t_rewrite(true, Precisely(1), cl)),
     "rewrite H  at 1",
   )
-  let cl : @pretyping.ClauseExpr[RNam] = {
+  let cl : @pretyping.ClauseExpr[@ltac.RNam] = {
     onhyps: Some(@list.List([])),
     concl_occs: AllOccurrences,
   }
@@ -370,7 +373,7 @@ test "pptactic: rewrite and clauses" {
     "rewrite 2!H",
   )
   // Everywhere
-  let cl : @pretyping.ClauseExpr[RNam] = {
+  let cl : @pretyping.ClauseExpr[@ltac.RNam] = {
     onhyps: None,
     concl_occs: AllOccurrences,
   }
@@ -379,7 +382,7 @@ test "pptactic: rewrite and clauses" {
     "rewrite 3?H in *",
   )
   // Two hypotheses and the conclusion
-  let cl : @pretyping.ClauseExpr[RNam] = {
+  let cl : @pretyping.ClauseExpr[@ltac.RNam] = {
     onhyps: Some(
       @list.List([
         ((AllOccurrences, @lib.CAst::make("H0")), InHyp),

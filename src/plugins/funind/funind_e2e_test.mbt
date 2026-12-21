@@ -533,7 +533,7 @@ fn fie2e_libs() -> Unit raise {
 let fie2e_linked : Array[String] = [
   @ltac.ltac_plugin_name, @syntax.number_string_plugin_name, @cc_core.cc_core_plugin_name,
   @cc.cc_plugin_name, @firstorder_core.firstorder_core_plugin_name, @firstorder.firstorder_plugin_name,
-  @extraction.extraction_plugin_name, funind_plugin_name,
+  @extraction.extraction_plugin_name, @funind.funind_plugin_name,
 ]
 
 ///|

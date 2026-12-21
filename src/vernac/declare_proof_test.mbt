@@ -48,30 +48,37 @@ fn dclp_t_body_kind(cb : @kernel.ConstantBody) -> String {
 }
 
 ///|
-fn dclp_t_start(name : String, typ : @kernel.Constr) -> DeclareProof raise {
+fn dclp_t_start(
+  name : String,
+  typ : @kernel.Constr,
+) -> @vernac.DeclareProof raise {
   let env = @library.Global::env()
   let sigma = @engine.EvarMap::from_env(env)
-  let info = DeclareInfo::make(kind=IsProof(Theorem))
-  let cinfo = CInfo::make(name~, typ~)
-  DeclareProof::start(info~, cinfo~, sigma)
+  let info = @vernac.DeclareInfo::make(kind=IsProof(Theorem))
+  let cinfo = @vernac.CInfo::make(name~, typ~)
+  @vernac.DeclareProof::start(info~, cinfo~, sigma)
 }
 
 ///|
 test "declare proof: start, by, save (Qed)" {
   let dp = dclp_t_fresh("DclpA")
   let lemma = dclp_t_start("id_lemma", dclp_t_id_type())
-  dclp_t_is(DeclareProof::get_name(lemma), expected="id_lemma")
-  dclp_t_is(DeclareProof::get_open_goals(lemma), expected="1")
-  dclp_t_is(DeclareProof::has_late_init(lemma) is None, expected="true")
-  let (lemma, safe) = DeclareProof::by(
+  dclp_t_is(@vernac.DeclareProof::get_name(lemma), expected="id_lemma")
+  dclp_t_is(@vernac.DeclareProof::get_open_goals(lemma), expected="1")
+  dclp_t_is(@vernac.DeclareProof::has_late_init(lemma) is None, expected="true")
+  let (lemma, safe) = @vernac.DeclareProof::by(
     @library.Global::env(),
     dclp_t_tac(),
     lemma,
   )
   dclp_t_is(safe, expected="true")
-  dclp_t_is(DeclareProof::get_open_goals(lemma), expected="0")
-  DeclareProof::control_only_guard(lemma)
-  let grs = DeclareProof::save_regular(proof=lemma, opaque_=Opaque, idopt=None)
+  dclp_t_is(@vernac.DeclareProof::get_open_goals(lemma), expected="0")
+  @vernac.DeclareProof::control_only_guard(lemma)
+  let grs = @vernac.DeclareProof::save_regular(
+    proof=lemma,
+    opaque_=Opaque,
+    idopt=None,
+  )
   dclp_t_is(grs.length(), expected="1")
   let cb = dclp_t_cst(dp, "id_lemma")
   dclp_t_is(dclp_t_body_kind(cb), expected="OpaqueDef")
@@ -82,18 +89,18 @@ test "declare proof: start, by, save (Qed)" {
 test "declare proof: map with run_tactic, Defined, Save with a new name" {
   let dp = dclp_t_fresh("DclpB")
   let lemma = dclp_t_start("tmp_name", dclp_t_id_type())
-  let lemma = DeclareProof::map(
+  let lemma = @vernac.DeclareProof::map(
     f=p => @proofs.Proof::run_tactic(@library.Global::env(), dclp_t_tac(), p).0,
     lemma,
   )
-  let (pm, grs) = DeclareProof::save(
-    pm=OblState::empty(),
+  let (pm, grs) = @vernac.DeclareProof::save(
+    pm=@vernac.OblState::empty(),
     proof=lemma,
     opaque_=Transparent,
     idopt=Some(@lib.CAst::make("renamed")),
   )
   dclp_t_is(grs.length(), expected="1")
-  dclp_t_is(OblState::view(pm).length(), expected="0")
+  dclp_t_is(@vernac.OblState::view(pm).length(), expected="0")
   let cb = dclp_t_cst(dp, "renamed")
   dclp_t_is(dclp_t_body_kind(cb), expected="Def")
 }
@@ -102,10 +109,18 @@ test "declare proof: map with run_tactic, Defined, Save with a new name" {
 test "declare proof: saving an incomplete proof" {
   let _ = dclp_t_fresh("DclpC")
   let lemma = dclp_t_start("incomplete", dclp_t_id_type())
-  let lemma = DeclareProof::by(@library.Global::env(), @tactics.intros(), lemma).0
-  dclp_t_is(DeclareProof::get_open_goals(lemma), expected="1")
+  let lemma = @vernac.DeclareProof::by(
+      @library.Global::env(),
+      @tactics.intros(),
+      lemma,
+    ).0
+  dclp_t_is(@vernac.DeclareProof::get_open_goals(lemma), expected="1")
   let msg = try {
-    let _ = DeclareProof::save_regular(proof=lemma, opaque_=Opaque, idopt=None)
+    let _ = @vernac.DeclareProof::save_regular(
+      proof=lemma,
+      opaque_=Opaque,
+      idopt=None,
+    )
     "no error"
   } catch {
     e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
@@ -117,7 +132,7 @@ test "declare proof: saving an incomplete proof" {
   // Save with a name is forbidden with more than one constant: here it is
   // allowed, the error is the open goal.
   let msg = try {
-    let _ = DeclareProof::return_proof(lemma)
+    let _ = @vernac.DeclareProof::return_proof(lemma)
     "no error"
   } catch {
     @vernac.DeclareOpenProof(pid, OpenGoals) => "OpenProof " + pid
@@ -130,8 +145,11 @@ test "declare proof: saving an incomplete proof" {
 test "declare proof: admitted" {
   let dp = dclp_t_fresh("DclpD")
   let lemma = dclp_t_start("adm", dclp_t_false_type())
-  let pm = DeclareProof::save_admitted(pm=OblState::empty(), proof=lemma)
-  dclp_t_is(OblState::view(pm).length(), expected="0")
+  let pm = @vernac.DeclareProof::save_admitted(
+    pm=@vernac.OblState::empty(),
+    proof=lemma,
+  )
+  dclp_t_is(@vernac.OblState::view(pm).length(), expected="0")
   let cb = dclp_t_cst(dp, "adm")
   dclp_t_is(dclp_t_body_kind(cb), expected="Undef")
   dclp_t_is(
@@ -144,17 +162,21 @@ test "declare proof: admitted" {
 test "declare proof: delayed admitted proof object" {
   let dp = dclp_t_fresh("DclpE")
   let lemma = dclp_t_start("adm2", dclp_t_id_type())
-  let lemma = DeclareProof::by(@library.Global::env(), dclp_t_tac(), lemma).0
-  let pobj = DeclareProof::close_proof(
+  let lemma = @vernac.DeclareProof::by(
+      @library.Global::env(),
+      dclp_t_tac(),
+      lemma,
+    ).0
+  let pobj = @vernac.DeclareProof::close_proof(
     opaque_=Opaque,
     keep_body_ucst_separate=false,
     lemma,
   )
-  let pm = DeclareProof::save_lemma_admitted_delayed(
-    pm=OblState::empty(),
+  let pm = @vernac.DeclareProof::save_lemma_admitted_delayed(
+    pm=@vernac.OblState::empty(),
     proof=pobj,
   )
-  dclp_t_is(OblState::view(pm).length(), expected="0")
+  dclp_t_is(@vernac.OblState::view(pm).length(), expected="0")
   dclp_t_is(dclp_t_body_kind(dclp_t_cst(dp, "adm2")), expected="Undef")
 }
 
@@ -162,14 +184,18 @@ test "declare proof: delayed admitted proof object" {
 test "declare proof: delayed proved proof object" {
   let dp = dclp_t_fresh("DclpF")
   let lemma = dclp_t_start("prv", dclp_t_id_type())
-  let lemma = DeclareProof::by(@library.Global::env(), dclp_t_tac(), lemma).0
-  let pobj = DeclareProof::close_proof(
+  let lemma = @vernac.DeclareProof::by(
+      @library.Global::env(),
+      dclp_t_tac(),
+      lemma,
+    ).0
+  let pobj = @vernac.DeclareProof::close_proof(
     opaque_=Opaque,
     keep_body_ucst_separate=false,
     lemma,
   )
-  let _ = DeclareProof::save_lemma_proved_delayed(
-    pm=OblState::empty(),
+  let _ = @vernac.DeclareProof::save_lemma_proved_delayed(
+    pm=@vernac.OblState::empty(),
     proof=pobj,
     idopt=None,
   )
@@ -181,7 +207,7 @@ test "declare proof: delayed proved proof object" {
 /// prepared program and its obligations.
 fn dclp_t_program(
   name : String,
-) -> (@kernel.Constr, @kernel.Constr, @engine.UState, ObligationInfo) raise {
+) -> (@kernel.Constr, @kernel.Constr, @engine.UState, @vernac.ObligationInfo) raise {
   let env = @library.Global::env()
   let sigma = @engine.EvarMap::from_env(env)
   let typ = dclp_t_id_type()
@@ -202,7 +228,7 @@ fn dclp_t_program(
     Evar(e, _) => sigma.set_obligation_evar(e)
     _ => abort("not an evar")
   }
-  let (body, cty, uctx, _, obls) = Obls::prepare_obligations(
+  let (body, cty, uctx, _, obls) = @vernac.Obls::prepare_obligations(
     name~,
     @engine.PolyFlags::default(),
     types=typ,
@@ -214,12 +240,12 @@ fn dclp_t_program(
 }
 
 ///|
-fn dclp_t_add_program(name : String) -> OblState raise {
+fn dclp_t_add_program(name : String) -> @vernac.OblState raise {
   let (body, cty, uctx, obls) = dclp_t_program(name)
-  Obls::add_definition(
-    pm=OblState::empty(),
-    info=DeclareInfo::make(),
-    cinfo=CInfo::make(name~, typ=cty),
+  @vernac.Obls::add_definition(
+    pm=@vernac.OblState::empty(),
+    info=@vernac.DeclareInfo::make(),
+    cinfo=@vernac.CInfo::make(name~, typ=cty),
     opaque_=false,
     uctx~,
     body~,
@@ -228,9 +254,9 @@ fn dclp_t_add_program(name : String) -> OblState raise {
 }
 
 ///|
-fn dclp_t_view(pm : OblState) -> String {
+fn dclp_t_view(pm : @vernac.OblState) -> String {
   let res : Array[String] = []
-  for k, v in OblState::view(pm) {
+  for k, v in @vernac.OblState::view(pm) {
     let obls = v.obligations.map(o => {
       o.name + (if o.solved { "!" } else { "?" })
     })
@@ -244,14 +270,18 @@ test "declare obls: Next Obligation solved interactively" {
   let dp = dclp_t_fresh("DclpG")
   let pm = dclp_t_add_program("prog")
   dclp_t_is(dclp_t_view(pm), expected="prog remaining=1 prog_obligation_1?")
-  let lemma = Obls::next_obligation(pm~, None, None)
-  dclp_t_is(DeclareProof::get_name(lemma), expected="prog_obligation_1")
+  let lemma = @vernac.Obls::next_obligation(pm~, None, None)
+  dclp_t_is(@vernac.DeclareProof::get_name(lemma), expected="prog_obligation_1")
   dclp_t_is(
-    DeclareProof::has_late_init(lemma) is Some(NotRequired),
+    @vernac.DeclareProof::has_late_init(lemma) is Some(NotRequired),
     expected="true",
   )
-  let lemma = DeclareProof::by(@library.Global::env(), dclp_t_tac(), lemma).0
-  let (pm, grs) = DeclareProof::save(
+  let lemma = @vernac.DeclareProof::by(
+      @library.Global::env(),
+      dclp_t_tac(),
+      lemma,
+    ).0
+  let (pm, grs) = @vernac.DeclareProof::save(
     pm~,
     proof=lemma,
     opaque_=Transparent,
@@ -268,7 +298,7 @@ test "declare obls: Next Obligation solved interactively" {
   dclp_t_is(@kernel.eq_constr(cb.const_type, dclp_t_id_type()), expected="true")
   // No more obligations
   let msg = try {
-    let _ = Obls::next_obligation(pm~, None, None)
+    let _ = @vernac.Obls::next_obligation(pm~, None, None)
     "no error"
   } catch {
     e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
@@ -280,7 +310,11 @@ test "declare obls: Next Obligation solved interactively" {
 test "declare obls: Solve Obligations with a tactic" {
   let dp = dclp_t_fresh("DclpH")
   let pm = dclp_t_add_program("prog2")
-  let pm = Obls::solve_obligations(pm~, Some("prog2"), Some(dclp_t_tac()))
+  let pm = @vernac.Obls::solve_obligations(
+    pm~,
+    Some("prog2"),
+    Some(dclp_t_tac()),
+  )
   dclp_t_is(dclp_t_view(pm), expected="")
   dclp_t_is(dclp_t_body_kind(dclp_t_cst(dp, "prog2")), expected="Def")
 }
@@ -290,14 +324,14 @@ test "declare obls: Admit Obligations, errors on obligation numbers" {
   let dp = dclp_t_fresh("DclpI")
   let pm = dclp_t_add_program("prog3")
   let msg = try {
-    let _ = Obls::obligation((2, Some("prog3")), pm~, None)
+    let _ = @vernac.Obls::obligation((2, Some("prog3")), pm~, None)
     "no error"
   } catch {
     e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
   }
   dclp_t_is(msg, expected="Unknown obligation number 2")
   let msg = try {
-    Obls::check_solved_obligations(pm~, what_for=@lib.str("Section S"))
+    @vernac.Obls::check_solved_obligations(pm~, what_for=@lib.str("Section S"))
     "no error"
   } catch {
     e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
@@ -308,7 +342,7 @@ test "declare obls: Admit Obligations, errors on obligation numbers" {
     msg,
     expected="Unsolved obligations when closing Section S:  have unsolved obligations.",
   )
-  let pm = Obls::admit_obligations(pm~, None)
+  let pm = @vernac.Obls::admit_obligations(pm~, None)
   dclp_t_is(dclp_t_view(pm), expected="")
   dclp_t_is(
     dclp_t_body_kind(dclp_t_cst(dp, "prog3_obligation_1")),
@@ -316,7 +350,7 @@ test "declare obls: Admit Obligations, errors on obligation numbers" {
   )
   dclp_t_is(dclp_t_body_kind(dclp_t_cst(dp, "prog3")), expected="Def")
   let msg = try {
-    let _ = Obls::show_term(pm~, Some("prog3"))
+    let _ = @vernac.Obls::show_term(pm~, Some("prog3"))
     "no error"
   } catch {
     e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
@@ -344,36 +378,39 @@ test "declare proof: start_definition introduces the named binders" {
   let dp = dclp_t_fresh("DclpJ")
   let env = @library.Global::env()
   let sigma = @engine.EvarMap::from_env(env)
-  let cinfo = CInfo::make(
+  let cinfo = @vernac.CInfo::make(
     name="with_args",
     typ=dclp_t_id_type(),
     args=@list.List([Name("Q"), Name("q")]),
   )
-  let lemma = DeclareProof::start_definition(
-    info=DeclareInfo::make(kind=IsProof(Lemma)),
+  let lemma = @vernac.DeclareProof::start_definition(
+    info=@vernac.DeclareInfo::make(kind=IsProof(Lemma)),
     cinfo~,
     sigma,
   )
-  let lemma = DeclareProof::finish_late_init(lemma, Explicit(None))
+  let lemma = @vernac.DeclareProof::finish_late_init(lemma, Explicit(None))
   dclp_t_is(
-    DeclareProof::has_late_init(lemma) is Some(Explicit(None)),
+    @vernac.DeclareProof::has_late_init(lemma) is Some(Explicit(None)),
     expected="true",
   )
-  dclp_t_is(DeclareProof::get_used_variables(lemma) is None, expected="true")
-  let (_, genv) = DeclareProof::get_goal_context(lemma, 1)
+  dclp_t_is(
+    @vernac.DeclareProof::get_used_variables(lemma) is None,
+    expected="true",
+  )
+  let (_, genv) = @vernac.DeclareProof::get_goal_context(lemma, 1)
   // As upstream, [auto_intros_tac] takes the names in reverse order (the
   // first binder is named by the last name)
   dclp_t_is(
     genv.named_context().map(d => d.id()).to_array().join(","),
     expected="Q,q",
   )
-  let lemma = DeclareProof::compact(lemma)
-  let lemma = DeclareProof::by(
+  let lemma = @vernac.DeclareProof::compact(lemma)
+  let lemma = @vernac.DeclareProof::by(
       @library.Global::env(),
       @tactics.assumption(),
       lemma,
     ).0
-  let _ = DeclareProof::save_regular(
+  let _ = @vernac.DeclareProof::save_regular(
     proof=lemma,
     opaque_=Transparent,
     idopt=None,
@@ -385,8 +422,8 @@ test "declare proof: start_definition introduces the named binders" {
 test "declare obls: Obligations and Preterm" {
   let _ = dclp_t_fresh("DclpK")
   let pm = dclp_t_add_program("prog4")
-  Obls::show_obligations(pm~, None)
-  let pp = Obls::show_term(pm~, None)
+  @vernac.Obls::show_obligations(pm~, None)
+  let pp = @vernac.Obls::show_term(pm~, None)
   let env = @library.Global::env()
   let ptyp = @printing.pr_constr_env(
     env,
@@ -400,7 +437,7 @@ test "declare obls: Obligations and Preterm" {
       " :=\nprog4_obligation_1",
   )
   let msg = try {
-    Obls::show_obligations(pm~, Some("other"))
+    @vernac.Obls::show_obligations(pm~, Some("other"))
     "no error"
   } catch {
     e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
