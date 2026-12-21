@@ -76,7 +76,7 @@ test "inductiveops: parametric inductive families" {
   )
   match @pretyping.make_arity(env, sigma, true, indf, Prop) {
     Prod(_, t, Sort(Prop)) => assert_true(@kernel.eq_constr(t, ty))
-    a => fail("make_arity:")
+    _ => fail("make_arity:")
   }
   assert_true(
     @kernel.eq_constr(

@@ -159,7 +159,7 @@ test "reductionops: stuck fixpoint" {
   match @pretyping.nf_all(env, sigma, lam) {
     Lambda(_, _, App(Fix(_), args)) =>
       assert_true(@kernel.eq_constr(args[0], Rel(1)))
-    r => fail("unexpected")
+    _ => fail("unexpected")
   }
   // plus (S n) O unfolds once: S (fix .. n O)
   let t = cbvt_app(cbvt_plus(), [cbvt_s(Rel(1)), cbvt_o()])
@@ -168,7 +168,7 @@ test "reductionops: stuck fixpoint" {
       assert_eq(c.idx, 2)
       assert_true(@kernel.eq_constr(args[0], Rel(1)))
     }
-    r => fail("unexpected")
+    _ => fail("unexpected")
   }
 }
 

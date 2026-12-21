@@ -48,7 +48,6 @@ fn handle(b : Bytes) -> Result[Int64, String] {
     }
   } catch {
     @nativecomp.NativeError(s) => Err(s)
-    e => Err("\{e}")
   }
 }
 

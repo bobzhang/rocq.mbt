@@ -57,7 +57,7 @@ test "e2e certificates: the witness of wlia" {
 /// value must not overflow the bound checks ([open_in] rejects the table
 /// and starts a new file; [find] skips the record).
 test "persistent cache: corrupted record lengths" {
-  let files : Map[String, Bytes] = {}
+  let files : Map[String, Bytes] = Map([])
   let saved = pcache_fs.val
   defer {
     pcache_fs.val = saved

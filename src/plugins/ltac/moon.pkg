@@ -68,6 +68,7 @@ formatter(
   ],
 )
 
-// plugins/tauto is imported for its initialisation only
+// plugins/tauto is imported for its initialisation only; the codecs of
+// GenAtomicTacticExpr (vo_codec_gen.mbt) bound its phantom type parameters
 
-warnings = "-29"
+warnings = "-29-53"

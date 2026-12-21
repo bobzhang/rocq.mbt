@@ -455,7 +455,7 @@ pub impl @clib.VoCodec for EvaluableRef with fn vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Empty with fn vo_encode(self, w) {
+pub impl @clib.VoCodec for Empty with fn vo_encode(self, _w) {
   match self {
 
   }
@@ -1250,7 +1250,7 @@ pub impl @clib.VoCodec for ArgumentType with fn vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for RLevel with fn vo_encode(self, w) {
+pub impl @clib.VoCodec for RLevel with fn vo_encode(self, _w) {
   match self {
 
   }
@@ -1262,7 +1262,7 @@ pub impl @clib.VoCodec for RLevel with fn vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for GLevel with fn vo_encode(self, w) {
+pub impl @clib.VoCodec for GLevel with fn vo_encode(self, _w) {
   match self {
 
   }
@@ -1274,7 +1274,7 @@ pub impl @clib.VoCodec for GLevel with fn vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for TLevel with fn vo_encode(self, w) {
+pub impl @clib.VoCodec for TLevel with fn vo_encode(self, _w) {
   match self {
 
   }

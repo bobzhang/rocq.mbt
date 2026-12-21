@@ -1163,7 +1163,7 @@ pub fn wat_of_globals(
     )
     v
   }
-  let seen_locals : Map[String, Bool] = {}
+  let seen_locals : Map[String, Bool] = Map([])
   for g in globals {
     // the code of a variable of the context ([compile_rel],
     // [compile_named]) is generated each time a function needs it: the

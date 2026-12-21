@@ -54,7 +54,7 @@ pub fn[R, G] ProofModeEntry::make(
 pub type ProofMode = String
 
 ///|
-let pvernac_proof_modes : Map[String, ProofModeEntry] = {}
+let pvernac_proof_modes : Map[String, ProofModeEntry] = Map([])
 
 ///|
 /// [Pvernac.register_proof_mode]

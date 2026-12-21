@@ -205,7 +205,7 @@ pub fn[N : Compare, E, I, D] Dag::property_of(
 
 ///|
 /// [Dag.del_property dag c]
-pub fn[N : Compare, E, I, D] Dag::del_property(
+pub fn[N, E, I, D] Dag::del_property(
   self : Dag[N, E, I, D],
   c : DagProperty[N, D],
 ) -> Dag[N, E, I, D] {

@@ -288,7 +288,7 @@ pub fn[N : Compare, K, E, I, D] Vcs::property_of(
 
 ///|
 /// [Vcs.delete_property vcs c]
-pub fn[N : Compare, K, E, I, D] Vcs::delete_property(
+pub fn[N, K, E, I, D] Vcs::delete_property(
   self : Vcs[N, K, E, I, D],
   c : DagProperty[N, D],
 ) -> Vcs[N, K, E, I, D] {

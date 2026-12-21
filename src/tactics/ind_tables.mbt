@@ -43,8 +43,9 @@ pub enum Mutual {}
 pub enum Individual {}
 
 ///|
-/// ['a scheme_kind]
+/// ['a scheme_kind] (A: phantom type parameter, as upstream)
 #derive(Eq, Debug)
+#warnings("-unused_type_variable")
 struct SchemeKind[A] {
   key : String
 }

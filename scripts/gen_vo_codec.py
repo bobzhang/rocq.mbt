@@ -202,7 +202,9 @@ def gen(pkg, out, names):
             head = '%simpl %s for %s with ' % (pub, trait, ty)
         # encoder
         lines.append('///|')
-        lines.append(head + 'vo_encode(self, w) {')
+        # an empty enum has no value to write: its writer is unused
+        w = '_w' if kind == 'enum' and not data else 'w'
+        lines.append(head + 'vo_encode(self, %s) {' % w)
         if kind == 'enum':
             if not data:
                 lines.append('  match self {')
