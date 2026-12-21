@@ -312,7 +312,7 @@ fn gltac2_inj_reference(loc : @lib.Loc, c : QReference) -> RawTacexpr {
 /// [pattern_of_qualid qid]
 fn gltac2_pattern_of_qualid(qid : @library.Qualid) -> RawPatexpr raise {
   if is_constructor(qid) {
-    @lib.CAst::make(loc?=qid.loc, CPatRef(RelId(qid), @list.List::new()))
+    @lib.CAst::make(loc?=qid.loc, CPatRef(RelId(qid), @list.List([])))
   } else if @library.qualid_is_ident(qid) {
     @lib.CAst::make(
       loc?=qid.loc,
@@ -401,7 +401,7 @@ GRAMMAR EXTEND Gram
       ]
     | "0"
       [ "_" -> { @lib.CAst::make(loc~, CPatVar(@kernel.Name::Anonymous)) }
-      | "()" -> { @lib.CAst::make(loc~, CPatRef(AbsKn(Tuple(0)), @list.List::new())) }
+      | "()" -> { @lib.CAst::make(loc~, CPatRef(AbsKn(Tuple(0)), @list.List([]))) }
       | n = Prim.integer -> { @lib.CAst::make(loc~, CPatAtm(AtmInt(n))) }
       | s = Prim.string -> { @lib.CAst::make(loc~, CPatAtm(AtmStr(s))) }
       | qid = Prim.qualid -> { gltac2_pattern_of_qualid(qid) }
@@ -409,7 +409,7 @@ GRAMMAR EXTEND Gram
       | "{"; a = tac2rec_fieldpats; "}" -> { @lib.CAst::make(loc~, CPatRecord(a)) }
       | "["; pats = LIST0 tac2pat SEP ";"; "]" ->
         {
-          let nil = @lib.CAst::make(loc~, CPatRef(AbsKn(Other(refs_c_nil)), @list.List::new()))
+          let nil = @lib.CAst::make(loc~, CPatRef(AbsKn(Other(refs_c_nil)), @list.List([])))
           let cons = (hd : RawPatexpr, tl : RawPatexpr) => {
             @lib.CAst::make(loc~, CPatRef(AbsKn(Other(refs_c_cons)), @list.List([hd, tl])))
           }
@@ -419,7 +419,7 @@ GRAMMAR EXTEND Gram
   ;
   atomic_tac2pat:
     [ [ ->
-        { @lib.CAst::make(loc~, CPatRef(AbsKn(Tuple(0)), @list.List::new())) }
+        { @lib.CAst::make(loc~, CPatRef(AbsKn(Tuple(0)), @list.List([]))) }
       | p = tac2pat; ":"; t = ltac2_type ->
         { @lib.CAst::make(loc~, CPatCnv(p, t)) }
       | p = tac2pat; ","; pl = LIST0 tac2pat SEP "," ->
@@ -484,7 +484,7 @@ GRAMMAR EXTEND Gram
        { quote_of_list(loc~, x => x, a) } ] ]
   ;
   branches:
-  [ [ -> { @list.List::new() }
+  [ [ -> { @list.List([]) }
     | "|"; bl = LIST1 branch SEP "|" -> { bl }
     | bl = LIST1 branch SEP "|" -> { bl } ]
   ]
@@ -533,7 +533,7 @@ GRAMMAR EXTEND Gram
         }
         (ids, e)
       }
-      | tac = _ltac2_expr -> { (@list.List::new(), tac) }
+      | tac = _ltac2_expr -> { (@list.List([]), tac) }
     ] ]
   ;
   type_cast:
@@ -551,9 +551,9 @@ GRAMMAR EXTEND Gram
   let_binder:
     [ [ pats = LIST1 input_fun ->
       { match pats {
-          More({ v: CPatVar(_), .. } as pat, tail=Empty) => (pat, @list.List::new())
+          More({ v: CPatVar(_), .. } as pat, tail=Empty) => (pat, @list.List([]))
           More({ v: CPatVar(@kernel.Name::Name(_)), .. } as pat, tail=args) => (pat, args)
-          More(pat, tail=Empty) => (pat, @list.List::new())
+          More(pat, tail=Empty) => (pat, @list.List([]))
           _ => @lib.CErrors::user_err(loc~, @lib.str("Invalid pattern"))
         } }
     ] ]
@@ -577,7 +577,7 @@ GRAMMAR EXTEND Gram
         }
       | id = ltac2_typevar -> { @lib.CAst::make(loc~, CTypVar(@kernel.Name::Name(id))) }
       | "_" -> { @lib.CAst::make(loc~, CTypVar(@kernel.Name::Anonymous)) }
-      | qid = Prim.qualid -> { @lib.CAst::make(loc~, CTypRef(RelId(qid), @list.List::new())) }
+      | qid = Prim.qualid -> { @lib.CAst::make(loc~, CTypRef(RelId(qid), @list.List([]))) }
       ]
     ];
   binder:
@@ -611,7 +611,7 @@ GRAMMAR EXTEND Gram
       | cs = LIST0 tac2alg_constructor SEP "|" -> { cs } ] ]
   ;
   tac2alg_constructor:
-    [ [ atts = quoted_attributes; c = Prim.identref -> { (atts, c, @list.List::new()) }
+    [ [ atts = quoted_attributes; c = Prim.identref -> { (atts, c, @list.List([])) }
       | atts = quoted_attributes; c = Prim.identref; "("; args = LIST0 ltac2_type SEP ","; ")" ->
         { (atts, c, args) } ] ]
   ;
@@ -619,7 +619,7 @@ GRAMMAR EXTEND Gram
     [ RIGHTA [ f = tac2rec_field; ";"; l = tac2rec_fields -> { l.prepend(f) }
       | f = tac2rec_field; ";" -> { @list.List([f]) }
       | f = tac2rec_field -> { @list.List([f]) }
-      | -> { @list.List::new() } ] ]
+      | -> { @list.List([]) } ] ]
   ;
   tac2rec_field:
     [ [ mut_ = mut_flag; id = Prim.ident; ":"; t = ltac2_type -> { (id, mut_, t) } ] ]
@@ -628,7 +628,7 @@ GRAMMAR EXTEND Gram
     [ RIGHTA [ f = tac2rec_fieldexpr; ";"; l = tac2rec_fieldexprs -> { l.prepend(f) }
       | f = tac2rec_fieldexpr; ";" -> { @list.List([f]) }
       | f = tac2rec_fieldexpr-> { @list.List([f]) }
-      | -> { @list.List::new() } ] ]
+      | -> { @list.List([]) } ] ]
   ;
   tac2rec_fieldexpr:
     [ [ qid = Prim.qualid; e = OPT [ ":="; e = _ltac2_expr LEVEL "1" -> { e } ] ->
@@ -647,7 +647,7 @@ GRAMMAR EXTEND Gram
     [ RIGHTA [ f = tac2rec_fieldpat; ";"; l = tac2rec_fieldpats -> { l.prepend(f) }
       | f = tac2rec_fieldpat; ";" -> { @list.List([f]) }
       | f = tac2rec_fieldpat-> { @list.List([f]) }
-      | -> { @list.List::new() } ] ]
+      | -> { @list.List([]) } ] ]
   ;
   tac2rec_fieldpat:
     [ [ qid = Prim.qualid; e = OPT [ ":="; e = tac2pat -> { e } ] ->
@@ -663,7 +663,7 @@ GRAMMAR EXTEND Gram
     ] ]
   ;
   tac2typ_prm:
-    [ [ -> { @list.List::new() }
+    [ [ -> { @list.List([]) }
       | id = ltac2_typevar -> { @list.List([@lib.CAst::make(loc~, id)]) }
       | "("; ids = LIST1 [ id = ltac2_typevar -> { @lib.CAst::make(loc~, id) } ] SEP "," ;")" -> { ids }
     ] ]
@@ -698,7 +698,7 @@ GRAMMAR EXTEND Gram
   ltac2_syntax_class:
     [ [ s = Prim.string -> { SexprStr(@lib.CAst::make(loc~, s)) }
       | n = Prim.integer -> { SexprInt(@lib.CAst::make(loc~, n)) }
-      | id = syn_node -> { SexprRec(Some(loc), id, @list.List::new()) }
+      | id = syn_node -> { SexprRec(Some(loc), id, @list.List([])) }
       | id = syn_node; "("; tok = LIST1 ltac2_syntax_class SEP "," ; ")" ->
         { SexprRec(Some(loc), id, tok) }
     ] ]
@@ -787,7 +787,7 @@ GRAMMAR EXTEND Gram
 (*   ; *)
   or_and_intropattern:
     [ [ "["; tc = LIST1 intropatterns SEP "|"; "]" -> { @lib.CAst::make(loc~, QIntroOrPattern(tc)) }
-      | "()" -> { @lib.CAst::make(loc~, QIntroAndPattern(@lib.CAst::make(loc~, @list.List::new()))) }
+      | "()" -> { @lib.CAst::make(loc~, QIntroAndPattern(@lib.CAst::make(loc~, @list.List([])))) }
       | "("; si = simple_intropattern; ")" -> { @lib.CAst::make(loc~, QIntroAndPattern(@lib.CAst::make(loc~, @list.List([si])))) }
       | "("; si = simple_intropattern; ",";
              tc = LIST1 simple_intropattern SEP "," ; ")" ->
@@ -911,7 +911,7 @@ GRAMMAR EXTEND Gram
   clause:
     [ [ "in"; cl = in_clause -> { @lib.CAst::make(loc~, cl) }
       | "at"; occs = occs_nums ->
-        { @lib.CAst::make(loc~, QClauseR::{ q_onhyps: Some(@list.List::new()), q_concl_occs: occs }) }
+        { @lib.CAst::make(loc~, QClauseR::{ q_onhyps: Some(@list.List([])), q_concl_occs: occs }) }
     ] ]
   ;
   q_clause:
@@ -982,14 +982,14 @@ GRAMMAR EXTEND Gram
   ;
   tactic_then_last:
     [ [ "|"; lta = LIST0 (OPT _ltac2_expr LEVEL "6") SEP "|" -> { lta }
-      | -> { @list.List::new() }
+      | -> { @list.List([]) }
     ] ]
   ;
   for_each_goal:
     [ RIGHTA [ ta = _ltac2_expr; "|"; tg = for_each_goal -> { let (first, last) = tg
           (first.prepend(Some(ta)), last) }
-      | ta = _ltac2_expr; ".."; l = tactic_then_last -> { (@list.List::new(), Some((Some(ta), l))) }
-      | ".."; l = tactic_then_last -> { (@list.List::new(), Some((None, l))) }
+      | ta = _ltac2_expr; ".."; l = tactic_then_last -> { (@list.List([]), Some((Some(ta), l))) }
+      | ".."; l = tactic_then_last -> { (@list.List([]), Some((None, l))) }
       | ta = _ltac2_expr -> { (@list.List([Some(ta)]), None) }
       | "|"; tg = for_each_goal -> { let (first, last) = tg
           (first.prepend(None), last) }
@@ -1028,7 +1028,7 @@ GRAMMAR EXTEND Gram
   delta_flag:
     [ [ "-"; "["; idl = refglobals; "]" -> { @lib.CAst::make(loc~, QDeltaBut(idl)) }
       | "["; idl = refglobals; "]" -> { @lib.CAst::make(loc~, QConst(idl)) }
-      | -> { @lib.CAst::make(loc~, QDeltaBut(@lib.CAst::make(loc~, @list.List::new()))) }
+      | -> { @lib.CAst::make(loc~, QDeltaBut(@lib.CAst::make(loc~, @list.List([])))) }
     ] ]
   ;
   strategy_flag:
@@ -1270,7 +1270,7 @@ fn gltac2_names_of_strexpr(e : Strexpr) -> @list.List[String] {
       l.flat_map(x => {
         let (na, _) = x
         match na.v {
-          @kernel.Name::Anonymous => @list.List::new()
+          @kernel.Name::Anonymous => @list.List([])
           @kernel.Name::Name(id) => @list.List([id])
         }
       })
@@ -1279,7 +1279,7 @@ fn gltac2_names_of_strexpr(e : Strexpr) -> @list.List[String] {
         let (qid, _, _) = x
         @library.qualid_basename(qid)
       })
-    _ => @list.List::new()
+    _ => @list.List([])
   }
 }
 
@@ -1299,13 +1299,13 @@ VERNAC COMMAND EXTEND VernacDeclareTactic2Definition
 END
 
 VERNAC COMMAND EXTEND Ltac2NotationCommands CLASSIFIED AS SIDEFF
-| [ "Ltac2" "Custom" "Entry" identref(id) ] => { @vernac.VernacClassification::VtSideff((@list.List::new(), VtNow)) }
+| [ "Ltac2" "Custom" "Entry" identref(id) ] => { @vernac.VernacClassification::VtSideff((@list.List([]), VtNow)) }
   SYNTERP AS _ {
     register_custom_entry(id)
   } -> {
   ()
 }
-| #[ raw_attributes ] [ "Ltac2" "Notation" ltac2def_syn(e) ] => { @vernac.VernacClassification::VtSideff((@list.List::new(), VtNow)) }
+| #[ raw_attributes ] [ "Ltac2" "Notation" ltac2def_syn(e) ] => { @vernac.VernacClassification::VtSideff((@list.List([]), VtNow)) }
   SYNTERP AS synterpv {
     let (toks, n, body) = e
     entries_register_notation(raw_attributes, toks, n, body)
