@@ -15,7 +15,7 @@
 
 ///|
 /// [Sys_error msg]: the message is OCaml's ("FILE: strerror(errno)").
-#derive(Show)
+#derive(Debug)
 pub(all) suberror SysError {
   SysError(String)
 }
@@ -78,7 +78,7 @@ extern "C" fn sysio_close_fd_ffi(fd : Int32) = "rocq_sysio_close_fd"
 /// [open_in f] ("f: strerror(errno)", e.g. ENOENT, ENOTDIR, EACCES),
 /// [InputError] for reading the channel ("strerror(errno)", e.g. EISDIR:
 /// [open_in] succeeds on a directory, the first [input] fails).
-#derive(Show)
+#derive(Debug)
 pub(all) suberror ReadFileError {
   OpenError(String)
   InputError(String)

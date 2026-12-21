@@ -20,13 +20,13 @@ test "pp_diff: diff_str and string_of_diffs" {
       #|
     ),
   )
-  inspect(
+  debug_inspect(
     @lib.has_changes(diffs),
     content=(
       #|(true, true)
     ),
   )
-  inspect(
+  debug_inspect(
     @lib.has_changes(@lib.diff_str("ab", "ab")),
     content=(
       #|(false, false)

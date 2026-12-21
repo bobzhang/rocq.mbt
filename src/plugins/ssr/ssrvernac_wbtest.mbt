@@ -109,12 +109,15 @@ test "aliasvar" {
 ///|
 test "rot_hyps" {
   let l = @list.List([1, 2, 3, 4])
-  inspect(ssrt_rot_hyps(L2R, 0, l).to_array(), content="[4, 3, 2, 1]")
-  inspect(ssrt_rot_hyps(L2R, 1, l).to_array(), content="[2, 3, 4, 1]")
-  inspect(ssrt_rot_hyps(R2L, 1, l).to_array(), content="[4, 1, 2, 3]")
-  inspect(ssrt_rot_hyps(L2R, 4, l).to_array(), content="[1, 2, 3, 4]")
-  let msg = ssrt_rot_hyps(L2R, 5, l).to_array().to_string() catch {
-      e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
-    }
+  debug_inspect(ssrt_rot_hyps(L2R, 0, l).to_array(), content="[4, 3, 2, 1]")
+  debug_inspect(ssrt_rot_hyps(L2R, 1, l).to_array(), content="[2, 3, 4, 1]")
+  debug_inspect(ssrt_rot_hyps(R2L, 1, l).to_array(), content="[4, 1, 2, 3]")
+  debug_inspect(ssrt_rot_hyps(L2R, 4, l).to_array(), content="[1, 2, 3, 4]")
+  let msg = try {
+    ignore(ssrt_rot_hyps(L2R, 5, l))
+    "no error"
+  } catch {
+    e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
+  }
   inspect(msg, content="Not enough goals")
 }

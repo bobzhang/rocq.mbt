@@ -17,7 +17,7 @@
 
 ///|
 /// [unary_strategy]
-#derive(Eq, Show)
+#derive(Eq, Debug)
 pub(all) enum UnaryStrategy {
   USubterms
   USubterm
@@ -33,14 +33,14 @@ pub(all) enum UnaryStrategy {
 
 ///|
 /// [binary_strategy]
-#derive(Eq, Show)
+#derive(Eq, Debug)
 pub(all) enum BinaryStrategy {
   Compose
 }
 
 ///|
 /// [nary_strategy]
-#derive(Eq, Show)
+#derive(Eq, Debug)
 pub(all) enum NaryStrategy {
   Choice
 }

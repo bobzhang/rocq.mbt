@@ -56,7 +56,7 @@ fn prtac(x : GlobTacticExpr) -> @lib.Pp raise {
 
 ///|
 /// [debug_info]
-#derive(Eq, Show)
+#derive(Eq, Debug)
 pub(all) enum DebugInfo {
   DebugOn(Int32)
   DebugOff

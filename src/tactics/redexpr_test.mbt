@@ -81,12 +81,22 @@ test "redops: make_red_flag" {
   )
   assert_true(f.r_beta && !f.r_match && !f.r_delta && f.r_strength is Norm)
   // CList.union: the elements of l1 not in l2, then l2
-  inspect(f.r_const.to_array(), content="[a, b, c]")
+  debug_inspect(
+    f.r_const.to_array(),
+    content=(
+      #|["a", "b", "c"]
+    ),
+  )
   let f = @tactics.make_red_flag(
     @list.List([FDeltaBut(@list.List(["x"])), FZeta, FHead, FMatch]),
   )
   assert_true(f.r_delta && f.r_zeta && f.r_match && f.r_strength is Head)
-  inspect(f.r_const.to_array(), content="[x]")
+  debug_inspect(
+    f.r_const.to_array(),
+    content=(
+      #|["x"]
+    ),
+  )
   inspect(
     redexpr_t_err(() => {
       ignore(
@@ -121,7 +131,12 @@ test "redops: make_red_flag" {
   )
   match e2 {
     Simpl(f, Some((_, Inr(p)))) => {
-      inspect(f.r_const.to_array(), content="[a!]")
+      debug_inspect(
+        f.r_const.to_array(),
+        content=(
+          #|["a!"]
+        ),
+      )
       inspect(p, content="p?")
     }
     _ => fail("unexpected map_red_expr_gen result")

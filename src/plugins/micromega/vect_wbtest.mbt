@@ -37,9 +37,14 @@ test "vect: construction, accessors and printing" {
   inspect(Vect::get(2, v), content="-1")
   inspect(Vect::get(1, v), content="0")
   inspect(Vect::fresh(v), content="4")
-  inspect(Vect::variables(v).to_array(), content="[0, 2, 3]")
+  debug_inspect(Vect::variables(v).to_array(), content="[0, 2, 3]")
   let (c, r) = Vect::decomp_cst(v)
-  inspect((c, prv_str(Vect::pp, r)), content="(3, -x2 + 1/2*x3)")
+  debug_inspect(
+    (c, prv_str(Vect::pp, r)),
+    content=(
+      #|(3, "-x2 + 1/2*x3")
+    ),
+  )
   inspect(Vect::is_constant(v), content="false")
   inspect(Vect::is_constant(Vect::cst(prv_qi(2))), content="true")
   inspect(Vect::is_null(Vect::null()), content="true")
@@ -56,7 +61,12 @@ test "vect: construction, accessors and printing" {
   )
   match Vect::choose(v) {
     Some((x, n, rst)) =>
-      inspect((x, n, prv_str(Vect::pp, rst)), content="(0, 3, -x2 + 1/2*x3)")
+      debug_inspect(
+        (x, n, prv_str(Vect::pp, rst)),
+        content=(
+          #|(0, 3, "-x2 + 1/2*x3")
+        ),
+      )
     None => fail("choose")
   }
 }
@@ -94,10 +104,10 @@ test "vect: arithmetic" {
   let v3 = Vect::set(1, prv_q(2, 3), Vect::set(2, prv_q(4, 9), Vect::null()))
   inspect(prv_str(Vect::pp, Vect::normalise(v3)), content="3*x1 + 2*x2")
   match Vect::exists2((a, b) => a.sign() != b.sign(), v1, v2) {
-    Some((x, a, b)) => inspect((x, a, b), content="(1, 2, -2)")
+    Some((x, a, b)) => debug_inspect((x, a, b), content="(1, 2, -2)")
     None => fail("exists2")
   }
-  inspect(
+  debug_inspect(
     Vect::find((x, n) => if n.lt(prv_qi(0)) { Some(x) } else { None }, v1),
     content="Some(3)",
   )
@@ -124,13 +134,13 @@ test "vect: compare and equal" {
 test "vect: Bound" {
   match VectBound::of_vect(prv_vect([(0, -3), (4, 2)])) {
     Some(b) => {
-      inspect((b.cst, b.var_, b.coeff), content="(-3, 4, 2)")
+      debug_inspect((b.cst, b.var_, b.coeff), content="(-3, 4, 2)")
       inspect(prv_str(Vect::pp, VectBound::to_vect(b)), content="-3 + 2*x4")
     }
     None => fail("bound")
   }
   match VectBound::of_vect(prv_vect([(4, 2)])) {
-    Some(b) => inspect((b.cst, b.var_, b.coeff), content="(0, 4, 2)")
+    Some(b) => debug_inspect((b.cst, b.var_, b.coeff), content="(0, 4, 2)")
     None => fail("bound")
   }
   inspect(VectBound::of_vect(prv_vect([(0, 1)])) is None, content="true")
@@ -153,8 +163,8 @@ test "itv" {
   }
   inspect(Itv::inter(i1, (Some(prv_qi(4)), None)) is None, content="true")
   // range = floor 3 - ceiling 1/2 + 1 = 3
-  inspect(Itv::range(i1), content="Some(3)")
-  inspect(Itv::range(i2), content="None")
+  debug_inspect(Itv::range(i1), content="Some(3)")
+  debug_inspect(Itv::range(i2), content="None")
   inspect(Itv::smaller_itv(i1, i2), content="true")
   inspect(Itv::smaller_itv(i2, i1), content="false")
   inspect(Itv::in_bound(i1, prv_qi(1)), content="true")

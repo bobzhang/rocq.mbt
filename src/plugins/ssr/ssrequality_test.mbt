@@ -55,7 +55,7 @@ test "rewrite argument values" {
   inspect(n, content="1")
   assert_true(m == Once)
   let (d, (n, m)) = @ssr.norwmult
-  inspect(d, content="L2R")
+  debug_inspect(d, content="L2R")
   assert_true(n == 1 && m == Once)
   let ((clr, occ), rx) = @ssr.norwocc
   assert_true(clr is None && occ is None && rx is None)
@@ -82,7 +82,7 @@ test "mk_rwarg" {
     ((None, Some((false, @list.List([2])))), None),
     (RWeq, t),
   )
-  inspect(d, content="R2L")
+  debug_inspect(d, content="R2L")
   assert_true(m == (3, May) && rx is None && k == RWeq)
   assert_true(docc is (None, Some((false, _))))
   // an unfolding may be right-to-left (a fold)
@@ -91,7 +91,7 @@ test "mk_rwarg" {
     @ssr.norwocc,
     (RWdef, t),
   )
-  inspect(d, content="L2R")
+  debug_inspect(d, content="L2R")
   assert_true(k == RWdef)
   let _ = @ssr.mk_rwarg((R2L, @ssr.nomult), @ssr.norwocc, (RWdef, t))
   // a simplification cannot
@@ -303,24 +303,24 @@ test "casetac on a variable of an enumerated type" {
       k
     }),
   )
-  inspect(
+  debug_inspect(
     goals,
     content=(
-      #|[(P ssreq_true), (P ssreq_false)]
+      #|["(P ssreq_true)", "(P ssreq_false)"]
     ),
   )
   // one (empty) list of name seeds per constructor
-  inspect(seeds, content="[2]")
+  debug_inspect(seeds, content="[2]")
   // [ssrscase_or_inj_tac] does the same on a term that is not an equation
   let goals = ssreq_test_goals(
     [("b", b_ty), ("P", p_ty)],
     concl,
     @ssr.ssrscase_or_inj_tac(Var("b")),
   )
-  inspect(
+  debug_inspect(
     goals,
     content=(
-      #|[(P ssreq_true), (P ssreq_false)]
+      #|["(P ssreq_true)", "(P ssreq_false)"]
     ),
   )
 }

@@ -33,7 +33,7 @@ pub type DirectionFlag = Bool
 
 ///|
 /// [lazy_flag]
-#derive(Eq, Show)
+#derive(Eq, Debug)
 pub(all) enum LazyFlag {
   /// returns all possible successes
   General
@@ -46,7 +46,7 @@ pub(all) enum LazyFlag {
 
 ///|
 /// [global_flag]: [gfail] or [fail].
-#derive(Eq, Show)
+#derive(Eq, Debug)
 pub(all) enum GlobalFlag {
   TacGlobal
   TacLocal
@@ -147,7 +147,7 @@ pub(all) enum MatchRule[A, T] {
 
 ///|
 /// [ml_tactic_name]: extension identifiers for the TACTIC EXTEND mechanism.
-#derive(Eq, Hash, Show)
+#derive(Eq, Hash, Debug)
 pub(all) struct MlTacticName {
   /// Name of the plugin where the tactic is defined, typically coming from a
   /// DECLARE PLUGIN statement in the source.
@@ -159,7 +159,7 @@ pub(all) struct MlTacticName {
 
 ///|
 /// [ml_tactic_entry]
-#derive(Eq, Hash, Show)
+#derive(Eq, Hash, Debug)
 pub(all) struct MlTacticEntry {
   mltac_name : MlTacticName
   mltac_index : Int32

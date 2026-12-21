@@ -174,7 +174,7 @@ fn stmt_with(opts? : StmOpt, f : (StmT) -> Unit raise) -> Unit raise {
 fn stmt_kind(id : @lib.Stateid) -> String raise {
   match VCS::visit(id).step {
     SCmd({ ctac, ceff, .. }) => "Cmd(tac=\{ctac}, eff=\{ceff})"
-    SFork((_, _, _, names), _) => "Fork(\{names})"
+    SFork((_, _, _, names), _) => "Fork(\{@debug.to_string(names)})"
     SQed({ keep, .. }, _) =>
       "Qed(" +
       (match keep {
@@ -205,26 +205,24 @@ test "stm: Definition, Check, Lemma ... Qed" {
     let tip = Stm::get_current_state(doc=t.doc)
     // the proof is open: one proof branch
     inspect(Stm::current_proof_depth(doc=t.doc), content="0")
-    inspect(
+    debug_inspect(
       Stm::get_all_proof_names(doc=t.doc),
       content=(
-        #|@list.from_array([triv])
+        #|<List: ["triv"]>
       ),
     )
     inspect(Stm::get_proof(doc=t.doc, tip) is Some(_), content="true")
     t.ok(["exact I.", "Qed.", "Check triv."])
-    inspect(
+    debug_inspect(
       t.msgs,
       content=(
-        #|[one is defined, one
-        #|     : nat, triv
-        #|     : True]
+        #|["one is defined", "one\n     : nat", "triv\n     : True"]
       ),
     )
-    inspect(
+    debug_inspect(
       Stm::get_all_proof_names(doc=t.doc),
       content=(
-        #|@list.from_array([])
+        #|<List: []>
       ),
     )
     let st = Stm::finish(doc=t.doc)
@@ -256,16 +254,21 @@ test "stm: classification of the transactions" {
     kinds.rev_in_place()
     classes.rev_in_place()
     // the Qed is merged on master: its parent on master is the Fork
-    inspect(
+    debug_inspect(
       kinds,
       content=(
-        #|[Cmd(tac=false, eff=false), Cmd(tac=false, eff=false), Fork(@list.from_array([triv])), Qed(defined)]
+        #|[
+        #|  "Cmd(tac=false, eff=false)",
+        #|  "Cmd(tac=false, eff=false)",
+        #|  "Fork(<List: [\"triv\"]>)",
+        #|  "Qed(defined)",
+        #|]
       ),
     )
-    inspect(
+    debug_inspect(
       classes,
       content=(
-        #|[Sideff Later, Query, StartProof, Qed(keep)]
+        #|["Sideff Later", "Query", "StartProof", "Qed(keep)"]
       ),
     )
   })
@@ -303,11 +306,15 @@ test "stm: errors carry their state ids; edit_at and re-add" {
     inspect(focus is NewTip, content="true")
     inspect(Stm::get_current_state(doc=t.doc) == good, content="true")
     t.ok(["Definition two := S one.", "Check two."])
-    inspect(
+    debug_inspect(
       t.msgs,
       content=(
-        #|[one is defined, The reference tw was not found in the current environment., two is defined, two
-        #|     : nat]
+        #|[
+        #|  "one is defined",
+        #|  "The reference tw was not found in the current environment.",
+        #|  "two is defined",
+        #|  "two\n     : nat",
+        #|]
       ),
     )
     // unknown states
@@ -350,10 +357,10 @@ test "stm: errors in proofs, nested proofs, pending proofs" {
     // finish with an open proof: the state has a pending proof
     let st = Stm::finish(doc=t.doc)
     inspect(st.interp.lemmas is Some(_), content="true")
-    inspect(
+    debug_inspect(
       Stm::get_all_proof_names(doc=t.doc),
       content=(
-        #|@list.from_array([triv])
+        #|<List: ["triv"]>
       ),
     )
     t.ok(["exact I.", "Qed."])
@@ -404,10 +411,10 @@ test "stmargs: parse_args" {
       "curly,par", "-async-proofs-delegation-threshold", "0.5", "bar", "-async-proofs-never-reopen-branch",
     ]),
   )
-  inspect(
+  debug_inspect(
     rest,
     content=(
-      #|@list.from_array([-foo, bar])
+      #|<List: ["-foo", "bar"]>
     ),
   )
   inspect(opts.async_proofs_mode == APon, content="true")
@@ -420,14 +427,21 @@ test "stmargs: parse_args" {
   )
   inspect(opts.async_proofs_delegation_threshold, content="0.5")
   inspect(opts.async_proofs_never_reopen_branch, content="true")
-  inspect(
+  debug_inspect(
     opts.spawn_args,
     content=(
-      #|@list.from_array([-async-proofs-never-reopen-branch, -native-output-dir, .coq-native, -q, -noinit])
+      #|<List:
+      #|  [
+      #|    "-async-proofs-never-reopen-branch",
+      #|    "-native-output-dir",
+      #|    ".coq-native",
+      #|    "-q",
+      #|    "-noinit",
+      #|  ]>
     ),
   )
   let d = stm_default_opts(spawn_args=@list.empty())
-  inspect(
+  debug_inspect(
     (
       d.async_proofs_n_workers,
       d.async_proofs_n_tacworkers,
@@ -463,17 +477,16 @@ test "stm: async proofs (no workers) and error recovery in a { } block" {
     t.ok(["Check t2."])
     // the proof is delegated (no compilation hints: its build time is
     // estimated to 1s) and built lazily: nothing failed yet
-    inspect(
+    debug_inspect(
       t.unreachable,
       content=(
         #|[]
       ),
     )
-    inspect(
+    debug_inspect(
       t.msgs,
       content=(
-        #|[t2
-        #|     : True]
+        #|["t2\n     : True"]
       ),
     )
     // join builds the proof: the error is absorbed by the block, whose
@@ -497,12 +510,13 @@ test "stm: async proofs (no workers) and error recovery in a { } block" {
         #|1
       ),
     )
-    inspect(
+    debug_inspect(
       t.msgs,
       content=(
-        #|[The term "O" has type "nat" while it is expected to have type "True".,  (in proof t2): Attempt to save an incomplete proof
-        #|(the proof term is not complete because of given up (admitted) goals).
-        #|If this is really what you want to do, use Admitted in place of Qed.]
+        #|[
+        #|  "The term \"O\" has type \"nat\" while it is expected to have type \"True\".",
+        #|  " (in proof t2): Attempt to save an incomplete proof\n(the proof term is not complete because of given up (admitted) goals).\nIf this is really what you want to do, use Admitted in place of Qed.",
+        #|]
       ),
     )
   })
@@ -534,12 +548,17 @@ test "stm: par: (Partac)" {
       "Goal prod nat True.", "Proof.", "split.", "Fail par: exact O.", "par: constructor.",
       "Qed.",
     ])
-    inspect(
+    debug_inspect(
       t.msgs,
       content=(
-        #|[prod is defined, prod_rect is defined, prod_ind is defined, prod_rec is defined, prod_sind is defined, The command has indeed failed with message:
-        #|The term "O" has type "nat" while it is expected to have type "True".
-        #|(for goal 2)]
+        #|[
+        #|  "prod is defined",
+        #|  "prod_rect is defined",
+        #|  "prod_ind is defined",
+        #|  "prod_rec is defined",
+        #|  "prod_sind is defined",
+        #|  "The command has indeed failed with message:\nThe term \"O\" has type \"nat\" while it is expected to have type \"True\".\n(for goal 2)",
+        #|]
       ),
     )
   })
@@ -558,14 +577,10 @@ test "stm: rewrite in a goal with an evar (unification.v)" {
       "Goal forall (H : forall x, eq nat (S (S (S x))) x), ex nat (fun x => eq nat (S x) O).",
       "Proof.", "intros H.", "eexists.", "rewrite H.", "Show.",
     ])
-    inspect(
+    debug_inspect(
       t.msgs.filter(m => m.contains("focused")),
       content=(
-        #|[1 focused goal (shelved: 1)
-        #|  
-        #|  H : forall x : nat, eq nat (S (S (S x))) x
-        #|  ============================
-        #|  eq nat ?x O]
+        #|["1 focused goal (shelved: 1)\n  \n  H : forall x : nat, eq nat (S (S (S x))) x\n  ============================\n  eq nat ?x O"]
       ),
     )
   })

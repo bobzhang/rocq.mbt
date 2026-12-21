@@ -15,6 +15,7 @@ pub type Vname = String
 
 ///|
 /// [Sos_types.term]
+#derive(Debug)
 pub(all) enum Term {
   Zero
   Const(@zarith.Q)
@@ -68,6 +69,7 @@ fn output_term_binop(o : &Logger, t1 : Term, op : String, t2 : Term) -> Unit {
 
 ///|
 /// [Sos_types.positivstellensatz]
+#derive(Debug)
 pub(all) enum Positivstellensatz {
   Axiom_eq(Int32)
   Axiom_le(Int32)

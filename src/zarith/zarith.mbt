@@ -652,6 +652,12 @@ pub impl Show for Q with fn output(self, logger) {
 }
 
 ///|
+/// Debug output: the same text as [Show].
+pub impl @debug.Debug for Q with fn to_repr(self) {
+  @debug.Repr::literal(self.to_string())
+}
+
+///|
 /// [Q.of_string] on ["n"], ["n/d"] (decimal), ["inf"], ["+inf"], ["-inf"]
 /// and ["undef"].
 pub fn Q::of_string(s : String) -> Q raise @clib.InvalidArgument {
