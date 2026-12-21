@@ -417,9 +417,9 @@ fn l2e2e_libs() -> Unit raise {
 /// The plugins the libraries load must be linked (see moon.pkg): the
 /// packages imported for the tests register them.
 let l2e2e_linked : Array[String] = [
-  @ltac.ltac_plugin_name, @ltac2.ltac2_plugin_name, ltac2_ltac1_plugin, @syntax.number_string_plugin_name,
-  @cc_core.cc_core_plugin_name, @cc.cc_plugin_name, @firstorder_core.firstorder_core_plugin_name,
-  @firstorder.firstorder_plugin_name,
+  @ltac.ltac_plugin_name, @ltac2.ltac2_plugin_name, @ltac2_ltac1.ltac2_ltac1_plugin,
+  @syntax.number_string_plugin_name, @cc_core.cc_core_plugin_name, @cc.cc_plugin_name,
+  @firstorder_core.firstorder_core_plugin_name, @firstorder.firstorder_plugin_name,
 ]
 
 ///|
