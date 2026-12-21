@@ -80,10 +80,12 @@ jobs:
           fi
           free -h
 
+      # -j 2: compiling several native test executables at once has run the
+      # runner out of memory ("lost communication with the server")
       - name: Tests
         run: |
           moon update
-          moon test --target native \
+          moon test --target native -j 2 \
             -p bobzhang/rocq/src/coqpp/lib \
             -p bobzhang/rocq/src/kernel \
             -p bobzhang/rocq/src/engine \
@@ -94,7 +96,7 @@ jobs:
       # the generated .mbt files are coqpp's output on the .mlg files
       - name: Generated grammar files are up to date
         run: |
-          moon test --target native \
+          moon test --target native -j 2 \
             -p bobzhang/rocq/src/parsing \
             -p bobzhang/rocq/src/plugins/btauto \
             -p bobzhang/rocq/src/plugins/cc \
