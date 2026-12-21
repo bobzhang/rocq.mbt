@@ -1018,10 +1018,12 @@ fn mb_tcons(
   ind : Int32,
 ) -> String raise {
   let pa = mb_fit_args(c, r, pa)
-  let with_binds = v => if binds.is_empty() {
-    v
-  } else {
-    mb_block(ind, binds, v)
+  let with_binds = v => {
+    if binds.is_empty() {
+      v
+    } else {
+      mb_block(ind, binds, v)
+    }
   }
   match mb_custom_ctor_of(r) {
     Some(s) => return with_binds(mb_custom_ctor(s, pa))
@@ -1534,10 +1536,12 @@ fn mb_ucons(
   let pa = mb_fit_args(c, r, pa)
   let indr = mb_ind_of_ctor(r).unwrap()
   let none = (_ : Int32, _ : Bool) => (None : String?)
-  let with_binds = v => if binds.is_empty() {
-    v
-  } else {
-    mb_block(ind, binds, v)
+  let with_binds = v => {
+    if binds.is_empty() {
+      v
+    } else {
+      mb_block(ind, binds, v)
+    }
   }
   match mb_custom_ctor_of(r) {
     Some(s) => {
