@@ -1,0 +1,95 @@
+# Checks of pull requests and of main: type checking and formatting, the
+# unit and end-to-end tests of the core packages, and the compilation of
+# Corelib/Init with the native driver.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # the upstream commit the port follows (the .repos/rocq checkout)
+  ROCQ_COMMIT: ef3f60308d5b1acd19927915ae2deeba797a0a50
+  # the release native build compiles a ~1.5 GB C file, more than a hosted
+  # runner's memory allows (see pages.yml)
+  ROCQ_NATIVE_MODE: debug
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Check
+        run: |
+          moon version --all
+          moon update
+          moon check --target native --no-mbti
+
+      - name: Format
+        run: moon fmt --check
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      # the tests read the upstream sources (grammar files, test suite,
+      # theories) from .repos/rocq
+      - name: Upstream Rocq sources
+        run: |
+          mkdir -p .repos/rocq
+          cd .repos/rocq
+          git init -q
+          git remote add origin https://github.com/rocq-prover/rocq
+          git fetch -q --depth 1 origin "$ROCQ_COMMIT"
+          git checkout -q FETCH_HEAD
+
+      # the C compilation of the native test executables and driver needs
+      # more memory than the runner has: add swap (as in pages.yml)
+      - name: Swap space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          avail=$(df --output=avail -BG /mnt | tail -1 | tr -dc 0-9)
+          size=$(( avail - 8 )); [ "$size" -gt 16 ] && size=16
+          if [ "$size" -ge 4 ]; then
+            sudo fallocate -l ${size}G /mnt/rocq.swap
+            sudo chmod 600 /mnt/rocq.swap
+            sudo mkswap /mnt/rocq.swap
+            sudo swapon /mnt/rocq.swap
+          fi
+          free -h
+
+      - name: Tests
+        run: |
+          moon update
+          moon test --target native \
+            -p bobzhang/rocq/src/coqpp/lib \
+            -p bobzhang/rocq/src/kernel \
+            -p bobzhang/rocq/src/engine \
+            -p bobzhang/rocq/src/pretyping \
+            -p bobzhang/rocq/src/plugins/ltac \
+            -p bobzhang/rocq/src/plugins/ltac2
+
+      - name: Corelib/Init
+        run: sh scripts/corelib_init.sh .repos/rocq "$RUNNER_TEMP/corelib"
