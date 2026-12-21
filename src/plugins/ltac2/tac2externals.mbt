@@ -128,7 +128,7 @@ pub fn[A, F] arrow_conv(
 ///|
 /// [define tac s f]: defines the external tactic [tac] by interpreting [f]
 /// with the specification [s].
-pub fn[F] define(n : MlTacticName, s : Spec[F], f : F) -> Unit {
+pub fn[F] define_(n : MlTacticName, s : Spec[F], f : F) -> Unit {
   let v = if s.nargs == 0 {
     match s.value {
       Some(tr) => tr(f)

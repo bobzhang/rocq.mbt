@@ -1360,7 +1360,7 @@ fn dcl_finish_proved_equations(
       @library.Global::env(),
       ConstRef(cst),
     )
-    sigma = sigma2.define(ev, @engine.applist(app, args))
+    sigma = sigma2.define_(ev, @engine.applist(app, args))
     recobls.push(cst)
   }
   let recobls = @list.List(recobls)

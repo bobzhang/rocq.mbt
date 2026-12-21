@@ -311,7 +311,7 @@ fn[A] adjust_impossible_cases(
               _ => None
             }
             let (sigma, default) = coq_unit_judge(sort?, pb.env.env(), sigma)
-            let sigma = sigma.define(evk, default.uj_type)
+            let sigma = sigma.define_(evk, default.uj_type)
             (sigma, add_assert_false_case(pb, tomatch))
           } else {
             (sigma, submat)
@@ -918,7 +918,7 @@ fn[A] build_branch(
     pb.pred,
   )
   let currents = typs3.map(x => Pushed(false, x))
-  let alias = match aliasname {
+  let alias_ = match aliasname {
     Anonymous => NonDepAlias
     Name(_) => {
       let cur_alias = @kernel.lift(const_info.cs_nargs, current)
@@ -932,7 +932,7 @@ fn[A] build_branch(
       Alias(initial, (aliasname, cur_alias, (ci, ind)))
     }
   }
-  let tomatch = currents.prepend(alias).rev_concat(tomatch)
+  let tomatch = currents.prepend(alias_).rev_concat(tomatch)
   let (sigma, submat) = adjust_impossible_cases(
     sigma, pb, pred, tomatch, submat,
   )
@@ -1278,14 +1278,14 @@ fn[A] cases_compile_alias(
   let (na, orig, (expanded, expanded_typ)) = x
   let f = (c : @kernel.Constr, t : @kernel.Constr) => {
     let r = relevance_of_type(pb.env.env(), sigma, t)
-    let alias : @kernel.RelDecl = LocalDef(cases_annot(na, r), c, t)
+    let alias_ : @kernel.RelDecl = LocalDef(cases_annot(na, r), c, t)
     let pb = {
       ..pb,
-      env: pb.env.push_rel(sigma, alias).1,
+      env: pb.env.push_rel(sigma, alias_).1,
       tomatch: lift_tomatch_stack(1, rest),
       pred: lift_predicate(1, pb.pred, pb.tomatch),
       history: pop_history_pattern(pb.history),
-      mat: pb.mat.map(e => push_alias_eqn(sigma, alias, e)),
+      mat: pb.mat.map(e => push_alias_eqn(sigma, alias_, e)),
     }
     let (used, sigma, j) = cases_compile(program_mode, sigma, pb)
     let uj_val = if @engine.is_rel(sigma, c) ||

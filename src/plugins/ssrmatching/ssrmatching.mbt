@@ -979,7 +979,7 @@ fn nf_open_term(
     match @engine.evar_body(evi) {
       EvarDefined(c2) => {
         let c2 = nf(c2)
-        s2.val = s2.val.define(k, c2)
+        s2.val = s2.val.define_(k, c2)
       }
       EvarEmpty => {
         let concl = @engine.evar_concl(evi)
@@ -988,7 +988,7 @@ fn nf_open_term(
           // computing [nf concl]
           let s_old = s2.val
           let c3 = nf(concl)
-          s2.val = s_old.downcast(k, c3)
+          s2.val = s_old.downcast_(k, c3)
         }
       }
     }

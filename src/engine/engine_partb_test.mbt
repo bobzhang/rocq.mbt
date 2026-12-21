@@ -350,7 +350,7 @@ test "evarutil: new_evar in an env with named and rel contexts" {
   )
   assert_eq(@engine.advance(sigma, evk), Some(evk))
   // define it as y: the normal form of the evar in the env is Rel 1
-  let sigma = sigma.define(evk, Var("y"))
+  let sigma = sigma.define_(evk, Var("y"))
   assert_eq(@engine.nf_evar(sigma, ev), Rel(1))
   assert_true(@engine.is_ground_term(sigma, ev))
   assert_eq(@engine.advance(sigma, evk), None)
@@ -710,7 +710,7 @@ test "proofview: solving goals and errors in Goal.enter" {
   let solve_set = @engine.Goal::enter(gl => {
     let sigma = gl.sigma()
     if gl.concl() == Sort(Set) {
-      @engine.PvUnsafe::tcl_evars(sigma.define(gl.goal(), Var("x")))
+      @engine.PvUnsafe::tcl_evars(sigma.define_(gl.goal(), Var("x")))
     } else {
       @engine.tcl_unit(())
     }

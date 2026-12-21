@@ -558,7 +558,7 @@ pub fn Proof::end_subproof(p0 : Proof) -> Proof raise {
                   )
               }
               let c = @engine.mk_evar((g2, @engine.evar_identity_subst(evi)))
-              let sigma = sigma.define(@engine.Goal::goal(gl), c)
+              let sigma = sigma.define_(@engine.Goal::goal(gl), c)
               @engine.tcl_then(
                 @engine.PvUnsafe::tcl_evars(sigma),
                 @engine.PvUnsafe::tcl_setgoals(@list.List([])),

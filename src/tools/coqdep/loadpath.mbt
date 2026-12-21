@@ -97,13 +97,13 @@ fn[A] iter_subdir(f : (A) -> Unit raise, s : Subdir[A]) -> Unit raise {
 /// directories under [phys_dir], including it, in the same order as for
 /// coqc in [System.all_subdirs] (see loadpath.ml).
 fn add_directory(
-  recur : Bool,
+  recur_ : Bool,
   add_file : ((String, Array[String]), String, Array[String], String) -> Unit raise,
   phys_dir : String,
   log_dir : Array[String],
 ) -> Unit raise {
   let root = (phys_dir, log_dir)
-  let (curdirfiles, subdirfiles) = add_directory_aux(recur, phys_dir, log_dir)
+  let (curdirfiles, subdirfiles) = add_directory_aux(recur_, phys_dir, log_dir)
   iter_subdir(
     (x : (String, Array[String], String)) => add_file(root, x.0, x.1, x.2),
     subdirfiles,
@@ -115,7 +115,7 @@ fn add_directory(
 /// [aux] of [add_directory]; the files of the directory are in reverse
 /// order (OCaml's [curdirfiles] list, prepended).
 fn add_directory_aux(
-  recur : Bool,
+  recur_ : Bool,
   phys_dir : String,
   log_dir : Array[String],
 ) -> (
@@ -129,9 +129,9 @@ fn add_directory_aux(
     let f = (k : FileKind) => {
       match k {
         FileDir(phys_f, f) =>
-          if recur {
+          if recur_ {
             let (ncurdirfiles, nsubdirfiles) = add_directory_aux(
-              recur,
+              recur_,
               phys_f,
               [..log_dir, f],
             )
@@ -177,7 +177,7 @@ fn suffixes(full : Bool, l : ArrayView[String]) -> Array[(Bool, Array[String])] 
 /// [cuts recur l]: all the pairs [(from, suffs)] such that a logical path
 /// decomposes into [from @ ... @ suff] for some [suff] in [suffs].
 fn cuts(
-  recur : Bool,
+  recur_ : Bool,
   l : ArrayView[String],
 ) -> Array[(Array[String], Array[(Bool, Array[String])])] {
   match l {
@@ -186,7 +186,7 @@ fn cuts(
     [dir, .. tail] => {
       let first = (
         [],
-        if recur {
+        if recur_ {
           suffixes(true, l)
         } else {
           [(true, l.to_owned())]
@@ -458,7 +458,7 @@ fn is_other_in_coqlib(
 ///|
 /// [add_paths recur root table phys_dir log_dir basename]
 fn add_paths(
-  recur : Bool,
+  recur_ : Bool,
   root : (String, Array[String]),
   table : @hashmap.HashMap[String, LpResult],
   phys_dir : String,
@@ -467,7 +467,7 @@ fn add_paths(
 ) -> Unit raise SysErr {
   let name = [..log_dir, basename]
   let file = sys_slash(phys_dir, basename)
-  let paths = cuts(recur, name)
+  let paths = cuts(recur_, name)
   let file = LFilename::make(file)
   for n in paths {
     safe_add(table, root, n.0, n.1, file)
@@ -479,12 +479,12 @@ fn add_paths(
 fn add_coqlib_known(
   st : LpState,
 ) -> (Bool, (String, Array[String]), String, Array[String], String) -> Unit raise SysErr {
-  fn(recur, _root, phys_dir, log_dir, f) raise SysErr {
+  fn(recur_, _root, phys_dir, log_dir, f) raise SysErr {
     let root = (phys_dir, log_dir)
     match get_extension(f, [".vo", ".vos"]) {
       (basename, ".vo" | ".vos") =>
-        add_paths(recur, root, st.coqlib, phys_dir, log_dir, basename)
-      (f, _) => add_paths(recur, root, st.coqlibother, phys_dir, log_dir, f)
+        add_paths(recur_, root, st.coqlib, phys_dir, log_dir, basename)
+      (f, _) => add_paths(recur_, root, st.coqlibother, phys_dir, log_dir, f)
     }
   }
 }
@@ -494,13 +494,13 @@ fn add_coqlib_known(
 fn add_known(
   st : LpState,
 ) -> (Bool, (String, Array[String]), String, Array[String], String) -> Unit raise SysErr {
-  fn(recur, root, phys_dir, log_dir, f) raise SysErr {
+  fn(recur_, root, phys_dir, log_dir, f) raise SysErr {
     match get_extension(f, [".v", ".vo", ".vos"]) {
       (basename, ".v") =>
-        add_paths(recur, root, st.vfiles, phys_dir, log_dir, basename)
+        add_paths(recur_, root, st.vfiles, phys_dir, log_dir, basename)
       (basename, ".vo" | ".vos") if !st.boot =>
-        add_paths(recur, root, st.vfiles, phys_dir, log_dir, basename)
-      (f, _) => add_paths(recur, root, st.other, phys_dir, log_dir, f)
+        add_paths(recur_, root, st.vfiles, phys_dir, log_dir, basename)
+      (f, _) => add_paths(recur_, root, st.other, phys_dir, log_dir, f)
     }
   }
 }

@@ -22,7 +22,7 @@ test "evarsolve: define_and_check_evar_instance sees a located IllTypedInstance"
   let err = try {
     ignore(
       define_and_check_evar_instance(
-        (evd, evk, c) => evd.define(evk, c),
+        (evd, evk, c) => evd.define_(evk, c),
         unify,
         flags,
         env,

@@ -22,7 +22,7 @@ fn evtac_define_and_solve_constraints(
   if @engine.occur_evar(evd, evk, c) {
     @pretyping.error_occur_check(env, evd, evk, c)
   }
-  let evd = evd.define(evk, c)
+  let evd = evd.define_(evk, c)
   let (evd, pbs) = evd.extract_changed_conv_pbs_from(
     Some(@sorted_set.SortedSet::singleton(evk)),
   )

@@ -91,7 +91,7 @@ fn clst_instance(s : String) -> Unit raise {
         @vernac.new_instance(
           locality=SuperGlobal,
           poly~,
-          sealed=false,
+          sealed_=false,
           name,
           bl,
           t,
@@ -308,7 +308,7 @@ test "classes: Program Instance without obligations" {
     locality=SuperGlobal,
     pm~,
     poly=@engine.PolyFlags::default(),
-    sealed=false,
+    sealed_=false,
     name,
     bl,
     t,

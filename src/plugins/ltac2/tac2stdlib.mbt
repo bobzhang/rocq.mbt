@@ -457,7 +457,7 @@ let t2stdlib_generalize_arg : FfiRepr[
 
 ///|
 fn[F] t2stdlib_define(s : String, spec : Spec[F], f : F) -> Unit {
-  define(
+  define_(
     { mltac_plugin: "rocq-runtime.plugins.ltac2", mltac_tactic: s, },
     spec,
     f,

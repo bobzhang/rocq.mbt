@@ -633,7 +633,7 @@ fn init_tac2core_2() -> Unit {
   })
   t2core_define(
     "constructor_equal",
-    arrow(constructor, arrow(constructor, ret(bool))),
+    arrow(constructor_, arrow(constructor_, ret(bool))),
     a => b => a.user_equal(b),
   )
   t2core_define(

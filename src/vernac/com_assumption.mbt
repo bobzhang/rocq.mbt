@@ -132,7 +132,7 @@ pub fn declare_global(
       )
     Some(b) => DefinitionEntry(definition_entry(univs~, types=typ, b))
   }
-  let kn = declare_constant(loc?, name~, local=local_, kind~, user_warns?, decl)
+  let kn = declare_constant(loc?, name~, local_~, kind~, user_warns?, decl)
   let gr : @kernel.GlobRef = ConstRef(kn)
   @interp.maybe_declare_manual_implicits(false, gr, impargs)
   match body {

@@ -1068,7 +1068,7 @@ pub fn wrap_tactic_call(
                 }
                 let res = @tactics.RewriteResult::subst(sigma, rev_subst, res)
                 @engine.tcl_then(
-                  @engine.PvUnsafe::tcl_evars(sigma.define(goalev, unitval)),
+                  @engine.PvUnsafe::tcl_evars(sigma.define_(goalev, unitval)),
                   @engine.tcl_unit(res),
                 )
               }

@@ -126,7 +126,7 @@ pub fn[A] generic_refine(
                 None => sigma
                 Some(evk) => sigma.transfer_name(self_, evk)
               }
-              sigma.define(self_, c)
+              sigma.define_(self_, c)
             }
           }
           // Mark goals

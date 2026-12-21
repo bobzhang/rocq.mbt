@@ -1412,7 +1412,7 @@ fn ssrc_applyn(
       if @engine.occur_evar_upto(sigma, evk, ans) {
         @pretyping.error_occur_check(env, sigma, evk, ans)
       }
-      let sigma = sigma.define(evk, ans)
+      let sigma = sigma.define_(evk, ans)
       @tactics.tcl_thenlist(
         @list.List([
           @engine.PvUnsafe::tcl_evars(sigma),

@@ -326,7 +326,7 @@ fn eclause_define_with_type(
     t,
   )
   match @engine.kind(sigma, ev) {
-    Evar(ev, _) => sigma.define(ev, j.uj_val)
+    Evar(ev, _) => sigma.define_(ev, j.uj_val)
     _ =>
       @pretyping.unify_delay(env, sigma, ev, j.uj_val) catch {
         @pretyping.UnableToUnify(sigma, e) =>

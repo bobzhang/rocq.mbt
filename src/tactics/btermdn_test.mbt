@@ -246,7 +246,7 @@ test "btermdn: evars match everything" {
     Evar(evk, _) => evk
     _ => fail("not an evar")
   }
-  let sigma = sigma.define(evk, btdn_t_o())
+  let sigma = sigma.define_(evk, btdn_t_o())
   assert_eq(btdn_t_lookup(dn, env, sigma, ev), [4, 2])
 }
 

@@ -1046,7 +1046,7 @@ fn dcl_register_constant(
   cst : @kernel.Constant,
   kind : @interp.LogicalKind,
   user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference],
-  local : @library.ImportStatus,
+  local_ : @library.ImportStatus,
 ) -> Unit raise {
   // Register the declaration
   let id = cst.get_label()
@@ -1054,7 +1054,7 @@ fn dcl_register_constant(
   let o = dcl_in_constant(
     (
       id,
-      { cst_kind: kind, cst_locl: local, cst_warn: user_warns, cst_loc: loc, },
+      { cst_kind: kind, cst_locl: local_, cst_warn: user_warns, cst_loc: loc, },
     ),
   )
   @library.Lib::add_leaf(o)
@@ -1088,13 +1088,13 @@ fn dcl_register_side_effect(
 
 ///|
 fn dcl_get_univs(
-  export : Array[(@kernel.Constant, @kernel.ExportedOpaque?)],
+  export_ : Array[(@kernel.Constant, @kernel.ExportedOpaque?)],
   eff : DclSideEff,
 ) -> Array[
   (@kernel.Constant, @kernel.ExportedOpaque?, @engine.NamedUniversesEntry?),
 ] {
   let eff = eff.data
-  export.map(cb => {
+  export_.map(cb => {
     let (c, body) = cb
     let univs = match eff.get(c) {
       Some(u) => u
@@ -1108,9 +1108,9 @@ fn dcl_get_univs(
 /// This globally defines the side-effects in the environment and registers
 /// their libobjects.
 fn dcl_export_side_effects(eff : DclSideEff) -> Unit raise {
-  let export = @library.Global::export_private_constants(eff.private_)
-  let export = dcl_get_univs(export, eff)
-  for x in export {
+  let export_ = @library.Global::export_private_constants(eff.private_)
+  let export_ = dcl_get_univs(export_, eff)
+  for x in export_ {
     dcl_register_side_effect(x)
   }
 }
@@ -1295,7 +1295,7 @@ fn dcl_is_unsafe_typing_flags(flags : @kernel.TypingFlags?) -> Bool {
 ///|
 fn dcl_declare_constant_gen(
   loc~ : @lib.Loc?,
-  local~ : @library.ImportStatus = ImportDefaultBehavior,
+  local_~ : @library.ImportStatus = ImportDefaultBehavior,
   name~ : String,
   kind~ : @interp.LogicalKind,
   typing_flags~ : @kernel.TypingFlags?,
@@ -1473,7 +1473,7 @@ fn dcl_declare_constant_gen(
   }
   declare_univ_binders(ConstRef(kn), ubinders)
   declare_opaque(kn, delayed)
-  dcl_register_constant(loc, kn, kind, user_warns?, local)
+  dcl_register_constant(loc, kn, kind, user_warns?, local_)
   if unsafe_ || dcl_is_unsafe_typing_flags(typing_flags) {
     dcl_feedback_axiom()
   }
@@ -1486,7 +1486,7 @@ fn dcl_declare_constant_gen(
 /// the current section; it returns the full path of the declaration.
 pub fn declare_constant(
   loc? : @lib.Loc,
-  local~ : @library.ImportStatus = ImportDefaultBehavior,
+  local_~ : @library.ImportStatus = ImportDefaultBehavior,
   name~ : String,
   kind~ : @interp.LogicalKind,
   typing_flags? : @kernel.TypingFlags,
@@ -1495,7 +1495,7 @@ pub fn declare_constant(
 ) -> @kernel.Constant raise {
   dcl_declare_constant_gen(
     loc~,
-    local~,
+    local_~,
     name~,
     kind~,
     typing_flags~,
@@ -1691,7 +1691,7 @@ pub fn declare_variable(
         let kn = dcl_declare_constant_gen(
           name=cname,
           loc=None,
-          local=ImportNeedQualified,
+          local_=ImportNeedQualified,
           kind=IsProof(Lemma),
           typing_flags~,
           DefinitionEntry(de),

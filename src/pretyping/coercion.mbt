@@ -521,7 +521,7 @@ fn program_remove_head(
       let (_, dom, rng) = @engine.dest_lambda(sigma, t)
       let sigma = if @engine.is_evar(sigma, dom) {
         let (domk, _) = @engine.dest_evar(sigma, dom)
-        sigma.define(domk, a)
+        sigma.define_(domk, a)
       } else {
         sigma
       }

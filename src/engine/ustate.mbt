@@ -1648,7 +1648,7 @@ fn ProcessConstraints::instantiate_variable(
   l : @kernel.Level,
   b : @kernel.Universe,
 ) -> Unit {
-  self.vars.val = self.vars.val.define(l, b)
+  self.vars.val = self.vars.val.define_(l, b)
 }
 
 ///|

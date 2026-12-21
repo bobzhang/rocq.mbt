@@ -43,7 +43,7 @@ fn[F] t2core1_define(
   spec : @ltac2.Spec[F],
   f : F,
 ) -> Unit {
-  @ltac2.define(t2core1_pname(plugin?, s), spec, f)
+  @ltac2.define_(t2core1_pname(plugin?, s), spec, f)
 }
 
 ///|

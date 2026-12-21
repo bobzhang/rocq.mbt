@@ -620,9 +620,9 @@ fn wm_mimick_undefined_evar(
     @list.List([]),
   )
   if physical_equal(evd1, evd3) { // FIXME ?
-    (metas0, evd3.define(sp, c))
+    (metas0, evd3.define_(sp, c))
   } else {
-    (metas0, evd3.define(sp, @engine.nf_evar(evd3, c)))
+    (metas0, evd3.define_(sp, @engine.nf_evar(evd3, c)))
   }
 }
 

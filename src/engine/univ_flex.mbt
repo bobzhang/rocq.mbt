@@ -162,7 +162,7 @@ pub fn UnivFlex::subst_levels(
 
 ///|
 /// UnivFlex.define: the level must already be flexible and undefined.
-pub fn UnivFlex::define(
+pub fn UnivFlex::define_(
   self : UnivFlex,
   l : @kernel.Level,
   v : @kernel.Universe,

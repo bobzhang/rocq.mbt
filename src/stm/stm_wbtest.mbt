@@ -15,7 +15,7 @@ struct StmT {
   /// the messages printed so far
   msgs : Array[String]
   /// the states reported as unreachable
-  unreachable : Array[String]
+  unreachable_ : Array[String]
 }
 
 ///|
@@ -143,7 +143,7 @@ fn stmt_with(opts? : StmOpt, f : (StmT) -> Unit raise) -> Unit raise {
     hook_unreachable_state.val = unreachable0
   }
   let msgs = []
-  let unreachable = []
+  let unreachable_ = []
   let fid = @lib.Feedback::add_feeder(fb => {
     match fb.contents {
       Message(_, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
@@ -161,9 +161,9 @@ fn stmt_with(opts? : StmOpt, f : (StmT) -> Unit raise) -> Unit raise {
     injections: @list.List([]),
   })
   Stm::unreachable_state_hook((_, id, ie) => {
-    unreachable.push(id.to_string() + ": " + stmt_msg(ie.exn))
+    unreachable_.push(id.to_string() + ": " + stmt_msg(ie.exn))
   })
-  let t = { doc, offset: 0, msgs, unreachable, }
+  let t = { doc, offset: 0, msgs, unreachable_, }
   t.ok(stmt_prelude)
   msgs.clear()
   f(t)
@@ -299,7 +299,7 @@ test "stm: errors carry their state ids; edit_at and re-add" {
         #|The reference tw was not found in the current environment.
       ),
     )
-    inspect(t.unreachable.length() > 0, content="true")
+    inspect(t.unreachable_.length() > 0, content="true")
     inspect(Stm::state_of_id(doc=t.doc, bad) is Error(_), content="true")
     // go back to the last good state and retry
     let (_, focus) = Stm::edit_at(doc=t.doc, good)
@@ -478,7 +478,7 @@ test "stm: async proofs (no workers) and error recovery in a { } block" {
     // the proof is delegated (no compilation hints: its build time is
     // estimated to 1s) and built lazily: nothing failed yet
     debug_inspect(
-      t.unreachable,
+      t.unreachable_,
       content=(
         #|[]
       ),
@@ -505,7 +505,7 @@ test "stm: async proofs (no workers) and error recovery in a { } block" {
       ),
     )
     inspect(
-      t.unreachable.length(),
+      t.unreachable_.length(),
       content=(
         #|1
       ),

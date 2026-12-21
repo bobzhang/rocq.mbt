@@ -880,7 +880,7 @@ fn reach_qed_aux(
             None
           }
           VtKeep(opaque_) => {
-            let opaque = match opaque_ {
+            let opaque_ = match opaque_ {
               VtKeepOpaque => @vernac.OpacityFlag::Opaque
               VtKeepDefined => Transparent
               VtKeepAxiom => abort("Stm.reach: Admitted")
@@ -896,7 +896,7 @@ fn reach_qed_aux(
               () => {
                 Some(
                   @vernac.VernacstateDeclare::close_proof(
-                    opaque_=opaque,
+                    opaque_~,
                     keep_body_ucst_separate=false,
                   ),
                 )

@@ -236,7 +236,7 @@ fn rew_solve_remaining_by(
               ty,
               solve_tac,
             )
-            sigma.define(evk, c)
+            sigma.define_(evk, c)
           }
         }
       }

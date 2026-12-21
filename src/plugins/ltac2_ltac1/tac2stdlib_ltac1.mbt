@@ -28,7 +28,7 @@ fn[F] t2stdlib1_define(
   spec : @ltac2.Spec[F],
   f : F,
 ) -> Unit {
-  @ltac2.define(t2stdlib1_pname(plugin?, s), spec, f)
+  @ltac2.define_(t2stdlib1_pname(plugin?, s), spec, f)
 }
 
 ///|

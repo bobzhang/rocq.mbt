@@ -385,7 +385,7 @@ pub fn DefAttributes::def_attributes() -> Attribute[DefAttributes] {
 
 ///|
 /// [DefAttributes.sealed]
-pub fn DefAttributes::sealed() -> Attribute[Bool] {
+pub fn DefAttributes::sealed_() -> Attribute[Bool] {
   ve_sealed
 }
 

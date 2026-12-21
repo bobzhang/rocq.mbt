@@ -638,7 +638,7 @@ fn init_tac2core_3() -> Unit {
   })
   t2core_define(
     "ind_get_constructor",
-    arrow(ind_data, arrow(int, tac(constructor))),
+    arrow(ind_data, arrow(int, tac(constructor_))),
     d => {
       i => {
         let (ind, mib) = d
@@ -659,10 +659,10 @@ fn init_tac2core_3() -> Unit {
   t2core_define("ind_get_nparams_rec", arrow(ind_data, ret(int)), d => {
     d.1.mind_nparams_rec
   })
-  t2core_define("constructor_inductive", arrow(constructor, ret(inductive)), c => {
+  t2core_define("constructor_inductive", arrow(constructor_, ret(inductive)), c => {
     c.ind
   })
-  t2core_define("constructor_index", arrow(constructor, ret(int)), c => {
+  t2core_define("constructor_index", arrow(constructor_, ret(int)), c => {
     // WARNING: ML constructors are 1-indexed but Ltac2 constructors are
     // 0-indexed
     c.idx - 1

@@ -643,7 +643,7 @@ fn thin(
       let proof = @engine.mk_evar(
         (evk, @engine.evar_identity_subst(sigma.find_undefined(evk))),
       )
-      sigma.define(goal, proof)
+      sigma.define_(goal, proof)
     }
   }
 }

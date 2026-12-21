@@ -767,12 +767,12 @@ fn ve_vernac_instance_program(
   let ((locality, poly), sealed_) = Attributes::parse(
     Attributes::combine(
       Attributes::combine(attr_hint_locality, attr_poly(Definition)),
-      DefAttributes::sealed(),
+      DefAttributes::sealed_(),
     ),
     atts,
   )
   let (pm, _id) = new_instance_program(
-    sealed=sealed_,
+    sealed_~,
     pm~,
     locality~,
     poly~,
@@ -826,14 +826,14 @@ fn ve_vernac_instance(
   let ((locality, poly), sealed_) = Attributes::parse(
     Attributes::combine(
       Attributes::combine(attr_hint_locality, attr_poly(Definition)),
-      DefAttributes::sealed(),
+      DefAttributes::sealed_(),
     ),
     atts,
   )
   let _id : Lident = new_instance(
     locality~,
     poly~,
-    sealed=sealed_,
+    sealed_~,
     name,
     bl,
     t,

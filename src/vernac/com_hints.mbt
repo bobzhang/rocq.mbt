@@ -53,7 +53,7 @@ fn chint_project_hint(
   let c = @engine.to_constr(sigma, c)
   let cb = DefinitionEntry(definition_entry(univs=ctx, opaque_=false, c))
   let c = declare_constant(
-    local=ImportDefaultBehavior,
+    local_=ImportDefaultBehavior,
     name~,
     kind=IsDefinition(Definition),
     cb,

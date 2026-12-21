@@ -397,7 +397,7 @@ fn refiner_gen(is_case : RefinerKind) -> @engine.Tactic[Unit] {
     if @engine.occur_evar_upto(sigma, evk, c) {
       @pretyping.error_occur_check(env, sigma, evk, c)
     }
-    let sigma = sigma.define(evk, c)
+    let sigma = sigma.define_(evk, c)
     @engine.tcl_then(
       @engine.PvUnsafe::tcl_evars(sigma),
       @engine.PvUnsafe::tcl_setgoals(sgl),

@@ -627,7 +627,7 @@ fn do_projection_effects(
         evk,
         @engine.mk_var(id),
       )
-      let evd = evd.define(evk, @engine.mk_var(id))
+      let evd = evd.define_(evk, @engine.mk_var(id))
       // TODO: simplify constraints involving evk
       let evd = do_projection_effects(unify, flags, define_fun, env, ty, evd, p)
       let ty = whd_all(env, evd, ty.force())
@@ -932,7 +932,7 @@ fn do_restrict_hyps(
   match (candidates, filter) {
     (UpdateWith([]), _) => @lib.user_err(@lib.str("Not solvable."))
     (UpdateWith([nc]), _) => {
-      let evd = evd.define(evk, nc)
+      let evd = evd.define_(evk, nc)
       raise EvarSolvedWhileRestricting(evd, @engine.mk_evar(ev))
     }
     (NoUpdate, None) => (evd, ev)
@@ -1440,16 +1440,16 @@ pub fn solve_evar_evar(
       evd
     } else if evd.check_leq(i, j) {
       let t2 = @engine.it_mk_prod_or_letin_e(@engine.mk_sort(i), ctx2)
-      evd.downcast(evk2, t2)
+      evd.downcast_(evk2, t2)
     } else if evd.check_leq(j, i) {
       let t1 = @engine.it_mk_prod_or_letin_e(@engine.mk_sort(j), ctx1)
-      evd.downcast(evk1, t1)
+      evd.downcast_(evk1, t1)
     } else {
       let (evd, k) = evd.new_sort_variable(@engine.univ_flexible_alg)
       let t1 = @engine.it_mk_prod_or_letin_e(@engine.mk_sort(k), ctx1)
       let t2 = @engine.it_mk_prod_or_letin_e(@engine.mk_sort(k), ctx2)
       let evd = evd.set_leq_sort(k, i).set_leq_sort(k, j)
-      evd.downcast(evk1, t1).downcast(evk2, t2)
+      evd.downcast_(evk1, t1).downcast_(evk2, t2)
     }
   } catch {
     @kernel.NotArity => evd
@@ -1597,7 +1597,7 @@ fn solve_candidates(
           // time and the evar been solved by the filtering process
           if evd.is_undefined(evk) {
             let evd = check_evar_instance(unify, flags, env, evd, evk, c)
-            evd.define(evk, c)
+            evd.define_(evk, c)
           } else {
             evd
           }
@@ -1669,7 +1669,7 @@ pub fn instantiate_evar(
   let allowed_evars = flags.allowed_evars.remove(evk)
   let flags = { ..flags, allowed_evars, }
   let evd2 = check_evar_instance(unify, flags, env, evd, evk, body)
-  evd2.define(evk, body)
+  evd2.define_(evk, body)
 }
 
 ///|
@@ -1919,7 +1919,7 @@ fn invert_imitate(
               ev2,
             )
             define_and_check_evar_instance(
-              (evd, evk, c) => evd.define(evk, c),
+              (evd, evk, c) => evd.define_(evk, c),
               ctx.unify,
               ctx.flags,
               env2,

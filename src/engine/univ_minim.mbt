@@ -235,7 +235,7 @@ fn instantiate_with_lbound(
     (
       {
         ctx: acc.ctx.remove(u),
-        us: acc.us.define(u, lbound),
+        us: acc.us.define_(u, lbound),
         insts: acc.insts.add(u, { enforce, alg, lbound, lower, }),
         cstrs: acc.cstrs,
       },
@@ -752,7 +752,7 @@ pub fn normalize_context_set(
     }
     let canonu = @kernel.Universe::make(canon)
     for f in flexible {
-      us = us.define(f, canonu)
+      us = us.define_(f, canonu)
     }
     ctx_levels = ctx_levels.difference(flexible)
   }

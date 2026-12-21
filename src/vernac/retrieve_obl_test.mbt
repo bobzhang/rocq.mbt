@@ -83,7 +83,7 @@ test "retrieve_obl: obligations are sorted by dependencies and named" {
     src=robl_t_implicit(kn),
   )
   let sigma = sigma.set_obligation_evar(robl_t_evar(y))
-  let sigma = sigma.define(robl_t_evar(x), z)
+  let sigma = sigma.define_(robl_t_evar(x), z)
   // the term ?Y : ?X
   let (obls, (evnames, evmap), body, typ) = @vernac.retrieve_obligations(
     env, "f", sigma, 0, y, x,

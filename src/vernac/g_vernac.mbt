@@ -1056,7 +1056,7 @@ fn g_vernac_init_1() -> Unit {
   let assumpt = @parsing.Procq::entry_make("assumpt")
   let constructor_binders = @parsing.Procq::entry_make("constructor_binders")
   let constructor_type = @parsing.Procq::entry_make("constructor_type")
-  let constructor = @parsing.Procq::entry_make("constructor")
+  let constructor_ = @parsing.Procq::entry_make("constructor")
   if !@parsing.Procq::entry_is_empty(gallina) {
     abort("assert (Procq.Entry.is_empty gallina)")
   }
@@ -2874,7 +2874,7 @@ fn g_vernac_init_1() -> Unit {
                   @parsing.Procq::symbol_token(@parsing.Tok::pkeyword("|")),
                 ),
                 @parsing.Procq::symbol_list1sep(
-                  @parsing.Procq::symbol_nterm(constructor),
+                  @parsing.Procq::symbol_nterm(constructor_),
                   @parsing.Procq::symbol_tokens(
                     [@parsing.Procq::tpattern(@parsing.Tok::pkeyword("|"))],
                   ),
@@ -2889,7 +2889,7 @@ fn g_vernac_init_1() -> Unit {
                   @parsing.Procq::symbol_token(@parsing.Tok::pkeyword("|")),
                 ),
                 @parsing.Procq::symbol_list1sep(
-                  @parsing.Procq::symbol_nterm(constructor),
+                  @parsing.Procq::symbol_nterm(constructor_),
                   @parsing.Procq::symbol_tokens(
                     [@parsing.Procq::tpattern(@parsing.Tok::pkeyword("|"))],
                   ),
@@ -3660,11 +3660,11 @@ fn g_vernac_init_1() -> Unit {
     ),
     ignore_kw=false,
   )
-  if !@parsing.Procq::entry_is_empty(constructor) {
+  if !@parsing.Procq::entry_is_empty(constructor_) {
     abort("assert (Procq.Entry.is_empty constructor)")
   }
   @parsing.Procq::grammar_extend(
-    constructor,
+    constructor_,
     @parsing.Procq::fresh(
       @gramlib.Position::First,
       [

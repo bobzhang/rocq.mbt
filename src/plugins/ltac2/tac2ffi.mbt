@@ -1057,7 +1057,7 @@ pub fn to_constructor(c : Valexpr) -> @kernel.Constructor {
 }
 
 ///|
-pub let constructor : FfiRepr[@kernel.Constructor] = repr_ext(val_constructor)
+pub let constructor_ : FfiRepr[@kernel.Constructor] = repr_ext(val_constructor)
 
 ///|
 pub fn of_projection(c : @kernel.Projection) -> Valexpr {

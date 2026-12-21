@@ -319,7 +319,7 @@ pub fn refresh_universes(
         if physical_equal(ty, ty2) {
           t
         } else {
-          evdref.val = evdref.val.downcast(ev, ty2)
+          evdref.val = evdref.val.downcast_(ev, ty2)
           t
         }
       }

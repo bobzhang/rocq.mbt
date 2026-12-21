@@ -528,7 +528,7 @@ fn typing_is_correct_arity(
         }
       Evar(ev, _) if rest == 0 => {
         let (sigma, s) = sigma.fresh_sort_in_quality(elim_sort(specif))
-        let sigma = sigma.define(ev, @engine.mk_sort(s))
+        let sigma = sigma.define_(ev, @engine.mk_sort(s))
         return (sigma, s)
       }
       _ =>
