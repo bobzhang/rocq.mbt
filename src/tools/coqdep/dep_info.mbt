@@ -30,7 +30,7 @@ impl Compare for Dep with fn compare(a, b) {
 
 ///|
 /// [Dep_info.t]
-struct DepInfo {
+priv struct DepInfo {
   name : String // This should become [module : Coq_module.t] eventually
   deps : Array[Dep]
 }

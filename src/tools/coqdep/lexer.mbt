@@ -54,7 +54,7 @@ enum CoqToken {
 
 ///|
 /// [Lexer.Fin_fichier], [Lexer.Syntax_error loc]
-suberror LexError {
+priv suberror LexError {
   FinFichier
   SyntaxError(LexLoc)
 }
@@ -69,7 +69,7 @@ impl Show for LexError with fn output(self, logger) {
 
 ///|
 /// The part of OCaml's [Lexing.lexbuf] the lexer uses.
-struct Lexbuf {
+priv struct Lexbuf {
   buf : Bytes
   mut start_pos : Int32
   mut curr_pos : Int32

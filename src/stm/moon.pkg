@@ -22,3 +22,7 @@ import {
   "bobzhang/rocq/src/plugins/ltac",
   "moonbitlang/core/debug",
 } for "wbtest"
+
+// plugins/ltac is imported for its initialisation only
+
+warnings = "-29"

@@ -28,7 +28,7 @@
 
 ///|
 /// OCaml's [Sys_error msg].
-suberror SysErr {
+priv suberror SysErr {
   SysErr(String)
 }
 

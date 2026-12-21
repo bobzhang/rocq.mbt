@@ -90,13 +90,13 @@ fn init_stm_state() -> Unit {
 
 ///|
 /// [State.t]
-struct StmFrozen {
+priv struct StmFrozen {
   id : @lib.Stateid
   vernac_state : @vernac.Vernacstate
 }
 
 ///|
-enum State {}
+priv enum State {}
 
 ///|
 /// [cur_id] holds [Stateid.dummy] in case the last attempt to define a
@@ -392,7 +392,7 @@ fn stm_vernac_interp(
 // Backtrack: simulates the classic behavior of a linear document
 
 ///|
-enum Backtrack {}
+priv enum Backtrack {}
 
 ///|
 /// [Backtrack.record ()]
@@ -438,7 +438,7 @@ fn Backtrack::branches_of(id : @lib.Stateid) -> Backup raise {
 
 ///|
 /// [('a, 'b) cont]
-enum BtCont[A, B] {
+priv enum BtCont[A, B] {
   Stop(A)
   Cont(B)
 }

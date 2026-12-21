@@ -14,7 +14,7 @@ pub struct ClosedProofOutput {
 ///|
 /// [proof_object] (the internal one, wrapped by [Proof_object.t] =
 /// [ProofObject]).
-enum DclProofObject {
+priv enum DclProofObject {
   DefaultProof(
     proof~ : ClosedProofOutput,
     opaque_~ : Bool,

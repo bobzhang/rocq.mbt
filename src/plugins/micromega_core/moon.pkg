@@ -9,3 +9,7 @@ import {
   "moonbitlang/core/immut/sorted_map",
   "moonbitlang/core/math",
 }
+
+// lib is imported for its initialisation only
+
+warnings = "-29"

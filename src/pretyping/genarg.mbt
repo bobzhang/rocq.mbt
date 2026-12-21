@@ -180,7 +180,7 @@ pub(all) enum ArgumentType {
 
 ///|
 /// Universal values of generic types (abstract).
-enum GenVal {
+priv enum GenVal {
   GVBase(@clib.Dyn)
   GVList(@list.List[GenVal])
   GVOpt(GenVal?)

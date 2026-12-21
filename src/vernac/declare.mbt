@@ -320,7 +320,7 @@ fn dcl_side_eff_concat(e1 : DclSideEff, e2 : DclSideEff) -> DclSideEff {
 
 ///|
 /// Opacity of default proofs, possibly with private universes.
-enum DclBodyOpacity {
+priv enum DclBodyOpacity {
   /// udecl is for body+type; all universes are in proof_entry_universes
   DclTransparent
   /// if poly, the private uctx, udecl excludes the private uctx; if mono,
@@ -341,7 +341,7 @@ enum DclProofBody[E] {
 
 ///|
 /// [proof_using]
-enum DclProofUsing {
+priv enum DclProofUsing {
   ExplicitUsing(@sorted_set.SortedSet[String])
   /// loc of the [Proof] command if any
   MissingUsing(@lib.Loc?)
@@ -1196,7 +1196,7 @@ fn dcl_cast_pure_proof_entry(
 ///|
 /// The body of an opaque entry, by kind of effect entry
 /// ([ImmediateEffectEntry], [DeferredEffectEntry], [PureEntry]).
-enum DclEffectBody {
+priv enum DclEffectBody {
   ImmediateEffect(@kernel.ProofOutput[@kernel.PrivateConstants])
   DeferredEffect(Future[@kernel.ProofOutput[@kernel.PrivateConstants]])
   PureBody(@kernel.Constr)

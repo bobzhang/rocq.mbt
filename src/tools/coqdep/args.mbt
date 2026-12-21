@@ -13,7 +13,7 @@
 
 ///|
 /// [Args.t]
-struct Args {
+priv struct Args {
   boot : Bool
   coqlib : String?
   sort : Bool
@@ -54,7 +54,7 @@ let warn_unknown_option : @lib.WarnMsg[String] = cw_create_shared(
 
 ///|
 /// OCaml's [exit n] in coqdep (see the header).
-suberror CoqdepExit {
+priv suberror CoqdepExit {
   CoqdepExit(Int32)
 }
 

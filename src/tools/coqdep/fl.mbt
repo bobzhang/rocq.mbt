@@ -68,7 +68,7 @@ fn fl_find_plugins(lib : String) -> Array[String] raise {
 ///|
 /// [Fl_internals.No_such_package]: first string is the v file which
 /// triggered the error, rest is [Fl_package_base.No_such_package].
-suberror FlError {
+priv suberror FlError {
   FlNoSuchPackage(String, String, String)
 }
 

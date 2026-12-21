@@ -16,3 +16,7 @@ import {
 }
 
 supported_targets = "native"
+
+// library is imported for its initialisation only
+
+warnings = "-29"

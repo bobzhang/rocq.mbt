@@ -252,21 +252,21 @@ fn fileset_add(
 
 ///|
 /// [fileset]
-struct Fileset {
+priv struct Fileset {
   point : LFilename
   files : @sorted_set.SortedSet[LFilename] // guaranteed to contain [point]
 }
 
 ///|
 /// [result]
-enum LpResult {
+priv enum LpResult {
   ExactMatches(Fileset)
   PartialMatchesInSameRoot((String, Array[String]), Fileset)
 }
 
 ///|
 /// [State.t]
-struct LpState {
+priv struct LpState {
   vfiles : @hashmap.HashMap[String, LpResult]
   coqlib : @hashmap.HashMap[String, LpResult]
   other : @hashmap.HashMap[String, LpResult]

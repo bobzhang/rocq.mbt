@@ -9,7 +9,7 @@
 ///|
 /// [Error.CannotParseFile], [CannotParseProjectFile], [CannotOpenFile],
 /// [CannotOpenProjectFile]
-suberror CoqdepError {
+priv suberror CoqdepError {
   CannotParseFile
   CannotParseProjectFile(String, String)
   CannotOpenFile(String, String)

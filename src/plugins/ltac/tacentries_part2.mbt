@@ -43,7 +43,7 @@
 
 ///|
 /// An element of the shape of a [ty_sig].
-enum TentSigItem {
+priv enum TentSigItem {
   /// [TyIdent s]
   SigIdent(String)
   /// [TyArg a]: [untype_user_symbol a] and [is_constr_entry a].

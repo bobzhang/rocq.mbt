@@ -34,7 +34,7 @@
 
 ///|
 /// [ProofTask.task_build_proof]
-struct ProofTaskBuild {
+priv struct ProofTaskBuild {
   t_exn_info : @vernac.StateidExnInfo
   t_start : @lib.Stateid
   t_stop : @lib.Stateid
@@ -49,7 +49,7 @@ struct ProofTaskBuild {
 ///|
 /// [('a, 'b) Stateid.request]: a delegated proof, as dumped by
 /// [snapshot_vos].
-struct StmRequest {
+priv struct StmRequest {
   exn_info : @vernac.StateidExnInfo
   stop : @lib.Stateid
   document : StmVcs
@@ -59,7 +59,7 @@ struct StmRequest {
 }
 
 ///|
-enum ProofTask {}
+priv enum ProofTask {}
 
 ///|
 /// [ProofTask.build_proof_here_fun ~doc ?loc ~drop_pt ~id eop]
@@ -109,7 +109,7 @@ fn ProofTask::build_proof_here(
 let slaves_queue : Ref[Array[(ProofTaskBuild, Ref[Bool])]?] = Ref(None)
 
 ///|
-enum Slaves {}
+priv enum Slaves {}
 
 ///|
 /// [Slaves.init ~spawn_args priority]
@@ -215,7 +215,7 @@ fn Slaves::reset_task_queue() -> Unit {
 // Reach: runs all transactions needed to reach a state
 
 ///|
-enum Reach {}
+priv enum Reach {}
 
 ///|
 /// [async_policy ()]
@@ -239,7 +239,7 @@ fn reach_delegate(name : String) -> Bool raise {
 
 ///|
 /// [reason]
-enum Reason {
+priv enum Reason {
   Aborted
   RAlias
   AlreadyEvaluated
@@ -256,7 +256,7 @@ enum Reason {
 
 ///|
 /// [sync_kind]
-enum SyncKind {
+priv enum SyncKind {
   Sync(String, Reason)
   ASync(@lib.Stateid, @list.List[@lib.Stateid], String, Bool)
   MaybeASync(@lib.Stateid, @list.List[@lib.Stateid], String, Bool)

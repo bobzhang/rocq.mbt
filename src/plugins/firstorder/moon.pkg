@@ -15,7 +15,6 @@ import {
 }
 
 import {
-  "bobzhang/rocq/src/gramlib",
   "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
   "bobzhang/rocq/src/coqpp/lib" @coqpplib,

@@ -15,7 +15,6 @@ import {
   "bobzhang/rocq/src/sysinit",
   "bobzhang/rocq/src/stm",
   "moonbitlang/core/list",
-  "moonbitlang/core/string",
   "moonbitlang/core/env",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/x/fs",
@@ -24,7 +23,6 @@ import {
 }
 
 import {
-  "moonbitlang/core/debug",
   "bobzhang/rocq/src/coqpp/lib" @coqpplib,
 } for "test"
 
