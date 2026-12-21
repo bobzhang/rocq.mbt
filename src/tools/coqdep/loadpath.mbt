@@ -45,7 +45,8 @@ fn absolute_file_name(
 }
 
 ///|
-let dir_logpath_tbl : @hashmap.HashMap[String, Array[String]] = @hashmap.HashMap::new()
+let dir_logpath_tbl : @hashmap.HashMap[String, Array[String]] = @hashmap.HashMap([],
+)
 
 ///|
 fn reset_dir_logpath() -> Unit {
@@ -279,10 +280,10 @@ priv struct LpState {
 /// [State.make ~worker ~boot]
 fn LpState::make(worker~ : String?, boot~ : Bool) -> LpState {
   {
-    vfiles: @hashmap.HashMap::new(),
-    coqlib: @hashmap.HashMap::new(),
-    other: @hashmap.HashMap::new(),
-    coqlibother: @hashmap.HashMap::new(),
+    vfiles: @hashmap.HashMap([]),
+    coqlib: @hashmap.HashMap([]),
+    other: @hashmap.HashMap([]),
+    coqlibother: @hashmap.HashMap([]),
     boot,
     worker,
   }
@@ -478,7 +479,7 @@ fn add_paths(
 fn add_coqlib_known(
   st : LpState,
 ) -> (Bool, (String, Array[String]), String, Array[String], String) -> Unit raise SysErr {
-  fn(recur, _root, phys_dir, log_dir, f) {
+  fn(recur, _root, phys_dir, log_dir, f) raise SysErr {
     let root = (phys_dir, log_dir)
     match get_extension(f, [".vo", ".vos"]) {
       (basename, ".vo" | ".vos") =>
@@ -493,7 +494,7 @@ fn add_coqlib_known(
 fn add_known(
   st : LpState,
 ) -> (Bool, (String, Array[String]), String, Array[String], String) -> Unit raise SysErr {
-  fn(recur, root, phys_dir, log_dir, f) {
+  fn(recur, root, phys_dir, log_dir, f) raise SysErr {
     match get_extension(f, [".v", ".vo", ".vos"]) {
       (basename, ".v") =>
         add_paths(recur, root, st.vfiles, phys_dir, log_dir, basename)

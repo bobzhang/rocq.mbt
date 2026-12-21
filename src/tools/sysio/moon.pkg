@@ -1,6 +1,6 @@
 import {
   "moonbitlang/core/encoding/utf8",
-  "moonbitlang/x/sys" @sys_env,
+  "moonbitlang/core/env",
 }
 
 options(

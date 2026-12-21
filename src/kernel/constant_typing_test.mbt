@@ -181,7 +181,7 @@ test "push_subgraph: new transitive constraint is an anomaly" {
   let env = ct_env_with_levels()
   let ctx = @kernel.ContextSet::{
     levels: @sorted_set.SortedSet::singleton(@kernel.Level::make_var(2)),
-    constraints: @sorted_set.SortedSet::from_array([
+    constraints: @sorted_set.SortedSet([
       {
         left: @kernel.Level::make_var(0),
         kind: Le,

@@ -99,7 +99,8 @@ let fl_search_path : Ref[Array[String]] = Ref([])
 ///|
 /// The META file of each main package name looked up: its path, the
 /// package directory and the parsed file ([None]: no META file).
-let fl_meta_cache : @hashmap.HashMap[String, (String, String, MetaPkg)?] = @hashmap.HashMap::new()
+let fl_meta_cache : @hashmap.HashMap[String, (String, String, MetaPkg)?] = @hashmap.HashMap([],
+)
 
 ///|
 /// [Findlib.init ~env_ocamlpath ()]
@@ -489,8 +490,8 @@ fn package_deep_ancestors(
   pkgs : Array[String],
 ) -> Array[String] raise {
   let res = []
-  let done = @hashset.HashSet::new()
-  let visiting = @hashset.HashSet::new()
+  let done = @hashset.HashSet([])
+  let visiting = @hashset.HashSet([])
   for p in pkgs {
     fl_visit(preds, p, None, res, done, visiting)
   }

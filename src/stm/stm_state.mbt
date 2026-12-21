@@ -468,7 +468,7 @@ fn[A, B] bt_fold_until(
     (Some(vcs), _) => {
       let (ids, tactic, undo) = if id == @lib.Stateid::initial() ||
         id == @lib.Stateid::dummy() {
-        (@list.empty(), false, 0)
+        (@list.List([]), false, 0)
       } else {
         match VCS::visit(id) {
           { step: SFork((_, _, _, l), _), .. } => (l, false, 0)
@@ -477,10 +477,10 @@ fn[A, B] bt_fold_until(
               expr,
             ) =>
             match expr.v.expr {
-              VernacSynPure(VernacUndo(n)) => (@list.empty(), false, n)
-              _ => (@list.empty(), false, 0)
+              VernacSynPure(VernacUndo(n)) => (@list.List([]), false, n)
+              _ => (@list.List([]), false, 0)
             }
-          _ => (@list.empty(), false, 0)
+          _ => (@list.List([]), false, 0)
         }
       }
       match f(acc, (id, vcs, ids, tactic, undo)) {
@@ -760,7 +760,7 @@ fn stm_time_to_string(ms : Int64) -> String {
   let ms = if neg { -ms } else { ms }
   let s = (ms / 1000L).to_string()
   let f = (ms % 1000L).to_string()
-  let f = "000".substring(start=0, end=3 - f.length()) + f
+  let f = "000"[0:3 - f.length()].to_string() + f
   (if neg { "-" } else { "" }) + s + "." + f
 }
 
@@ -778,7 +778,7 @@ fn record_pb_time(loc? : @lib.Loc, proof_name : String, time : Int64) -> Unit {
 ///|
 /// [Unix.gettimeofday ()], in milliseconds.
 fn stm_now() -> Int64 {
-  @env.now().to_int64()
+  @env.now().reinterpret_as_int64()
 }
 
 // ---------------------------------------------------------------------------
@@ -826,7 +826,7 @@ pub type DynamicBlockErrorRecovery = (Doc, StaticBlockDeclaration) -> BlockClass
 /// [proof_block_delimiters]
 let proof_block_delimiters : Ref[
   @list.List[(String, (StaticBlockDetection, DynamicBlockErrorRecovery))],
-] = Ref(@list.empty())
+] = Ref(@list.List([]))
 
 ///|
 /// [register_proof_block_delimiter name static dynamic]

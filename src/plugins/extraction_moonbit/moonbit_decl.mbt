@@ -153,7 +153,7 @@ fn mb_defined_sel(
 fn mb_backward_sel(
   decls : Array[(@extraction.Global, @extraction.MlAst)],
 ) -> Bool {
-  let defined = @sorted_set.SortedSet::from_array(decls.map(d => d.0))
+  let defined = @sorted_set.SortedSet(decls.map(d => d.0))
   let mut grew = false
   for d in decls {
     let univ = match mb_ginfo.val.get(d.0) {

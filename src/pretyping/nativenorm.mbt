@@ -136,7 +136,7 @@ fn construct_of_constr(
         { ind, idx: i, },
         u,
         (mib, mip),
-        @list.List::from_array(params),
+        @list.List(params),
       )
       (@kernel.mk_app(Construct({ ind, idx: i, }, u), params), ctyp)
     }
@@ -185,7 +185,7 @@ fn nn_build_branches_type(
   p : @kernel.Constr,
 ) -> Array[BranchType] raise {
   let rtbl = reloc_tbl(mip)
-  let paramsl = @list.List::from_array(params)
+  let paramsl = @list.List(params)
   let p = @kernel.it_mk_lambda_or_letin(p, pctx)
   let build_one_branch = (i : Int32, ctx : @kernel.RelContext) => {
     let typi = instantiate_constructor_params(

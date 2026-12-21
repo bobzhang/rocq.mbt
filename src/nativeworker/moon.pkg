@@ -1,7 +1,6 @@
 import {
   "bobzhang/rocq/src/nativecomp",
   "bobzhang/rocq/src/nativewasmoon",
-  "moonbitlang/core/buffer",
 }
 
 // The worker process of the native compiler (not upstream): runs the

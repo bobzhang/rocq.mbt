@@ -84,8 +84,8 @@ pub fn is_focused_goal_simple(
             let rest = r1
               .map(p => p.0.concat(p.1))
               .flatten()
-              .concat(@list.from_array(sigma.shelf()))
-              .concat(@list.from_array(sigma.given_up().to_array()))
+              .concat(@list.List(sigma.shelf()))
+              .concat(@list.List(sigma.given_up().to_array()))
             if focused.all(x => simple_goal(sigma, x, rest)) {
               Simple(focused)
             } else {
@@ -199,8 +199,8 @@ fn dynamic_bullet(
         goals_to_admit: focused,
         recovery_command: Some(
           @lib.CAst::make({
-            control: @list.empty(),
-            attrs: @list.empty(),
+            control: @list.List([]),
+            attrs: @list.List([]),
             expr: VernacSynPure(VernacBullet((pbd_bullet_dyn.1)(b))),
           }),
         ),
@@ -258,8 +258,8 @@ fn dynamic_curly_brace(
         goals_to_admit: focused,
         recovery_command: Some(
           @lib.CAst::make({
-            control: @list.empty(),
-            attrs: @list.empty(),
+            control: @list.List([]),
+            attrs: @list.List([]),
             expr: VernacSynPure(VernacEndSubproof),
           }),
         ),

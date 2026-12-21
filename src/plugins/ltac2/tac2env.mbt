@@ -346,7 +346,7 @@ pub fn locate_ltac(qid : @library.Qualid) -> Tacref raise {
 ///|
 /// [locate_extended_all_ltac qid]
 pub fn locate_extended_all_ltac(qid : @library.Qualid) -> @list.List[Tacref] {
-  @list.List::from_array(t2env_def_tab.locate_all(qid))
+  @list.List(t2env_def_tab.locate_all(qid))
 }
 
 ///|
@@ -391,7 +391,7 @@ pub fn locate_constructor(qid : @library.Qualid) -> @kernel.KerName raise {
 pub fn locate_extended_all_constructor(
   qid : @library.Qualid,
 ) -> @list.List[@kernel.KerName] {
-  @list.List::from_array(t2env_ctor_tab.nowarn_tab().locate_all(qid))
+  @list.List(t2env_ctor_tab.nowarn_tab().locate_all(qid))
 }
 
 ///|
@@ -429,7 +429,7 @@ pub fn locate_type(qid : @library.Qualid) -> @kernel.KerName raise {
 pub fn locate_extended_all_type(
   qid : @library.Qualid,
 ) -> @list.List[@kernel.KerName] {
-  @list.List::from_array(t2env_typ_tab.locate_all(qid))
+  @list.List(t2env_typ_tab.locate_all(qid))
 }
 
 ///|
@@ -468,7 +468,7 @@ pub fn locate_projection(qid : @library.Qualid) -> @kernel.KerName raise {
 pub fn locate_extended_all_projection(
   qid : @library.Qualid,
 ) -> @list.List[@kernel.KerName] {
-  @list.List::from_array(t2env_proj_tab.locate_all(qid))
+  @list.List(t2env_proj_tab.locate_all(qid))
 }
 
 ///|

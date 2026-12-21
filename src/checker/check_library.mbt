@@ -776,7 +776,7 @@ pub fn recheck_library(
     }
     s
   }
-  let mut needed = @list.List::empty()
+  let mut needed = @list.List([])
   for i = ml.length() - 1; i >= 0; i = i - 1 {
     needed = chk_intern_library(
       intern_mode=Rec,

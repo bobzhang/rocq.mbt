@@ -252,7 +252,7 @@ fn gltac2_inj_reference(loc : @lib.Loc, c : QReference) -> RawTacexpr {
 /// [pattern_of_qualid qid]
 fn gltac2_pattern_of_qualid(qid : @library.Qualid) -> RawPatexpr raise {
   if is_constructor(qid) {
-    @lib.CAst::make(loc?=qid.loc, CPatRef(RelId(qid), @list.List::new()))
+    @lib.CAst::make(loc?=qid.loc, CPatRef(RelId(qid), @list.List([])))
   } else if @library.qualid_is_ident(qid) {
     @lib.CAst::make(
       loc?=qid.loc,
@@ -466,7 +466,7 @@ fn g_ltac2_init_0() -> Unit {
                 @parsing.Procq::symbol_token(@parsing.Tok::pkeyword("]")),
               ),
               (_) => (pats) => (_) => (loc) => {
-                let nil = @lib.CAst::make(loc~, CPatRef(AbsKn(Other(refs_c_nil)), @list.List::new()))
+                let nil = @lib.CAst::make(loc~, CPatRef(AbsKn(Other(refs_c_nil)), @list.List([])))
                 let cons = (hd : RawPatexpr, tl : RawPatexpr) => {
                   @lib.CAst::make(loc~, CPatRef(AbsKn(Other(refs_c_cons)), @list.List([hd, tl])))
                 }
@@ -525,7 +525,7 @@ fn g_ltac2_init_0() -> Unit {
                 @parsing.Procq::rule_stop(),
                 @parsing.Procq::symbol_token(@parsing.Tok::pkeyword("()")),
               ),
-              (_) => (loc) => { @lib.CAst::make(loc~, CPatRef(AbsKn(Tuple(0)), @list.List::new())) },
+              (_) => (loc) => { @lib.CAst::make(loc~, CPatRef(AbsKn(Tuple(0)), @list.List([]))) },
             ),
             @parsing.Procq::production_make(
               @parsing.Procq::rule_next(
@@ -596,7 +596,7 @@ fn g_ltac2_init_0() -> Unit {
             ),
             @parsing.Procq::production_make(
               @parsing.Procq::rule_stop(),
-              (loc) => { @lib.CAst::make(loc~, CPatRef(AbsKn(Tuple(0)), @list.List::new())) },
+              (loc) => { @lib.CAst::make(loc~, CPatRef(AbsKn(Tuple(0)), @list.List([]))) },
             ),
           ],
         ),
@@ -1066,7 +1066,7 @@ fn g_ltac2_init_0() -> Unit {
             ),
             @parsing.Procq::production_make(
               @parsing.Procq::rule_stop(),
-              (loc) => { @list.List::new() },
+              (loc) => { @list.List([]) },
             ),
           ],
         ),
@@ -1397,7 +1397,7 @@ fn g_ltac2_init_0() -> Unit {
                 @parsing.Procq::rule_stop(),
                 @parsing.Procq::symbol_nterm(_ltac2_expr),
               ),
-              (tac) => (loc) => { (@list.List::new(), tac) },
+              (tac) => (loc) => { (@list.List([]), tac) },
             ),
             @parsing.Procq::production_make(
               @parsing.Procq::rule_next(
@@ -1518,9 +1518,9 @@ fn g_ltac2_init_0() -> Unit {
               ),
               (pats) => (loc) => {
                 match pats {
-                  More({ v: CPatVar(_), .. } as pat, tail=Empty) => (pat, @list.List::new())
+                  More({ v: CPatVar(_), .. } as pat, tail=Empty) => (pat, @list.List([]))
                   More({ v: CPatVar(@kernel.Name::Name(_)), .. } as pat, tail=args) => (pat, args)
-                  More(pat, tail=Empty) => (pat, @list.List::new())
+                  More(pat, tail=Empty) => (pat, @list.List([]))
                   _ => @lib.CErrors::user_err(loc~, @lib.str("Invalid pattern"))
                 }
               },
@@ -1611,7 +1611,7 @@ fn g_ltac2_init_0() -> Unit {
                 @parsing.Procq::rule_stop(),
                 @parsing.Procq::symbol_nterm(@parsing.qualid),
               ),
-              (qid) => (loc) => { @lib.CAst::make(loc~, CTypRef(RelId(qid), @list.List::new())) },
+              (qid) => (loc) => { @lib.CAst::make(loc~, CTypRef(RelId(qid), @list.List([]))) },
             ),
             @parsing.Procq::production_make(
               @parsing.Procq::rule_next(
@@ -2003,7 +2003,7 @@ fn g_ltac2_init_0() -> Unit {
                 ),
                 @parsing.Procq::symbol_nterm(@parsing.identref),
               ),
-              (c) => (atts) => (loc) => { (atts, c, @list.List::new()) },
+              (c) => (atts) => (loc) => { (atts, c, @list.List([])) },
             ),
           ],
         ),
@@ -2026,7 +2026,7 @@ fn g_ltac2_init_0() -> Unit {
           [
             @parsing.Procq::production_make(
               @parsing.Procq::rule_stop(),
-              (loc) => { @list.List::new() },
+              (loc) => { @list.List([]) },
             ),
             @parsing.Procq::production_make(
               @parsing.Procq::rule_next(
@@ -2114,7 +2114,7 @@ fn g_ltac2_init_0() -> Unit {
           [
             @parsing.Procq::production_make(
               @parsing.Procq::rule_stop(),
-              (loc) => { @list.List::new() },
+              (loc) => { @list.List([]) },
             ),
             @parsing.Procq::production_make(
               @parsing.Procq::rule_next(
@@ -2221,7 +2221,7 @@ fn g_ltac2_init_0() -> Unit {
           [
             @parsing.Procq::production_make(
               @parsing.Procq::rule_stop(),
-              (loc) => { @list.List::new() },
+              (loc) => { @list.List([]) },
             ),
             @parsing.Procq::production_make(
               @parsing.Procq::rule_next(
@@ -2363,7 +2363,7 @@ fn g_ltac2_init_0() -> Unit {
             ),
             @parsing.Procq::production_make(
               @parsing.Procq::rule_stop(),
-              (loc) => { @list.List::new() },
+              (loc) => { @list.List([]) },
             ),
           ],
         ),
@@ -2608,7 +2608,7 @@ fn g_ltac2_init_0() -> Unit {
                 @parsing.Procq::rule_stop(),
                 @parsing.Procq::symbol_nterm(syn_node),
               ),
-              (id) => (loc) => { SexprRec(Some(loc), id, @list.List::new()) },
+              (id) => (loc) => { SexprRec(Some(loc), id, @list.List([])) },
             ),
             @parsing.Procq::production_make(
               @parsing.Procq::rule_next(
@@ -3269,7 +3269,7 @@ fn g_ltac2_init_1() -> Unit {
                 @parsing.Procq::rule_stop(),
                 @parsing.Procq::symbol_token(@parsing.Tok::pkeyword("()")),
               ),
-              (_) => (loc) => { @lib.CAst::make(loc~, QIntroAndPattern(@lib.CAst::make(loc~, @list.List::new()))) },
+              (_) => (loc) => { @lib.CAst::make(loc~, QIntroAndPattern(@lib.CAst::make(loc~, @list.List([])))) },
             ),
             @parsing.Procq::production_make(
               @parsing.Procq::rule_next(
@@ -4076,7 +4076,7 @@ fn g_ltac2_init_1() -> Unit {
                 ),
                 @parsing.Procq::symbol_nterm(occs_nums),
               ),
-              (occs) => (_) => (loc) => { @lib.CAst::make(loc~, QClauseR::{ q_onhyps: Some(@list.List::new()), q_concl_occs: occs }) },
+              (occs) => (_) => (loc) => { @lib.CAst::make(loc~, QClauseR::{ q_onhyps: Some(@list.List([])), q_concl_occs: occs }) },
             ),
             @parsing.Procq::production_make(
               @parsing.Procq::rule_next(
@@ -4516,7 +4516,7 @@ fn g_ltac2_init_1() -> Unit {
           [
             @parsing.Procq::production_make(
               @parsing.Procq::rule_stop(),
-              (loc) => { @list.List::new() },
+              (loc) => { @list.List([]) },
             ),
             @parsing.Procq::production_make(
               @parsing.Procq::rule_next(
@@ -4584,7 +4584,7 @@ fn g_ltac2_init_1() -> Unit {
                 ),
                 @parsing.Procq::symbol_nterm(tactic_then_last),
               ),
-              (l) => (_) => (loc) => { (@list.List::new(), Some((None, l))) },
+              (l) => (_) => (loc) => { (@list.List([]), Some((None, l))) },
             ),
             @parsing.Procq::production_make(
               @parsing.Procq::rule_next(
@@ -4597,7 +4597,7 @@ fn g_ltac2_init_1() -> Unit {
                 ),
                 @parsing.Procq::symbol_nterm(tactic_then_last),
               ),
-              (l) => (_) => (ta) => (loc) => { (@list.List::new(), Some((Some(ta), l))) },
+              (l) => (_) => (ta) => (loc) => { (@list.List([]), Some((Some(ta), l))) },
             ),
             @parsing.Procq::production_make(
               @parsing.Procq::rule_next(
@@ -4864,7 +4864,7 @@ fn g_ltac2_init_1() -> Unit {
           [
             @parsing.Procq::production_make(
               @parsing.Procq::rule_stop(),
-              (loc) => { @lib.CAst::make(loc~, QDeltaBut(@lib.CAst::make(loc~, @list.List::new()))) },
+              (loc) => { @lib.CAst::make(loc~, QDeltaBut(@lib.CAst::make(loc~, @list.List([])))) },
             ),
             @parsing.Procq::production_make(
               @parsing.Procq::rule_next(
@@ -6019,7 +6019,7 @@ fn gltac2_names_of_strexpr(e : Strexpr) -> @list.List[String] {
       l.flat_map(x => {
         let (na, _) = x
         match na.v {
-          @kernel.Name::Anonymous => @list.List::new()
+          @kernel.Name::Anonymous => @list.List([])
           @kernel.Name::Name(id) => @list.List([id])
         }
       })
@@ -6028,7 +6028,7 @@ fn gltac2_names_of_strexpr(e : Strexpr) -> @list.List[String] {
         let (qid, _, _) = x
         @library.qualid_basename(qid)
       })
-    _ => @list.List::new()
+    _ => @list.List([])
   }
 }
 
@@ -6123,7 +6123,7 @@ fn g_ltac2_init_4() -> Unit {
           }
           (id) => (_) => (atts) => () => coqpp_body(id, @vernac.Attributes::unsupported_attributes(atts))
         },
-        Some((id) => (atts) => { @vernac.VernacClassification::VtSideff((@list.List::new(), VtNow)) }),
+        Some((id) => (atts) => { @vernac.VernacClassification::VtSideff((@list.List([]), VtNow)) }),
       ),
       @vernac.Vernacextend::ty_ml(
         false,
@@ -6149,7 +6149,7 @@ fn g_ltac2_init_4() -> Unit {
           }
           (e) => (_) => (atts) => () => coqpp_body(e, @vernac.Attributes::parse(raw_attributes, atts))
         },
-        Some((e) => (atts) => { @vernac.VernacClassification::VtSideff((@list.List::new(), VtNow)) }),
+        Some((e) => (atts) => { @vernac.VernacClassification::VtSideff((@list.List([]), VtNow)) }),
       ),
       @vernac.Vernacextend::ty_ml(
         false,

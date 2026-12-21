@@ -176,7 +176,7 @@ fn mk_trans_tac(cast : Aast, cblock : String?, cqueue : CQueue) -> Transaction {
     cast,
     cblock,
     cqueue,
-    cids: @list.empty(),
+    cids: @list.List([]),
     ceff: false,
     cancel_switch: Ref(false),
   })
@@ -664,7 +664,7 @@ fn VCS::nodes_in_slice_tr(
 ) -> @list.List[(@lib.Stateid, Transaction)] raise {
   fn aux(id : @lib.Stateid) -> @list.List[(@lib.Stateid, Transaction)] raise {
     if id == block_start {
-      @list.empty()
+      @list.List([])
     } else {
       match VCS::visit(id) {
         { next: n, step: SCmd(x), } => aux(n).prepend((id, Cmd(x)))
@@ -720,7 +720,7 @@ fn VCS::slice(
 
   fn copy_proof_blockes(v : StmVcs) -> StmVcs {
     let nodes = v.dag().all_nodes()
-    let props = nodes.fold(init=@list.empty(), (pl, n) => {
+    let props = nodes.fold(init=@list.List([]), (pl, n) => {
       vcs_cur.val.property_of(n).concat(pl)
     })
     // CList.sort_uniquize Dag.Property.compare

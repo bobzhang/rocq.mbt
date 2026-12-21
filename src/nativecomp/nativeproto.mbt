@@ -25,7 +25,7 @@ fn proto_write_string(b : @buffer.Buffer, s : String) -> Unit {
 
 ///|
 pub fn encode_request(r : WorkerRequest) -> Bytes {
-  let b = @buffer.new()
+  let b = Buffer()
   match r {
     Instantiate(name, bytes) => {
       b.write_byte(1)
@@ -48,7 +48,7 @@ pub fn encode_request(r : WorkerRequest) -> Bytes {
 
 ///|
 pub fn encode_reply(r : Result[Int64, String]) -> Bytes {
-  let b = @buffer.new()
+  let b = Buffer()
   match r {
     Ok(v) => {
       b.write_byte(0)

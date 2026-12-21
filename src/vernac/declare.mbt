@@ -1459,7 +1459,7 @@ fn dcl_declare_constant_gen(
     let is_new_constraint = (c : @kernel.UnivConstraint) => {
       match
         before_univs.check_declared_universes(
-          @sorted_set.SortedSet::from_array([c.left, c.right]),
+          @sorted_set.SortedSet([c.left, c.right]),
         ) {
         Ok(_) => !before_univs.check_constraint(c)
         Err(_) => true

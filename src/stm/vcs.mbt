@@ -197,7 +197,7 @@ pub fn[N : Compare, K, E, I, D] Vcs::merge(
   let vcs = vcs_add_node(
     self,
     id,
-    @list.from_array([(ours, cur_id), (theirs, br_id)]),
+    @list.List([(ours, cur_id), (theirs, br_id)]),
   )
   vcs.reset_branch(into, id)
 }
@@ -221,7 +221,7 @@ pub fn[N : Compare, K, E, I, D] Vcs::rewrite_merge(
     ..vcs,
     dag: vcs.dag.del_edge(id, tgt),
   })
-  vcs_add_node(vcs, id, @list.from_array([(ours, at), (theirs, br_id)]))
+  vcs_add_node(vcs, id, @list.List([(ours, at), (theirs, br_id)]))
 }
 
 ///|
@@ -301,7 +301,7 @@ pub fn[N, K, E, I, D] Vcs::delete_property(
 pub fn[N, K, E, I, D] Vcs::branches(
   self : Vcs[N, K, E, I, D],
 ) -> @list.List[Branch] {
-  self.heads.fold(init=@list.empty(), (accu, x, _) => accu.prepend(x))
+  self.heads.fold(init=@list.List([]), (accu, x, _) => accu.prepend(x))
 }
 
 ///|
@@ -319,7 +319,7 @@ fn[N : Compare, E, I, D] vcs_closure(
 ) -> @sorted_set.SortedSet[N] {
   let l = match d.from_node(n) {
     Some(l) => l
-    None => @list.empty()
+    None => @list.List([])
   }
   l.fold(init=s.insert(n), (s, arc) => {
     if s.contains(arc.0) {

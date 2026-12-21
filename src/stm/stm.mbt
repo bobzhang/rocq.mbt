@@ -154,7 +154,7 @@ pub fn Stm::new_doc(opts : StmInitOptions) -> (Doc, @lib.Stateid) raise {
     }
     for s in opts {
       if s.has_prefix("extra-env=") {
-        let env = s.substring(start="extra-env=".length())
+        let env = s["extra-env=".length():].to_string()
         async_proofs_workers_extra_env.val = stm_split_delim(env, ";")
         break
       }
@@ -448,7 +448,7 @@ fn process_transaction(
           } else {
             MainQueue
           }
-          VCS::commit(id, mk_trans_cmd(x, @list.empty(), false, queue))
+          VCS::commit(id, mk_trans_cmd(x, @list.List([]), false, queue))
           VCS::set_parsing_state(id, head_parsing)
           Backtrack::record()
           BrOk
@@ -506,11 +506,11 @@ fn process_transaction(
           let new_ids = match VCS::get_branch(head).kind {
             Edit(_) => {
               VCS::commit(id, mk_trans_cmd(x, l, true, MainQueue))
-              @list.empty()
+              @list.List([])
             }
             Master => {
               VCS::commit(id, mk_trans_cmd(x, l, false, MainQueue))
-              @list.empty()
+              @list.List([])
             }
             Proof(_) => {
               VCS::checkout(branch_master)
@@ -557,7 +557,7 @@ fn process_transaction(
         }
         VtProofMode(proof_mode) => {
           let id = VCS::new_node(id=newtip, Some(proof_mode))
-          VCS::commit(id, mk_trans_cmd(x, @list.empty(), false, MainQueue))
+          VCS::commit(id, mk_trans_cmd(x, @list.List([]), false, MainQueue))
           VCS::set_parsing_state(id, head_parsing)
           Backtrack::record()
           BrOk
@@ -1031,7 +1031,7 @@ fn unmangle(n : Branch) -> String raise {
   let n = n.to_string()
   guard n.find("_") is Some(i) else { raise @clib.NotFound }
   let idx = i + 1
-  n.substring(start=idx)
+  n[idx:].to_string()
 }
 
 ///|

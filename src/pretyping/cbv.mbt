@@ -1846,7 +1846,7 @@ fn cbv_norm_value(info : CbvInfos, v : CbvValue) -> @kernel.Constr raise {
       CONSTRUCT(c, args) if !args.is_empty() => {
         let args = args.to_array()
         let n = args.length()
-        let pre = Array::new(capacity=n)
+        let pre = Array::Array(capacity=n)
         for i in 0..<(n - 1) {
           pre.push(cbv_norm_value(info, args[i]))
         }

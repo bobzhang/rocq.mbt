@@ -344,7 +344,7 @@ pub fn[A] to_list(f : (Valexpr) -> A, v : Valexpr) -> @list.List[A] {
       _ => abort("Tac2ffi.to_list: assertion failed")
     }
   }
-  @list.List::from_array(acc)
+  @list.List(acc)
 }
 
 ///|

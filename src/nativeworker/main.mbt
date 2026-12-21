@@ -31,7 +31,7 @@ fn read_message() -> Bytes? {
 
 ///|
 fn write_message(b : Bytes) -> Bool {
-  let msg = @buffer.new(size_hint=b.length() + 4)
+  let msg = Buffer(capacity=b.length() + 4)
   msg.write_int_le(b.length())
   msg.write_bytesview(b[:])
   let msg = msg.to_bytes()

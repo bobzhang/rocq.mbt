@@ -199,7 +199,7 @@ pub fn[N : Compare, E, I, D] Dag::property_of(
 ) -> @list.List[DagProperty[N, D]] {
   match self.properties.get(id) {
     Some(l) => l
-    None => @list.empty()
+    None => @list.List([])
   }
 }
 
