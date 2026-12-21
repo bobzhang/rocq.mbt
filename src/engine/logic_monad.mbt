@@ -18,20 +18,25 @@
 //
 // MoonBit has no rank-2 polymorphism, so we use that concrete stream
 // directly: a [BackState[A, I, O, E]] maps an input state to a lazy stream
-// [ListView[(A, O), E]] of successes. Each success carries its output state
-// and a continuation [(E) -> ListView] producing the next successes when
+// [Stream[A, O, E]] of successes. Each success carries its value, its output
+// state and a continuation [(E) -> Stream] producing the next successes when
 // the consumer fails with an error of type [E]; the stream ends with
-// [Nil(e)]. The CPS operations translate as follows ([bind] is
+// [SNil(e)]. A single success, the common case, is [SOne(x, s)] (that is,
+// [SCons(x, s, e => SNil(e))]), on which [bind] runs its continuation
+// directly. The CPS operations translate as follows ([bind] is
 // [concat_map], [plus] is concatenation, [split] is pattern matching):
 //
-//   return x       s => Cons((x, s), e => Nil(e))
+//   return x       s => SOne(x, s)
 //   m >>= f        s => concat_map over m(s), each (x, s') expanded by f(x)(s')
-//   zero e         _ => Nil(e)
+//   zero e         _ => SNil(e)
 //   plus m1 m2     s => append(m1(s), e => m2(e)(s))
-//   once m         keep the first Cons, followed by Nil
+//   once m         keep the first success, followed by SNil
 //   break f m      on the error e passed to a continuation, f(e) = Some(e')
-//                  stops the stream with Nil(e')
+//                  stops the stream with SNil(e')
 //   split m        s => one success: Ok((x, e => reflect(rest(e)))) or Error(e)
+//
+// The public view of a stream ([run], [reflect], [Logical.run]) is the
+// [list_view] of upstream, [ListView[(A, O), E]].
 //
 // The alternatives are computed lazily (only when a later failure asks for
 // them) and the state is backtracked since every alternative restarts from
@@ -86,6 +91,7 @@ fn init_logic_monad() -> Unit {
 
 ///|
 /// Logic_monad.NonLogical.t: a simple [unit -> 'a] (i/o) monad.
+#valtype
 struct NonLogical[A] {
   thunk : () -> A raise
 }
@@ -263,38 +269,87 @@ pub(all) enum ListView[A, E] {
 }
 
 ///|
+/// The lazy stream of the successes of a computation, each with its output
+/// state (see the encoding notes at the top of the file).
+enum Stream[A, O, E] {
+  SNil(E)
+  /// [SCons(x, s, e => SNil(e))]
+  SOne(A, O)
+  SCons(A, O, (E) -> Stream[A, O, E] raise)
+}
+
+///|
 /// Logic_monad.BackState.t: see the encoding notes at the top of the file.
+#valtype
 pub struct BackState[A, I, O, E] {
-  iolist : (I) -> ListView[(A, O), E] raise
+  priv iolist : (I) -> Stream[A, O, E] raise
 }
 
 ///|
 /// Concatenation of a stream with the stream produced from its final error.
-fn[A, E] lv_append(
-  l : ListView[A, E],
-  k : (E) -> ListView[A, E] raise,
-) -> ListView[A, E] raise {
+fn[A, O, E] s_append(
+  l : Stream[A, O, E],
+  k : (E) -> Stream[A, O, E] raise,
+) -> Stream[A, O, E] raise {
   match l {
-    Nil(e) => k(e)
-    Cons(x, next) => Cons(x, e => lv_append(next(e), k))
+    SNil(e) => k(e)
+    SOne(x, s) => SCons(x, s, k)
+    SCons(x, s, next) => SCons(x, s, e => s_append(next(e), k))
   }
 }
 
 ///|
-fn[A, B, E] lv_map(
-  l : ListView[A, E],
+/// [f] applied to the values of a stream.
+fn[A, B, O, E] s_map(
+  l : Stream[A, O, E],
   f : (A) -> B raise,
+) -> Stream[B, O, E] raise {
+  match l {
+    SNil(e) => SNil(e)
+    SOne(x, s) => SOne(f(x), s)
+    SCons(x, s, next) => SCons(f(x), s, e => s_map(next(e), f))
+  }
+}
+
+///|
+/// [f] applied to the output states of a stream.
+fn[A, O1, O2, E] s_map_state(
+  l : Stream[A, O1, E],
+  f : (O1) -> O2 raise,
+) -> Stream[A, O2, E] raise {
+  match l {
+    SNil(e) => SNil(e)
+    SOne(x, s) => SOne(x, f(s))
+    SCons(x, s, next) => SCons(x, f(s), e => s_map_state(next(e), f))
+  }
+}
+
+///|
+/// The public view of a stream, each success mapped by [f].
+fn[A, O, B, E] s_to_view(
+  l : Stream[A, O, E],
+  f : (A, O) -> B raise,
 ) -> ListView[B, E] raise {
   match l {
-    Nil(e) => Nil(e)
-    Cons(x, next) => Cons(f(x), e => lv_map(next(e), f))
+    SNil(e) => Nil(e)
+    SOne(x, s) => Cons(f(x, s), e => Nil(e))
+    SCons(x, s, next) => Cons(f(x, s), e => s_to_view(next(e), f))
+  }
+}
+
+///|
+/// The stream of a public view.
+fn[A, O, E] s_of_view(l : ListView[(A, O), E]) -> Stream[A, O, E] {
+  match l {
+    Nil(e) => SNil(e)
+    Cons((x, s), next) => SCons(x, s, e => s_of_view(next(e)))
   }
 }
 
 ///|
 /// BackState.return
 pub fn[A, S, E] BackState::return_(x : A) -> BackState[A, S, S, E] {
-  { iolist: s => Cons((x, s), e => Nil(e)), }
+  { iolist: s => SOne(x, s), }
 }
 
 ///|
@@ -305,10 +360,12 @@ pub fn[A, B, I, M, O, E] BackState::bind(
 ) -> BackState[B, I, O, E] {
   {
     iolist: s => {
-      fn go(l : ListView[(A, M), E]) -> ListView[(B, O), E] raise {
+      fn go(l : Stream[A, M, E]) -> Stream[B, O, E] raise {
         match l {
-          Nil(e) => Nil(e)
-          Cons((x, s), next) => lv_append((f(x).iolist)(s), e => go(next(e)))
+          SNil(e) => SNil(e)
+          // [s_append(l, e => SNil(e))] is [l]
+          SOne(x, s) => (f(x).iolist)(s)
+          SCons(x, s, next) => s_append((f(x).iolist)(s), e => go(next(e)))
         }
       }
 
@@ -332,13 +389,13 @@ pub fn[A, B, I, O, E] BackState::map(
   f : (A) -> B raise,
   m : BackState[A, I, O, E],
 ) -> BackState[B, I, O, E] {
-  { iolist: s => lv_map((m.iolist)(s), p => (f(p.0), p.1)), }
+  { iolist: s => s_map((m.iolist)(s), f), }
 }
 
 ///|
 /// BackState.zero
 pub fn[A, I, O, E] BackState::zero(e : E) -> BackState[A, I, O, E] {
-  { iolist: _ => Nil(e), }
+  { iolist: _ => SNil(e), }
 }
 
 ///|
@@ -347,7 +404,7 @@ pub fn[A, I, O, E] BackState::plus(
   m1 : BackState[A, I, O, E],
   m2 : (E) -> BackState[A, I, O, E] raise,
 ) -> BackState[A, I, O, E] {
-  { iolist: s => lv_append((m1.iolist)(s), e => (m2(e).iolist)(s)), }
+  { iolist: s => s_append((m1.iolist)(s), e => (m2(e).iolist)(s)), }
 }
 
 ///|
@@ -361,19 +418,19 @@ pub fn[A, I, O, E] BackState::ignore(
 ///|
 /// BackState.lift
 pub fn[A, S, E] BackState::lift(m : NonLogical[A]) -> BackState[A, S, S, E] {
-  { iolist: s => Cons(((m.thunk)(), s), e => Nil(e)), }
+  { iolist: s => SOne((m.thunk)(), s), }
 }
 
 ///|
 /// BackState.get
 pub fn[S, E] BackState::get() -> BackState[S, S, S, E] {
-  { iolist: s => Cons((s, s), e => Nil(e)), }
+  { iolist: s => SOne(s, s), }
 }
 
 ///|
 /// BackState.set
 pub fn[I, O, E] BackState::set(s : O) -> BackState[Unit, I, O, E] {
-  { iolist: _ => Cons(((), s), e => Nil(e)), }
+  { iolist: _ => SOne((), s), }
 }
 
 ///|
@@ -381,7 +438,7 @@ pub fn[I, O, E] BackState::set(s : O) -> BackState[Unit, I, O, E] {
 pub fn[I, O, E] BackState::modify(
   f : (I) -> O raise,
 ) -> BackState[Unit, I, O, E] {
-  { iolist: s => Cons(((), f(s)), e => Nil(e)), }
+  { iolist: s => SOne((), f(s)), }
 }
 
 ///|
@@ -391,10 +448,11 @@ pub fn[A, I, O, E1, E2] BackState::interleave(
   dst : (E2) -> E1,
   m : BackState[A, I, O, E1],
 ) -> BackState[A, I, O, E2] {
-  fn go(l : ListView[(A, O), E1]) -> ListView[(A, O), E2] {
+  fn go(l : Stream[A, O, E1]) -> Stream[A, O, E2] {
     match l {
-      Nil(e1) => Nil(src(e1))
-      Cons(x, next) => Cons(x, e2 => go(next(dst(e2))))
+      SNil(e1) => SNil(src(e1))
+      SOne(x, s) => SCons(x, s, e2 => SNil(src(dst(e2))))
+      SCons(x, s, next) => SCons(x, s, e2 => go(next(dst(e2))))
     }
   }
 
@@ -409,8 +467,8 @@ pub fn[A, I, O, E] BackState::once(
   {
     iolist: s => {
       match (m.iolist)(s) {
-        Nil(e) => Nil(e)
-        Cons(x, _) => Cons(x, e => Nil(e))
+        SNil(e) => SNil(e)
+        SOne(x, s) | SCons(x, s, _) => SOne(x, s)
       }
     },
   }
@@ -423,14 +481,15 @@ pub fn[A, I, O, E] BackState::break_(
   f : (E) -> E? raise,
   m : BackState[A, I, O, E],
 ) -> BackState[A, I, O, E] {
-  fn go(l : ListView[(A, O), E]) -> ListView[(A, O), E] {
+  fn go(l : Stream[A, O, E]) -> Stream[A, O, E] {
     match l {
-      Nil(e) => Nil(e)
-      Cons(x, next) =>
-        Cons(x, e => {
+      SNil(e) => SNil(e)
+      SOne(x, s) => SCons(x, s, e => SNil(f(e).unwrap_or(e)))
+      SCons(x, s, next) =>
+        SCons(x, s, e => {
           match f(e) {
             None => go(next(e))
-            Some(e) => Nil(e)
+            Some(e) => SNil(e)
           }
         })
     }
@@ -445,6 +504,7 @@ pub fn[A, I, O, E] BackState::break_(
 pub fn[A, I, O, E] BackState::reflect(
   m : ListView[(A, O), E],
 ) -> BackState[A, I, O, E] {
+  let m = s_of_view(m)
   { iolist: _ => m, }
 }
 
@@ -454,7 +514,7 @@ pub fn[A, I, O, E] BackState::run(
   m : BackState[A, I, O, E],
   s : I,
 ) -> ListView[(A, O), E] raise {
-  (m.iolist)(s)
+  s_to_view((m.iolist)(s), (x, s) => (x, s))
 }
 
 ///|
@@ -466,10 +526,21 @@ pub fn[A, S, E] BackState::split(
   {
     iolist: s => {
       match (m.iolist)(s) {
-        Nil(e) => Cons((Err(e), s), e => Nil(e))
-        Cons((x, s2), l) => {
-          let k = (e : E) => BackState::reflect(l(e))
-          Cons((Ok((x, k)), s2), e => Nil(e))
+        SNil(e) => SOne(Err(e), s)
+        SOne(x, s2) => {
+          let k : (E) -> BackState[A, S, S, E] raise = e => {
+            iolist: _ => SNil(e),
+          }
+          SOne(Ok((x, k)), s2)
+        }
+        SCons(x, s2, l) => {
+          // [reflect (l e)]: the rest of the stream is computed when the
+          // continuation is called
+          let k : (E) -> BackState[A, S, S, E] raise = e => {
+            let rest = l(e)
+            { iolist: _ => rest, }
+          }
+          SOne(Ok((x, k)), s2)
         }
       }
     },
@@ -513,13 +584,13 @@ pub type Reified[A] = ListView[A, Error]
 ///|
 /// Logical.get (the [s] part of the state)
 pub fn[R, W, S, U] logical_get() -> Logical[S, R, W, S, U] {
-  { iolist: s => Cons((s.sstate, s), e => Nil(e)), }
+  { iolist: s => SOne(s.sstate, s), }
 }
 
 ///|
 /// Logical.set
 pub fn[R, W, S, U] logical_set(sstate : S) -> Logical[Unit, R, W, S, U] {
-  { iolist: s => Cons(((), { ..s, sstate, }), e => Nil(e)), }
+  { iolist: s => SOne((), { ..s, sstate, }), }
 }
 
 ///|
@@ -527,13 +598,13 @@ pub fn[R, W, S, U] logical_set(sstate : S) -> Logical[Unit, R, W, S, U] {
 pub fn[R, W, S, U] logical_modify(
   f : (S) -> S raise,
 ) -> Logical[Unit, R, W, S, U] {
-  { iolist: s => Cons(((), { ..s, sstate: f(s.sstate), }), e => Nil(e)), }
+  { iolist: s => SOne((), { ..s, sstate: f(s.sstate), }), }
 }
 
 ///|
 /// Logical.current (the read-only part)
 pub fn[R, W, S, U] logical_current() -> Logical[R, R, W, S, U] {
-  { iolist: s => Cons((s.rstate, s), e => Nil(e)), }
+  { iolist: s => SOne(s.rstate, s), }
 }
 
 ///|
@@ -544,8 +615,9 @@ pub fn[A, R, W, S, U] logical_local(
 ) -> Logical[A, R, W, S, U] {
   {
     iolist: s => {
-      lv_map((m.iolist)({ ..s, rstate: e, }), p => {
-        (p.0, { ..p.1, rstate: s.rstate, })
+      s_map_state((m.iolist)({ ..s, rstate: e, }), s2 => {
+        ..s2,
+        rstate: s.rstate,
       })
     },
   }
@@ -557,11 +629,7 @@ pub fn[R, W, S, U] logical_put(
   param : LogicalParam[W, U],
   w : W,
 ) -> Logical[Unit, R, W, S, U] {
-  {
-    iolist: s => {
-      Cons(((), { ..s, wstate: (param.wprod)(s.wstate, w), }), e => Nil(e))
-    },
-  }
+  { iolist: s => SOne((), { ..s, wstate: (param.wprod)(s.wstate, w), }), }
 }
 
 ///|
@@ -569,7 +637,7 @@ pub fn[R, W, S, U] logical_put(
 pub fn[R, W, S, U] logical_update(
   f : (U) -> U raise,
 ) -> Logical[Unit, R, W, S, U] {
-  { iolist: s => Cons(((), { ..s, ustate: f(s.ustate), }), e => Nil(e)), }
+  { iolist: s => SOne((), { ..s, ustate: f(s.ustate), }), }
 }
 
 ///|
@@ -582,7 +650,7 @@ pub fn[A, R, W, S, U] logical_run(
   s : S,
 ) -> ListView[(A, S, W, U), Error] raise {
   let s = { wstate: param.wunit, ustate: param.uunit, rstate: r, sstate: s, }
-  lv_map((m.iolist)(s), p => (p.0, p.1.sstate, p.1.wstate, p.1.ustate))
+  s_to_view((m.iolist)(s), (x, s) => (x, s.sstate, s.wstate, s.ustate))
 }
 
 ///|
