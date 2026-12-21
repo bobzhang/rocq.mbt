@@ -1182,7 +1182,7 @@ fn gltac2_pr_ltac2entry(e : Strexpr) -> @lib.Pp raise {
 ///|
 /// [pr_ltac2expr e]
 fn gltac2_pr_ltac2expr(e : RawTacexpr) -> @lib.Pp raise {
-  pr_rawexpr_gen(E5, avoid=@sorted_set.SortedSet::new(), e)
+  pr_rawexpr_gen(E5, avoid=@sorted_set.SortedSet::empty(), e)
 }
 
 ///|

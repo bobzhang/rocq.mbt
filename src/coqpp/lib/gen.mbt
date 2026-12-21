@@ -1124,7 +1124,7 @@ fn Gen::print_vernacext(self : Gen, ext : VernacExt) -> String raise CoqppError 
   args.push(
     match ext.vernacext_entry {
       None => "entry?=None"
-      Some(e) => "entry?=Some(\{code_expr(e)})"
+      Some(e) => "entry=(\{code_expr(e)})"
     },
   )
   let rules = []
