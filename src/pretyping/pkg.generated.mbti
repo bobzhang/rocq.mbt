@@ -1571,11 +1571,13 @@ pub(all) enum ArgLevel {
   Topwit
 }
 
-#derive(Compare, Eq, Hash)
 pub struct ArgTAny {
   // private fields
 }
 pub fn ArgTAny::repr(Self) -> String
+pub impl Compare for ArgTAny
+pub impl Eq for ArgTAny
+pub impl Hash for ArgTAny
 pub impl @clib.VoCodec for ArgTAny
 pub impl Show for ArgTAny
 

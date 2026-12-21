@@ -271,7 +271,7 @@ pub(all) enum ListView[A, E] {
 ///|
 /// The lazy stream of the successes of a computation, each with its output
 /// state (see the encoding notes at the top of the file).
-enum Stream[A, O, E] {
+priv enum Stream[A, O, E] {
   SNil(E)
   /// [SCons(x, s, e => SNil(e))]
   SOne(A, O)
@@ -281,8 +281,8 @@ enum Stream[A, O, E] {
 ///|
 /// Logic_monad.BackState.t: see the encoding notes at the top of the file.
 #valtype
-pub struct BackState[A, I, O, E] {
-  priv iolist : (I) -> Stream[A, O, E] raise
+struct BackState[A, I, O, E] {
+  iolist : (I) -> Stream[A, O, E] raise
 }
 
 ///|

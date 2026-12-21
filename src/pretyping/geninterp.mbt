@@ -20,7 +20,9 @@
 //   on in MoonBit).
 // * The [ValRepr] registry stores, for each base generic type, the erased
 //   tag (working on [GenVal]s, the universal values of generic arguments);
-//   [val_tag] rebuilds a typed tag with the injections of the witness.
+//   [val_tag] returns the typed tag registered for a base witness (kept in
+//   its [ArgTag]), and otherwise rebuilds a typed tag with the injections
+//   of the witness.
 // * [ValTMap] (a [Dyn.Map]) is not ported: maps keyed by [ValTyp] can use
 //   [ValTyp::id].
 
@@ -364,5 +366,7 @@ pub fn[R, G, T] Geninterp::register_val0(
     project: v => (tag.project)(v).map(wit.top_inj),
   }
   val_repr_register.register0(wit, erased)
-  wit.top_val.val = Some(tag)
+  if wit.tag is Some(t) {
+    t.top_val.val = Some(tag)
+  }
 }

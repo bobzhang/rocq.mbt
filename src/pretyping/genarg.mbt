@@ -104,18 +104,23 @@ let argt_level_registry : @clib.DynRegistry = @clib.DynRegistry::new()
 
 ///|
 /// Untyped base tag ([ArgT.any]).
-#derive(Hash)
 struct ArgTAny {
   id : Int32
   name : String
 }
 
 ///|
-/// Base tags are identified by their unique integer: comparing it alone
-/// orders them as the derived (id, name) order would, without comparing
-/// the names of equal tags.
+/// Base tags are identified by their unique integer (the registry maps
+/// names and integers one to one): comparing it alone orders them as the
+/// derived (id, name) order would, without comparing the names of equal
+/// tags.
 pub impl Eq for ArgTAny with fn equal(self, other) {
   self.id == other.id
+}
+
+///|
+pub impl Hash for ArgTAny with fn hash_combine(self, hasher) {
+  hasher.combine(self.id)
 }
 
 ///|
@@ -141,6 +146,10 @@ struct ArgTag[R, G, T] {
   raw : @clib.DynTag[R]
   glb : @clib.DynTag[G]
   top : @clib.DynTag[T]
+  /// The toplevel value tag registered for this base type by
+  /// [Geninterp::register_val0] (not in upstream: a cache that spares
+  /// [Geninterp::val_tag] the registry lookup and the [GenVal] round trip).
+  top_val : Ref[ValTag[T]?]
 }
 
 ///|
@@ -213,10 +222,6 @@ struct GenargType[R, G, T] {
   glb_prj : (GenVal) -> G?
   top_inj : (T) -> GenVal
   top_prj : (GenVal) -> T?
-  /// The toplevel value tag registered for this witness by
-  /// [Geninterp::register_val0] (not in upstream: a cache that spares
-  /// [Geninterp::val_tag] the registry lookup and the [GenVal] round trip).
-  top_val : Ref[ValTag[T]?]
 }
 
 ///|
@@ -335,7 +340,7 @@ fn[R, G : @clib.VoCodec, T] genarg_create_arg_gen(
   register_raw(raw)
   genarg_codecs.register(glb)
   let any : ArgTAny = { id, name, }
-  let tag = { any, raw, glb, top, }
+  let tag = { any, raw, glb, top, top_val: Ref(None), }
   {
     repr: ExtraArgType(any),
     tag: Some(tag),
@@ -345,7 +350,6 @@ fn[R, G : @clib.VoCodec, T] genarg_create_arg_gen(
     glb_prj: base_prj(glb),
     top_inj: base_inj(top),
     top_prj: base_prj(top),
-    top_val: Ref(None),
   }
 }
 
@@ -382,7 +386,6 @@ pub fn[R, G, T] Genarg::extra_arg(tag : ArgTag[R, G, T]) -> GenargType[R, G, T] 
     glb_prj: base_prj(tag.glb),
     top_inj: base_inj(tag.top),
     top_prj: base_prj(tag.top),
-    top_val: Ref(None),
   }
 }
 
@@ -408,7 +411,6 @@ pub fn[R, G, T] Genarg::list_arg(
     glb_prj: list_prj(w.glb_prj),
     top_inj: list_inj(w.top_inj),
     top_prj: list_prj(w.top_prj),
-    top_val: Ref(None),
   }
 }
 
@@ -426,7 +428,6 @@ pub fn[R, G, T] Genarg::opt_arg(
     glb_prj: opt_prj(w.glb_prj),
     top_inj: opt_inj(w.top_inj),
     top_prj: opt_prj(w.top_prj),
-    top_val: Ref(None),
   }
 }
 
@@ -445,7 +446,6 @@ pub fn[R1, G1, T1, R2, G2, T2] Genarg::pair_arg(
     glb_prj: pair_prj(w1.glb_prj, w2.glb_prj),
     top_inj: pair_inj(w1.top_inj, w2.top_inj),
     top_prj: pair_prj(w1.top_prj, w2.top_prj),
-    top_val: Ref(None),
   }
 }
 
@@ -587,7 +587,7 @@ struct AbstractArgumentType[A, L] {
   repr : ArgumentType
   inj : (A) -> GenVal
   prj : (GenVal) -> A?
-  /// [GenargType::top_val] of the witness, for [topwit] only.
+  /// [ArgTag::top_val] of a base witness, for [topwit] only.
   top_val : Ref[ValTag[A]?]?
 }
 
@@ -649,7 +649,7 @@ pub fn[R, G, T] Genarg::topwit(
     repr: w.repr,
     inj: w.top_inj,
     prj: w.top_prj,
-    top_val: Some(w.top_val),
+    top_val: w.tag.map(t => t.top_val),
   }
 }
 
