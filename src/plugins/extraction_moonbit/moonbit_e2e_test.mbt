@@ -1888,9 +1888,10 @@ test "moonbit e2e: evaluation order" {
       #|  match l with nil => nil | cons x t => cons (f x) (map f t) end.
       #|Fixpoint len (l : list nat) := match l with nil => O | cons _ t => S (len t) end.
       #|Definition t_purecalls (l : list nat) := mk2 (len l) (len (cons O l)).
+      #|Definition t_deep (g : unit -> nat) := mk2 (S (S (S (S (S (S (S (S (S (S O)))))))))) (g tt).
       #|Definition t_match (g : unit -> nat) :=
       #|  match (g tt, g tt) with (O, _) => O | (S x, y) => y end.
-      #|Recursive Extraction t_app t_cons t_one t_pure t_over t_fun t_and map t_purecalls t_match.
+      #|Recursive Extraction t_app t_cons t_one t_pure t_over t_fun t_and map t_purecalls t_deep t_match.
     ),
   )
   inspect(
@@ -1990,6 +1991,10 @@ test "moonbit e2e: evaluation order" {
       #|
       #|pub fn t_purecalls(l : List[Nat]) -> List[Nat] {
       #|  mk2(len(l), len(List::Cons(Nat::O, l)))
+      #|}
+      #|
+      #|pub fn t_deep(g : (Unit0) -> Nat) -> List[Nat] {
+      #|  mk2(Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::O)))))))))), g(Unit0::Tt))
       #|}
       #|
       #|pub fn t_match(g : (Unit0) -> Nat) -> Nat {

@@ -351,7 +351,7 @@ fn mb_block(ind : Int32, stmts : Array[String], last : String) -> String {
 
 ///|
 /// The bound on the depth of the terms that [mb_pure] examines (beyond, a
-/// term is taken as effectful).
+/// term is taken as effectful), constructors and tuples not counted.
 const MB_PURE_FUEL : Int32 = 8
 
 ///|
@@ -616,7 +616,8 @@ fn mb_pure(t : @extraction.MlAst, fuel : Int32) -> Bool {
     | MLaxiom(_) => true
     MLglob(r) => mb_glob_pure(r)
     MLmagic(a) => mb_pure(a, fuel)
-    MLcons(_, _, a) | MLtuple(a) => a.iter().all(pure)
+    // constructors do not use fuel: literal lists and strings are deep
+    MLcons(_, _, a) | MLtuple(a) => a.iter().all(x => mb_pure(x, fuel))
     MLletin(_, a1, a2) => pure(a1) && pure(a2)
     MLcase(_, e, pv) => pure(e) && pv.iter().all(br => pure(br.2))
     MLparray(t, d) => t.iter().all(pure) && pure(d)
