@@ -27,7 +27,7 @@ test "evd: new_evar, define, is_defined, undefined_map" {
   let (fgl, _) = sigma.pop_future_goals()
   assert_eq(fgl.comb(), [e])
   // Define it.
-  let sigma2 = sigma.define(e, @kernel.Constr::Sort(Prop))
+  let sigma2 = sigma.define_(e, @kernel.Constr::Sort(Prop))
   assert_true(sigma2.is_defined(e))
   assert_false(sigma2.is_undefined(e))
   assert_false(sigma2.undefined_map().contains(e))
@@ -62,7 +62,7 @@ test "evd: existential_value" {
   // existential_type instantiates the context.
   assert_eq(sigma.existential_type(ev), @kernel.Constr::Sort(Set))
   // Define ?e := x; then ?e@{x := Prop} has value Prop.
-  let sigma = sigma.define(e, @kernel.Constr::Var("x"))
+  let sigma = sigma.define_(e, @kernel.Constr::Var("x"))
   assert_eq(sigma.existential_value(ev), @kernel.Constr::Sort(Prop))
   // With the identity instance, the value is the variable itself.
   let id_ev : (Int32, @clib.SList[@kernel.Constr]) = (
@@ -98,7 +98,7 @@ test "evd: evar naming lookup" {
   assert_true(sigma.evar_has_name(e2))
   assert_eq(sigma.evar_key(@library.qualid_of_ident("foo")), Some(e))
   // Defining an evar forgets its name.
-  let sigma = sigma.define(e, @kernel.Constr::Sort(Prop))
+  let sigma = sigma.define_(e, @kernel.Constr::Sort(Prop))
   assert_false(sigma.evar_has_name(e))
   assert_eq(sigma.evar_key(@library.qualid_of_ident("foo")), None)
 }
@@ -145,7 +145,7 @@ test "econstr: kind normalises through a defined evar" {
   assert_true(@engine.is_evar(sigma, c))
   // ?e := fun (y : Set) => x
   let body = @kernel.Constr::Lambda(@engine.name_r("y"), Sort(Set), Var("x"))
-  let sigma = sigma.define(e, body)
+  let sigma = sigma.define_(e, body)
   let k = @engine.kind(sigma, c)
   assert_eq(
     k,

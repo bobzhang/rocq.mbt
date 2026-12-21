@@ -443,7 +443,7 @@ fn dcl_declare_obligation(
         loc?=dcl_fallback_loc(warn=false, obl.obl_name, None),
         name=obl.obl_name,
         typing_flags?=prg.prg_info.typing_flags,
-        local=ImportNeedQualified,
+        local_=ImportNeedQualified,
         kind=IsProof(Property),
         DefinitionEntry(ce),
       )

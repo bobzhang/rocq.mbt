@@ -631,7 +631,7 @@ fn evars_for_FO(
         )
         let m = @engine.new_meta()
         metas.val = @pretyping.Meta::meta_declare(m, t, metas.val)
-        sigma.val = sigma.val.define(k, @engine.applist(@engine.mk_meta(m), a))
+        sigma.val = sigma.val.define_(k, @engine.applist(@engine.mk_meta(m), a))
         put(c)
       }
       // (not in upstream: deep applications by a loop)

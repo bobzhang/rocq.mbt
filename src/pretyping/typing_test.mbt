@@ -360,7 +360,7 @@ test "typing: terms with evars" {
   assert_true(@engine.kind(sigma, s_ev) is Sort(_))
   // once ?x := O, the type of S ?x is still nat
   let (xk, _) = @engine.dest_evar(sigma, x)
-  let sigma = sigma.define(xk, pt_o())
+  let sigma = sigma.define_(xk, pt_o())
   let (_, c) = @pretyping.solve_evars(env, sigma, pt_s(x))
   assert_eq(c, pt_s(pt_o()))
 }

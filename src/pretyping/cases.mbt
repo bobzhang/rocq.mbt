@@ -1079,7 +1079,7 @@ fn check_and_adjust_constructor(
 ) -> CasesPattern raise {
   match pat.get() {
     PatVar(_) => pat
-    PatCstr(cstr, args, alias) => {
+    PatCstr(cstr, args, alias_) => {
       let loc = pat.loc
       // Check it is constructor of the right type
       let ind2 = cstr.ind
@@ -1092,7 +1092,7 @@ fn check_and_adjust_constructor(
           pat
         } else {
           match adjust_local_defs(loc, args, ci.cs_args.decls.rev()) {
-            Some(args2) => @lib.DAst::make(loc?, PatCstr(cstr, args2, alias))
+            Some(args2) => @lib.DAst::make(loc?, PatCstr(cstr, args2, alias_))
             None => {
               let nlet = ci.cs_args.decls.fold(init=0, (n, d) => {
                 if d is LocalDef(_) {
@@ -1807,7 +1807,7 @@ fn[A] drop_alias_eqn(eqn : Equation[A]) -> Equation[A] raise {
 /// [push_alias_eqn sigma alias eqn]
 fn[A] push_alias_eqn(
   sigma : @engine.EvarMap,
-  alias : @kernel.RelDecl,
+  alias_ : @kernel.RelDecl,
   eqn : Equation[A],
 ) -> Equation[A] raise {
   let aliasname = match eqn.alias_stack {
@@ -1815,6 +1815,6 @@ fn[A] push_alias_eqn(
     Empty => raise Failure("hd")
   }
   let eqn = drop_alias_eqn(eqn)
-  let alias = cases_set_name(aliasname, alias)
-  push_rels_eqn(sigma, @list.List::singleton(alias), eqn)
+  let alias_ = cases_set_name(aliasname, alias_)
+  push_rels_eqn(sigma, @list.List::singleton(alias_), eqn)
 }

@@ -515,7 +515,7 @@ pub let constructor_map_tag : MapTag[
 ] = register_map(
   tag_name="fmap_constructor_tag",
   t2core_sorted_map_type(
-    constructor,
+    constructor_,
     t2core_set_order,
     t2core_map_order,
     hmap=false,

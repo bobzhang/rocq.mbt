@@ -708,7 +708,7 @@ fn apply_inference_hook(
         // in particular not defined by side-effect
         if sigma.is_undefined(evk) {
           match hook(env, sigma, evk) {
-            Some((sigma2, c)) => sigma = sigma2.define(evk, c)
+            Some((sigma2, c)) => sigma = sigma2.define_(evk, c)
             None => ()
           }
         }

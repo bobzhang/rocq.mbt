@@ -131,10 +131,10 @@ fn declare_ml_to_file(
 ) -> (Array[String], Array[String]) raise {
   let legacy_decl = decl.split(":").map(s => s.to_owned()).to_array()
   match legacy_decl {
-    [package] => findlib_deep_resolve(file~, package~)
-    [_cmxs, package] =>
+    [package_] => findlib_deep_resolve(file~, package_~)
+    [_cmxs, package_] =>
       // rocq compile will warn
-      findlib_deep_resolve(file~, package~)
+      findlib_deep_resolve(file~, package_~)
     _ => @lib.user_err(@lib.str("Failed to resolve plugin: ") + @lib.str(decl))
   }
 }
@@ -145,8 +145,8 @@ fn print_dep(info : DepInfo) -> Unit raise {
   let name = info.name
   let vfile = name + ".v"
   let visited_ml = @hashset.HashSet([])
-  let expand_package_dep = (package : String) => {
-    let (meta_file, strs) = declare_ml_to_file(vfile, package)
+  let expand_package_dep = (package_ : String) => {
+    let (meta_file, strs) = declare_ml_to_file(vfile, package_)
     let res : Array[Dep] = meta_file.map(f => Other(f))
     for str in strs {
       let plugin_file = @boot.Filename::chop_extension(str)
@@ -160,7 +160,7 @@ fn print_dep(info : DepInfo) -> Unit raise {
   let deps = []
   for dep in info.deps {
     match dep {
-      Ml(package) => deps.append(expand_package_dep(package))
+      Ml(package_) => deps.append(expand_package_dep(package_))
       Other(_) | Require(_) => deps.push(dep)
     }
   }

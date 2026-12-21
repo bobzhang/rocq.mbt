@@ -118,9 +118,9 @@ fn relative_if_dune(path : String) -> String {
 
 ///|
 /// [findlib_resolve ~package]
-fn findlib_resolve(package~ : String) -> (String, Array[String]) raise {
-  let meta_file = package_meta_file(package)
-  let cmxss = fl_find_plugins(package)
+fn findlib_resolve(package_~ : String) -> (String, Array[String]) raise {
+  let meta_file = package_meta_file(package_)
+  let cmxss = fl_find_plugins(package_)
   let meta_file = relative_if_dune(meta_file)
   let cmxs_file = cmxss.map(relative_if_dune)
   (meta_file, cmxs_file)
@@ -150,16 +150,16 @@ fn static_libs() -> @hashset.HashSet[String] raise {
 ///|
 /// [findlib_deep_resolve ~package] (the inner one)
 fn findlib_deep_resolve_inner(
-  package~ : String,
+  package_~ : String,
 ) -> (Array[String], Array[String]) raise {
-  let packages = package_deep_ancestors(coqc_predicates, [package])
-  let packages = packages.filter(package => {
-    !static_libs().contains(package) && !find_package(package).linked
+  let packages = package_deep_ancestors(coqc_predicates, [package_])
+  let packages = packages.filter(package_ => {
+    !static_libs().contains(package_) && !find_package(package_).linked
   })
   let metas = []
   let mut cmxss : Array[String] = []
-  for package in packages {
-    let (meta, cmxss2) = findlib_resolve(package~)
+  for package_ in packages {
+    let (meta, cmxss2) = findlib_resolve(package_~)
     metas.insert(0, meta)
     cmxss = [..cmxss2, ..cmxss]
   }
@@ -170,9 +170,9 @@ fn findlib_deep_resolve_inner(
 /// [findlib_deep_resolve ~file ~package]
 fn findlib_deep_resolve(
   file~ : String,
-  package~ : String,
+  package_~ : String,
 ) -> (Array[String], Array[String]) raise {
-  findlib_deep_resolve_inner(package~) catch {
+  findlib_deep_resolve_inner(package_~) catch {
     NoSuchPackage(p, m) => raise FlNoSuchPackage(file, p, m)
     e => raise e
   }

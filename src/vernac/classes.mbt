@@ -605,7 +605,7 @@ fn cls_instance_hook(
 
 ///|
 fn cls_declare_instance_constant(
-  sealed~ : Bool,
+  sealed_~ : Bool,
   iinfo : @pretyping.HintInfo,
   global : @library.Locality,
   impargs : @interp.ManualImplicits,
@@ -625,7 +625,7 @@ fn cls_declare_instance_constant(
     typ=Some(termtype),
   )
   let info = DeclareInfo::make(kind~, poly~, udecl~)
-  let kn = declare_definition(cinfo~, info~, opaque_=sealed, body=term, sigma)
+  let kn = declare_definition(cinfo~, info~, opaque_=sealed_, body=term, sigma)
   cls_instance_hook(iinfo, global, hook?, kn)
 }
 
@@ -699,7 +699,7 @@ fn cls_do_declare_instance(
 ///|
 fn cls_declare_instance_program(
   pm : OblState,
-  sealed~ : Bool,
+  sealed_~ : Bool,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   locality~ : @library.Locality,
@@ -730,7 +730,7 @@ fn cls_declare_instance_program(
   let kind : @interp.LogicalKind = IsDefinition(Instance)
   let cinfo = CInfo::make(loc?, name~, typ~, impargs~)
   let info = DeclareInfo::make(udecl~, poly~, kind~, hook~)
-  Obls::add_definition(pm~, info~, cinfo~, opaque_=sealed, uctx~, body~, obls)
+  Obls::add_definition(pm~, info~, cinfo~, opaque_=sealed_, uctx~, body~, obls)
 }
 
 ///|
@@ -1059,7 +1059,7 @@ fn cls_do_instance_interactive(
 
 ///|
 fn cls_do_instance(
-  sealed~ : Bool,
+  sealed_~ : Bool,
   env : @kernel.Env,
   env_ : @kernel.Env,
   sigma : @engine.EvarMap,
@@ -1096,7 +1096,7 @@ fn cls_do_instance(
   )
   @pretyping.check_evars_are_solved(program_mode=false, env, sigma)
   cls_declare_instance_constant(
-    sealed~,
+    sealed_~,
     pri,
     locality,
     imps,
@@ -1113,7 +1113,7 @@ fn cls_do_instance(
 ///|
 fn cls_do_instance_program(
   pm~ : OblState,
-  sealed~ : Bool,
+  sealed_~ : Bool,
   env : @kernel.Env,
   env_ : @kernel.Env,
   sigma : @engine.EvarMap,
@@ -1170,7 +1170,7 @@ fn cls_do_instance_program(
   )
   if !sigma.has_undefined() && opt_props is Some(_) {
     cls_declare_instance_constant(
-      sealed~,
+      sealed_~,
       pri,
       locality,
       imps,
@@ -1186,7 +1186,7 @@ fn cls_do_instance_program(
   } else {
     cls_declare_instance_program(
       pm,
-      sealed~,
+      sealed_~,
       env,
       sigma,
       locality~,
@@ -1400,7 +1400,7 @@ pub fn new_instance_program(
   locality~ : @library.Locality,
   pm~ : OblState,
   poly~ : @engine.PolyFlags,
-  sealed~ : Bool,
+  sealed_~ : Bool,
   instid : @interp.NameDecl,
   ctx : @list.List[@interp.LocalBinderExpr],
   cl : @interp.ConstrExpr,
@@ -1420,7 +1420,7 @@ pub fn new_instance_program(
   )
   let pm = cls_do_instance_program(
     pm~,
-    sealed~,
+    sealed_~,
     env,
     env_,
     ic.sigma,
@@ -1447,7 +1447,7 @@ pub fn new_instance_program(
 pub fn new_instance(
   locality~ : @library.Locality,
   poly~ : @engine.PolyFlags,
-  sealed~ : Bool,
+  sealed_~ : Bool,
   instid : @interp.NameDecl,
   ctx : @list.List[@interp.LocalBinderExpr],
   cl : @interp.ConstrExpr,
@@ -1466,7 +1466,7 @@ pub fn new_instance(
     cl,
   )
   cls_do_instance(
-    sealed~,
+    sealed_~,
     env,
     env_,
     ic.sigma,

@@ -254,14 +254,14 @@ fn dcl_declare_entry(
       }
       VarRef(name)
     }
-    Global(local) => {
+    Global(local_) => {
       if clearbody {
         abort("Assertion failed: Declare.declare_entry")
       }
       let kn = dcl_declare_constant_gen(
         loc~,
         name~,
-        local~,
+        local_~,
         kind~,
         typing_flags~,
         user_warns?,
@@ -308,19 +308,19 @@ fn dcl_declare_parameter(
   uctx~ : @engine.UState,
   pe : DeclareParameterEntry,
 ) -> @kernel.Constant raise {
-  let local : @library.ImportStatus = match scope {
+  let local_ : @library.ImportStatus = match scope {
     Discharge => {
       dcl_warn_let_as_axiom.warn(name)
       ImportNeedQualified
     }
-    Global(local) => local
+    Global(local_) => local_
   }
   let kind : @interp.LogicalKind = IsAssumption(Conjectural)
   let decl = ParameterEntry(pe)
   let cst = dcl_declare_constant_gen(
     loc~,
     name~,
-    local~,
+    local_~,
     kind~,
     typing_flags=None,
     decl,
@@ -475,14 +475,14 @@ fn[C] dcl_declare_possibly_mutual_definitions(
   }
   // For the recursive case, we override the temporary notations used while
   // proving, now using the global names
-  let local = info.scope == Discharge
+  let local_ = info.scope == Discharge
   if !ntns.is_empty() {
     let env = @library.Global::env()
     @lib.CWarnings::with_warn(
       "-" + @interp.warning_overridden_name,
       (ntns : @list.List[NotationInterpretationDecl]) => {
         for ntn in ntns {
-          add_notation_interpretation(local_=local, env, ntn)
+          add_notation_interpretation(local_~, env, ntn)
         }
       },
       ntns,

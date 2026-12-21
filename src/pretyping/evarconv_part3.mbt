@@ -103,7 +103,7 @@ fn choose_less_dependent_instance(
   )
   match subst {
     Empty => None
-    More(id, ..) => Some(evd.define(evk, @engine.mk_var(id)))
+    More(id, ..) => Some(evd.define_(evk, @engine.mk_var(id)))
   }
 }
 

@@ -516,7 +516,7 @@ fn default_pretype_type(
             @engine.mk_sort(s),
           )
           let ev = @engine.dest_evar(sigma, evkt).0
-          let sigma = sigma.define(ev, @engine.nf_evar(sigma, v))
+          let sigma = sigma.define_(ev, @engine.nf_evar(sigma, v))
           // End of correction of bug #5315
           (sigma, { utj_val: v, utj_type: s, })
         }

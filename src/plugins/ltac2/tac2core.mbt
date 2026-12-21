@@ -343,7 +343,7 @@ fn[F] t2core_define(
   spec : Spec[F],
   f : F,
 ) -> Unit {
-  define(t2core_pname(plugin~, s), spec, f)
+  define_(t2core_pname(plugin~, s), spec, f)
 }
 
 ///|
@@ -564,7 +564,7 @@ fn init_tac2core_1() -> Unit {
   t2core_define("ind_print", arrow(inductive, ret(pp)), ind => {
     @library.Nametab::pr_global_env(@sorted_set.SortedSet::empty(), IndRef(ind))
   })
-  t2core_define("constructor_print", arrow(constructor, ret(pp)), ctor => {
+  t2core_define("constructor_print", arrow(constructor_, ret(pp)), ctor => {
     @library.Nametab::pr_global_env(
       @sorted_set.SortedSet::empty(),
       ConstructRef(ctor),

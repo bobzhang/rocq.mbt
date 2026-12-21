@@ -1812,7 +1812,7 @@ pub fn EvarMap::is_aliased_evar(self : EvarMap, evk : Int32) -> Int32? {
 ///|
 /// Evd.downcast: change the type of an undefined evar to a new type assumed
 /// to be a subtype of its current type.
-pub fn EvarMap::downcast(
+pub fn EvarMap::downcast_(
   self : EvarMap,
   evk : Int32,
   ccl : @kernel.Constr,
@@ -2983,7 +2983,7 @@ fn EvarMap::define_gen(
 /// that the evar is already present in the evarmap, that it is not defined
 /// yet, and that all the evars of the constr are present in the evar map.
 /// By default, the obligation and evar tag of the evar is removed.
-pub fn EvarMap::define(
+pub fn EvarMap::define_(
   self : EvarMap,
   evk : Int32,
   body : @kernel.Constr,

@@ -104,7 +104,7 @@ fn derive_goals(
         let (evk, _) = @engine.dest_evar(sigma, ef2) catch {
           _ => abort("Derive: the goal of a telescope is not an evar")
         }
-        let sigma = sigma.define(evk, c)
+        let sigma = sigma.define_(evk, c)
         derive_goals(suchthat, @engine.push_named(ProofVar, d, env), sigma, ctx)
       })
   }

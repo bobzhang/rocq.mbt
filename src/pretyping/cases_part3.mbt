@@ -200,7 +200,7 @@ pub fn constr_of_pat(
           avoid,
         )
       }
-      PatCstr(cstr, patargs, alias) => {
+      PatCstr(cstr, patargs, alias_) => {
         let i = cstr.idx
         let cind = cstr.ind
         let IndType(indf, _) = match
@@ -276,7 +276,7 @@ pub fn constr_of_pat(
         }
         let args = args.rev()
         let patargs = patargs2.rev()
-        let pat2 = @lib.DAst::make(loc?, PatCstr(cstr, patargs, alias))
+        let pat2 = @lib.DAst::make(loc?, PatCstr(cstr, patargs, alias_))
         let cstrc = @engine.mk_construct_u(ci.cs_cstr.0, ci.cs_cstr.1)
         let app = @engine.applist(
           cstrc,
@@ -296,12 +296,12 @@ pub fn constr_of_pat(
           ),
         )
         let apptype = mk_applied_ind(ind) // this absorbs trailing let-ins
-        match alias {
+        match alias_ {
           Anonymous => (sigma, pat2, sign, app, apptype, subst, n, avoid)
           Name(id) => {
             let r = relevance_of_inductive_family(env, indf)
             let sign = sign.prepend(
-              LocalAssum(cases_annot(alias, r), @kernel.lift(m, ty)),
+              LocalAssum(cases_annot(alias_, r), @kernel.lift(m, ty)),
             )
             let avoid = avoid.insert(id)
             let (sigma, sign, i, avoid) = try {

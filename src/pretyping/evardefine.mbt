@@ -121,7 +121,7 @@ fn evardefine_define_pure_evar_as_product(
     dom,
     @engine.Vars::subst_var(evd2, id, rng),
   )
-  let evd3 = evd2.define(evk, prod)
+  let evd3 = evd2.define_(evk, prod)
   (evd3, prod)
 }
 
@@ -210,7 +210,7 @@ fn evardefine_define_pure_evar_as_lambda(
     dom,
     @engine.Vars::subst_var(evd2, id_name, body),
   )
-  (evd2.define(evk, lam), lam)
+  (evd2.define_(evk, lam), lam)
 }
 
 ///|
@@ -277,7 +277,7 @@ pub fn define_evar_as_sort(
   let evi = evd.find_undefined(ev)
   let concl = whd_all(@engine.evar_env(env, evi), evd, @engine.evar_concl(evi))
   let sort = @engine.dest_sort(evd, concl)
-  let evd_ = evd.define(ev, @engine.mk_sort(s))
+  let evd_ = evd.define_(ev, @engine.mk_sort(s))
   (evd_.set_leq_sort(@engine.ESorts::super_(evd_, s), sort), s)
 }
 
@@ -330,7 +330,7 @@ fn evardefine_define_pure_evar_as_inductive(
   let s_ = s_opt.unwrap()
   let evd = evd.set_leq_sort(s_, s)
   let ty = @engine.mk_app_e(@engine.mk_ind_u(indu.0, indu.1), args)
-  (evd.define(evk, ty), indu, args)
+  (evd.define_(evk, ty), indu, args)
 }
 
 ///|
@@ -413,7 +413,7 @@ fn evardefine_define_pure_evar_as_array(
   // array@{u} ty : Type@{u} <= Type@{s}
   let sigma = sigma.set_leq_sort(s_, s)
   let ar = @kernel.type_of_array(env, { quals: [], univs: [u], })
-  sigma.define(evk, @engine.mk_app_e(ar, [ty]))
+  sigma.define_(evk, @engine.mk_app_e(ar, [ty]))
 }
 
 ///|

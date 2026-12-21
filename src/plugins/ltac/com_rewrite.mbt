@@ -185,7 +185,7 @@ fn crw_anew_instance(
 ) -> Unit raise {
   let (name, t) = instance
   let _id : @lib.CAst[String] = @vernac.new_instance(
-    sealed=false,
+    sealed_=false,
     poly=atts.poly,
     locality=atts.locality,
     name,
