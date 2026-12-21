@@ -170,7 +170,7 @@ pub fn declare_beq_scheme(locmap? : @tactics.Locmap, poly~ : @engine.PolyFlags, 
 
 pub fn declare_canonical_structure(local_? : Bool, @kernel.GlobRef) -> Unit raise
 
-pub fn declare_constant(loc? : @lib.Loc, local? : @library.ImportStatus, name~ : String, kind~ : @interp.LogicalKind, typing_flags? : @kernel.TypingFlags, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], DeclareConstantEntry) -> @kernel.KerPair raise
+pub fn declare_constant(loc? : @lib.Loc, local_? : @library.ImportStatus, name~ : String, kind~ : @interp.LogicalKind, typing_flags? : @kernel.TypingFlags, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], DeclareConstantEntry) -> @kernel.KerPair raise
 
 pub fn declare_custom_entry(Bool, String) -> Unit raise
 
@@ -500,11 +500,11 @@ pub fn name_mono_section_univs(@sorted_set.SortedSet[@kernel.Level]) -> Unit rai
 
 pub let nat_or_var : @parsing.Entry[@pretyping.OrVar[Int32]]
 
-pub fn new_instance(locality~ : @library.Locality, poly~ : @engine.PolyFlags, sealed~ : Bool, (@lib.CAst[@kernel.Name], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], (Bool, @lib.CAst[@interp.ConstrExprR]), hook? : (@kernel.GlobRef) -> Unit raise, @pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]]) -> @lib.CAst[String] raise
+pub fn new_instance(locality~ : @library.Locality, poly~ : @engine.PolyFlags, sealed_~ : Bool, (@lib.CAst[@kernel.Name], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], (Bool, @lib.CAst[@interp.ConstrExprR]), hook? : (@kernel.GlobRef) -> Unit raise, @pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]]) -> @lib.CAst[String] raise
 
 pub fn new_instance_interactive(locality~ : @library.Locality, poly~ : @engine.PolyFlags, (@lib.CAst[@kernel.Name], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], tac? : @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], hook? : (@kernel.GlobRef) -> Unit raise, @pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]], (Bool, @lib.CAst[@interp.ConstrExprR])?) -> (@lib.CAst[String], DeclareProof) raise
 
-pub fn new_instance_program(locality~ : @library.Locality, pm~ : OblState, poly~ : @engine.PolyFlags, sealed~ : Bool, (@lib.CAst[@kernel.Name], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], (Bool, @lib.CAst[@interp.ConstrExprR])?, hook? : (@kernel.GlobRef) -> Unit raise, @pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]]) -> (OblState, @lib.CAst[String]) raise
+pub fn new_instance_program(locality~ : @library.Locality, pm~ : OblState, poly~ : @engine.PolyFlags, sealed_~ : Bool, (@lib.CAst[@kernel.Name], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], (Bool, @lib.CAst[@interp.ConstrExprR])?, hook? : (@kernel.GlobRef) -> Unit raise, @pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]]) -> (OblState, @lib.CAst[String]) raise
 
 pub let no_state : StateGen[Unit, Unit, Unit]
 
@@ -1438,7 +1438,7 @@ pub fn DefAttributes::def_attributes() -> Attribute[Self]
 pub fn DefAttributes::observer() -> @library.Observable[Attribute[@list.List[DeclareHook]]]
 pub fn DefAttributes::parse(coercion? : Bool, discharge? : (Discharge, String, String), mayseal? : Bool, @list.List[@lib.CAst[(String, VernacFlagValue)]]) -> Self raise
 pub fn DefAttributes::reject_sealed() -> Attribute[Bool]
-pub fn DefAttributes::sealed() -> Attribute[Bool]
+pub fn DefAttributes::sealed_() -> Attribute[Bool]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum DefaultDepElim {

@@ -1424,11 +1424,11 @@ pub fn EvarMap::collapse_sort_variables(Self, except? : @sorted_set.SortedSet[@k
 pub fn EvarMap::conv_pbs(Self) -> @list.List[(@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr)]
 pub fn EvarMap::create_evar_defs(Self) -> Self
 pub fn EvarMap::declare_future_goal(Self, Int32) -> Self
-pub fn EvarMap::define(Self, Int32, @kernel.Constr) -> Self
+pub fn EvarMap::define_(Self, Int32, @kernel.Constr) -> Self
 pub fn EvarMap::define_with_evar(Self, Int32, @kernel.Constr) -> Self raise @kernel.DestKO
 pub fn EvarMap::defined_map(Self) -> @sorted_map.SortedMap[Int32, EvarInfo]
 pub fn EvarMap::dependent_evar_ident(Self, Int32) -> String raise @clib.NotFound
-pub fn EvarMap::downcast(Self, Int32, @kernel.Constr) -> Self raise @clib.NotFound
+pub fn EvarMap::downcast_(Self, Int32, @kernel.Constr) -> Self raise @clib.NotFound
 pub fn EvarMap::drop_all_defined(Self) -> Self
 pub fn EvarMap::drop_new_defined(Self, original~ : Self) -> Self
 pub fn EvarMap::elim_graph(Self) -> @kernel.QGraph
@@ -2157,7 +2157,7 @@ pub fn UnivFlex::add(Self, @kernel.Level, algebraic~ : Bool) -> Self
 pub fn UnivFlex::add_levels(Self, @sorted_set.SortedSet[@kernel.Level], algebraic~ : Bool) -> Self
 pub fn UnivFlex::biased_union(Self, Self) -> Self
 pub fn UnivFlex::constrain_variables(Self, @sorted_set.SortedSet[@kernel.Level], @kernel.ContextSet) -> (@kernel.ContextSet, Self)
-pub fn UnivFlex::define(Self, @kernel.Level, @kernel.Universe) -> Self
+pub fn UnivFlex::define_(Self, @kernel.Level, @kernel.Universe) -> Self
 pub fn UnivFlex::domain(Self) -> @sorted_set.SortedSet[@kernel.Level]
 pub fn UnivFlex::empty() -> Self
 pub fn UnivFlex::fix_undefined_variables(Self) -> Self
