@@ -760,7 +760,7 @@ fn stm_time_to_string(ms : Int64) -> String {
   let ms = if neg { -ms } else { ms }
   let s = (ms / 1000L).to_string()
   let f = (ms % 1000L).to_string()
-  let f = "000"[0:3 - f.length()].to_string() + f
+  let f = "000"[0:3 - f.length()].to_owned() + f
   (if neg { "-" } else { "" }) + s + "." + f
 }
 

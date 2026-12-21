@@ -154,7 +154,7 @@ pub fn Stm::new_doc(opts : StmInitOptions) -> (Doc, @lib.Stateid) raise {
     }
     for s in opts {
       if s.has_prefix("extra-env=") {
-        let env = s["extra-env=".length():].to_string()
+        let env = s["extra-env=".length():].to_owned()
         async_proofs_workers_extra_env.val = stm_split_delim(env, ";")
         break
       }
@@ -1031,7 +1031,7 @@ fn unmangle(n : Branch) -> String raise {
   let n = n.to_string()
   guard n.find("_") is Some(i) else { raise @clib.NotFound }
   let idx = i + 1
-  n[idx:].to_string()
+  n[idx:].to_owned()
 }
 
 ///|
