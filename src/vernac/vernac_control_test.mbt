@@ -276,7 +276,7 @@ fn vctlt_install_fs(files : Map[String, StringBuilder]) -> Unit {
 
 ///|
 test "vernac_control: Redirect and Profile to a file" {
-  let files : Map[String, StringBuilder] = {}
+  let files : Map[String, StringBuilder] = Map([])
   vctlt_install_fs(files)
   let old_dir = @vernac.system_output_directory.val
   @vernac.system_output_directory.val = Some("/out")

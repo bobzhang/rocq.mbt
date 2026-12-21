@@ -310,6 +310,8 @@ struct UserRed[R, G] {
 ///|
 /// ['l user_red_expr]: [L] is [@pretyping.RLevel] ([RawRed]) or
 /// [@pretyping.GLevel] ([GlbRed]).
+/// (L: phantom type parameter, as upstream)
+#warnings("-unused_type_variable")
 struct UserRedExpr[L] {
   tag : Int32
   v : @clib.Dyn

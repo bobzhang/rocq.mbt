@@ -141,7 +141,7 @@ fn construct_of_constr(
       (@kernel.mk_app(Construct({ ind, idx: i, }, u), params), ctyp)
     }
     _ => {
-      guard @kernel.eq_constr(t, @kernel.type_of_int(env))
+      guard @kernel.eq_constr(t, @kernel.type_of_int(env)) else { panic() }
       (Int(tag.to_int64()), t)
     }
   }

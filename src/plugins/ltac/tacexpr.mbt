@@ -195,6 +195,8 @@ pub type IntroPatternNaming = @lib.CAst[@engine.IntroPatternNamingExpr]
 
 ///|
 /// ['a gen_atomic_tactic_expr]: generic expressions for atomic tactics.
+/// (P and R: phantom type parameters, as upstream)
+#warnings("-unused_type_variable")
 pub(all) enum GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L] {
   // Basic tactics
   TacIntroPattern(Bool, @list.List[@lib.CAst[@proofs.IntroPatternExpr[D]]])

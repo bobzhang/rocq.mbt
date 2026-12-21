@@ -107,11 +107,9 @@ pub fn vernac_print_option(key : Array[String]) -> Unit raise {
     @library.NotFound => {
       @library.print_option_value(key) catch {
         @library.NotFound => @library.error_undeclared_key(key)
-        e => raise e
       }
       return
     }
-    e => raise e
   }
   (table.print)()
 }
