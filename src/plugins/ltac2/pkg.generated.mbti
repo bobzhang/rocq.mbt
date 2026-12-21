@@ -112,7 +112,7 @@ pub let constr_flags : @pretyping.InferenceFlags
 
 pub let constr_with_bindings : FfiRepr[(@kernel.Constr, Bindings)]
 
-pub let constructor : FfiRepr[@kernel.Constructor]
+pub let constructor_ : FfiRepr[@kernel.Constructor]
 
 pub let constructor_map_tag : MapTag[@kernel.Constructor, @sorted_set.SortedSet[@kernel.Constructor], @sorted_map.SortedMap[@kernel.Constructor, Valexpr]]
 
@@ -134,7 +134,7 @@ pub fn declare_scope(String) -> Unit raise
 
 pub fn default_scope() -> @kernel.KerName
 
-pub fn[F] define(MlTacticName, Spec[F], F) -> Unit
+pub fn[F] define_(MlTacticName, Spec[F], F) -> Unit
 
 pub fn define_abbrev(@kernel.KerName, AbbrevData) -> Unit
 
