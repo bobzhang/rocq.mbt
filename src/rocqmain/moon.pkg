@@ -43,3 +43,7 @@ import {
 }
 
 supported_targets = "native"
+
+// the plugins are imported for their initialisation only (as in src/topbin)
+
+warnings = "-29"

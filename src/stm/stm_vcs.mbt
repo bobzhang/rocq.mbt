@@ -153,7 +153,7 @@ pub enum Transaction {
 
 ///|
 /// [step]
-enum Step {
+priv enum Step {
   SCmd(CmdT)
   SFork(ForkT, @lib.Stateid?)
   SQed(QedT, @lib.Stateid)
@@ -163,7 +163,7 @@ enum Step {
 
 ///|
 /// [visit]
-struct Visit {
+priv struct Visit {
   step : Step
   next : @lib.Stateid
 }
@@ -216,7 +216,7 @@ pub type BranchPair = (Branch, BranchInfo[@lib.Stateid, BranchType])
 
 ///|
 /// [backup]
-struct Backup {
+priv struct Backup {
   mine : BranchPair
   others : @list.List[BranchPair]
 }
@@ -293,7 +293,7 @@ pub(all) enum StmDocType {
 // Vcs_aux: functions that work on a Vcs with a specific branch type
 
 ///|
-enum VcsAux {}
+priv enum VcsAux {}
 
 ///|
 /// [Vcs_aux.proof_nesting vcs]
@@ -366,7 +366,7 @@ fn[I, D] VcsAux::visit(
 // VCS: imperative wrap around Vcs
 
 ///|
-enum VCS {}
+priv enum VCS {}
 
 ///|
 fn VCS::default_info(proof_mode : String?) -> StateInfo {

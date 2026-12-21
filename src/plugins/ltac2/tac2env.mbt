@@ -76,7 +76,7 @@ pub(all) struct AbbrevData {
 
 ///|
 /// [ltac_state]
-struct LtacState {
+priv struct LtacState {
   ltac_tactics : @sorted_map.SortedMap[@kernel.KerName, GlobalData]
   ltac_constructors : @sorted_map.SortedMap[@kernel.KerName, ConstructorData]
   ltac_projections : @sorted_map.SortedMap[@kernel.KerName, ProjectionData]

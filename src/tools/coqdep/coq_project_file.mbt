@@ -60,7 +60,7 @@ struct ProjPath {
 
 ///|
 /// ['a project]
-struct Project[A] {
+priv struct Project[A] {
   project_file : String?
   makefile : String?
   native_compiler : ProjNativeCompiler?
@@ -133,7 +133,7 @@ fn post_canonize(f : String) -> String {
 
 ///|
 /// [Parsing_error], [UnableToOpenProjectFile]
-suberror ProjectFileError {
+priv suberror ProjectFileError {
   ParsingError(String)
   UnableToOpenProjectFile(String)
 }

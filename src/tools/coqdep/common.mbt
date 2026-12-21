@@ -55,7 +55,7 @@ fn get_loc(f : String, loc : LexLoc) -> @lib.Loc raise {
 /// filenames, with only their extension removed (in reverse order of
 /// addition, as OCaml's list); [map] maps the absolute version of each
 /// (via getcwd) to it.
-struct VAccu {
+priv struct VAccu {
   acc : @list.List[String]
   map : @hashmap.HashMap[String, String]
 }
@@ -273,7 +273,7 @@ fn with_in_descr(fname~ : String) -> Bytes raise CoqdepError {
 
 ///|
 /// [State.t]
-struct CState {
+priv struct CState {
   loadpath : LpState
   separator_hack : Bool
   vaccu : VAccu

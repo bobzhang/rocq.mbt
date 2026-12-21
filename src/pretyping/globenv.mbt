@@ -28,7 +28,7 @@
 
 ///|
 /// Memoised [ext_named_context Lazy.t].
-struct GlobEnvLazyExt {
+priv struct GlobEnvLazyExt {
   mut value : @engine.ExtNamedContext?
   thunk : () -> @engine.ExtNamedContext raise @library.NotFound
 }

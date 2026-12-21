@@ -15,3 +15,7 @@ import {
   "moonbitlang/core/hashmap",
   "moonbitlang/core/list",
 }
+
+// nativecomp is imported for its initialisation only
+
+warnings = "-29"

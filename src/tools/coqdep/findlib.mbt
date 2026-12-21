@@ -70,7 +70,7 @@ priv struct FlPackage {
 
 ///|
 /// [Fl_package_base.No_such_package], [Fl_package_base.Package_loop]
-suberror FindlibError {
+priv suberror FindlibError {
   NoSuchPackage(String, String)
   PackageLoop(String)
 }

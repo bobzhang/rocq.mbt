@@ -15,12 +15,9 @@ import {
   "moonbitlang/core/immut/sorted_map",
   "moonbitlang/core/immut/sorted_set",
   "moonbitlang/core/list",
-  "moonbitlang/core/hashmap",
-  "moonbitlang/core/string",
 }
 
 import {
-  "moonbitlang/core/debug",
   "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
   "bobzhang/rocq/src/coqpp/lib" @coqpplib,
@@ -70,3 +67,7 @@ formatter(
     "profile_ltac_tactics.mbt",
   ],
 )
+
+// plugins/tauto is imported for its initialisation only
+
+warnings = "-29"

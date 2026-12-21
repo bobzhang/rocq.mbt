@@ -15,7 +15,6 @@ import {
   "bobzhang/rocq/src/plugins/micromega_core",
   "bobzhang/rocq/src/zarith",
   "moonbitlang/core/bigint",
-  "moonbitlang/core/hashmap",
   "moonbitlang/core/list",
   "moonbitlang/core/immut/sorted_set",
   "moonbitlang/core/immut/sorted_map",

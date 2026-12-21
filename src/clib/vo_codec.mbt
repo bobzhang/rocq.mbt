@@ -838,7 +838,7 @@ pub impl[
 
 ///|
 /// The state of a [VoSharedTable] on a writer.
-struct VoSharedOut[T] {
+priv struct VoSharedOut[T] {
   table : VoWriter
   recent : Array[(T, Int32)]
   index : Map[Bytes, Int32]

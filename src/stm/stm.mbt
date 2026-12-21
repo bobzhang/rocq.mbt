@@ -78,7 +78,7 @@ pub(all) enum EditFocus {
 
 ///|
 /// [branch_result]
-enum BranchResult {
+priv enum BranchResult {
   BrOk
   BrUnfocus(@lib.Stateid)
 }
