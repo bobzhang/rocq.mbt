@@ -202,21 +202,7 @@ pub fn[A] Geninterp::val_list(tag : ValTag[A]) -> ValTag[@list.List[A]] {
   {
     repr: VList(tag.repr),
     inject: l => Val::make(val_typ_list_v, l.map(tag.inject)),
-    project: v => {
-      match v.prj(val_typ_list_v) {
-        None => None
-        Some(l) => {
-          let res = []
-          for x in l {
-            match (tag.project)(x) {
-              Some(y) => res.push(y)
-              None => return None
-            }
-          }
-          Some(@list.List(res))
-        }
-      }
-    },
+    project: v => v.prj(val_typ_list_v).bind(l => list_traverse(l, tag.project)),
   }
 }
 
@@ -230,11 +216,7 @@ pub fn[A] Geninterp::val_opt(tag : ValTag[A]) -> ValTag[A?] {
       match v.prj(val_typ_opt_v) {
         None => None
         Some(None) => Some(None)
-        Some(Some(x)) =>
-          match (tag.project)(x) {
-            Some(y) => Some(Some(y))
-            None => None
-          }
+        Some(Some(x)) => (tag.project)(x).map(y => Some(y))
       }
     },
   }
@@ -312,28 +294,15 @@ fn project_genval(t : ArgumentType, v : Val) -> GenVal? {
   match t {
     ExtraArgType(s) => (val_repr_register.obj_of_tag(s).project)(v)
     ListArgType(t) =>
-      match v.prj(val_typ_list_v) {
-        None => None
-        Some(l) => {
-          let res = []
-          for x in l {
-            match project_genval(t, x) {
-              Some(y) => res.push(y)
-              None => return None
-            }
-          }
-          Some(GVList(@list.List(res)))
-        }
-      }
+      v
+      .prj(val_typ_list_v)
+      .bind(l => list_traverse(l, x => project_genval(t, x)))
+      .map(l => GVList(l))
     OptArgType(t) =>
       match v.prj(val_typ_opt_v) {
         None => None
         Some(None) => Some(GVOpt(None))
-        Some(Some(x)) =>
-          match project_genval(t, x) {
-            Some(y) => Some(GVOpt(Some(y)))
-            None => None
-          }
+        Some(Some(x)) => project_genval(t, x).map(y => GVOpt(Some(y)))
       }
     PairArgType(t1, t2) =>
       match v.prj(val_typ_pair_v) {
