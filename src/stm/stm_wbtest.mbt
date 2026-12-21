@@ -151,14 +151,14 @@ fn stmt_with(opts? : StmOpt, f : (StmT) -> Unit raise) -> Unit raise {
     }
   })
   defer @lib.Feedback::del_feeder(fid)
-  Stm::init_process(opts.unwrap_or(stm_default_opts(spawn_args=@list.empty())))
+  Stm::init_process(opts.unwrap_or(stm_default_opts(spawn_args=@list.List([]))))
   @library.Lib::init()
   @vernac.OpaquesSummary::init()
   @library.Global::set_indices_matter(false)
   Stm::init_core()
   let (doc, _) = Stm::new_doc({
     doc_type: Interactive(TopLogical("Top")),
-    injections: @list.empty(),
+    injections: @list.List([]),
   })
   Stm::unreachable_state_hook((_, id, ie) => {
     unreachable.push(id.to_string() + ": " + stmt_msg(ie.exn))
@@ -406,7 +406,7 @@ test "stm: add on a state that is not the tip" {
 test "stmargs: parse_args" {
   let (opts, rest) = Stmargs::parse_args(
     @sysinit.coqargs_default,
-    @list.from_array([
+    @list.List([
       "-async-proofs", "on", "-foo", "-async-proofs-j", "3", "-async-proofs-tactic-error-resilience",
       "curly,par", "-async-proofs-delegation-threshold", "0.5", "bar", "-async-proofs-never-reopen-branch",
     ]),
@@ -440,7 +440,7 @@ test "stmargs: parse_args" {
       #|  ]>
     ),
   )
-  let d = stm_default_opts(spawn_args=@list.empty())
+  let d = stm_default_opts(spawn_args=@list.List([]))
   debug_inspect(
     (
       d.async_proofs_n_workers,
@@ -463,7 +463,7 @@ test "stmargs: parse_args" {
 ///|
 test "stm: async proofs (no workers) and error recovery in a { } block" {
   let opts = {
-    ..stm_default_opts(spawn_args=@list.empty()),
+    ..stm_default_opts(spawn_args=@list.List([])),
     async_proofs_mode: APon,
   }
   let delayed0 = @kernel.allow_delayed_constants.val
