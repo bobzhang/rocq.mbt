@@ -231,22 +231,23 @@ fn[A] list_inj(f : (A) -> GenVal) -> (@list.List[A]) -> GenVal {
 }
 
 ///|
-fn[A] list_prj(f : (GenVal) -> A?) -> (GenVal) -> @list.List[A]? {
-  v => {
-    match v {
-      GVList(l) => {
-        let res = []
-        for x in l {
-          match f(x) {
-            Some(y) => res.push(y)
-            None => return None
-          }
-        }
-        Some(@list.List(res))
-      }
-      _ => None
-    }
+/// [Some] of the images of all the elements of [l] if [f] maps each of
+/// them to [Some], [None] otherwise (as soon as [f] returns [None]).
+fn[A, B] list_traverse(
+  l : @list.List[A],
+  f : (A) -> B? raise?,
+) -> @list.List[B]? raise? {
+  let res = []
+  for x in l {
+    guard f(x) is Some(y) else { return None }
+    res.push(y)
   }
+  Some(@list.List(res))
+}
+
+///|
+fn[A] list_prj(f : (GenVal) -> A?) -> (GenVal) -> @list.List[A]? {
+  v => if v is GVList(l) { list_traverse(l, f) } else { None }
 }
 
 ///|
@@ -259,11 +260,7 @@ fn[A] opt_prj(f : (GenVal) -> A?) -> (GenVal) -> A?? {
   v => {
     match v {
       GVOpt(None) => Some(None)
-      GVOpt(Some(x)) =>
-        match f(x) {
-          Some(y) => Some(Some(y))
-          None => None
-        }
+      GVOpt(Some(x)) => f(x).map(y => Some(y))
       _ => None
     }
   }
