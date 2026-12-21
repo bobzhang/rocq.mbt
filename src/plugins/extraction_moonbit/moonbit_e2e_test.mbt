@@ -1865,7 +1865,8 @@ test "moonbit e2e: Separate Extraction with a custom type without box" {
 /// corpus/evalorder.v runs it): the effectful arguments are bound right to
 /// left when two of them are effectful, or one with a call in between;
 /// the code is unchanged otherwise (one effectful argument, effect-free
-/// ones, the scrutinee tuple of a match, the operands of [&&]).
+/// ones, calls of effect-free constants, the scrutinee tuple of a match,
+/// the operands of [&&]).
 test "moonbit e2e: evaluation order" {
   let out = me2e_mb(
     "Mb_order",
@@ -1885,9 +1886,11 @@ test "moonbit e2e: evaluation order" {
       #|Definition t_and (g : unit -> bool) := band (g tt) (g tt).
       #|Fixpoint map {A B} (f : A -> B) (l : list A) : list B :=
       #|  match l with nil => nil | cons x t => cons (f x) (map f t) end.
+      #|Fixpoint len (l : list nat) := match l with nil => O | cons _ t => S (len t) end.
+      #|Definition t_purecalls (l : list nat) := mk2 (len l) (len (cons O l)).
       #|Definition t_match (g : unit -> nat) :=
       #|  match (g tt, g tt) with (O, _) => O | (S x, y) => y end.
-      #|Recursive Extraction t_app t_cons t_one t_pure t_over t_fun t_and map t_match.
+      #|Recursive Extraction t_app t_cons t_one t_pure t_over t_fun t_and map t_purecalls t_match.
     ),
   )
   inspect(
@@ -1926,17 +1929,17 @@ test "moonbit e2e: evaluation order" {
       #|
       #|pub fn t_app(g : (Unit0) -> Nat) -> List[Nat] {
       #|  {
-      #|    let a__3 = g(Unit0::Tt)
-      #|    let a__4 = g(Unit0::Tt)
-      #|    mk2(a__4, a__3)
+      #|    let o__1 = g(Unit0::Tt)
+      #|    let o__2 = g(Unit0::Tt)
+      #|    mk2(o__2, o__1)
       #|  }
       #|}
       #|
       #|pub fn t_cons(g : (Unit0) -> Nat) -> Prod[Nat, Nat] {
       #|  {
-      #|    let a__5 = Nat::S(g(Unit0::Tt))
-      #|    let a__6 = g(Unit0::Tt)
-      #|    Prod::Pair(a__6, a__5)
+      #|    let o__3 = Nat::S(g(Unit0::Tt))
+      #|    let o__4 = g(Unit0::Tt)
+      #|    Prod::Pair(o__4, o__3)
       #|  }
       #|}
       #|
@@ -1950,16 +1953,16 @@ test "moonbit e2e: evaluation order" {
       #|
       #|pub fn t_over(g : (Unit0) -> Nat) -> List[Nat] {
       #|  {
-      #|    let a__7 = g(Unit0::Tt)
-      #|    let a__8 = g(Unit0::Tt)
-      #|    k(a__8)(a__7)
+      #|    let o__5 = g(Unit0::Tt)
+      #|    let o__6 = g(Unit0::Tt)
+      #|    k(o__6)(o__5)
       #|  }
       #|}
       #|
       #|pub fn t_fun(f : (Nat) -> (Nat) -> Nat, g : (Unit0) -> Nat) -> Nat {
       #|  {
-      #|    let a__9 = g(Unit0::Tt)
-      #|    f(Nat::O)(a__9)
+      #|    let o__7 = g(Unit0::Tt)
+      #|    f(Nat::O)(o__7)
       #|  }
       #|}
       #|
@@ -1971,11 +1974,22 @@ test "moonbit e2e: evaluation order" {
       #|  match l {
       #|    List::Nil => List::Nil
       #|    List::Cons(x, t) => {
-      #|      let a__10 = map(f, t)
-      #|      let a__11 = f(x)
-      #|      List::Cons(a__11, a__10)
+      #|      let o__8 = map(f, t)
+      #|      let o__9 = f(x)
+      #|      List::Cons(o__9, o__8)
       #|    }
       #|  }
+      #|}
+      #|
+      #|pub fn len(l : List[Nat]) -> Nat {
+      #|  match l {
+      #|    List::Nil => Nat::O
+      #|    List::Cons(_, t) => Nat::S(len(t))
+      #|  }
+      #|}
+      #|
+      #|pub fn t_purecalls(l : List[Nat]) -> List[Nat] {
+      #|  mk2(len(l), len(List::Cons(Nat::O, l)))
       #|}
       #|
       #|pub fn t_match(g : (Unit0) -> Nat) -> Nat {

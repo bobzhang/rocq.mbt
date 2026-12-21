@@ -896,6 +896,8 @@ fn mb_pp_struct(
       mb_collect_sel(e.1)
     }
   }
+  // the effect-free constants (evaluation order, see moonbit_expr.mbt)
+  mb_compute_pure(s)
   let conv = modular || mb_file_has_univ.val
   let buf = StringBuilder()
   for e in s {

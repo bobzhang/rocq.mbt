@@ -8,6 +8,9 @@ priv struct Ctx {
   table : @extraction.State
   /// fresh names ([x__N])
   mut fresh : Int32
+  /// the variables of the arguments bound for the evaluation order
+  /// ([o__N], their own counter: the other names do not change)
+  mut ord : Int32
   /// printing the conversions of a typed inductive: a custom type without
   /// universal representation converts by aborting (see [mb_no_box])
   mut in_conv : Bool
@@ -15,13 +18,20 @@ priv struct Ctx {
 
 ///|
 fn Ctx::Ctx(table : @extraction.State) -> Ctx {
-  { table, fresh: 0, in_conv: false, }
+  { table, fresh: 0, ord: 0, in_conv: false, }
 }
 
 ///|
 fn Ctx::fresh(self : Ctx, base : String) -> String {
   self.fresh = self.fresh + 1
   base + "__" + self.fresh.to_string()
+}
+
+///|
+/// A fresh [o__N] (see [Ctx::ord]).
+fn Ctx::fresh_ord(self : Ctx) -> String {
+  self.ord = self.ord + 1
+  "o__" + self.ord.to_string()
 }
 
 ///|

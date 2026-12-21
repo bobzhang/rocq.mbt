@@ -1783,14 +1783,17 @@ selects it.
   of a tuple and the fields of a record right to left; MoonBit left to
   right, the function first, and `f(a)(b)` calls `f(a)` before `b`.
   Extracted code calls effectful foreign functions (Jasmin's fresh
-  variables), so when two components are not syntactically effect-free
-  (or one, and the function or an intermediate call is effectful), they
-  are bound with `let` right to left first: `{ let a__2 = e2; let a__1 =
-  e1; C(a__1, a__2) }`. The code is unchanged otherwise. Exception, as in
-  OCaml: the scrutinee tuple of a `match` with several branches is
-  evaluated left to right (extraction prints a single-branch match as
-  `let (x, y) = (e1, e2) in`: right to left). corpus/evalorder.v checks
-  the order against upstream's OCaml extraction of the same file.
+  variables), so when two components are not effect-free (syntactically,
+  or calls of constants whose bodies call no custom constant, no variable
+  and nothing over-applied: a greatest fixpoint per printed structure), or
+  one, and the function or an intermediate call is effectful, they are
+  bound with `let` right to left first: `{ let o__1 = e2; let o__2 = e1;
+  C(o__2, o__1) }` (`o__N`: a counter of their own, so that the other
+  generated names do not change). The code is unchanged otherwise.
+  Exception, as in OCaml: the scrutinee tuple of a `match` with several
+  branches is evaluated left to right (extraction prints a single-branch
+  match as `let (x, y) = (e1, e2) in`: right to left). corpus/evalorder.v
+  checks the order against upstream's OCaml extraction of the same file.
 - **Files.** Names are MoonBit identifiers by an injective encoding
   (after an underscore, `_` is written `U_` and `U` is `UU`; `'` is `__q`;
   other characters `__u<hex>_`), so the generated names, which all contain

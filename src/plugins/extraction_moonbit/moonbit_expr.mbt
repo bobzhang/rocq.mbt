@@ -340,12 +340,14 @@ fn mb_block(ind : Int32, stmts : Array[String], last : String) -> String {
 // curried call [f(a)(b)] calls [f(a)] before it evaluates [b]. Extracted
 // code calls foreign functions with side effects (the fresh variables and
 // the oracles of Jasmin's compiler), so the printers bind the components
-// that are not syntactically effect-free ([mb_pure]) to variables with
-// [let], right to left, before the application or the construction,
-// whenever MoonBit's order could differ from OCaml's: when two of them are
-// effectful, or, in an application, when one argument is and the function
-// is effectful too or the argument is evaluated after a call (a curried or
-// over-applied call). Otherwise the code is printed as before.
+// that are not effect-free ([mb_pure]: syntactically, or calls of the
+// constants that call no foreign code or closure, [mb_compute_pure]) to
+// variables with [let], right to left, before the application or the
+// construction, whenever MoonBit's order could differ from OCaml's: when
+// two of them are effectful, or, in an application, when one argument is
+// and the function is effectful too or the argument is evaluated after a
+// call (a curried or over-applied call). Otherwise the code is printed as
+// before.
 
 ///|
 /// The bound on the depth of the terms that [mb_pure] examines (beyond, a
@@ -381,17 +383,215 @@ fn mb_glob_pure(r : @extraction.Global) -> Bool {
 }
 
 ///|
-/// Is [f] applied to [n] arguments a partial application of a known
-/// function (a closure is built, no call), or a lazy Boolean operator?
+/// The extracted constants whose calls have no effect ([mb_compute_pure]),
+/// with the number of arguments they can be applied to without effect
+/// (their arity, or more when they return such a function: [Definition
+/// add := Z.add]).
+let mb_pure_globals : Ref[@sorted_map.SortedMap[@extraction.Global, Int32]] = Ref(
+  @sorted_map.SortedMap::empty(),
+)
+
+///|
+fn mb_max(a : Int32, b : Int32) -> Int32 {
+  if a > b {
+    a
+  } else {
+    b
+  }
+}
+
+///|
+/// The number of arguments the value of [t] can be applied to without
+/// effect (under [mb_pure_globals]; [t] itself is assumed effect-free).
+fn mb_value_arity(t : @extraction.MlAst) -> Int32 {
+  match t {
+    MLlam(_, b) => 1 + mb_value_arity(b)
+    MLmagic(a) | MLletin(_, _, a) => mb_value_arity(a)
+    MLglob(r) => {
+      let k = match mb_ginfo.val.get(r) {
+        Some(i) if !i.thunk => i.arity - 1
+        _ => 0
+      }
+      let p = match mb_pure_globals.val.get(r) {
+        Some(p) if !@extraction.is_custom(r) => p
+        _ => if mb_glob_infix(r) { 2 } else { 0 }
+      }
+      mb_max(0, mb_max(k, p))
+    }
+    MLapp(f, a) => mb_max(0, mb_value_arity(f) - a.length())
+    MLfix(i, _, defs) => @extraction.nb_lams(defs[i])
+    MLcase(_, _, pv) => {
+      let mut m = 1000
+      for br in pv {
+        let k = mb_value_arity(br.2)
+        if k < m {
+          m = k
+        }
+      }
+      m
+    }
+    _ => 0
+  }
+}
+
+///|
+/// Is [f] applied to [n] arguments effect-free: a partial application of a
+/// known function (a closure is built, no call), a call (not
+/// over-applied) of an effect-free constant ([mb_compute_pure]), or a lazy
+/// Boolean operator?
 fn mb_partial_app(f : @extraction.MlAst, n : Int32) -> Bool {
   match f {
     MLglob(r) =>
       match mb_ginfo.val.get(r) {
         Some(i) if !i.thunk && i.arity > n => true
-        _ => n == 2 && mb_glob_infix(r)
+        _ =>
+          (match mb_pure_globals.val.get(r) {
+            Some(k) => k >= n && !@extraction.is_custom(r)
+            None => false
+          }) ||
+          (n == 2 && mb_glob_infix(r))
       }
     MLmagic(f) => mb_partial_app(f, n)
     _ => false
+  }
+}
+
+///|
+/// Is [t] effect-free, functions included: does no application in it
+/// (under the lambdas too) call anything but the effect-free constants
+/// ([mb_pure_globals]), its own local functions or lambdas, with at most
+/// their arity of arguments? An application of a variable (a closure given
+/// from outside, maybe a foreign one), of a custom constant (foreign code)
+/// or an over-application (the result may be such a closure) is not.
+/// [loc]: for each variable (de Bruijn), the arity of the local function it
+/// is, -1 if it is not one.
+fn mb_deep_pure(t : @extraction.MlAst, loc : @list.List[Int32]) -> Bool {
+  let push = (n : Int32, l : @list.List[Int32]) => {
+    let mut l = l
+    for _ in 0..<n {
+      l = l.prepend(-1)
+    }
+    l
+  }
+  match t {
+    MLrel(_)
+    | MLdummy(_)
+    | MLuint(_)
+    | MLfloat(_)
+    | MLstring(_)
+    | MLexn(_)
+    | MLaxiom(_) => true
+    MLglob(r) => mb_glob_pure(r)
+    MLlam(_, b) => mb_deep_pure(b, loc.prepend(-1))
+    MLletin(_, a1, a2) =>
+      mb_deep_pure(a1, loc) &&
+      mb_deep_pure(
+        a2,
+        loc.prepend(if a1 is MLlam(_) { @extraction.nb_lams(a1) } else { -1 }),
+      )
+    MLcons(_, _, a) | MLtuple(a) => a.iter().all(x => mb_deep_pure(x, loc))
+    MLcase(_, e, pv) =>
+      mb_deep_pure(e, loc) &&
+      pv.iter().all(br => mb_deep_pure(br.2, push(br.0.length(), loc)))
+    MLfix(_, ids, defs) => {
+      // inside the definitions, variable 1 is the last function
+      let mut l = loc
+      for j in 0..<ids.length() {
+        l = l.prepend(@extraction.nb_lams(defs[j]))
+      }
+      defs.iter().all(d => mb_deep_pure(d, l))
+    }
+    MLmagic(a) => mb_deep_pure(a, loc)
+    MLparray(t, d) =>
+      t.iter().all(x => mb_deep_pure(x, loc)) && mb_deep_pure(d, loc)
+    MLapp(f, a) =>
+      a.iter().all(x => mb_deep_pure(x, loc)) &&
+      mb_deep_pure_head(f, a.length(), loc)
+  }
+}
+
+///|
+/// [mb_deep_pure] of the function [f] of an application to [n] arguments,
+/// and of the call.
+fn mb_deep_pure_head(
+  f : @extraction.MlAst,
+  n : Int32,
+  loc : @list.List[Int32],
+) -> Bool {
+  match f {
+    MLmagic(g) => mb_deep_pure_head(g, n, loc)
+    MLglob(_) => mb_partial_app(f, n)
+    MLrel(i) =>
+      match loc.nth(i - 1) {
+        Some(k) => k >= n
+        None => false
+      }
+    MLfix(i, _, defs) =>
+      @extraction.nb_lams(defs[i]) >= n && mb_deep_pure(f, loc)
+    MLlam(_) => @extraction.nb_lams(f) >= n && mb_deep_pure(f, loc)
+    _ => false
+  }
+}
+
+///|
+/// Compute [mb_pure_globals] for the constants defined in [s] (the
+/// greatest fixpoint, starting from the number of arrows of the types: a
+/// constant is effect-free if its body is, assuming the constants still in
+/// the set are; recursion does not make a function effectful). The constants of the packages printed before keep their
+/// status.
+fn mb_compute_pure(s : @extraction.MlStructure) -> Unit {
+  let cands : Array[(@extraction.Global, @extraction.MlAst, Int32)] = []
+  fn collect(
+    sel : @extraction.MlModuleStructure,
+    cands : Array[(@extraction.Global, @extraction.MlAst, Int32)],
+  ) -> Unit {
+    for e in sel {
+      match e.1 {
+        SEdecl(Dterm(r, a, t)) =>
+          cands.push((r, a, mb_max(@extraction.nb_lams(a), mb_nb_arrows(t))))
+        SEdecl(Dfix(rv, defs, typs)) =>
+          for i, r in rv {
+            cands.push(
+              (
+                r,
+                defs[i],
+                mb_max(@extraction.nb_lams(defs[i]), mb_nb_arrows(typs[i])),
+              ),
+            )
+          }
+        SEmodule({ ml_mod_expr: MEstruct(_, sel), .. }) => collect(sel, cands)
+        _ => ()
+      }
+    }
+  }
+
+  for e in s {
+    collect(e.1, cands)
+  }
+  let cands = cands.filter(c => !@extraction.is_custom(c.0))
+  for c in cands {
+    mb_pure_globals.val = mb_pure_globals.val.insert(c.0, c.2)
+  }
+  // the arities only decrease, and the set only shrinks
+  let mut changed = true
+  while changed {
+    changed = false
+    for c in cands {
+      match mb_pure_globals.val.get(c.0) {
+        Some(k) =>
+          if !mb_deep_pure(c.1, @list.List([])) {
+            mb_pure_globals.val = mb_pure_globals.val.remove(c.0)
+            changed = true
+          } else {
+            let k2 = mb_value_arity(c.1)
+            if k2 < k {
+              mb_pure_globals.val = mb_pure_globals.val.insert(c.0, k2)
+              changed = true
+            }
+          }
+        None => ()
+      }
+    }
   }
 }
 
@@ -510,7 +710,7 @@ fn mb_bind_rtl(
   let binds = []
   for i = pa.length() - 1; i >= 0; i = i - 1 {
     if impure[i] {
-      let x = c.fresh("a")
+      let x = c.fresh_ord()
       binds.push(
         "let " + x + (if univ { " : RocqObj" } else { "" }) + " = " + pa[i],
       )
