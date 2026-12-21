@@ -276,7 +276,7 @@ priv struct NtnArgumentsScopeObj {
 /// carries the map current when it was declared, which OCaml's [Marshal]
 /// writes once for all the objects sharing it; the generic encoders would
 /// copy it into each object, so it is written once per segment instead.
-let ntn_scope_class_map_table : @clib.VoSharedTable[NtnScopeClassMap] = @clib.VoSharedTable::new(
+let ntn_scope_class_map_table : @clib.VoSharedTable[NtnScopeClassMap] = @clib.VoSharedTable(
   "interp.scope_class_map",
 )
 

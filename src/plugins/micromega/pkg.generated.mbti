@@ -206,9 +206,7 @@ pub(all) struct PCacheKey[K] {
   hash : (K) -> Int32
 }
 
-pub struct PHashtable[K, V] {
-  // private fields
-}
+type PHashtable[K, V]
 pub fn[K : @clib.VoCodec, V : @clib.VoCodec] PHashtable::add(Self[K, V], K, V) -> Unit raise
 pub fn[K : @clib.VoCodec, V : @clib.VoCodec] PHashtable::find(Self[K, V], K) -> V raise
 pub fn[K : @clib.VoCodec, V : @clib.VoCodec] PHashtable::memo(String, PCacheKey[K], (K) -> V raise) -> (K) -> V raise

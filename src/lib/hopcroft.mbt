@@ -35,7 +35,7 @@ fn partition_initial_size(n : Int32) -> Int32 {
 ///|
 /// Create a partition structure of the given size, with a single partition
 /// containing every element.
-pub fn Partition::new(n : Int32) -> Partition {
+pub fn Partition::Partition(n : Int32) -> Partition {
   let sz = partition_initial_size(n)
   {
     partitions: 0,
@@ -244,8 +244,8 @@ fn[L : Compare] hopcroft_init(
   let transitions = a.transitions
   let len = transitions.length()
   let env = {
-    state_partition: Partition::new(a.states),
-    splitter_partition: Partition::new(len),
+    state_partition: Partition(a.states),
+    splitter_partition: Partition(len),
     transition_source: Array::make(len, -1),
   }
   for i, trans in transitions {

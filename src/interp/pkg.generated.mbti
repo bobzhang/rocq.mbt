@@ -1040,9 +1040,7 @@ pub(all) struct IntTy {
 }
 pub impl @clib.VoCodec for IntTy
 
-pub struct InternEnv {
-  // private fields
-}
+type InternEnv
 
 pub(all) struct InternVariableStatus {
   intern_ids : @sorted_set.SortedSet[String]
@@ -1447,9 +1445,7 @@ pub(all) struct PrimTokenNotationObj[T, W] {
 pub impl[T : @clib.VoCodec, W : @clib.VoCodec] @clib.VoCodec for PrimTokenNotationObj[T, W]
 
 #derive(Compare, Eq, Hash, @debug.Debug)
-pub struct PrimTokenUid {
-  // private fields
-}
+type PrimTokenUid
 pub fn PrimTokenUid::to_string(Self) -> String
 pub impl @clib.VoCodec for PrimTokenUid
 
@@ -1486,9 +1482,7 @@ pub(all) enum ReversibilityStatus {
   NonInjective(@list.List[String])
 }
 
-pub struct Scope {
-  // private fields
-}
+type Scope
 
 pub enum ScopeItem {
   OpenScopeItem(String)
@@ -1525,9 +1519,7 @@ pub(all) enum SortNameExpr {
 }
 pub impl @clib.VoCodec for SortNameExpr
 
-pub struct Store {
-  // private fields
-}
+type Store
 pub fn Store::empty() -> Self
 pub fn[A] Store::field(String) -> @clib.DynTag[A]
 pub fn[A] Store::get(Self, @clib.DynTag[A]) -> A?
@@ -1585,9 +1577,7 @@ pub(all) enum ToPostArg {
 pub impl @clib.VoCodec for ToPostArg
 
 #derive(Compare, Eq, Hash, @debug.Debug)
-pub struct UnsignedNat {
-  // private fields
-}
+type UnsignedNat
 pub fn UnsignedNat::classify(Self) -> NumClass
 pub fn UnsignedNat::compare(Self, Self) -> Int32
 pub fn UnsignedNat::of_string(String) -> Self

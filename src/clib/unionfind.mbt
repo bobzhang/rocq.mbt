@@ -16,7 +16,7 @@ struct UnionFind[A] {
 
 ///|
 /// Initialise an empty partition.
-pub fn[A] UnionFind::new() -> UnionFind[A] {
+pub fn[A] UnionFind::UnionFind() -> UnionFind[A] {
   { map: @sorted_map.SortedMap::empty(), }
 }
 

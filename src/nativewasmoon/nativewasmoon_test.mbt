@@ -7,7 +7,7 @@ test "runtime module: compile, instantiate, readback" {
   let inst = (r.instantiate)("Rocq_test_rt", bytes)
   ignore((r.call)(inst, "rt_set_sym_base", [0L]))
   ignore((r.call)(inst, "init", []))
-  let q = @nativecomp.NQuery::new(inst)
+  let q = @nativecomp.NQuery(inst)
   let v = q.mk_rel_accu(3)
   match q.kind_of_value(v) {
     Vaccu(k) =>

@@ -59,9 +59,7 @@ pub fn tail_pac(PaConstructor) -> PaConstructor raise Failure
 // Errors
 
 // Types and methods
-pub struct ATerm {
-  // private fields
-}
+type ATerm
 pub fn ATerm::constr(Self) -> @kernel.Constr
 pub fn ATerm::equal(Self, Self) -> Bool
 pub fn ATerm::hash(Self) -> Int32
@@ -101,9 +99,7 @@ pub(all) enum Explanation {
   Incomplete(@list.List[(@kernel.Constr, Int32)])
 }
 
-pub struct Forest {
-  // private fields
-}
+type Forest
 
 pub(all) enum From {
   Goal
@@ -152,9 +148,7 @@ pub(all) enum Rule {
   Injection(Int32, PaConstructor, Int32, PaConstructor, Int32)
 }
 
-pub struct State {
-  // private fields
-}
+type State
 
 // Type aliases
 pub using @kernel {type Constr as Axiom}

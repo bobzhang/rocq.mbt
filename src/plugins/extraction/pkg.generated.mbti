@@ -511,9 +511,7 @@ pub(all) enum InductiveKind {
 }
 
 #derive(@debug.Debug)
-pub struct InfvInst {
-  // private fields
-}
+type InfvInst
 pub fn InfvInst::compare(Self, Self) -> Int32
 pub fn InfvInst::default(@kernel.AbstractContext) -> Self
 pub fn InfvInst::empty() -> Self
@@ -708,9 +706,7 @@ pub(all) enum MlWithDeclaration {
   ML_With_module(@list.List[String], @kernel.ModPath)
 }
 
-pub struct Mlenv {
-  // private fields
-}
+type Mlenv
 pub fn Mlenv::empty() -> Self
 pub fn Mlenv::get(Self, Int32) -> MlType
 pub fn Mlenv::push_gen(Self, MlType) -> Self
@@ -753,9 +749,7 @@ pub(all) enum SignKind {
   UnsafeLogicalSig
 }
 
-pub struct State {
-  // private fields
-}
+type State
 pub fn State::get_duplicate(Self, @kernel.ModPath, String) -> String?
 pub fn State::get_keywords(Self) -> @sorted_set.SortedSet[String]
 pub fn State::get_library(Self) -> Bool
@@ -768,9 +762,7 @@ pub fn State::reset(Self) -> Unit
 pub fn State::set_phase(Self, Phase) -> Self
 pub fn[A] State::with_visibility(Self, @kernel.ModPath, @list.List[@kernel.MBId], (Self) -> A raise?) -> A raise?
 
-pub struct Table {
-  // private fields
-}
+type Table
 
 #derive(Eq, @debug.Debug)
 pub(all) struct UnsafeNeeds {

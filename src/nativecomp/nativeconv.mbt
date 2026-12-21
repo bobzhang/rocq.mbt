@@ -305,7 +305,7 @@ pub fn[S, E] native_conv_gen(
   let (code, symbols, upds) = mk_conv_code(env, sigma, prefix, t1, t2)
   let bytes = compile(code, symbols)
   let inst = execute_library(prefix, bytes, symbols, upds)
-  let q = NQuery::new(inst)
+  let q = NQuery(inst)
   let mark = q.mark()
   let cu = { state, cmp, err: None, }
   let c = { q, env, cu, }

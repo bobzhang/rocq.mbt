@@ -548,7 +548,7 @@ priv struct T2synRegEntry {
 
 ///|
 /// [DynEntry = Dyn.Make ()]
-let t2syn_dyn_entry : @clib.DynRegistry = @clib.DynRegistry::new()
+let t2syn_dyn_entry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// [entries]

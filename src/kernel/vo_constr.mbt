@@ -559,7 +559,7 @@ fn[A, B] vo_slist_map(l : @clib.SList[A], f : (A) -> B) -> @clib.SList[B] {
 /// The delayed substitutions of opaque proofs ([OpaqueRepr]), which a
 /// functor application shares between all the proofs of the functor, are
 /// written once per segment, in the side table "subst".
-let vo_subst_table : @clib.VoSharedTable[Substitution] = @clib.VoSharedTable::new(
+let vo_subst_table : @clib.VoSharedTable[Substitution] = @clib.VoSharedTable(
   "subst",
 )
 

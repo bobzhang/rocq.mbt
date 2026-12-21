@@ -285,7 +285,7 @@ pub type Obj = @clib.Dyn
 
 ///|
 /// The OCaml [Libobject.Dyn] registry.
-let libobject_dyn : @clib.DynRegistry = @clib.DynRegistry::new()
+let libobject_dyn : @clib.DynRegistry = @clib.DynRegistry()
 
 // ---------------------------------------------------------------------------
 // Library segments

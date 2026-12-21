@@ -376,7 +376,7 @@ fn vt_body(name : String, data : Bytes) -> VtNode? raise {
 ///|
 /// The raw layout of a segment: its string table, side tables and body.
 fn vt_segment(name : String, data : Bytes) -> VtNode raise {
-  let r = VtRaw::new(data)
+  let r = VtRaw(data)
   let strings = r.strings
   let tables = r.tables
   let body = vt_body(name, data) catch {
@@ -426,7 +426,7 @@ priv struct VtRaw {
 }
 
 ///|
-fn VtRaw::new(data : Bytes) -> VtRaw raise {
+fn VtRaw::VtRaw(data : Bytes) -> VtRaw raise {
   let mut pos = 0
   let uvarint = () => {
     let mut res = 0

@@ -1270,7 +1270,7 @@ pub fn[P : Compare, A] AcyclicGraph::constraints_of(
   accu : A,
 ) -> (A, Array[@sorted_set.SortedSet[P]]) {
   let g = self
-  let uf : @clib.UnionFind[P] = @clib.UnionFind::new()
+  let uf : @clib.UnionFind[P] = @clib.UnionFind()
   let mut acc = accu
   for u, v in g.entries {
     match v {

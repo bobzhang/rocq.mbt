@@ -484,7 +484,7 @@ pub type ObjInterpFun[A] = (
 
 ///|
 /// [ConstrInterp = GenConstr.Register(ConstrInterpObj)] (erased objects).
-let globenv_constr_interp : GenConstrRegister[ObjInterpFun[GenConstrGlb]] = GenConstrRegister::new()
+let globenv_constr_interp : GenConstrRegister[ObjInterpFun[GenConstrGlb]] = GenConstrRegister()
 
 ///|
 /// [register_constr_interp0 tag f]

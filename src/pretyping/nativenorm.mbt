@@ -772,7 +772,7 @@ fn native_norm_aux(
   nn_timing(print_timing, "Compilation", tc0, tc1)
   let t0 = nn_time()
   let inst = @nativecomp.execute_library(prefix, bytes, symbols, upds)
-  let q = @nativecomp.NQuery::new(inst)
+  let q = @nativecomp.NQuery(inst)
   let mark = q.mark()
   let t1 = nn_time()
   nn_timing(print_timing, "Evaluation", t0, t1)

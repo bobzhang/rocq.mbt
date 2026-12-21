@@ -37,7 +37,7 @@ struct XE2e {
 }
 
 ///|
-let xe2e_mem : @vernac.LibraryMemStore = @vernac.LibraryMemStore::new()
+let xe2e_mem : @vernac.LibraryMemStore = @vernac.LibraryMemStore()
 
 ///|
 /// The files written by extraction (path, contents), in writing order.

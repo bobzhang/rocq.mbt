@@ -35,7 +35,7 @@
 pub type FocusKind[A] = @clib.DynTag[A]
 
 ///|
-let focus_kind_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+let focus_kind_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// Proof.new_focus_kind

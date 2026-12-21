@@ -205,6 +205,7 @@ pub struct NQuery {
   inst : Int32
   gen : Int32
 }
+pub fn NQuery::NQuery(Int32) -> Self raise NativeError
 pub fn NQuery::accu_args(Self, Int32) -> Array[Int32] raise NativeError
 pub fn NQuery::accu_nargs(Self, Int32) -> Int32 raise NativeError
 pub fn NQuery::apply(Self, Int32, Int32) -> Int32 raise NativeError
@@ -219,7 +220,6 @@ pub fn NQuery::mk_const(Self, Int32) -> Int32 raise NativeError
 pub fn NQuery::mk_rel_accu(Self, Int32) -> Int32 raise NativeError
 pub fn NQuery::mk_rels_accu(Self, Int32, Int32) -> Array[Int32] raise NativeError
 pub fn NQuery::napply(Self, Int32, Array[Int32]) -> Int32 raise NativeError
-pub fn NQuery::new(Int32) -> Self raise NativeError
 pub fn NQuery::parray_default(Self, Int32) -> Int32 raise NativeError
 pub fn NQuery::parray_get(Self, Int32, Int32) -> Int32 raise NativeError
 pub fn NQuery::parray_length(Self, Int32) -> Int32 raise NativeError

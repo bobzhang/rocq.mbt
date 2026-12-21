@@ -964,7 +964,7 @@ pub fn parse_string(
   src : String,
   fname~ : String = "",
 ) -> Array[Node] raise CoqppError {
-  let lexer = Lexer::new(src, fname~)
+  let lexer = Lexer(src, fname~)
   let p = { lexer, buf: [], last_end: lexer.loc().loc_end, }
   p.file()
 }

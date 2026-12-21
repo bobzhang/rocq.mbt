@@ -35,9 +35,7 @@ pub(all) suberror ParseError {
 pub impl Show for ParseError
 
 // Types and methods
-pub struct EState[K, T, P] {
-  // private fields
-}
+type EState[K, T, P]
 pub fn[K, T, P] EState::empty() -> Self[K, T, P]
 
 pub struct Entry {
@@ -81,7 +79,7 @@ pub(all) struct GState[K, T, P] {
 pub struct Grammar[K, T, P, S] {
   lexer : Lexer[K, T, P, S]
 }
-pub fn[K, T, P, S] Grammar::new(Lexer[K, T, P, S]) -> Self[K, T, P, S]
+pub fn[K, T, P, S] Grammar::Grammar(Lexer[K, T, P, S]) -> Self[K, T, P, S]
 pub fn[K, T, P, S] Grammar::parsable(Self[K, T, P, S], loc? : @lib.Loc, Stream[Unit, Char]) -> Parsable[K, T, S]
 pub fn[K, T, P, S] Grammar::parsable_comments(Self[K, T, P, S], Parsable[K, T, S]) -> Array[((Int32, Int32), String)]
 pub fn[K, T, P, S] Grammar::parsable_drop_comments(Self[K, T, P, S], Parsable[K, T, S]) -> Unit
@@ -90,16 +88,12 @@ pub fn[K, T, P, S] Grammar::print(Self[K, T, P, S], flatten? : Bool, Entry, GSta
 pub fn[K, T, P, S] Grammar::rules(Self[K, T, P, S], Array[Rules[P]]) -> Symbol[P]
 pub fn[K, T, P, S] Grammar::safe_extend(Self[K, T, P, S], EState[K, T, P], Entry, ExtendStatement[P]) -> EState[K, T, P] raise GramFailure
 
-pub struct LPosition[E, A] {
-  // private fields
-}
+type LPosition[E, A]
 pub fn[E, A] LPosition::current(Self[E, A]) -> @lib.Loc
 pub fn[E, A] LPosition::next(Self[E, A]) -> @lib.Loc
 pub fn[E, A] LPosition::offset(Self[E, A]) -> Int32
 
-pub struct LStream[E, A] {
-  // private fields
-}
+type LStream[E, A]
 pub fn[E, A] LStream::count(Self[E, A]) -> Int32
 pub fn[E, A] LStream::current(Self[E, A]) -> LPosition[E, A]
 pub fn[E, A] LStream::current_loc(Self[E, A]) -> @lib.Loc
@@ -147,9 +141,7 @@ pub fn Obj::to_opt(Self) -> Self? raise
 pub fn Obj::to_str(Self) -> String raise
 pub impl Show for Obj
 
-pub struct Parsable[K, T, S] {
-  // private fields
-}
+type Parsable[K, T, S]
 pub fn[K, T, P, S] Parsable::consume(Self[K, T, S], Int32, GState[K, T, P]) -> Unit raise
 pub fn[K, T, S] Parsable::loc(Self[K, T, S]) -> @lib.Loc
 pub fn[K, T, S] Parsable::token_stream(Self[K, T, S]) -> LStream[K, T]
@@ -162,9 +154,7 @@ pub(all) enum Position {
   After(String)
 }
 
-pub struct Production[P] {
-  // private fields
-}
+type Production[P]
 pub fn[P] Production::make(Rule[P], (Array[Obj], @lib.Loc) -> Obj raise) -> Self[P]
 pub fn[P] Production::make_curried(Rule[P], Obj) -> Self[P]
 
@@ -177,15 +167,11 @@ pub fn[P] Rule::next_norec(Self[P], Symbol[P]) -> Self[P]
 pub fn[P] Rule::of_array(Array[Symbol[P]]) -> Self[P]
 pub fn[P] Rule::stop() -> Self[P]
 
-pub struct Rules[P] {
-  // private fields
-}
+type Rules[P]
 pub fn[P] Rules::make(Rule[P], (Array[Obj], @lib.Loc) -> Obj raise) -> Self[P]
 pub fn[P] Rules::make_curried(Rule[P], Obj) -> Self[P]
 
-pub struct Stream[E, A] {
-  // private fields
-}
+type Stream[E, A]
 pub fn[E, A] Stream::count(Self[E, A]) -> Int32
 pub fn[E, A] Stream::empty() -> Self[E, A]
 pub fn[E, A] Stream::from(offset? : Int32, (E) -> A?) -> Self[E, A]
@@ -229,8 +215,8 @@ pub struct Tag[A] {
   name : String
   // private fields
 }
+pub fn[A] Tag::Tag(String) -> Self[A]
 pub fn[A] Tag::inj(Self[A], A) -> Univ
-pub fn[A] Tag::new(String) -> Self[A]
 pub fn[A] Tag::of_obj(Self[A], Obj) -> A?
 pub fn[A] Tag::prj(Self[A], Univ) -> A?
 pub fn[A] Tag::to_obj(Self[A], A) -> Obj
@@ -241,9 +227,7 @@ pub(all) enum Tree[P] {
   DeadEnd
 }
 
-pub struct Univ {
-  // private fields
-}
+type Univ
 
 // Type aliases
 pub type ParserFun[K, T] = (K, LStream[K, T]) -> Result[Obj, Unit] raise

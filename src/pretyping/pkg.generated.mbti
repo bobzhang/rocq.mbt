@@ -1534,9 +1534,7 @@ pub(all) suberror UnableToUnify {
 pub(all) suberror UnsoundRenaming
 
 // Types and methods
-pub struct AbstractArgumentType[A, L] {
-  // private fields
-}
+type AbstractArgumentType[A, L]
 pub fn[A, L] AbstractArgumentType::level(Self[A, L]) -> ArgLevel
 
 pub(all) enum AbstractionRequest {
@@ -1572,16 +1570,12 @@ pub(all) enum ArgLevel {
 }
 
 #derive(Compare, Eq, Hash)
-pub struct ArgTAny {
-  // private fields
-}
+type ArgTAny
 pub fn ArgTAny::repr(Self) -> String
 pub impl @clib.VoCodec for ArgTAny
 pub impl Show for ArgTAny
 
-pub struct ArgTag[R, G, T] {
-  // private fields
-}
+type ArgTag[R, G, T]
 pub fn[R1, G1, T1, R2, G2, T2] ArgTag::eq(Self[R1, G1, T1], Self[R2, G2, T2]) -> Bool
 pub fn[R, G, T] ArgTag::repr(Self[R, G, T]) -> String
 pub fn[R, G, T] ArgTag::to_any(Self[R, G, T]) -> ArgTAny
@@ -1905,46 +1899,34 @@ pub fn[R, G] GenConstr::raw(GenConstrTag[R, G], R) -> GenConstrRaw
 pub fn[R, G] GenConstr::repr(GenConstrTag[R, G]) -> String
 
 #derive(Compare, Eq, Hash)
-pub struct GenConstrAnyTag {
-  // private fields
-}
+type GenConstrAnyTag
 pub fn GenConstrAnyTag::repr(Self) -> String
 
-pub struct GenConstrGlb {
-  // private fields
-}
+type GenConstrGlb
 pub fn[R, G] GenConstrGlb::prj(Self, GenConstrTag[R, G]) -> G?
 pub fn GenConstrGlb::tag(Self) -> GenConstrAnyTag
 pub impl @clib.VoCodec for GenConstrGlb
 
-pub struct GenConstrRaw {
-  // private fields
-}
+type GenConstrRaw
 pub fn[R, G] GenConstrRaw::prj(Self, GenConstrTag[R, G]) -> R?
 pub fn GenConstrRaw::tag(Self) -> GenConstrAnyTag
 pub impl @clib.VoCodec for GenConstrRaw
 
-pub struct GenConstrRegister[E] {
-  // private fields
-}
+type GenConstrRegister[E]
+pub fn[E] GenConstrRegister::GenConstrRegister() -> Self[E]
 pub fn[E] GenConstrRegister::find_opt(Self[E], GenConstrAnyTag) -> E?
 pub fn[E] GenConstrRegister::get(Self[E], GenConstrAnyTag) -> E
 pub fn[E] GenConstrRegister::mem(Self[E], GenConstrAnyTag) -> Bool
-pub fn[E] GenConstrRegister::new() -> Self[E]
 pub fn[E] GenConstrRegister::register(Self[E], GenConstrAnyTag, E) -> Unit
 
-pub struct GenConstrTag[R, G] {
-  // private fields
-}
+type GenConstrTag[R, G]
 pub fn[R, G] GenConstrTag::to_any(Self[R, G]) -> GenConstrAnyTag
 
-pub struct GenRegister[E] {
-  // private fields
-}
+type GenRegister[E]
+pub fn[E] GenRegister::GenRegister(String, default? : (ArgTAny) -> E?) -> Self[E]
 pub fn[E, Acc] GenRegister::fold_keys(Self[E], (ArgTAny, Acc) -> Acc, Acc) -> Acc
 pub fn[R, G, T, E] GenRegister::mem(Self[E], GenargType[R, G, T]) -> Bool
 pub fn[E] GenRegister::mem_tag(Self[E], ArgTAny) -> Bool
-pub fn[E] GenRegister::new(String, default? : (ArgTAny) -> E?) -> Self[E]
 pub fn[R, G, T, E] GenRegister::obj(Self[E], GenargType[R, G, T]) -> E
 pub fn[E] GenRegister::obj_of_tag(Self[E], ArgTAny) -> E
 pub fn[R, G, T, E] GenRegister::register0(Self[E], GenargType[R, G, T], E) -> Unit
@@ -1983,9 +1965,7 @@ pub fn[R, G, T] Genarg::wit_list(GenargType[R, G, T]) -> GenargType[@list.List[R
 pub fn[R, G, T] Genarg::wit_opt(GenargType[R, G, T]) -> GenargType[R?, G?, T?]
 pub fn[R1, G1, T1, R2, G2, T2] Genarg::wit_pair(GenargType[R1, G1, T1], GenargType[R2, G2, T2]) -> GenargType[(R1, R2), (G1, G2), (T1, T2)]
 
-pub struct GenargType[R, G, T] {
-  // private fields
-}
+type GenargType[R, G, T]
 pub fn[R, G, T] GenargType::argument_type(Self[R, G, T]) -> ArgumentType
 
 pub(all) struct Genconv {
@@ -1993,9 +1973,7 @@ pub(all) struct Genconv {
   genconv_sigma : (@kernel.ConvPb, Bool, @engine.EvarMap, @kernel.TransparentState, @kernel.Env, @engine.EvarMap, @kernel.UniverseCompare[@engine.EvarMap, Error], @kernel.Constr, @kernel.Constr) -> Result[@engine.EvarMap, Error?] raise
 }
 
-pub struct GenericArgument[L] {
-  // private fields
-}
+type GenericArgument[L]
 pub fn[L] GenericArgument::argument_type(Self[L]) -> ArgumentType
 pub fn[L] GenericArgument::view(Self[L]) -> GenArgView[L]
 pub impl[L : GenLevel] @clib.VoCodec for GenericArgument[L]
@@ -2052,9 +2030,7 @@ pub(all) enum GlobConstrR {
 }
 pub impl @clib.VoCodec for GlobConstrR
 
-pub struct GlobEnv {
-  // private fields
-}
+type GlobEnv
 pub fn GlobEnv::env(Self) -> @kernel.Env
 pub fn GlobEnv::hide_variable(Self, String) -> Self
 pub fn GlobEnv::interp_glob_genarg(loc? : @lib.Loc, poly~ : @engine.PolyFlags, Self, @engine.EvarMap, @kernel.Constr?, GenConstrGlb) -> (@kernel.Judgment, @engine.EvarMap) raise
@@ -2312,9 +2288,7 @@ pub(all) struct LtacVarMap {
   ltac_genargs : @sorted_map.SortedMap[String, Val]
 }
 
-pub struct MatchingContext {
-  // private fields
-}
+type MatchingContext
 
 pub(all) struct MatchingResult {
   m_sub : (@sorted_map.SortedMap[String, String], @sorted_map.SortedMap[String, @kernel.Constr])
@@ -2349,9 +2323,7 @@ pub(all) enum OccurrenceSelection {
 }
 
 #derive(Eq, @debug.Debug)
-pub struct OccurrencesCount {
-  // private fields
-}
+type OccurrencesCount
 
 #derive(Eq, @debug.Debug)
 pub(all) enum OccurrencesGen[A] {
@@ -2619,9 +2591,7 @@ pub(all) struct StructureProjection {
 }
 pub impl @clib.VoCodec for StructureProjection
 
-pub struct SubtermCache {
-  // private fields
-}
+type SubtermCache
 
 pub enum TLevel {
 }
@@ -2743,18 +2713,14 @@ pub(all) enum UseTypeclasses {
   UseTC
 }
 
-pub struct Val {
-  // private fields
-}
+type Val
 pub fn[A] Val::has_typ(Self, ValTyp[A]) -> Bool
 pub fn[A] Val::make(ValTyp[A], A) -> Self
 pub fn[A] Val::prj(Self, ValTyp[A]) -> A?
 pub fn Val::typ_id(Self) -> Int32
 pub fn Val::typ_repr(Self) -> String
 
-pub struct ValTag[A] {
-  // private fields
-}
+type ValTag[A]
 pub fn[A] ValTag::repr(Self[A]) -> ValTagRepr
 
 #derive(Eq, @debug.Debug)
@@ -2766,9 +2732,7 @@ pub(all) enum ValTagRepr {
   VAny
 }
 
-pub struct ValTyp[A] {
-  // private fields
-}
+type ValTyp[A]
 pub fn[A] ValTyp::id(Self[A]) -> Int32
 pub fn[A] ValTyp::repr(Self[A]) -> String
 

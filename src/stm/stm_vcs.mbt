@@ -223,7 +223,7 @@ priv struct Backup {
 
 ///|
 /// [DynBlockData]
-let dyn_block_data : @clib.DynRegistry = @clib.DynRegistry::new()
+let dyn_block_data : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// [static_block_declaration]: a proof block. Example of document:

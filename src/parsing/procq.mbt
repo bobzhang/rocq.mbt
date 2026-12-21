@@ -84,7 +84,7 @@ pub type TokStream = @gramlib.LStream[KeywordState, Tok]
 
 ///|
 /// The grammar ([Grammar.GMake (CLexer.Lexer)]).
-let grammar : @gramlib.Grammar[KeywordState, Tok, TokPattern, LexerState] = @gramlib.Grammar::new(
+let grammar : @gramlib.Grammar[KeywordState, Tok, TokPattern, LexerState] = @gramlib.Grammar(
   CLexer::lexer(),
 )
 
@@ -114,7 +114,7 @@ fn[T] codec_of_tag(tag : @gramlib.Tag[T]) -> Codec[T] {
 
 ///|
 fn[T] fresh_codec(name : String) -> Codec[T] {
-  codec_of_tag(@gramlib.Tag::new(name))
+  codec_of_tag(@gramlib.Tag(name))
 }
 
 ///|
@@ -430,15 +430,15 @@ pub fn[S, T] Procq::level_of_nonterm(s : Symbol[S, T]) -> String? {
 
 ///|
 /// The registry of [GrammarCommand] ([Dyn.Make ()]).
-let grammar_command_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+let grammar_command_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// The registry of [EntryCommand] ([Dyn.Make ()]).
-let entry_command_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+let entry_command_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// The registry of the fields of [GramState] ([Store.Make ()]).
-let gram_state_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+let gram_state_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 fn[A] dyn_create(registry : @clib.DynRegistry, s : String) -> @clib.DynTag[A] {

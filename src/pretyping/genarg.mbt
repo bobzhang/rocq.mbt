@@ -95,12 +95,12 @@ pub enum Genarg {}
 
 ///|
 /// The registry of base generic types ([ArgT.DYN]).
-let argt_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+let argt_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// Registry of the per-level dynamic tags of base generic types (their names
 /// are the tag name suffixed with the level, so they never clash).
-let argt_level_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+let argt_level_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// Untyped base tag ([ArgT.any]).
@@ -804,7 +804,7 @@ struct GenRegister[E] {
 
 ///|
 /// Create a registry; [name] is [M.name] and [default] is [M.default].
-pub fn[E] GenRegister::new(
+pub fn[E] GenRegister::GenRegister(
   name : String,
   default~ : (ArgTAny) -> E? = _ => None,
 ) -> GenRegister[E] {
@@ -891,9 +891,7 @@ pub fn[E, Acc] GenRegister::fold_keys(
 /// arguments are stored in compiled libraries (e.g. in the glob tactics of
 /// Ltac definitions); [create_arg] registers the codecs of the raw and glob
 /// levels (interpreted values are never stored).
-let genarg_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs::new(
-  "generic argument",
-)
+let genarg_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs("generic argument")
 
 ///|
 pub impl @clib.VoCodec for ArgTAny with fn vo_encode(self, w) {

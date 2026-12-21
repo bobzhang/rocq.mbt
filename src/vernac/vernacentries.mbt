@@ -154,7 +154,7 @@ pub(all) struct DefAttributes {
 /// declaration hooks (registered with [register], enabled with [activate]).
 let ve_def_attributes_observer : @library.Observable[
   Attribute[@list.List[DeclareHook]],
-] = @library.Observable::new(
+] = @library.Observable(
   stage=Interp,
   is_local=false,
   name="Definition attribute",

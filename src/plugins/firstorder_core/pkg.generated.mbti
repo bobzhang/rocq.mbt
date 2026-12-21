@@ -78,9 +78,7 @@ pub fn wrap(flags~ : Flags, Int32, Bool, (Sequent) -> @engine.BackState[Unit, @e
 // Errors
 
 // Types and methods
-pub struct Atom {
-  // private fields
-}
+type Atom
 
 pub(all) struct Atoms {
   positive : @list.List[Atom]
@@ -90,7 +88,7 @@ pub(all) struct Atoms {
 pub struct Flags {
   reds : @kernel.Reds
 }
-pub fn Flags::new(@kernel.Reds) -> Self
+pub fn Flags::Flags(@kernel.Reds) -> Self
 
 pub struct Formula {
   id : Identifier
@@ -99,9 +97,7 @@ pub struct Formula {
   atoms : Atoms
 }
 
-pub struct FormulaEnv {
-  // private fields
-}
+type FormulaEnv
 pub fn FormulaEnv::empty() -> Self
 
 pub enum Identifier {
@@ -114,9 +110,7 @@ pub(all) enum Instance {
   Phantom(@kernel.Constr)
 }
 
-pub struct Item {
-  // private fields
-}
+type Item
 pub fn Item::is_ground(Self) -> Bool
 pub fn Item::repr(Self) -> (Int32, @kernel.Constr)
 pub impl Compare for Item
@@ -155,9 +149,7 @@ pub(all) enum RightPattern {
   Rexists(Int32, @kernel.Constr, Bool)
 }
 
-pub struct Sequent {
-  // private fields
-}
+type Sequent
 pub fn Sequent::add_concl(Self, flags~ : Flags, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> Self raise
 pub fn Sequent::add_formula(Self, flags~ : Flags, hint~ : Bool, @kernel.Env, @engine.EvarMap, @kernel.GlobRef, @kernel.Constr) -> Self raise
 pub fn Sequent::deepen(Self) -> Self
@@ -184,9 +176,7 @@ pub(all) enum Sum[A, B] {
   Right(B)
 }
 
-pub struct Uid {
-  // private fields
-}
+type Uid
 
 // Type aliases
 pub type Counter = (Bool) -> Int32

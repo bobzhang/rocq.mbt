@@ -83,7 +83,7 @@ pub impl Show for Tok with fn output(self, logger) {
 
 ///|
 /// The tag used to inject [NumTok.Unsigned.t] values into [@gramlib.Obj].
-let number_tag : @gramlib.Tag[@interp.NumUnsigned] = @gramlib.Tag::new(
+let number_tag : @gramlib.Tag[@interp.NumUnsigned] = @gramlib.Tag(
   "NumTok.Unsigned.t",
 )
 

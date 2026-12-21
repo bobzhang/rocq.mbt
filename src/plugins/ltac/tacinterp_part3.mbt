@@ -27,7 +27,7 @@ type TinterpErasedInterp = (InterpSign, @pretyping.GlobGenericArgument) -> Ftact
 ///|
 /// [Register(InterpObj)] ([InterpObj.name = "interp"], in the anomalies
 /// of the registry)
-let tinterp_interp_register : @pretyping.GenRegister[TinterpErasedInterp] = @pretyping.GenRegister::new(
+let tinterp_interp_register : @pretyping.GenRegister[TinterpErasedInterp] = @pretyping.GenRegister(
   "interp",
 )
 

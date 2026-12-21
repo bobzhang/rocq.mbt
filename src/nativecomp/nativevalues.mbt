@@ -20,7 +20,7 @@ pub struct NQuery {
 ///|
 /// The query of the results of the module instance [_inst] (the values of
 /// all the modules live in the handle table of the runtime module).
-pub fn NQuery::new(_inst : Int32) -> NQuery raise NativeError {
+pub fn NQuery::NQuery(_inst : Int32) -> NQuery raise NativeError {
   {
     runner: get_runner(),
     inst: runtime_instance(),

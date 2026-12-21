@@ -219,7 +219,7 @@ pub struct Grammar[K, T, P, S] {
 }
 
 ///|
-pub fn[K, T, P, S] Grammar::new(
+pub fn[K, T, P, S] Grammar::Grammar(
   lexer : Lexer[K, T, P, S],
 ) -> Grammar[K, T, P, S] {
   { lexer, }

@@ -144,10 +144,7 @@ test "vernac_control: Succeed" {
 ///|
 test "vernac_control: with_local_state captures the transient state" {
   let st = Ref(0)
-  let wls : @vernac.WithLocalState[Unit, Int32] = @vernac.WithLocalState::new((
-    _,
-    f,
-  ) => {
+  let wls : @vernac.WithLocalState[Unit, Int32] = @vernac.WithLocalState((_, f) => {
     let saved = st.val
     f()
     let transient = st.val

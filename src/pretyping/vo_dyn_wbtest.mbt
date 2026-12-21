@@ -91,7 +91,7 @@ test "generic arguments: payloads of another level or type are rejected" {
     Some(@list.List([1, 2])),
   )
   // a negative list length
-  let w = @clib.VoWriter::new()
+  let w = @clib.VoWriter()
   @clib.vo_encode(ListArgType(ExtraArgType(vdt_wit_a.tag.unwrap().any)), w)
   w.tag(1)
   w.uvarint(-1)

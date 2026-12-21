@@ -75,7 +75,7 @@ test "summary: local refs and marshalling" {
 
 ///|
 test "summary: observables" {
-  let obs : @library.Observable[Int32] = @library.Observable::new(
+  let obs : @library.Observable[Int32] = @library.Observable(
     stage=Interp,
     is_local=false,
     name="test-summary-observers",

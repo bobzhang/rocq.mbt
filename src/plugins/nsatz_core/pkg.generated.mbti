@@ -83,9 +83,7 @@ pub(all) struct Metadata {
 }
 
 #derive(Eq, Hash)
-pub struct Monomial {
-  // private fields
-}
+type Monomial
 pub fn Monomial::compare_mon(Self, Self) -> Int32
 pub fn Monomial::const_mon(Int32) -> Self
 pub fn Monomial::deg(Self) -> Int32

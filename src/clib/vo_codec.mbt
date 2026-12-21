@@ -51,7 +51,7 @@ struct VoWriter {
 }
 
 ///|
-pub fn VoWriter::new() -> VoWriter {
+pub fn VoWriter::VoWriter() -> VoWriter {
   {
     buf: [],
     shared: {
@@ -280,7 +280,7 @@ fn VoReader::raw_string(self : VoReader) -> String raise VoDecodeError {
 
 ///|
 /// The reader of a segment written by [VoWriter::contents].
-pub fn VoReader::new(data : Bytes) -> VoReader raise VoDecodeError {
+pub fn VoReader::VoReader(data : Bytes) -> VoReader raise VoDecodeError {
   let r : VoReader = {
     shared: { data, strings: [], tables: Map([]), ext: Map([]), },
     pos: 0,
@@ -437,7 +437,7 @@ pub fn[T] vo_bad_tag(ty : String, n : Int32) -> T raise VoDecodeError {
 
 ///|
 /// The registry of the [Dyn] tags of [VoWriter::ext] / [VoReader::ext].
-pub let vo_ext_registry : DynRegistry = DynRegistry::new()
+pub let vo_ext_registry : DynRegistry = DynRegistry()
 
 // ---------------------------------------------------------------------------
 // The trait
@@ -462,7 +462,7 @@ pub fn[T : VoCodec] vo_decode(r : VoReader) -> T raise VoDecodeError {
 ///|
 /// Encode a value as a whole segment.
 pub fn[T : VoCodec] vo_to_bytes(x : T) -> Bytes {
-  let w = VoWriter::new()
+  let w = VoWriter()
   VoCodec::vo_encode(x, w)
   w.contents()
 }
@@ -470,7 +470,7 @@ pub fn[T : VoCodec] vo_to_bytes(x : T) -> Bytes {
 ///|
 /// Decode a whole segment.
 pub fn[T : VoCodec] vo_of_bytes(b : Bytes) -> T raise VoDecodeError {
-  let r = VoReader::new(b)
+  let r = VoReader(b)
   let v = vo_decode(r)
   if !r.at_end() {
     raise VoDecodeError("trailing data in segment")
@@ -865,7 +865,7 @@ struct VoSharedTable[T] {
 let vo_shared_recent : Int32 = 16
 
 ///|
-pub fn[T] VoSharedTable::new(name : String) -> VoSharedTable[T] {
+pub fn[T] VoSharedTable::VoSharedTable(name : String) -> VoSharedTable[T] {
   {
     name,
     out_tag: vo_ext_registry.create("shared.out." + name) catch {
@@ -952,7 +952,7 @@ struct VoDynCodecs {
 }
 
 ///|
-pub fn VoDynCodecs::new(what : String) -> VoDynCodecs {
+pub fn VoDynCodecs::VoDynCodecs(what : String) -> VoDynCodecs {
   { what, enc: Map([]), dec: Map([]), }
 }
 

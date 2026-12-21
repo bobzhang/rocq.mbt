@@ -132,11 +132,9 @@ pub(all) struct LexPos {
   cnum : Int32
 }
 
-pub struct Lexer {
-  // private fields
-}
+type Lexer
+pub fn Lexer::Lexer(String, fname? : String) -> Self
 pub fn Lexer::loc(Self) -> Loc
-pub fn Lexer::new(String, fname? : String) -> Self
 pub fn Lexer::token(Self) -> Token raise CoqppError
 
 #derive(Eq, @debug.Debug)

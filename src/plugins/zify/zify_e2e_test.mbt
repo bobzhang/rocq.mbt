@@ -61,7 +61,7 @@ fn ze2e_loc(loc : @lib.Loc?, start : Int32) -> String {
 ///|
 /// The store of the compiled libraries; the directory "/lib" holds its
 /// files.
-let ze2e_mem : @vernac.LibraryMemStore = @vernac.LibraryMemStore::new()
+let ze2e_mem : @vernac.LibraryMemStore = @vernac.LibraryMemStore()
 
 ///|
 let ze2e_lib_files : Array[String] = []

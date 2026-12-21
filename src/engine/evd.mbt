@@ -311,7 +311,7 @@ pub fn abstraction_abstract_last(
 // Store ---------------------------------------------------------------------
 
 ///|
-let store_registry : @clib.DynRegistry = @clib.DynRegistry::new()
+let store_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// Evd.Store.field

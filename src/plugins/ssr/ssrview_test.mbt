@@ -59,9 +59,9 @@ test "AdaptorDb: declare and get" {
 ///|
 test "AdaptorKind: VoCodec round trip" {
   for k in [@ssr.Forward, @ssr.Backward, @ssr.Equivalence] {
-    let w = @clib.VoWriter::new()
+    let w = @clib.VoWriter()
     @clib.vo_encode(Some(k), w)
-    let r = @clib.VoReader::new(w.contents())
+    let r = @clib.VoReader(w.contents())
     let k2 : @ssr.AdaptorKind? = @clib.vo_decode(r)
     assert_true(k2 == Some(k))
   }
