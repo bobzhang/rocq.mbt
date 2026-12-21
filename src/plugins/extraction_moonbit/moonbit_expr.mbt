@@ -318,6 +318,238 @@ fn mb_block(ind : Int32, stmts : Array[String], last : String) -> String {
   buf.to_string()
 }
 
+// Evaluation order.
+//
+// OCaml's native compiler (checked with ocamlopt 5.3, without flambda)
+// evaluates the arguments of an application right to left and the
+// function last; when the function is known and over-applied, all the
+// arguments before the first call; a partial application evaluates its
+// arguments and builds a closure; [(fun x y -> b) e1 e2] is evaluated
+// right to left too. The arguments of a constructor (also [lazy (C (a,
+// b))], inside the lazy value), the components of a tuple, the fields of a
+// record (in the order of the declaration of the type, the order in which
+// extraction prints them), the elements of an array literal: right to
+// left. [let x = e1 in e2], [let (x, y) = e in ..] and the scrutinee of a
+// [match] are evaluated first, the operands of [&&] and [||] left to right
+// (lazily). One exception: a [match] whose scrutinee is a tuple
+// expression, [match (e1, e2) with], evaluates [e1] first (the tuple is
+// not built); extraction prints a [match] with a single branch as [let
+// (x, y) = (e1, e2) in], which is right to left.
+//
+// MoonBit evaluates everything left to right, the function first, and a
+// curried call [f(a)(b)] calls [f(a)] before it evaluates [b]. Extracted
+// code calls foreign functions with side effects (the fresh variables and
+// the oracles of Jasmin's compiler), so the printers bind the components
+// that are not syntactically effect-free ([mb_pure]) to variables with
+// [let], right to left, before the application or the construction,
+// whenever MoonBit's order could differ from OCaml's: when two of them are
+// effectful, or, in an application, when one argument is and the function
+// is effectful too or the argument is evaluated after a call (a curried or
+// over-applied call). Otherwise the code is printed as before.
+
+///|
+/// The bound on the depth of the terms that [mb_pure] examines (beyond, a
+/// term is taken as effectful).
+const MB_PURE_FUEL : Int32 = 8
+
+///|
+/// Is the custom constant [r], inlined, an operator of [mb_infix_op] ([&&],
+/// [||]: lazy, left to right, like OCaml's)?
+fn mb_glob_infix(r : @extraction.Global) -> Bool {
+  if !@extraction.is_inline_custom(r) {
+    return false
+  }
+  let s = @extraction.find_custom(r) catch { _ => return false }
+  mb_infix_op(s) is Some(_)
+}
+
+///|
+/// Is a reference to the constant [r] effect-free? Only an inlined custom
+/// constant that is not a function may not be: its text is evaluated at
+/// each use, as in OCaml. (A constant printed as a thunk is recomputed at
+/// each use, which OCaml does not do; its computation is taken as pure.)
+fn mb_glob_pure(r : @extraction.Global) -> Bool {
+  if !@extraction.is_inline_custom(r) {
+    return true
+  }
+  if mb_ginfo.val.get(r) is Some(i) && i.arity > 0 {
+    return true
+  }
+  let s = @extraction.find_custom(r) catch { _ => return true }
+  let s = s.trim(chars=" ").to_owned()
+  mb_is_path(s) || mb_is_literal(s) || s.has_prefix("fn") || s.has_prefix("(fn")
+}
+
+///|
+/// Is [f] applied to [n] arguments a partial application of a known
+/// function (a closure is built, no call), or a lazy Boolean operator?
+fn mb_partial_app(f : @extraction.MlAst, n : Int32) -> Bool {
+  match f {
+    MLglob(r) =>
+      match mb_ginfo.val.get(r) {
+        Some(i) if !i.thunk && i.arity > n => true
+        _ => n == 2 && mb_glob_infix(r)
+      }
+    MLmagic(f) => mb_partial_app(f, n)
+    _ => false
+  }
+}
+
+///|
+/// Is [t] syntactically effect-free: does evaluating it call no function
+/// (but to build a closure)? [MLexn] and [MLaxiom] count as effect-free:
+/// they stop the program (and a [let] of [abort(..)] would have no type).
+fn mb_pure(t : @extraction.MlAst, fuel : Int32) -> Bool {
+  if fuel <= 0 {
+    return false
+  }
+  let pure = x => mb_pure(x, fuel - 1)
+  match t {
+    MLrel(_)
+    | MLlam(_)
+    | MLfix(_)
+    | MLdummy(_)
+    | MLuint(_)
+    | MLfloat(_)
+    | MLstring(_)
+    | MLexn(_)
+    | MLaxiom(_) => true
+    MLglob(r) => mb_glob_pure(r)
+    MLmagic(a) => mb_pure(a, fuel)
+    MLcons(_, _, a) | MLtuple(a) => a.iter().all(pure)
+    MLletin(_, a1, a2) => pure(a1) && pure(a2)
+    MLcase(_, e, pv) => pure(e) && pv.iter().all(br => pure(br.2))
+    MLparray(t, d) => t.iter().all(pure) && pure(d)
+    MLapp(f, a) => mb_partial_app(f, a.length()) && a.iter().all(pure)
+  }
+}
+
+///|
+/// Is the printed argument [s] a variable or a literal?
+fn mb_trivial(s : String) -> Bool {
+  mb_is_path(s) || mb_is_literal(s)
+}
+
+///|
+/// The number of the first arguments of an application of [f] to [n]
+/// arguments that MoonBit evaluates before the first call: those of the
+/// first call of a known function (all of them when it is partially
+/// applied), one for a curried call.
+fn mb_first_group(
+  la : LocalAr,
+  env : @extraction.Env,
+  f : @extraction.MlAst,
+  n : Int32,
+) -> Int32 {
+  let k = match f {
+    MLglob(r) =>
+      match mb_ginfo.val.get(r) {
+        Some(i) if !i.thunk => i.arity
+        _ => 0
+      }
+    MLrel(i) =>
+      match la.get(@extraction.get_db_name(i, env)) {
+        Some(k) => k
+        None => 0
+      }
+    MLfix(i, _, defs) => @extraction.collect_lams(defs[i]).0.length()
+    MLmagic(f) => return mb_first_group(la, env, f, n)
+    _ => 0
+  }
+  if k <= 0 {
+    1
+  } else if n < k {
+    n
+  } else {
+    k
+  }
+}
+
+///|
+/// Must the effectful arguments of an application of [f] ([impure]: for
+/// each argument, those of the term then those passed by an enclosing
+/// application) be bound first, right to left, to follow OCaml's order?
+fn mb_app_reorder(
+  la : LocalAr,
+  env : @extraction.Env,
+  f : @extraction.MlAst,
+  impure : Array[Bool],
+) -> Bool {
+  let mut h = f
+  while h is MLmagic(x) {
+    h = x
+  }
+  if h is MLglob(r) && mb_glob_infix(r) {
+    return false
+  }
+  let cnt = impure.filter(x => x).length()
+  if cnt == 0 {
+    return false
+  }
+  if cnt >= 2 || !mb_pure(f, MB_PURE_FUEL) {
+    return true
+  }
+  let g = mb_first_group(la, env, f, impure.length())
+  for i in g..<impure.length() {
+    if impure[i] {
+      return true
+    }
+  }
+  false
+}
+
+///|
+/// Bind the printed components [pa] for which [impure] holds to fresh
+/// variables, right to left (OCaml's order): the [let]s, [pa] updated.
+fn mb_bind_rtl(
+  c : Ctx,
+  univ : Bool,
+  pa : Array[String],
+  impure : Array[Bool],
+) -> Array[String] {
+  let binds = []
+  for i = pa.length() - 1; i >= 0; i = i - 1 {
+    if impure[i] {
+      let x = c.fresh("a")
+      binds.push(
+        "let " + x + (if univ { " : RocqObj" } else { "" }) + " = " + pa[i],
+      )
+      pa[i] = x
+    }
+  }
+  binds
+}
+
+///|
+/// The components of [l] that are not effect-free, if two of them are
+/// (they must then be bound right to left; [None]: print as usual).
+fn mb_impure_comps(l : Array[@extraction.MlAst]) -> Array[Bool]? {
+  let impure = l.map(x => !mb_pure(x, MB_PURE_FUEL))
+  if impure.filter(x => x).length() >= 2 {
+    Some(impure)
+  } else {
+    None
+  }
+}
+
+///|
+/// Is [e], the scrutinee of a [match] with the branches [pv], printed by
+/// OCaml's extraction as a tuple expression after [match] (several
+/// branches, not an [if]), which OCaml evaluates left to right?
+fn mb_lr_scrutinee(
+  e : @extraction.MlAst,
+  pv : Array[@extraction.MlBranch],
+) -> Bool {
+  if pv.length() < 2 || mb_is_ifthenelse(pv) {
+    return false
+  }
+  match e {
+    MLtuple(_) => true
+    MLcons(_, r, _) => mb_custom_ctor_of(r) is Some("")
+    _ => false
+  }
+}
+
 // The typed printer.
 
 ///|
@@ -352,7 +584,16 @@ fn mb_texpr(
       }
     }
     MLapp(f, a) => {
-      let stl = a.map(x => mb_texpr(c, env, la, ind, x, [])).to_array()
+      let a = a.to_array()
+      let impure = a.map(x => !mb_pure(x, MB_PURE_FUEL)) +
+        args.map(s => !mb_trivial(s))
+      if mb_app_reorder(la, env, f, impure) {
+        // OCaml's order (see "Evaluation order")
+        let pa = a.map(x => mb_texpr(c, env, la, ind + 2, x, [])) + args
+        let binds = mb_bind_rtl(c, false, pa, impure)
+        return mb_block(ind, binds, mb_texpr(c, env, la, ind + 2, f, pa))
+      }
+      let stl = a.map(x => mb_texpr(c, env, la, ind, x, []))
       mb_texpr(c, env, la, ind, f, stl + args)
     }
     MLlam(_) => {
@@ -392,7 +633,7 @@ fn mb_texpr(
       mb_app(mb_block(ind, ["let " + x + " = " + p1], p2), args[:])
     }
     MLglob(r) => mb_tglob(c, r, args)
-    MLcons(_, r, a) => {
+    MLcons(_) => {
       if args.length() > 0 {
         abort("MoonBit.pp_expr: assert (List.is_empty args)")
       }
@@ -410,13 +651,9 @@ fn mb_texpr(
           |> String::from_array,
         )
       }
-      let pa = a.map(x => mb_texpr(c, env, la, ind, x, [])).to_array()
-      mb_tcons(c, r, pa)
+      mb_ttuple(c, env, la, ind, t, false)
     }
-    MLtuple(l) => {
-      let pa = l.map(x => mb_texpr(c, env, la, ind, x, [])).to_array()
-      mb_app("(" + pa.join(", ") + ")", args[:])
-    }
+    MLtuple(_) => mb_app(mb_ttuple(c, env, la, ind, t, false), args[:])
     MLcase(typ, e, pv) => mb_app(mb_tcase(c, env, la, ind, typ, e, pv), args[:])
     MLfix(i, ids, defs) => mb_fix(c, false, env, la, ind, i, ids, defs, args)
     MLexn(s) => mb_abort(s)
@@ -426,10 +663,61 @@ fn mb_texpr(
     MLuint(i) => i.to_string() + "L"
     MLfloat(f) => mb_float_lit(f)
     MLstring(s) => mb_bytes_lit(s)
-    MLparray(t, d) => {
-      let pa = t.map(x => mb_texpr(c, env, la, ind, x, []))
-      let pd = mb_texpr(c, env, la, ind, d, [])
-      "rocq_parray_of_array([" + pa.join(", ") + "], " + pd + ")"
+    MLparray(t, d) =>
+      // OCaml: [ExtrNative.of_array [|t1; ..|] d], right to left
+      match mb_impure_comps(t + [d]) {
+        Some(impure) => {
+          let pa = (t + [d]).map(x => mb_texpr(c, env, la, ind + 2, x, []))
+          let binds = mb_bind_rtl(c, false, pa, impure)
+          let pd = pa.pop().unwrap()
+          mb_block(
+            ind,
+            binds,
+            "rocq_parray_of_array([" + pa.join(", ") + "], " + pd + ")",
+          )
+        }
+        None => {
+          let pa = t.map(x => mb_texpr(c, env, la, ind, x, []))
+          let pd = mb_texpr(c, env, la, ind, d, [])
+          "rocq_parray_of_array([" + pa.join(", ") + "], " + pd + ")"
+        }
+      }
+  }
+}
+
+///|
+/// A constructor application ([MLcons], not a native character or string)
+/// or a tuple ([MLtuple]) in typed code. Its components are evaluated in
+/// OCaml's order (see "Evaluation order"), right to left, but with [lr]
+/// (the scrutinee of a [match], see [mb_lr_scrutinee]).
+fn mb_ttuple(
+  c : Ctx,
+  env : @extraction.Env,
+  la : LocalAr,
+  ind : Int32,
+  t : @extraction.MlAst,
+  lr : Bool,
+) -> String raise {
+  let l = match t {
+    MLcons(_, _, l) | MLtuple(l) => l.to_array()
+    _ => abort("mb_ttuple")
+  }
+  let (pa, binds) = match (lr, mb_impure_comps(l)) {
+    (false, Some(impure)) => {
+      let pa = l.map(x => mb_texpr(c, env, la, ind + 2, x, []))
+      (pa, mb_bind_rtl(c, false, pa, impure))
+    }
+    _ => (l.map(x => mb_texpr(c, env, la, ind, x, [])), [])
+  }
+  match t {
+    MLcons(_, r, _) => mb_tcons(c, r, pa, binds, ind)
+    _ => {
+      let v = "(" + pa.join(", ") + ")"
+      if binds.is_empty() {
+        v
+      } else {
+        mb_block(ind, binds, v)
+      }
     }
   }
 }
@@ -518,15 +806,24 @@ fn mb_tglob(
 }
 
 ///|
-/// A constructor application in typed code.
+/// A constructor application in typed code, after the [let]s [binds] of
+/// its arguments (inside the lazy value of a coinductive type, as OCaml's
+/// [lazy (C (a, b))]).
 fn mb_tcons(
   c : Ctx,
   r : @extraction.Global,
   pa : Array[String],
+  binds : Array[String],
+  ind : Int32,
 ) -> String raise {
   let pa = mb_fit_args(c, r, pa)
+  let with_binds = v => if binds.is_empty() {
+    v
+  } else {
+    mb_block(ind, binds, v)
+  }
   match mb_custom_ctor_of(r) {
-    Some(s) => return mb_custom_ctor(s, pa)
+    Some(s) => return with_binds(mb_custom_ctor(s, pa))
     None => ()
   }
   let indr = mb_ind_of_ctor(r).unwrap()
@@ -543,6 +840,7 @@ fn mb_tcons(
       }
     }
   }
+  let v = with_binds(v)
   if mb_is_coind(c, indr) {
     "RocqLazy::make(fn() { " + v + " })"
   } else {
@@ -632,7 +930,11 @@ fn mb_tcase(
       mb_nl(ind) +
       ")"
   }
-  let head = mb_texpr(c, env, la, ind, e, [])
+  let head = if mb_lr_scrutinee(e, pv) {
+    mb_ttuple(c, env, la, ind, e, true)
+  } else {
+    mb_texpr(c, env, la, ind, e, [])
+  }
   // a coinductive scrutinee is forced; a variable pattern binds the lazy
   // value itself
   let coind = mb_is_coind_type(c, typ)
@@ -791,7 +1093,16 @@ fn mb_uexpr(
       }
     }
     MLapp(f, a) => {
-      let stl = a.map(x => mb_uexpr(c, env, la, ind, x, [])).to_array()
+      let a = a.to_array()
+      let impure = a.map(x => !mb_pure(x, MB_PURE_FUEL)) +
+        args.map(s => !mb_trivial(s))
+      if mb_app_reorder(la, env, f, impure) {
+        // OCaml's order (see "Evaluation order")
+        let pa = a.map(x => mb_uexpr(c, env, la, ind + 2, x, [])) + args
+        let binds = mb_bind_rtl(c, true, pa, impure)
+        return mb_block(ind, binds, mb_uexpr(c, env, la, ind + 2, f, pa))
+      }
+      let stl = a.map(x => mb_uexpr(c, env, la, ind, x, []))
       mb_uexpr(c, env, la, ind, f, stl + args)
     }
     MLlam(_) => {
@@ -828,7 +1139,7 @@ fn mb_uexpr(
       mb_uapp(mb_block(ind, ["let " + x + " : RocqObj = " + p1], p2), args[:])
     }
     MLglob(r) => mb_uglob(c, r, args)
-    MLcons(_, r, a) => {
+    MLcons(_) => {
       if @extraction.is_native_char(t) || @extraction.is_native_string(t) {
         let v = mb_texpr(c, env, la, ind, t, [])
         return if @extraction.is_native_char(t) {
@@ -837,13 +1148,9 @@ fn mb_uexpr(
           "RocqObj::S(" + v + ")"
         }
       }
-      let pa = a.map(x => mb_uexpr(c, env, la, ind, x, [])).to_array()
-      mb_uapp(mb_ucons(c, r, pa), args[:])
+      mb_uapp(mb_utuple(c, env, la, ind, t, false), args[:])
     }
-    MLtuple(l) => {
-      let pa = l.map(x => mb_uexpr(c, env, la, ind, x, [])).to_array()
-      mb_uapp("RocqObj::Tup([" + pa.join(", ") + "])", args[:])
-    }
+    MLtuple(_) => mb_uapp(mb_utuple(c, env, la, ind, t, false), args[:])
     MLcase(typ, e, pv) =>
       mb_uapp(mb_ucase(c, env, la, ind, typ, e, pv), args[:])
     MLfix(i, ids, defs) => mb_fix(c, true, env, la, ind, i, ids, defs, args)
@@ -854,10 +1161,66 @@ fn mb_uexpr(
     MLuint(i) => "RocqObj::L(" + i.to_string() + "L)"
     MLfloat(f) => "RocqObj::D(" + mb_float_lit(f) + ")"
     MLstring(s) => "RocqObj::By(" + mb_bytes_lit(s) + ")"
-    MLparray(t, d) => {
-      let pa = t.map(x => mb_uexpr(c, env, la, ind, x, []))
-      let pd = mb_uexpr(c, env, la, ind, d, [])
-      "RocqObj::PA(rocq_parray_of_array([" + pa.join(", ") + "], " + pd + "))"
+    MLparray(t, d) =>
+      // OCaml: [ExtrNative.of_array [|t1; ..|] d], right to left
+      match mb_impure_comps(t + [d]) {
+        Some(impure) => {
+          let pa = (t + [d]).map(x => mb_uexpr(c, env, la, ind + 2, x, []))
+          let binds = mb_bind_rtl(c, true, pa, impure)
+          let pd = pa.pop().unwrap()
+          mb_block(
+            ind,
+            binds,
+            "RocqObj::PA(rocq_parray_of_array([" +
+            pa.join(", ") +
+            "], " +
+            pd +
+            "))",
+          )
+        }
+        None => {
+          let pa = t.map(x => mb_uexpr(c, env, la, ind, x, []))
+          let pd = mb_uexpr(c, env, la, ind, d, [])
+          "RocqObj::PA(rocq_parray_of_array([" +
+          pa.join(", ") +
+          "], " +
+          pd +
+          "))"
+        }
+      }
+  }
+}
+
+///|
+/// [mb_ttuple] in universal code.
+fn mb_utuple(
+  c : Ctx,
+  env : @extraction.Env,
+  la : LocalAr,
+  ind : Int32,
+  t : @extraction.MlAst,
+  lr : Bool,
+) -> String raise {
+  let l = match t {
+    MLcons(_, _, l) | MLtuple(l) => l.to_array()
+    _ => abort("mb_utuple")
+  }
+  let (pa, binds) = match (lr, mb_impure_comps(l)) {
+    (false, Some(impure)) => {
+      let pa = l.map(x => mb_uexpr(c, env, la, ind + 2, x, []))
+      (pa, mb_bind_rtl(c, true, pa, impure))
+    }
+    _ => (l.map(x => mb_uexpr(c, env, la, ind, x, [])), [])
+  }
+  match t {
+    MLcons(_, r, _) => mb_ucons(c, r, pa, binds, ind)
+    _ => {
+      let v = "RocqObj::Tup([" + pa.join(", ") + "])"
+      if binds.is_empty() {
+        v
+      } else {
+        mb_block(ind, binds, v)
+      }
     }
   }
 }
@@ -958,28 +1321,36 @@ fn mb_ctor_tag(r : @extraction.Global) -> Int32 {
 }
 
 ///|
-/// A constructor application in universal code.
+/// A constructor application in universal code, after the [let]s [binds]
+/// of its arguments (see [mb_tcons]).
 fn mb_ucons(
   c : Ctx,
   r : @extraction.Global,
   pa : Array[String],
+  binds : Array[String],
+  ind : Int32,
 ) -> String raise {
   let pa = mb_fit_args(c, r, pa)
   let indr = mb_ind_of_ctor(r).unwrap()
   let none = (_ : Int32, _ : Bool) => (None : String?)
+  let with_binds = v => if binds.is_empty() {
+    v
+  } else {
+    mb_block(ind, binds, v)
+  }
   match mb_custom_ctor_of(r) {
     Some(s) => {
       let ts = mb_ctor_types(r)
       let ta = pa.mapi((i, a) => mb_unbox(c, none, ts[i], a))
-      return mb_box(c, none, mb_ind_type(indr), mb_custom_ctor(s, ta))
+      return with_binds(
+        mb_box(c, none, mb_ind_type(indr), mb_custom_ctor(s, ta)),
+      )
     }
     None => ()
   }
-  let v = "RocqObj::Con(" +
-    mb_ctor_tag(r).to_string() +
-    ", [" +
-    pa.join(", ") +
-    "])"
+  let v = with_binds(
+    "RocqObj::Con(" + mb_ctor_tag(r).to_string() + ", [" + pa.join(", ") + "])",
+  )
   if mb_is_coind(c, indr) {
     "RocqObj::Lz(RocqLazy::make(fn() { " + v + " }))"
   } else {
@@ -1049,7 +1420,11 @@ fn mb_ucase(
   pv : Array[@extraction.MlBranch],
 ) -> String raise {
   let none = (_ : Int32, _ : Bool) => (None : String?)
-  let pe = mb_uexpr(c, env, la, ind + 2, e, [])
+  let pe = if mb_lr_scrutinee(e, pv) && !@extraction.is_custom_match(pv) {
+    mb_utuple(c, env, la, ind + 2, e, true)
+  } else {
+    mb_uexpr(c, env, la, ind + 2, e, [])
+  }
   let r0 = mb_case_ctor(pv)
   let custom = match r0 {
     Some(r) => mb_custom_ctor_of(r) is Some(_)

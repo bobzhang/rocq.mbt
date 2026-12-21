@@ -1,0 +1,11 @@
+pair: 2 1
+cons: 3 2 1
+app: 3 2 1
+map: 3 2 1
+rec: 3 2 1
+unknown: 2 1
+over: 2 3 1
+partial: 2 1 0
+nested: 9 3 3
+one: 0 1 1
+match: 0 2

@@ -1777,6 +1777,20 @@ selects it.
   printed infix when applied to two arguments, so its right operand is
   evaluated only when needed (CompCert's Selection relies on it); partly
   applied, it is a closure.
+- **Evaluation order** (moonbit_expr.mbt, "Evaluation order"). ocamlopt
+  evaluates the arguments of an application (then the function, then the
+  calls, also for an over-application), of a constructor, the components
+  of a tuple and the fields of a record right to left; MoonBit left to
+  right, the function first, and `f(a)(b)` calls `f(a)` before `b`.
+  Extracted code calls effectful foreign functions (Jasmin's fresh
+  variables), so when two components are not syntactically effect-free
+  (or one, and the function or an intermediate call is effectful), they
+  are bound with `let` right to left first: `{ let a__2 = e2; let a__1 =
+  e1; C(a__1, a__2) }`. The code is unchanged otherwise. Exception, as in
+  OCaml: the scrutinee tuple of a `match` with several branches is
+  evaluated left to right (extraction prints a single-branch match as
+  `let (x, y) = (e1, e2) in`: right to left). corpus/evalorder.v checks
+  the order against upstream's OCaml extraction of the same file.
 - **Files.** Names are MoonBit identifiers by an injective encoding
   (after an underscore, `_` is written `U_` and `U` is `UU`; `'` is `__q`;
   other characters `__u<hex>_`), so the generated names, which all contain
@@ -1795,7 +1809,8 @@ selects it.
   fixpoints, streams, primitives, strings, peano, separate, conservative
   types, review: regressions of the agy review, and functors: patterns
   of CompCert, i.e. applications of functors with opaque signatures,
-  nested match/if, polymorphic local functions) in typed and
+  nested match/if, polymorphic local functions; evalorder: OCaml's order
+  of evaluation) in typed and
   universal mode into a fresh MoonBit module with a `main`, runs it on
   native, wasm-gc and js and compares with NAME.expected; then compiles
   (`moon build`) what the upstream test-suite extraction files without

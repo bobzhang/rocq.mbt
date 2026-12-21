@@ -1861,6 +1861,142 @@ test "moonbit e2e: Separate Extraction with a custom type without box" {
 }
 
 ///|
+/// OCaml's order of evaluation (see "Evaluation order" in moonbit_expr.mbt;
+/// corpus/evalorder.v runs it): the effectful arguments are bound right to
+/// left when two of them are effectful, or one with a call in between;
+/// the code is unchanged otherwise (one effectful argument, effect-free
+/// ones, the scrutinee tuple of a match, the operands of [&&]).
+test "moonbit e2e: evaluation order" {
+  let out = me2e_mb(
+    "Mb_order",
+    (
+      #|Extract Inductive bool => "Bool" [ "true" "false" ].
+      #|Definition band (a b : bool) := if a then b else false.
+      #|Extract Inlined Constant band => "(&&)".
+      #|Definition mk2 (a b : nat) := cons a (cons b nil).
+      #|Definition k (x : nat) : nat -> list nat := match x with O => mk2 O | S _ => mk2 x end.
+      #|Extraction NoInline mk2 k.
+      #|Definition t_app (g : unit -> nat) := mk2 (g tt) (g tt).
+      #|Definition t_cons (g : unit -> nat) := (g tt, S (g tt)).
+      #|Definition t_one (g : unit -> nat) := mk2 O (g tt).
+      #|Definition t_pure (g : unit -> nat) (x : nat) := mk2 x (S x).
+      #|Definition t_over (g : unit -> nat) := k (g tt) (g tt).
+      #|Definition t_fun (f : nat -> nat -> nat) (g : unit -> nat) := f O (g tt).
+      #|Definition t_and (g : unit -> bool) := band (g tt) (g tt).
+      #|Fixpoint map {A B} (f : A -> B) (l : list A) : list B :=
+      #|  match l with nil => nil | cons x t => cons (f x) (map f t) end.
+      #|Definition t_match (g : unit -> nat) :=
+      #|  match (g tt, g tt) with (O, _) => O | (S x, y) => y end.
+      #|Recursive Extraction t_app t_cons t_one t_pure t_over t_fun t_and map t_match.
+    ),
+  )
+  inspect(
+    out,
+    content=(
+      #|// Code extracted from Rocq by the MoonBit backend of extraction.
+      #|
+      #|pub(all) enum Unit0 {
+      #|  Tt
+      #|}
+      #|
+      #|pub(all) enum Nat {
+      #|  O
+      #|  S(Nat)
+      #|}
+      #|
+      #|pub(all) enum Prod[A, B] {
+      #|  Pair(A, B)
+      #|}
+      #|
+      #|pub(all) enum List[A] {
+      #|  Nil
+      #|  Cons(A, List[A])
+      #|}
+      #|
+      #|pub fn mk2(a : Nat, b : Nat) -> List[Nat] {
+      #|  List::Cons(a, List::Cons(b, List::Nil))
+      #|}
+      #|
+      #|pub fn k(x : Nat) -> (Nat) -> List[Nat] {
+      #|  match x {
+      #|    Nat::O => fn(x__1) { mk2(Nat::O, x__1) }
+      #|    Nat::S(_) => fn(x__2) { mk2(x, x__2) }
+      #|  }
+      #|}
+      #|
+      #|pub fn t_app(g : (Unit0) -> Nat) -> List[Nat] {
+      #|  {
+      #|    let a__3 = g(Unit0::Tt)
+      #|    let a__4 = g(Unit0::Tt)
+      #|    mk2(a__4, a__3)
+      #|  }
+      #|}
+      #|
+      #|pub fn t_cons(g : (Unit0) -> Nat) -> Prod[Nat, Nat] {
+      #|  {
+      #|    let a__5 = Nat::S(g(Unit0::Tt))
+      #|    let a__6 = g(Unit0::Tt)
+      #|    Prod::Pair(a__6, a__5)
+      #|  }
+      #|}
+      #|
+      #|pub fn t_one(g : (Unit0) -> Nat) -> List[Nat] {
+      #|  mk2(Nat::O, g(Unit0::Tt))
+      #|}
+      #|
+      #|pub fn t_pure(_ : (Unit0) -> Nat, x : Nat) -> List[Nat] {
+      #|  mk2(x, Nat::S(x))
+      #|}
+      #|
+      #|pub fn t_over(g : (Unit0) -> Nat) -> List[Nat] {
+      #|  {
+      #|    let a__7 = g(Unit0::Tt)
+      #|    let a__8 = g(Unit0::Tt)
+      #|    k(a__8)(a__7)
+      #|  }
+      #|}
+      #|
+      #|pub fn t_fun(f : (Nat) -> (Nat) -> Nat, g : (Unit0) -> Nat) -> Nat {
+      #|  {
+      #|    let a__9 = g(Unit0::Tt)
+      #|    f(Nat::O)(a__9)
+      #|  }
+      #|}
+      #|
+      #|pub fn t_and(g : (Unit0) -> Bool) -> Bool {
+      #|  (g(Unit0::Tt) && g(Unit0::Tt))
+      #|}
+      #|
+      #|pub fn[A, B] map(f : (A) -> B, l : List[A]) -> List[B] {
+      #|  match l {
+      #|    List::Nil => List::Nil
+      #|    List::Cons(x, t) => {
+      #|      let a__10 = map(f, t)
+      #|      let a__11 = f(x)
+      #|      List::Cons(a__11, a__10)
+      #|    }
+      #|  }
+      #|}
+      #|
+      #|pub fn t_match(g : (Unit0) -> Nat) -> Nat {
+      #|  {
+      #|    let n = g(Unit0::Tt)
+      #|    {
+      #|      let y = g(Unit0::Tt)
+      #|      match n {
+      #|        Nat::O => Nat::O
+      #|        Nat::S(_) => y
+      #|      }
+      #|    }
+      #|  }
+      #|}
+      #|
+      #|
+    ),
+  )
+}
+
+///|
 test "moonbit e2e: errors" {
   let out = me2e_mb(
     "Mb_errors",
