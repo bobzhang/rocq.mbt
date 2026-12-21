@@ -408,7 +408,7 @@ test "VERNAC EXTEND" {
       #|    command="VernacSolve",
       #|    classifier=(atts) => classify_solve,
       #|    ignore_kw=false,
-      #|    entry?=Some(tactic_mode),
+      #|    entry=(tactic_mode),
       #|    [
       #|      @vernac.Vernacextend::ty_ml(
       #|        false,
