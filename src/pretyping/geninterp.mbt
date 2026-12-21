@@ -350,6 +350,10 @@ fn project_genval(t : ArgumentType, v : Val) -> GenVal? {
 ///|
 /// [val_tag]: the dynamic type associated to a toplevel generic type.
 pub fn[A] Geninterp::val_tag(t : AbstractArgumentType[A, TLevel]) -> ValTag[A] {
+  if t.top_val is Some({ val: Some(tag), }) {
+    // the tag registered for the witness, which the general case rebuilds
+    return tag
+  }
   {
     repr: val_tag_repr_of(t.repr),
     inject: x => inject_genval(t.repr, (t.inj)(x)),
@@ -391,4 +395,5 @@ pub fn[R, G, T] Geninterp::register_val0(
     project: v => (tag.project)(v).map(wit.top_inj),
   }
   val_repr_register.register0(wit, erased)
+  wit.top_val.val = Some(tag)
 }
