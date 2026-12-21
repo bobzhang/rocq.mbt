@@ -27,24 +27,33 @@ fn ssrv_test_names(l : @list.List[@pretyping.GlobConstr]) -> Array[String] {
 test "AdaptorDb: declare and get" {
   ssrv_test_lib()
   let v = (id : String) => @lib.DAst::make(@pretyping.GlobConstrR::GVar(id))
-  inspect(ssrv_test_names(@ssr.AdaptorDb::get(Forward)), content="[]")
+  debug_inspect(ssrv_test_names(@ssr.AdaptorDb::get(Forward)), content="[]")
   // the terms are added last first, each in front of the list
   @ssr.AdaptorDb::declare_(Forward, @list.List([v("ssrv_a"), v("ssrv_b")]))
-  inspect(
+  debug_inspect(
     ssrv_test_names(@ssr.AdaptorDb::get(Forward)),
-    content="[ssrv_a, ssrv_b]",
+    content=(
+      #|["ssrv_a", "ssrv_b"]
+    ),
   )
   // a hint already present (up to glob_constr_eq) is not added again
   @ssr.AdaptorDb::declare_(Forward, @list.List([v("ssrv_b"), v("ssrv_c")]))
-  inspect(
+  debug_inspect(
     ssrv_test_names(@ssr.AdaptorDb::get(Forward)),
-    content="[ssrv_c, ssrv_a, ssrv_b]",
+    content=(
+      #|["ssrv_c", "ssrv_a", "ssrv_b"]
+    ),
   )
   // the kinds are separate tables
-  inspect(ssrv_test_names(@ssr.AdaptorDb::get(Backward)), content="[]")
+  debug_inspect(ssrv_test_names(@ssr.AdaptorDb::get(Backward)), content="[]")
   @ssr.AdaptorDb::declare_(Equivalence, @list.List([v("ssrv_e")]))
-  inspect(ssrv_test_names(@ssr.AdaptorDb::get(Equivalence)), content="[ssrv_e]")
-  inspect(ssrv_test_names(@ssr.AdaptorDb::get(Backward)), content="[]")
+  debug_inspect(
+    ssrv_test_names(@ssr.AdaptorDb::get(Equivalence)),
+    content=(
+      #|["ssrv_e"]
+    ),
+  )
+  debug_inspect(ssrv_test_names(@ssr.AdaptorDb::get(Backward)), content="[]")
 }
 
 ///|

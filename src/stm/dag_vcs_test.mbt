@@ -17,34 +17,34 @@ test "dag: edges, infos and node deletion" {
   inspect(edges_to_string(d.from_node(1)), content="Not_found")
   inspect(d.mem(3), content="true")
   inspect(d.mem(1), content="false")
-  inspect(d.all_nodes().to_array(), content="[2, 3]")
+  debug_inspect(d.all_nodes().to_array(), content="[2, 3]")
   let d = d.del_edge(3, 2).del_edge(7, 1)
   inspect(edges_to_string(d.from_node(3)), content="[1:c]")
   let d = d.set_info(3, "three").set_info(2, "two")
-  inspect(
+  debug_inspect(
     d.get_info(3),
     content=(
-      #|Some(three)
+      #|Some("three")
     ),
   )
-  inspect(d.clear_info(3).get_info(3), content="None")
+  debug_inspect(d.clear_info(3).get_info(3), content="None")
   let d = d.del_nodes(@sorted_set.SortedSet::from_array([3]))
-  inspect(d.all_nodes().to_array(), content="[2]")
-  inspect(d.get_info(3), content="None")
-  inspect(
+  debug_inspect(d.all_nodes().to_array(), content="[2]")
+  debug_inspect(d.get_info(3), content="None")
+  debug_inspect(
     d.get_info(2),
     content=(
-      #|Some(two)
+      #|Some("two")
     ),
   )
   let visited = []
   d.iter((n, _, info, l) => {
-    visited.push("\{n} \{info} \{edges_to_string(Some(l))}")
+    visited.push("\{n} \{@debug.to_string(info)} \{edges_to_string(Some(l))}")
   })
-  inspect(
+  debug_inspect(
     visited,
     content=(
-      #|[2 Some(two) [1:a]]
+      #|["2 Some(\"two\") [1:a]"]
     ),
   )
 }
@@ -56,13 +56,13 @@ test "dag: properties" {
   let d = d.create_property(@list.from_array([2, 3]), "box1")
   let d = d.create_property(@list.from_array([4]), "box2")
   let p3 = d.property_of(3).to_array()
-  inspect(
+  debug_inspect(
     p3.map(p => p.data()),
     content=(
-      #|[box1]
+      #|["box1"]
     ),
   )
-  inspect(p3[0].having_it().to_array(), content="[2, 3]")
+  debug_inspect(p3[0].having_it().to_array(), content="[2, 3]")
   inspect(d.property_of(1).is_empty(), content="true")
   let p4 = d.property_of(4).to_array()[0]
   inspect(p3[0].equal(p4), content="false")
@@ -94,7 +94,7 @@ test "vcs: commit, branch, merge, checkout" {
   inspect(v.get_branch(b).pos, content="4")
   inspect(v.get_branch(master).pos, content="2")
   // branches: in decreasing String.compare order
-  inspect(
+  debug_inspect(
     v.branches().to_array().map(x => x.to_string() == "master"),
     content="[true, false]",
   )
@@ -111,8 +111,8 @@ test "vcs: commit, branch, merge, checkout" {
   inspect(v.branches().length(), content="1")
   // master cannot be deleted
   inspect(v.delete_branch(master).branches().length(), content="1")
-  inspect(v.reachable(4).to_array(), content="[0, 1, 2, 3, 4]")
-  inspect(v.reachable(5).to_array(), content="[0, 1, 2, 3, 4, 5]")
+  debug_inspect(v.reachable(4).to_array(), content="[0, 1, 2, 3, 4]")
+  debug_inspect(v.reachable(5).to_array(), content="[0, 1, 2, 3, 4, 5]")
   // unknown branch
   let unknown = @stm.Branch::make("unknown")
   let msg = try v.get_branch(unknown) |> ignore catch {
@@ -138,22 +138,22 @@ test "vcs: rewrite_merge, reset_branch and gc" {
   let v = v.delete_branch(b)
   // 4 is no more reachable from the heads
   let (v, dead) = v.gc()
-  inspect(dead.to_array(), content="[4]")
-  inspect(v.dag().all_nodes().to_array(), content="[1, 2, 3, 5]")
+  debug_inspect(dead.to_array(), content="[4]")
+  debug_inspect(v.dag().all_nodes().to_array(), content="[1, 2, 3, 5]")
   let v = v.reset_branch(master, 2)
   let (_, dead) = v.gc()
-  inspect(dead.to_array(), content="[3, 5]")
+  debug_inspect(dead.to_array(), content="[3, 5]")
   // set_info / get_info / properties
   let v = v.set_info(2, "info2")
-  inspect(
+  debug_inspect(
     v.get_info(2),
     content=(
-      #|Some(info2)
+      #|Some("info2")
     ),
   )
   let v = v.create_property(@list.from_array([1, 2]), ())
   let p = v.property_of(1).to_array()[0]
-  inspect(p.having_it().to_array(), content="[1, 2]")
+  debug_inspect(p.having_it().to_array(), content="[1, 2]")
   let v = v.delete_property(p)
   inspect(v.property_of(2).is_empty(), content="true")
 }

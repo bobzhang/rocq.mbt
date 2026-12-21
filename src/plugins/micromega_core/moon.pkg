@@ -10,6 +10,10 @@ import {
   "moonbitlang/core/math",
 }
 
+import {
+  "moonbitlang/core/debug",
+} for "wbtest"
+
 // lib is imported for its initialisation only
 
 warnings = "-29"

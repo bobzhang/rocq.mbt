@@ -18,10 +18,10 @@ test "CDebug: create, flags and printing" {
   assert_true(@lib.CDebug::get_flag(flag))
   pp(() => @lib.str("shown"))
   pp2(() => @lib.str("hidden too"))
-  inspect(
+  debug_inspect(
     msgs,
     content=(
-      #|[[cdebugt-b] shown]
+      #|["[cdebugt-b] shown"]
     ),
   )
   let flags = @lib.CDebug::get_flags()

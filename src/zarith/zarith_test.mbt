@@ -38,7 +38,7 @@ test "Z: divisions" {
 
 ///|
 test "Z: gcd, lcm, pow, printing" {
-  inspect(
+  debug_inspect(
     [
       zs(@zarith.z_gcd(zt(-12), zt(18))),
       zs(@zarith.z_gcd(zt(0), zt(-5))),
@@ -48,7 +48,7 @@ test "Z: gcd, lcm, pow, printing" {
       zs(@zarith.z_of_string("-000123")),
     ],
     content=(
-      #|[6, 5, 12, 0, -27, -123]
+      #|["6", "5", "12", "0", "-27", "-123"]
     ),
   )
   let r : Result[@bigint.BigInt, Error] = Ok(@zarith.z_pow(zt(2), -1)) catch {
@@ -66,7 +66,7 @@ test "Q: normalisation, special values, comparisons, printing" {
   let q = @zarith.Q::make(zt(6), zt(-4))
   let inf = @zarith.Q::inf()
   let undef = @zarith.Q::undef()
-  inspect(
+  debug_inspect(
     [
       q.to_string(),
       @zarith.Q::make(zt(3), zt(0)).to_string(),
@@ -78,10 +78,10 @@ test "Q: normalisation, special values, comparisons, printing" {
       @zarith.Q::of_string("-10/4").to_string(),
     ],
     content=(
-      #|[-3/2, +inf, -inf, undef, 1/2, +inf, undef, -5/2]
+      #|["-3/2", "+inf", "-inf", "undef", "1/2", "+inf", "undef", "-5/2"]
     ),
   )
-  inspect(
+  debug_inspect(
     (
       @zarith.Q::equal(undef, undef),
       @zarith.Q::compare(undef, @zarith.Q::minus_inf()),

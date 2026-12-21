@@ -28,6 +28,7 @@ import {
   "bobzhang/rocq/src/plugins/firstorder_core",
   "bobzhang/rocq/src/plugins/firstorder",
   "moonbitlang/x/fs" @xfs,
+  "moonbitlang/core/debug",
 } for "test"
 
 // the e2e tests of patterns_e2e*_test.mbt read the upstream sources (file

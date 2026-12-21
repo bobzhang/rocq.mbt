@@ -80,10 +80,10 @@ test "extraargs: orient, natural, rename" {
   inspect(eargs_test_pr_raw(@ltac.wit_orient, false), content=" <-")
   inspect(eargs_test_parse(@ltac.natural, "42"), content="42")
   inspect(eargs_test_pr_raw(@ltac.wit_natural, 42), content="42")
-  inspect(
+  debug_inspect(
     eargs_test_parse(@ltac.rename, "x into y"),
     content=(
-      #|(x, y)
+      #|("x", "y")
     ),
   )
   inspect(eargs_test_pr_raw(@ltac.wit_rename, ("x", "y")), content="x into y")
@@ -103,14 +103,24 @@ test "extraargs: occurrences" {
     }
     match o {
       NoOccurrences => "NoOccurrences"
-      AllOccurrencesBut(l) => "AllOccurrencesBut \{l}"
-      OnlyOccurrences(l) => "OnlyOccurrences \{l}"
+      AllOccurrencesBut(l) => "AllOccurrencesBut \{@debug.to_string(l)}"
+      OnlyOccurrences(l) => "OnlyOccurrences \{@debug.to_string(l)}"
       _ => "?"
     }
   }
   inspect(show([]), content="NoOccurrences")
-  inspect(show([1, 2]), content="OnlyOccurrences @list.from_array([1, 2])")
-  inspect(show([-1, -2]), content="AllOccurrencesBut @list.from_array([1, 2])")
+  inspect(
+    show([1, 2]),
+    content=(
+      #|OnlyOccurrences <List: [1, 2]>
+    ),
+  )
+  inspect(
+    show([-1, -2]),
+    content=(
+      #|AllOccurrencesBut <List: [1, 2]>
+    ),
+  )
   inspect(show([1, -2]), content="Illegal negative occurrence number.")
 }
 

@@ -83,7 +83,12 @@ test "polynom: normalisation, arithmetic and printing" {
   inspect(Poly::deg_total(p), content="2")
   let q = Poly::plusP(Poly::multP(x1, x2), x2)
   inspect(q.to_string(), content="(1+u1)*u2")
-  inspect(Poly::vars(q), content="@list.from_array([2, 1])")
+  debug_inspect(
+    Poly::vars(q),
+    content=(
+      #|<List: [2, 1]>
+    ),
+  )
   inspect(Poly::deg_total(q), content="2")
   inspect(Poly::max_var_pol(q), content="2")
   inspect(nct_int(-3).to_string(), content="(-3)")
@@ -135,7 +140,12 @@ test "polynom: exact division, pseudo-division, gcd" {
     Poly::moinsP(x1, one),
     1,
   )
-  inspect((s.to_string(), r.to_string()), content="(1+u1, 2)")
+  debug_inspect(
+    (s.to_string(), r.to_string()),
+    content=(
+      #|("1+u1", "2")
+    ),
+  )
   let failure = nct_res(() => {
     Poly::divP(Poly::plusP(x1sq, one), Poly::moinsP(x1, one))
   })
@@ -167,9 +177,11 @@ test "polynom: exact division, pseudo-division, gcd" {
     Poly::plusP(Poly::multP(nct_int(2), x1), one),
     1,
   )
-  inspect(
+  debug_inspect(
     (r.to_string(), c.to_string(), d, s.to_string()),
-    content="(5, 2, 2, (-1)+2*u1)",
+    content=(
+      #|("5", "2", 2, "(-1)+2*u1")
+    ),
   )
   // gcd (x1^2 - 1) (x1 + 1)^2 = x1 + 1
   let g = Poly::pgcdP(
@@ -194,8 +206,8 @@ test "ideal: monomial orders" {
   let x2 = Monomial::mult_mon(x, x)
   let xy = Monomial::mult_mon(x, y)
   let y2 = Monomial::mult_mon(y, y)
-  inspect(Monomial::repr(xy), content="[2, 1, 1]")
-  inspect(Monomial::repr(Monomial::ppcm_mon(x2, xy)), content="[3, 2, 1]")
+  debug_inspect(Monomial::repr(xy), content="[2, 1, 1]")
+  debug_inspect(Monomial::repr(Monomial::ppcm_mon(x2, xy)), content="[3, 2, 1]")
   inspect(Monomial::div_mon_test(xy, y), content="true")
   inspect(Monomial::div_mon_test(x2, y), content="false")
   // degree reverse lexicographic order: x > y, x^2 > xy > y^2 > x
@@ -206,7 +218,7 @@ test "ideal: monomial orders" {
     Monomial::compare_mon(xy, y2),
     Monomial::compare_mon(y2, x),
   ]
-  inspect(cmp, content="[1, 1, 1, 1]")
+  debug_inspect(cmp, content="[1, 1, 1, 1]")
   // lexicographic order: y^2 < x
   lexico.val = true
   inspect(Monomial::compare_mon(y2, x), content="-1")
@@ -253,12 +265,19 @@ test "ideal: sparse polynomial operations and printing" {
   // a hash table of polynomials
   let (clp, lb) = clean_pol(@list.List([h1, zeroP(), p, h1]))
   inspect(clp.length(), content="2")
-  inspect(lb, content="@list.from_array([true, true, false, false])")
-  inspect(
+  debug_inspect(
+    lb,
+    content=(
+      #|<List: [true, true, false, false]>
+    ),
+  )
+  debug_inspect(
     expand_pol(lb, @list.List([nct_pol(x), nct_pol(y)])).map(q => {
       stringP(nct_meta(), q)
     }),
-    content="@list.from_array([[1]*a , [1]*b , 0, 0])",
+    content=(
+      #|<List: ["[1]*a ", "[1]*b ", "0", "0"]>
+    ),
   )
 }
 
@@ -305,9 +324,11 @@ test "ideal: in_ideal, a reduction to 0 by the hypotheses" {
   inspect(cert.coef.to_string(), content="1")
   inspect(cert.power, content="1")
   inspect(cert.gb_comb.length(), content="0")
-  inspect(
+  debug_inspect(
     cert.last_comb.map(q => stringP(nct_meta(), q)),
-    content="@list.from_array([[1]*a + [1]*b ])",
+    content=(
+      #|<List: ["[1]*a + [1]*b "]>
+    ),
   )
   inspect(nct_check_certificate(lp, p, cert), content="true")
 }
@@ -324,13 +345,17 @@ test "ideal: in_ideal, with an s-polynomial" {
   let lp = @list.List([h1, h2])
   let cert = in_ideal(nct_meta(), 2, lp, p)
   inspect(cert.coef.to_string(), content="(-1)")
-  inspect(
+  debug_inspect(
     cert.gb_comb.map(l => l.map(q => stringP(nct_meta(), q))),
-    content="@list.from_array([@list.from_array([[(-1)]*a , [1]*b ])])",
+    content=(
+      #|<List: [<List: ["[(-1)]*a ", "[1]*b "]>]>
+    ),
   )
-  inspect(
+  debug_inspect(
     cert.last_comb.map(q => stringP(nct_meta(), q)),
-    content="@list.from_array([[1] , 0, 0])",
+    content=(
+      #|<List: ["[1] ", "0", "0"]>
+    ),
   )
   inspect(nct_check_certificate(lp, p, cert), content="true")
   // not in the ideal
@@ -370,7 +395,7 @@ test "ideal: certificates of larger systems, both orders" {
     }
   }
   lexico.val = false
-  inspect(out, content="[true, true, true, true, true, true, true, true]")
+  debug_inspect(out, content="[true, true, true, true, true, true, true, true]")
 }
 
 ///|
@@ -384,13 +409,23 @@ test "nsatz: terms to polynomials and back" {
     Add(Mul(Var("1"), Var("2")), Add(Var("2"), Const(Q::of_int(3)))),
   )
   let t = pol_sparse_to_term(2, q)
-  inspect(
+  debug_inspect(
     t,
-    content="Add(Mul(Var(2), Add(Var(1), Const({num: 1, den: 1}))), Const({num: 3, den: 1}))",
+    content=(
+      #|Add(
+      #|  Mul(Var("2"), Add(Var("1"), Const({ num: 1, den: 1 }))),
+      #|  Const({ num: 3, den: 1 }),
+      #|)
+    ),
   )
-  inspect(
+  debug_inspect(
     polrec_to_term(Poly::puisP(Poly::plusP(nct_x(1), nct_int(1)), 2)),
-    content="Add(Add(Pow(Var(1), 2), Mul(Const({num: 2, den: 1}), Var(1))), Pow(Var(1), 0))",
+    content=(
+      #|Add(
+      #|  Add(Pow(Var("1"), 2), Mul(Const({ num: 2, den: 1 }), Var("1"))),
+      #|  Pow(Var("1"), 0),
+      #|)
+    ),
   )
 }
 
@@ -410,25 +445,47 @@ test "nsatz: theoremedeszeros_termes" {
       Sub(Pow(x, 2), y),
     ]),
   )
-  inspect(
+  debug_inspect(
     (c, r, lci, lq),
-    content="(Const({num: -1, den: 1}), Pow(Zero, 1), @list.from_array([@list.from_array([Mul(Var(1), Const({num: -1, den: 1})), Var(2)])]), @list.from_array([Const({num: 1, den: 1}), Zero, Zero]))",
+    content=(
+      #|(
+      #|  Const({ num: -1, den: 1 }),
+      #|  Pow(Zero, 1),
+      #|  <List:
+      #|    [<List: [Mul(Var("1"), Const({ num: -1, den: 1 })), Var("2")]>]>,
+      #|  <List: [Const({ num: 1, den: 1 }), Zero, Zero]>,
+      #|)
+    ),
   )
   // zero and duplicated hypotheses
   let (c, r, lci, lq) = theoremedeszeros_termes(
     @list.List([zero, zero, x, x, zero, x]),
   )
-  inspect(
+  debug_inspect(
     (c, r, lci, lq),
-    content="(Const({num: 1, den: 1}), Pow(Zero, 1), @list.from_array([]), @list.from_array([Const({num: 1, den: 1}), Zero, Zero]))",
+    content=(
+      #|(
+      #|  Const({ num: 1, den: 1 }),
+      #|  Pow(Zero, 1),
+      #|  <List: []>,
+      #|  <List: [Const({ num: 1, den: 1 }), Zero, Zero]>,
+      #|)
+    ),
   )
   // a parameter
   let (c, r, lci, lq) = theoremedeszeros_termes(
     @list.List([zero, one, Mul(x, y), y]),
   )
-  inspect(
+  debug_inspect(
     (c, r, lci, lq),
-    content="(Const({num: 1, den: 1}), Pow(Zero, 1), @list.from_array([]), @list.from_array([Var(1)]))",
+    content=(
+      #|(
+      #|  Const({ num: 1, den: 1 }),
+      #|  Pow(Zero, 1),
+      #|  <List: []>,
+      #|  <List: [Var("1")]>,
+      #|)
+    ),
   )
   inspect(
     nct_res(() => {

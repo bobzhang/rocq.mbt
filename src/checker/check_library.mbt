@@ -79,7 +79,7 @@ fn chk_extend_dirpath(p : @kernel.DirPath, id : String) -> @kernel.DirPath {
 
 ///|
 /// [section_path] ([dirpath] outermost first, see the header).
-#derive(Show)
+#derive(Debug)
 pub(all) struct SectionPath {
   dirpath : Array[String]
   basename : String
@@ -87,7 +87,7 @@ pub(all) struct SectionPath {
 
 ///|
 /// [object_file]
-#derive(Show)
+#derive(Debug)
 pub(all) enum ObjectFile {
   PhysicalFile(String)
   LogicalFile(SectionPath)

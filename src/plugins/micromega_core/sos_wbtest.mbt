@@ -28,6 +28,12 @@ fn[A : Show] sos_test_list(l : @list.List[A]) -> String {
 }
 
 ///|
+/// [sos_test_list] for elements printed with [Debug] (lists, tuples).
+fn[A : @debug.Debug] sos_test_dlist(l : @list.List[A]) -> String {
+  sos_test_list(l.map(x => @debug.to_string(x)))
+}
+
+///|
 fn sos_test_x() -> Term {
   Var("x")
 }
@@ -142,7 +148,7 @@ test "sos_lib list utilities" {
   )
   // lists: [] < x :: l, lexicographic
   inspect(
-    sos_test_list(
+    sos_test_dlist(
       setify(
         @list.List([
           @list.List([2]),
@@ -152,7 +158,9 @@ test "sos_lib list utilities" {
         ]),
       ),
     ),
-    content="[@list.from_array([]); @list.from_array([1]); @list.from_array([1, 2]); @list.from_array([2])]",
+    content=(
+      #|[<List: []>; <List: [1]>; <List: [1, 2]>; <List: [2]>]
+    ),
   )
   assert_true(increasing((x : Int32) => -x, 2, 1))
 }
@@ -177,10 +185,12 @@ test "sos_lib func" {
     sos_test_list(foldr((x, _, a) => @list.List::cons(x, a), t, @list.List([]))),
     content="[2; 3; 1; 5; 4]",
   )
-  inspect(choose(t), content="(2, 20)")
+  debug_inspect(choose(t), content="(2, 20)")
   inspect(
-    sos_test_list(graph(t)),
-    content="[(1, 10); (2, 20); (3, 30); (4, 40); (5, 50)]",
+    sos_test_dlist(graph(t)),
+    content=(
+      #|[(1, 10); (2, 20); (3, 30); (4, 40); (5, 50)]
+    ),
   )
   inspect(sos_test_list(dom(t)), content="[1; 2; 3; 4; 5]")
   assert_eq(apply(t, 3), 30)
@@ -195,13 +205,17 @@ test "sos_lib func" {
   inspect(sos_test_list(dom(t2)), content="[1; 2; 4; 5]")
   // undefining an unbound key gives the same function
   inspect(
-    sos_test_list(graph(undefine(9, t2))),
-    content="[(1, 10); (2, 20); (4, 40); (5, 50)]",
+    sos_test_dlist(graph(undefine(9, t2))),
+    content=(
+      #|[(1, 10); (2, 20); (4, 40); (5, 50)]
+    ),
   )
   let t3 = mapf(x => x + 1, t2)
   inspect(
-    sos_test_list(graph(t3)),
-    content="[(1, 11); (2, 21); (4, 41); (5, 51)]",
+    sos_test_dlist(graph(t3)),
+    content=(
+      #|[(1, 11); (2, 21); (4, 41); (5, 51)]
+    ),
   )
   // combine adds pointwise and drops the zeros
   let u = combine(
@@ -211,8 +225,10 @@ test "sos_lib func" {
     fpf_update(1, -10, fpf_single(6, 60)),
   )
   inspect(
-    sos_test_list(graph(u)),
-    content="[(2, 20); (4, 40); (5, 50); (6, 60)]",
+    sos_test_dlist(graph(u)),
+    content=(
+      #|[(2, 20); (4, 40); (5, 50); (6, 60)]
+    ),
   )
   let r = Ok(choose((undefined() : Func[Int32, Int32]))) catch { e => Err(e) }
   guard r is Err(Failure(msg)) && msg == "choose: completely undefined function" else {
@@ -242,7 +258,7 @@ test "sos_lib deepen_until" {
     0,
   )
   assert_eq(r, 20)
-  inspect(tries, content="[0, 1, 2]")
+  debug_inspect(tries, content="[0, 1, 2]")
   let r = Ok(deepen_until(0, n => n, 0)) catch { e => Err(e) }
   guard r is Err(TooDeep) else { fail("limit 0") }
   let tries = []
@@ -259,7 +275,7 @@ test "sos_lib deepen_until" {
     e => Err(e)
   }
   guard r is Err(TooDeep) else { fail("TooDeep") }
-  inspect(tries, content="[1, 2, 3]")
+  debug_inspect(tries, content="[1, 2, 3]")
   // without limit
   let r = deepen_until(
     -1,
@@ -304,7 +320,12 @@ test "sos_lib parsers" {
   }
   let v = parse_csdpoutput("1 2.5 -1.0e-1 \n1 1 1 1 2.0\n")
   assert_eq(dim(v), 3)
-  inspect(sos_test_list(graph(v.1)), content="[(1, 1); (2, 5/2); (3, -1/10)]")
+  inspect(
+    sos_test_dlist(graph(v.1)),
+    content=(
+      #|[(1, 1); (2, 5/2); (3, -1/10)]
+    ),
+  )
 }
 
 ///|
@@ -483,8 +504,10 @@ test "sos diag and deration" {
   )
   let d = diag(m)
   inspect(
-    sos_test_list(lmap((cv : (@zarith.Q, Vector)) => (cv.0, graph(cv.1.1)), d)),
-    content="[(2, @list.from_array([(1, 1), (2, 1)])); (1, @list.from_array([(2, 1)]))]",
+    sos_test_dlist(lmap((cv : (@zarith.Q, Vector)) => (cv.0, graph(cv.1.1)), d)),
+    content=(
+      #|[(2, <List: [(1, 1), (2, 1)]>); (1, <List: [(2, 1)]>)]
+    ),
   )
   let neg : Matrix = ((1, 1), fpf_single((1, 1), @zarith.Q::of_int(-1)))
   let r = Ok(diag(neg)) catch { e => Err(e) }
@@ -503,8 +526,12 @@ test "sos diag and deration" {
   let (rat, d2) = deration(@list.List([(sos_test_q(1, 2), v)]))
   inspect(rat, content="2/9")
   inspect(
-    sos_test_list(lmap((cv : (@zarith.Q, Vector)) => (cv.0, graph(cv.1.1)), d2)),
-    content="[(1, @list.from_array([(1, 1), (2, 2)]))]",
+    sos_test_dlist(
+      lmap((cv : (@zarith.Q, Vector)) => (cv.0, graph(cv.1.1)), d2),
+    ),
+    content=(
+      #|[(1, <List: [(1, 1), (2, 2)]>)]
+    ),
   )
 }
 
@@ -612,9 +639,11 @@ test "sos without CSDP" {
     msg == "strings_of_file: can't open /tmp/sos000001.out" else {
     fail("no csdp")
   }
-  inspect(
+  debug_inspect(
     cmds,
-    content="[cd /tmp; csdp /tmp/sos000001.dat-s /tmp/sos000001.out> /dev/null]",
+    content=(
+      #|["cd /tmp; csdp /tmp/sos000001.dat-s /tmp/sos000001.out> /dev/null"]
+    ),
   )
   inspect((fs.read_file)("/tmp/param.csdp") == csdp_params, content="true")
   // the problem is still there (upstream removes the files after parsing

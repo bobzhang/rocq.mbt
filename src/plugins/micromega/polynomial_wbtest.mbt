@@ -15,9 +15,9 @@ test "monomial" {
   inspect(Monomial::is_var(m1), content="true")
   inspect(Monomial::is_var(m), content="false")
   inspect(Monomial::is_const(Monomial::const_()), content="true")
-  inspect(Monomial::get_var(m2), content="Some(2)")
-  inspect(Monomial::get_var(m), content="None")
-  inspect(Monomial::variables(m).to_array(), content="[1, 2]")
+  debug_inspect(Monomial::get_var(m2), content="Some(2)")
+  debug_inspect(Monomial::get_var(m), content="None")
+  debug_inspect(Monomial::variables(m).to_array(), content="[1, 2]")
   inspect(Monomial::sqrt(m) is None, content="true")
   match Monomial::sqrt(Monomial::prod(m, m2)) {
     Some(s) => inspect(prv_str(Monomial::pp, s), content="x1*x2")
@@ -51,9 +51,11 @@ test "poly" {
     content="1",
   )
   let (px, cx) = Poly::factorise(1, p)
-  inspect(
+  debug_inspect(
     (prv_str(Poly::pp, px), prv_str(Poly::pp, cx)),
-    content="(1 + x1 + -x2 + ,  + -x2 + )",
+    content=(
+      #|("1 + x1 + -x2 + ", " + -x2 + ")
+    ),
   )
   // the constant zero is the map {1 -> 0} (Poly.constant uses P.add)
   inspect(prv_str(Poly::pp, Poly::constant(prv_qi(0))), content=" + ")
@@ -74,28 +76,30 @@ test "mont and linpoly" {
   inspect(LinPoly::is_linear(Vect::add(x, y)), content="true")
   inspect(LinPoly::is_linear_for(1, p), content="false")
   inspect(LinPoly::is_linear_for(1, Vect::add(p, x)), content="false")
-  inspect(LinPoly::is_variable(y), content="Some(2)")
-  inspect(LinPoly::is_variable(p), content="None")
-  inspect(LinPoly::variables(p).to_array(), content="[1, 2]")
-  inspect(LinPoly::monomials(p).to_array(), content="[2, 3]")
+  debug_inspect(LinPoly::is_variable(y), content="Some(2)")
+  debug_inspect(LinPoly::is_variable(p), content="None")
+  debug_inspect(LinPoly::variables(p).to_array(), content="[1, 2]")
+  debug_inspect(LinPoly::monomials(p).to_array(), content="[2, 3]")
   let sq = LinPoly::product(x, x)
   inspect(prv_str(LinPoly::pp, sq), content="x1^2")
   let cs = LinPoly::collect_square(Vect::add(sq, p))
-  inspect(
+  debug_inspect(
     cs
     .to_array()
     .map(kv => prv_str(Monomial::pp, kv.0) + "->" + prv_str(Monomial::pp, kv.1)),
-    content="[x1->x1^2]",
+    content=(
+      #|["x1->x1^2"]
+    ),
   )
   let (a, b) = LinPoly::factorise(1, Vect::add(sq, p))
-  inspect(
+  debug_inspect(
     (prv_str(LinPoly::pp, a), prv_str(LinPoly::pp, b)),
     content=(
-      #|(x1 + x2, x2)
+      #|("x1 + x2", "x2")
     ),
   )
   // search_linear: x2 has coefficient 1 and the polynomial is linear in x2
-  inspect(
+  debug_inspect(
     LinPoly::search_linear(q => q.equal(prv_qi(1)), Vect::add(y, x)),
     content="Some(1)",
   )
@@ -187,21 +191,22 @@ test "with_proof" {
   )
   // subst eliminates x using h0
   let s = WithProof::subst(@list.List([h0, h1]))
-  inspect(
+  debug_inspect(
     s.map(wp => prv_str(WithProof::output, wp)),
     content=(
-      #|@list.from_array([1 + x2 >= 0 by Hyp 1 + (-1 + ) * (Hyp 0)
-      #|])
+      #|<List: ["1 + x2 >= 0 by Hyp 1 + (-1 + ) * (Hyp 0)\n"]>
     ),
   )
   let (_, so) = WithProof::sort(@list.List([h1, h0, h2])).unzip()
-  inspect(
+  debug_inspect(
     so.map(wp => prv_str(WithProof::output, wp)),
     content=(
-      #|@list.from_array([-1 + x1 = 0 by Hyp 0
-      #|, x1 + x2 >= 0 by Hyp 1
-      #|, -1 + 2*x1 >= 0 by Hyp 2
-      #|])
+      #|<List:
+      #|  [
+      #|    "-1 + x1 = 0 by Hyp 0\n",
+      #|    "x1 + x2 >= 0 by Hyp 1\n",
+      #|    "-1 + 2*x1 >= 0 by Hyp 2\n",
+      #|  ]>
     ),
   )
 }

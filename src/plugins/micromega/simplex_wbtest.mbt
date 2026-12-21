@@ -106,7 +106,7 @@ test "simplex: find_unsat_certificate" {
         let n = Vect::get(i, cert)
         (Vect::add(acc.0, Vect::mul(n, c.coeffs)), acc.1 + n * c.cst)
       })
-      inspect((Vect::is_null(coeffs), cst.sign()), content="(true, 1)")
+      debug_inspect((Vect::is_null(coeffs), cst.sign()), content="(true, 1)")
     }
     None => fail("find_unsat_certificate")
   }

@@ -291,12 +291,24 @@ fn cl_parse(s : String) -> Array[String] raise {
 test "g_toplevel: Drop, Quit, BackTo, Show Goal, Show Proof Diffs" {
   let gram = @parsing.Procq::freeze()
   defer (@parsing.Procq::unfreeze(gram) catch { _ => () })
-  inspect(
+  debug_inspect(
     cl_parse(
       "Drop. Quit. BackTo 3. Show Goal 2 at 5. Show Proof Diffs. Show Proof Diffs removed. Show. Show 2. Show Diffs foo.bar. Show Proof. Check x.",
     ),
     content=(
-      #|[Drop, Quit, BackTo 3, ShowGoalAt gid=2 sid=5, ShowProofDiffs DiffOn, ShowProofDiffs DiffRemoved, ShowGoal OpenSubgoals, ShowGoal NthGoal 2, ShowGoal GoalId foo.bar, Control Show Proof., Control Check x.]
+      #|[
+      #|  "Drop",
+      #|  "Quit",
+      #|  "BackTo 3",
+      #|  "ShowGoalAt gid=2 sid=5",
+      #|  "ShowProofDiffs DiffOn",
+      #|  "ShowProofDiffs DiffRemoved",
+      #|  "ShowGoal OpenSubgoals",
+      #|  "ShowGoal NthGoal 2",
+      #|  "ShowGoal GoalId foo.bar",
+      #|  "Control Show Proof.",
+      #|  "Control Check x.",
+      #|]
     ),
   )
 }

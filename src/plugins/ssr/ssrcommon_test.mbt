@@ -117,21 +117,33 @@ test "hypotheses" {
 test "hints" {
   let (b, l) = @ssr.mk_hint(3)
   assert_false(b)
-  inspect(l, content="@list.from_array([Some(3)])")
+  debug_inspect(
+    l,
+    content=(
+      #|<List: [Some(3)]>
+    ),
+  )
   let (b, l) : (Bool, @list.List[Int32]) = @ssr.nullhint()
   assert_true(b && l.is_empty())
   let (b, l) : @ssr.SsrHint[Int32] = @ssr.nohint()
   assert_true(!b && l.is_empty())
-  inspect(@ssr.mk_orhint(1), content="(true, 1)")
+  debug_inspect(@ssr.mk_orhint(1), content="(true, 1)")
 }
 
 ///|
 test "arrays" {
-  inspect(
+  debug_inspect(
     @ssr.array_app_tl([1, 2, 3], @list.List([4])),
-    content="@list.from_array([2, 3, 4])",
+    content=(
+      #|<List: [2, 3, 4]>
+    ),
   )
-  inspect(@ssr.array_list_of_tl([1, 2, 3]), content="@list.from_array([2, 3])")
+  debug_inspect(
+    @ssr.array_list_of_tl([1, 2, 3]),
+    content=(
+      #|<List: [2, 3]>
+    ),
+  )
   let r = ssrc_test_error(() => {
     ignore(@ssr.array_list_of_tl(([] : Array[Int32])))
   })
@@ -147,7 +159,7 @@ test "arrays" {
     [10, 20, 30],
     0,
   )
-  inspect(seen, content="[30, 20]")
+  debug_inspect(seen, content="[30, 20]")
   inspect(@ssr.option_assert_get(Some(1), @lib.str("no")), content="1")
 }
 
@@ -182,18 +194,18 @@ test "ast closure terms" {
   let t = @ssr.mk_ast_closure_term(AParens, @ssr.mk_c_var("x"))
   assert_true(t.interp_env is None && t.glob_env is None)
   let (k, (_, c)) = @ssr.ssrterm_of_ast_closure_term(t)
-  inspect(k, content="InParens")
+  debug_inspect(k, content="InParens")
   assert_true(c is Some(_))
   let (k, _) = @ssr.ssrterm_of_ast_closure_term(
     @ssr.mk_ast_closure_term(AAt, @ssr.mk_c_var("x")),
   )
-  inspect(k, content="WithAt")
+  debug_inspect(k, content="WithAt")
   let (k, _) = @ssr.ssrterm_of_ast_closure_term(
     @ssr.mk_ast_closure_term(ADoubleParens, @ssr.mk_c_var("x")),
   )
-  inspect(k, content="NoFlag")
+  debug_inspect(k, content="NoFlag")
   let (k, (g, _)) = @ssr.mk_lterm(@ssr.mk_c_var("y"))
-  inspect(k, content="NoFlag")
+  debug_inspect(k, content="NoFlag")
   assert_true(g.get() is GHole(_))
 }
 
@@ -288,7 +300,7 @@ test "MakeState" {
       @engine.tcl_unit(())
     }),
   )
-  inspect(seen, content="[42, 7, 43, 42]")
+  debug_inspect(seen, content="[42, 7, 43, 42]")
 }
 
 ///|
@@ -333,5 +345,5 @@ test "tcl0g, tcl_firsta and tcl_firsti" {
       @engine.tcl_unit(())
     }),
   )
-  inspect(seen, content="[1, 11, 6]")
+  debug_inspect(seen, content="[1, 11, 6]")
 }

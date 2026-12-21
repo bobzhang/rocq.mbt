@@ -84,7 +84,7 @@
 ///|
 /// [ssrtermkind]: the parsing/printing flag of ssreflect terms ([x], [@x],
 /// [(x)]); [Cpattern] is a temporary flag that becomes [InParens] ASAP.
-#derive(Eq, Show)
+#derive(Eq, Debug)
 pub(all) enum SsrTermKind {
   InParens
   WithAt
@@ -149,7 +149,7 @@ pub type Occ = (Bool, @list.List[Int32])?
 
 ///|
 /// [ssrdir]
-#derive(Eq, Show)
+#derive(Eq, Debug)
 pub(all) enum SsrDir {
   L2R
   R2L

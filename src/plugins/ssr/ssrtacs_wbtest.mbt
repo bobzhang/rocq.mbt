@@ -128,16 +128,25 @@ test "cons_gen and cons_dep" {
     @list.List([]),
   )
   let dg = cons_gen(1, cons_gen(2, empty))
-  inspect(dg.0, content="@list.from_array([@list.from_array([1, 2])])")
-  let dg = cons_dep(dg)
-  inspect(
+  debug_inspect(
     dg.0,
-    content="@list.from_array([@list.from_array([]), @list.from_array([1, 2])])",
+    content=(
+      #|<List: [<List: [1, 2]>]>
+    ),
+  )
+  let dg = cons_dep(dg)
+  debug_inspect(
+    dg.0,
+    content=(
+      #|<List: [<List: []>, <List: [1, 2]>]>
+    ),
   )
   let dg = cons_gen(0, dg)
-  inspect(
+  debug_inspect(
     dg.0,
-    content="@list.from_array([@list.from_array([0]), @list.from_array([1, 2])])",
+    content=(
+      #|<List: [<List: [0]>, <List: [1, 2]>]>
+    ),
   )
   inspect(
     ssrtacs_test_err(() => ignore(cons_dep(dg))),

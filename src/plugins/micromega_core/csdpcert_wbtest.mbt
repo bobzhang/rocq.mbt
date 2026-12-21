@@ -21,22 +21,29 @@ test "csdpcert: expr_to_term and partition_expr" {
   let (eq, ge, neq) = csdpcert_partition_expr(
     @list.List([(x1, Equal), (x1, NonStrict), (x1, Strict), (x1, NonEqual)]),
   )
-  inspect(eq.map(p => p.1), content="@list.from_array([0])")
-  inspect(
+  debug_inspect(
+    eq.map(p => p.1),
+    content=(
+      #|<List: [0]>
+    ),
+  )
+  debug_inspect(
     ge.map(p => p.1),
     content=(
-      #|@list.from_array([Ale(1), Alt(2)])
+      #|<List: [Axiom_le(1), Axiom_lt(2)]>
     ),
   )
-  inspect(
+  debug_inspect(
     neq.map(p => p.1),
     content=(
-      #|@list.from_array([Alt(2), Aeq(3)])
+      #|<List: [Axiom_lt(2), Axiom_eq(3)]>
     ),
   )
-  inspect(
+  debug_inspect(
     csdpcert_sets_of_list(@list.List([1, 2])),
-    content="@list.from_array([@list.from_array([]), @list.from_array([2]), @list.from_array([1]), @list.from_array([1, 2])])",
+    content=(
+      #|<List: [<List: []>, <List: [2]>, <List: [1]>, <List: [1, 2]>]>
+    ),
   )
 }
 

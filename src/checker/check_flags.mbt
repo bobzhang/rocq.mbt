@@ -10,7 +10,7 @@ pub let axiom_free : Ref[Bool] = Ref(false)
 
 ///|
 /// [unsafe_flags]
-#derive(Eq, Show)
+#derive(Eq, Debug)
 pub(all) struct UnsafeFlags {
   unguarded : Bool
   nonpositive : Bool
