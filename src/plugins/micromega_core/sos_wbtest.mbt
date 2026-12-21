@@ -147,7 +147,7 @@ test "sos_lib list utilities" {
     content="[a; ab; b]",
   )
   // lists: [] < x :: l, lexicographic
-  debug_inspect(
+  inspect(
     sos_test_dlist(
       setify(
         @list.List([
@@ -159,7 +159,7 @@ test "sos_lib list utilities" {
       ),
     ),
     content=(
-      #|"[<List: []>; <List: [1]>; <List: [1, 2]>; <List: [2]>]"
+      #|[<List: []>; <List: [1]>; <List: [1, 2]>; <List: [2]>]
     ),
   )
   assert_true(increasing((x : Int32) => -x, 2, 1))
@@ -185,10 +185,12 @@ test "sos_lib func" {
     sos_test_list(foldr((x, _, a) => @list.List::cons(x, a), t, @list.List([]))),
     content="[2; 3; 1; 5; 4]",
   )
-  inspect(choose(t), content="(2, 20)")
+  debug_inspect(choose(t), content="(2, 20)")
   inspect(
-    sos_test_list(graph(t)),
-    content="[(1, 10); (2, 20); (3, 30); (4, 40); (5, 50)]",
+    sos_test_dlist(graph(t)),
+    content=(
+      #|[(1, 10); (2, 20); (3, 30); (4, 40); (5, 50)]
+    ),
   )
   inspect(sos_test_list(dom(t)), content="[1; 2; 3; 4; 5]")
   assert_eq(apply(t, 3), 30)
@@ -203,14 +205,16 @@ test "sos_lib func" {
   inspect(sos_test_list(dom(t2)), content="[1; 2; 4; 5]")
   // undefining an unbound key gives the same function
   inspect(
-    sos_test_list(graph(undefine(9, t2))),
-    content="[(1, 10); (2, 20); (4, 40); (5, 50)]",
+    sos_test_dlist(graph(undefine(9, t2))),
+    content=(
+      #|[(1, 10); (2, 20); (4, 40); (5, 50)]
+    ),
   )
   let t3 = mapf(x => x + 1, t2)
-  debug_inspect(
+  inspect(
     sos_test_dlist(graph(t3)),
     content=(
-      #|"[(1, 11); (2, 21); (4, 41); (5, 51)]"
+      #|[(1, 11); (2, 21); (4, 41); (5, 51)]
     ),
   )
   // combine adds pointwise and drops the zeros
@@ -220,10 +224,10 @@ test "sos_lib func" {
     t2,
     fpf_update(1, -10, fpf_single(6, 60)),
   )
-  debug_inspect(
+  inspect(
     sos_test_dlist(graph(u)),
     content=(
-      #|"[(2, 20); (4, 40); (5, 50); (6, 60)]"
+      #|[(2, 20); (4, 40); (5, 50); (6, 60)]
     ),
   )
   let r = Ok(choose((undefined() : Func[Int32, Int32]))) catch { e => Err(e) }
@@ -316,10 +320,10 @@ test "sos_lib parsers" {
   }
   let v = parse_csdpoutput("1 2.5 -1.0e-1 \n1 1 1 1 2.0\n")
   assert_eq(dim(v), 3)
-  debug_inspect(
+  inspect(
     sos_test_dlist(graph(v.1)),
     content=(
-      #|"[(1, 1); (2, 5/2); (3, -1/10)]"
+      #|[(1, 1); (2, 5/2); (3, -1/10)]
     ),
   )
 }
@@ -499,10 +503,10 @@ test "sos diag and deration" {
     ),
   )
   let d = diag(m)
-  debug_inspect(
+  inspect(
     sos_test_dlist(lmap((cv : (@zarith.Q, Vector)) => (cv.0, graph(cv.1.1)), d)),
     content=(
-      #|"[(2, <List: [(1, 1), (2, 1)]>); (1, <List: [(2, 1)]>)]"
+      #|[(2, <List: [(1, 1), (2, 1)]>); (1, <List: [(2, 1)]>)]
     ),
   )
   let neg : Matrix = ((1, 1), fpf_single((1, 1), @zarith.Q::of_int(-1)))
@@ -521,12 +525,12 @@ test "sos diag and deration" {
   )
   let (rat, d2) = deration(@list.List([(sos_test_q(1, 2), v)]))
   inspect(rat, content="2/9")
-  debug_inspect(
+  inspect(
     sos_test_dlist(
       lmap((cv : (@zarith.Q, Vector)) => (cv.0, graph(cv.1.1)), d2),
     ),
     content=(
-      #|"[(1, <List: [(1, 1), (2, 2)]>)]"
+      #|[(1, <List: [(1, 1), (2, 2)]>)]
     ),
   )
 }
