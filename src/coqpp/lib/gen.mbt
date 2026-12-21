@@ -187,11 +187,29 @@ fn Gen::api(self : Gen, m : String, name : String) -> String {
 }
 
 ///|
+/// Words MoonBit reserves for future use (warning reserved_keyword): an
+/// unqualified OCaml name that is one of them gets a trailing underscore, as
+/// the hand-written MoonBit code does ([constructor] -> [constructor_]).
+let reserved_words : Array[String] = [
+  "alias", "constructor", "define", "downcast", "export", "local", "opaque", "package",
+  "recur", "sealed", "unreachable",
+]
+
+///|
+fn escape_reserved(s : String) -> String {
+  if reserved_words.contains(s) {
+    s + "_"
+  } else {
+    s
+  }
+}
+
+///|
 /// Translation of a (possibly qualified) identifier of the `.mlg` layer.
 fn Gen::qualid(self : Gen, s : String) -> String {
   let parts = s.split(".").map(v => v.to_owned()).to_array()
   if parts.length() <= 1 {
-    return s
+    return escape_reserved(s)
   }
   let x = parts[parts.length() - 1]
   // longest module prefix with a configured translation
@@ -909,7 +927,8 @@ fn Gen::print_gramext(self : Gen, ext : GrammarExt) -> String raise CoqppError {
   let stmts = []
   for e in get_local_entries(ext) {
     stmts.push(
-      "let \{e} = " + call(self.api("Procq", "entry_make"), [str_lit(e)]),
+      "let \{escape_reserved(e)} = " +
+      call(self.api("Procq", "entry_make"), [str_lit(e)]),
     )
   }
   for e in ext.gramext_entries {
