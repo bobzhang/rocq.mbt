@@ -1314,7 +1314,7 @@ fn kl_loop(info : ClosInfos, tab : ClosTab, st : KlState) -> Constr {
         match m.term {
           FConstruct(_, _, args) if args.length() > 0 => {
             let n = args.length()
-            let pre = Array::new(capacity=n)
+            let pre = Array::Array(capacity=n)
             for i in 0..<(n - 1) {
               pre.push(kl(info, tab, args[i]))
             }
@@ -1350,7 +1350,7 @@ fn kl_loop(info : ClosInfos, tab : ClosTab, st : KlState) -> Constr {
             }
             if is_stuck && args.length() > 0 {
               let n = args.length()
-              let pre = Array::new(capacity=n)
+              let pre = Array::Array(capacity=n)
               for i in 0..<(n - 1) {
                 pre.push(klt(info, tab, e, args[i]))
               }

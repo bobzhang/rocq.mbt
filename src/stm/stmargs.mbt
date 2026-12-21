@@ -135,7 +135,7 @@ fn stmargs_spawn_args(opts : @sysinit.Coqargs) -> @list.List[String] {
     .map(i => ["-I", i])
     .flatten()
   let boot = if opts.pre.boot { ["-boot"] } else { [] }
-  @list.from_array(
+  @list.List(
     [
       output_dir,
       test_mode,
@@ -157,7 +157,7 @@ pub fn Stmargs::parse_args(
 ) -> (StmOpt, @list.List[String]) {
   let init = stm_default_opts(spawn_args=stmargs_spawn_args(opts))
   let args = Ref(arglist)
-  let extras : Ref[@list.List[String]] = Ref(@list.empty())
+  let extras : Ref[@list.List[String]] = Ref(@list.List([]))
   fn parse(oval : StmOpt) -> (StmOpt, @list.List[String]) raise {
     let mut oval = oval
     while true {

@@ -437,7 +437,7 @@ pub fn CString::hash(s : String) -> Int32 {
   let n = s.length()
   let mut i = 0
   while i < n {
-    let u = s.unsafe_charcode_at(i)
+    let u = s.unsafe_get(i).to_int()
     if u < 0x80 {
       // ASCII: one byte (the common case, without decoding)
       accu = accu * 19 + u
@@ -469,7 +469,7 @@ pub fn CString::hash(s : String) -> Int32 {
 /// lone surrogate stands for itself (as [String] iteration gives it).
 fn cstring_scalar_at(s : String, i : Int32, u : Int32) -> (Int32, Int32) {
   if u >= 0xD800 && u < 0xDC00 && i + 1 < s.length() {
-    let v = s.unsafe_charcode_at(i + 1)
+    let v = s.unsafe_get(i + 1).to_int()
     if v >= 0xDC00 && v < 0xE000 {
       return (0x10000 + ((u - 0xD800) << 10) + (v - 0xDC00), 2)
     }
@@ -485,7 +485,7 @@ pub fn CString::ocaml_hash(s : String) -> Int64 {
   let n = s.length()
   let mut i = 0
   while i < n {
-    let u = s.unsafe_charcode_at(i)
+    let u = s.unsafe_get(i).to_int()
     if u < 0x80 {
       accu = accu * 19L + u.to_int64()
       i += 1
@@ -549,14 +549,14 @@ pub fn CString::compare(s1 : String, s2 : String) -> Int32 {
   let n2 = s2.length()
   let n = if n1 < n2 { n1 } else { n2 }
   for i in 0..<n {
-    let a = s1.unsafe_charcode_at(i)
-    let b = s2.unsafe_charcode_at(i)
+    let a = s1.unsafe_get(i).to_int()
+    let b = s2.unsafe_get(i).to_int()
     if a != b {
       if a < 0xD800 && b < 0xD800 {
         return if a < b { -1 } else { 1 }
       }
       if i > 0 {
-        let p = s1.unsafe_charcode_at(i - 1)
+        let p = s1.unsafe_get(i - 1).to_int()
         if p >= 0xD800 && p < 0xDC00 {
           // [p] starts a character in both strings: a pair with a low
           // surrogate (a code point from 0x10000), or a lone surrogate

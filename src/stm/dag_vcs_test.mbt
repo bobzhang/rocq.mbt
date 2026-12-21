@@ -28,7 +28,7 @@ test "dag: edges, infos and node deletion" {
     ),
   )
   debug_inspect(d.clear_info(3).get_info(3), content="None")
-  let d = d.del_nodes(@sorted_set.SortedSet::from_array([3]))
+  let d = d.del_nodes(@sorted_set.SortedSet([3]))
   debug_inspect(d.all_nodes().to_array(), content="[2]")
   debug_inspect(d.get_info(3), content="None")
   debug_inspect(
@@ -53,8 +53,8 @@ test "dag: edges, infos and node deletion" {
 test "dag: properties" {
   let d : @stm.Dag[Int32, Unit, Unit, String] = @stm.Dag::empty()
   let d = d.add_edge(2, (), 1).add_edge(3, (), 2).add_edge(4, (), 3)
-  let d = d.create_property(@list.from_array([2, 3]), "box1")
-  let d = d.create_property(@list.from_array([4]), "box2")
+  let d = d.create_property(@list.List([2, 3]), "box1")
+  let d = d.create_property(@list.List([4]), "box2")
   let p3 = d.property_of(3).to_array()
   debug_inspect(
     p3.map(p => p.data()),
@@ -151,7 +151,7 @@ test "vcs: rewrite_merge, reset_branch and gc" {
       #|Some("info2")
     ),
   )
-  let v = v.create_property(@list.from_array([1, 2]), ())
+  let v = v.create_property(@list.List([1, 2]), ())
   let p = v.property_of(1).to_array()[0]
   debug_inspect(p.having_it().to_array(), content="[1, 2]")
   let v = v.delete_property(p)

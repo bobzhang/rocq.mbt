@@ -878,7 +878,7 @@ fn execute(tbl : ExecTbl, env : Env, cstr : HConstr) -> Constr raise {
     match cstr.kind() {
       KApp(_, args) if args.length() > 0 => {
         let n = args.length()
-        let pre = Array::new(capacity=n)
+        let pre = Array::Array(capacity=n)
         for i in 0..<(n - 1) {
           pre.push(execute(tbl, env, args[i]))
         }

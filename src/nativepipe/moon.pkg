@@ -2,7 +2,6 @@ import {
   "bobzhang/rocq/src/nativecomp",
   "moonbitlang/core/env",
   "moonbitlang/core/encoding/utf8",
-  "moonbitlang/core/buffer",
 }
 
 // The runner of the native compiler in the native driver (not upstream):

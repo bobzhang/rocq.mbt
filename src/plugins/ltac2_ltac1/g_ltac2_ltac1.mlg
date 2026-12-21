@@ -87,7 +87,7 @@ GRAMMAR EXTEND Gram
   ;
   ltac1_expr_in_env:
     [ [ test_ltac1_env; ids = LIST0 identref; "|-"; e = ltac_expr -> { (ids, e) }
-      | e = ltac_expr -> { (@list.List::new(), e) }
+      | e = ltac_expr -> { (@list.List([]), e) }
     ] ]
   ;
 END

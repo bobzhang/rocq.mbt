@@ -185,7 +185,7 @@ pub fn command(cmd : String) -> Int32 {
 ///|
 /// [Filename.get_temp_dir_name ()]: TMPDIR, or /tmp.
 pub fn get_temp_dir_name() -> String {
-  match @sys_env.get_env_var("TMPDIR") {
+  match @env.get_env_var("TMPDIR") {
     Some(d) if d != "" => d
     _ => "/tmp"
   }

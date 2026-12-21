@@ -479,7 +479,7 @@ fn of_constr_rec(henv : HEnv, c : Constr) -> HConstr {
           App(h, args) if args.length() > 0 => {
             let h = of_constr_rec(henv, h)
             let n = args.length()
-            let pre = Array::new(capacity=n)
+            let pre = Array::Array(capacity=n)
             for i in 0..<(n - 1) {
               pre.push(of_constr_rec(henv, args[i]))
             }

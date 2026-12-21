@@ -1722,7 +1722,7 @@ fn init_pptactic_part2_1() -> Unit {
     pptac_lift(c => pr_clauses(Some(true), x => @printing.pr_lident(x), c)),
     pptac_lift(c => pr_clauses(Some(true), x => @printing.pr_lident(x), c)),
     c => {
-      TopPrinterBasic(fn() {
+      TopPrinterBasic(fn() raise {
         pr_clauses(
           Some(true),
           (id : String) => @printing.pr_lident(@lib.CAst::make(id)),

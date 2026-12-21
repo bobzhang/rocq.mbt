@@ -181,7 +181,7 @@ fn Slaves::wait_all_done() -> Unit {
 /// [Slaves.dump_snapshot ()]
 fn Slaves::dump_snapshot() -> @list.List[(StmRequest, Bool)] raise {
   let tasks = Slaves::queue()
-  let reqs = @list.from_array(tasks).filter_map(t => {
+  let reqs = @list.List(tasks).filter_map(t => {
     let t = t.0
     let document = VCS::slice(block_start=t.t_start, block_stop=t.t_stop) catch {
       VcsExpired => return None
@@ -401,8 +401,8 @@ fn collect_rec(
           None => abort("Stm.collect_proof: no Proof command")
         }
         v.expr = v.expr.map(_ => {
-          control: @list.empty(),
-          attrs: @list.empty(),
+          control: @list.List([]),
+          attrs: @list.List([]),
           expr: VernacSynPure(VernacProof(t, Some(hint))),
         })
         ASync(collect_parent(last), accn, name, reach_delegate(name))
@@ -475,14 +475,14 @@ fn collect_proof(
     (SFork(_), _) if is_vernac_exact(x.expr.v.expr) &&
       !@vernac.has_query_control(x.expr) => Sync(no_name, Immediate)
     (_, { kind: Edit(_), .. }) =>
-      check_policy(collect_rec(c, Some(cur), @list.empty(), id))
+      check_policy(collect_rec(c, Some(cur), @list.List([]), id))
     _ =>
       if is_defined(cur) {
         Sync(no_name, Transparent)
       } else if keep is VtDrop {
         Sync(no_name, Aborted)
       } else {
-        let rc = collect_rec(c, Some(cur), @list.empty(), id)
+        let rc = collect_rec(c, Some(cur), @list.List([]), id)
         if is_empty(rc) {
           make_sync(AlreadyEvaluated, rc)
         } else if keep is VtKeep(_) && !State::is_cached_and_valid(id) {

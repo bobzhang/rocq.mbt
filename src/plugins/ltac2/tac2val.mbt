@@ -218,7 +218,7 @@ pub fn abstract_(
   f : (@list.List[Valexpr]) -> @engine.Tactic[Valexpr] raise,
 ) -> Closure {
   guard n > 0 else { abort("Tac2val.abstract: assertion failed") }
-  { arity: n, frame: None, f: args => f(@list.List::from_array(args)), }
+  { arity: n, frame: None, f: args => f(@list.List(args)), }
 }
 
 ///|

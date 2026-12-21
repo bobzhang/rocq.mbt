@@ -34,7 +34,7 @@ fn c_string(buf : FixedArray[Byte]) -> String? {
   while n < buf.length() && buf[n] != b'\x00' {
     n += 1
   }
-  let b = @buffer.new(size_hint=n)
+  let b = Buffer(capacity=n)
   for i in 0..<n {
     b.write_byte(buf[i])
   }
@@ -84,7 +84,7 @@ extern "C" fn np_read(buf : FixedArray[Byte], len : Int32) -> Int32 = "rocq_np_r
 
 ///|
 fn c_path(s : String) -> Bytes {
-  let b = @buffer.new()
+  let b = Buffer()
   b.write_bytesview(@utf8.encode(s)[:])
   b.write_byte(0)
   b.to_bytes()
@@ -190,7 +190,7 @@ fn request(
 ) -> Int64 raise @nativecomp.NativeError {
   ensure_started()
   let b = @nativecomp.encode_request(r)
-  let msg = @buffer.new(size_hint=b.length() + 4)
+  let msg = Buffer(capacity=b.length() + 4)
   msg.write_int_le(b.length())
   msg.write_bytesview(b[:])
   let msg = msg.to_bytes()

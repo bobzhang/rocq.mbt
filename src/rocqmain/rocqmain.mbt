@@ -323,7 +323,7 @@ fn install_micromega_cache_fs() -> Unit {
     write: (f, data) => @fs.write_bytes_to_file(f, data),
     append: (f, data) => {
       let old = if @fs.path_exists(f) { @fs.read_file_to_bytes(f) } else { b"" }
-      let buf = @buffer.new()
+      let buf = Buffer()
       buf.write_bytesview(old)
       buf.write_bytesview(data)
       @fs.write_bytes_to_file(f, buf.to_bytes())

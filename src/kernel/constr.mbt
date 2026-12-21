@@ -398,7 +398,7 @@ pub fn map_app_spine(
       App(h, args) if args.length() > 0 => {
         let h2 = f(h)
         let n = args.length()
-        let pre_args = Array::new(capacity=n)
+        let pre_args = Array::Array(capacity=n)
         for i in 0..<(n - 1) {
           pre_args.push(f(args[i]))
         }
@@ -494,7 +494,7 @@ pub fn map_app_spine_pre(
       App(h, args) if args.length() > 0 => {
         let h2 = f(h)
         let n = args.length()
-        let pre_args = Array::new(capacity=n)
+        let pre_args = Array::Array(capacity=n)
         for i in 0..<(n - 1) {
           pre_args.push(f(args[i]))
         }
@@ -537,7 +537,7 @@ pub fn map_app_spine_view(
       App(h, args) if args.length() > 0 && (top || spine_ok(c)) => {
         let h2 = f(h)
         let n = args.length()
-        let pre_args = Array::new(capacity=n)
+        let pre_args = Array::Array(capacity=n)
         for i in 0..<(n - 1) {
           pre_args.push(f(args[i]))
         }
@@ -576,7 +576,7 @@ pub fn map_app_spine_if(
       App(h, args) if args.length() > 0 && (top || spine_ok(c)) => {
         let h2 = f(h)
         let n = args.length()
-        let pre_args = Array::new(capacity=n)
+        let pre_args = Array::Array(capacity=n)
         for i in 0..<(n - 1) {
           pre_args.push(f(args[i]))
         }

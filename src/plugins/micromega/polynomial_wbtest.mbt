@@ -217,11 +217,10 @@ test "proof_format" {
   let x = LinPoly::var_(1)
   let c = (n : Int32) => LinPoly::constant(prv_qi(n))
   // farkas: 1 * (x >= 0) + 1 * (-x - 1 >= 0) gives -1 >= 0
-  let env : @sorted_map.SortedMap[Int32, PrfRule] = @sorted_map.SortedMap::from_array([
-      (0, Hyp(0)),
-      (1, Hyp(1)),
-    ],
-  )
+  let env : @sorted_map.SortedMap[Int32, PrfRule] = @sorted_map.SortedMap([
+    (0, Hyp(0)),
+    (1, Hyp(1)),
+  ])
   let prf = ProofFormat::proof_of_farkas(env, prv_vect([(0, 1), (1, 1)]))
   inspect(
     prv_str(ProofFormat::output_prf_rule, prf),

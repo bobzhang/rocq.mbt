@@ -130,7 +130,7 @@ fn init_tac2core_ltac1_1() -> Unit {
             let x : @ltac.GlobTacticArg = Reference(ArgVar(@lib.CAst::make(id)))
             (i + 1, vars.prepend(x), lfun.insert(id, arg))
           }
-          let mut acc = (0, @list.List::new(), @sorted_map.SortedMap::empty())
+          let mut acc = (0, @list.List([]), @sorted_map.SortedMap::empty())
           for arg in args.rev() {
             acc = fold(arg, acc)
           }
@@ -210,7 +210,7 @@ fn init_tac2core_ltac1_1() -> Unit {
 ///|
 /// [gtypref kn]
 fn[A] t2core1_gtypref(kn : @kernel.KerName) -> @ltac2.GlbTypexpr[A] {
-  GTypRef(Other(kn), @list.List::new())
+  GTypRef(Other(kn), @list.List([]))
 }
 
 ///|
@@ -328,7 +328,7 @@ fn init_tac2core_ltac1_2() -> Unit {
       }
       let len = ids.length()
       if len == 0 {
-        clos(@list.List::new())
+        clos(@list.List([]))
       } else {
         t2core1_return(@ltac2.of_closure(@ltac2.abstract_(len, clos)))
       }
@@ -365,7 +365,7 @@ fn init_tac2core_ltac1_2() -> Unit {
       }
       let len = ids.length()
       if len == 0 {
-        clos(@list.List::new())
+        clos(@list.List([]))
       } else {
         t2core1_return(@ltac2.of_closure(@ltac2.abstract_(len, clos)))
       }
@@ -529,7 +529,7 @@ fn init_tac2core_ltac1_3() -> Unit {
   ) => {
     let (ids, tac) = x
     let t_ltac1 = @ltac2.monomorphic(
-      GTypRef(Other(t2core1_t_ltac1), @list.List::new()),
+      GTypRef(Other(t2core1_t_ltac1), @list.List([])),
     )
     let bnd = ids.map(id => (@kernel.Name::Name(id.v), t_ltac1))
     let tac = @ltac2.genintern_warn_not_unit(ist, bnd, tac)
@@ -560,8 +560,8 @@ fn init_tac2core_ltac1_3() -> Unit {
     let tac = bnd.rev().fold(init=tac, (tac, id) => add_lambda(id, tac))
     let tac = @ltac2.genintern(
       ist,
-      @list.List::new(),
-      GTypRef(Other(t2core1_t_ltac1), @list.List::new()),
+      @list.List([]),
+      GTypRef(Other(t2core1_t_ltac1), @list.List([])),
       tac,
     )
     (ist, tac)
@@ -711,7 +711,7 @@ fn init_tac2core_ltac1_5() -> Unit {
         // Evaluate the Ltac2 quotation eagerly
         let idtac = @ltac.Value::of_closure(
           { ..ist, lfun: @sorted_map.SortedMap::empty(), },
-          @lib.CAst::make(TacId(@list.List::new())),
+          @lib.CAst::make(TacId(@list.List([]))),
         )
         let ist : @ltac2.Environment = {
           env_ist: @sorted_map.SortedMap::empty(),

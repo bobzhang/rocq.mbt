@@ -144,7 +144,7 @@ fn declare_ml_to_file(
 fn print_dep(info : DepInfo) -> Unit raise {
   let name = info.name
   let vfile = name + ".v"
-  let visited_ml = @hashset.HashSet::new()
+  let visited_ml = @hashset.HashSet([])
   let expand_package_dep = (package : String) => {
     let (meta_file, strs) = declare_ml_to_file(vfile, package)
     let res : Array[Dep] = meta_file.map(f => Other(f))
@@ -165,7 +165,7 @@ fn print_dep(info : DepInfo) -> Unit raise {
     }
   }
   // [CList.sort_uniq Dep_info.Dep.compare]
-  let deps = @sorted_set.SortedSet::from_array(deps).to_array()
+  let deps = @sorted_set.SortedSet(deps).to_array()
   let ename = escape(name)
   let glob = if option_noglob.val { "" } else { ename + ".glob " }
   std_formatter_print(

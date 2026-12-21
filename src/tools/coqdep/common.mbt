@@ -72,7 +72,7 @@ fn add_vaccu(f : String, f2 : String, vaccu : VAccu) -> VAccu {
 ///|
 /// [empty_vAccu]
 fn empty_vaccu() -> VAccu {
-  { acc: @list.List([]), map: @hashmap.HashMap::new(), }
+  { acc: @list.List([]), map: @hashmap.HashMap([]), }
 }
 
 ///|
@@ -284,8 +284,8 @@ priv struct CState {
 fn find_dependencies(st : CState, basename : String) -> Array[Dep] raise {
   let { vaccu, separator_hack, loadpath, } = st
   // Visited marks
-  let visited_package = @hashset.HashSet::new()
-  let visited_v = @hashset.HashSet::new()
+  let visited_package = @hashset.HashSet([])
+  let visited_v = @hashset.HashSet([])
   let should_visit_v_and_mark = (from : Array[String]?, str : Array[String]) => {
     let k = vdata_key(from, str)
     if !visited_v.contains(k) {
@@ -475,7 +475,7 @@ fn treat_file_command_line(st : CState, old_name : String) -> CState raise {
 /// [sort st]: outputs `.v` files required by others.
 fn sort(st : CState) -> Unit raise {
   let { vaccu, separator_hack, loadpath, } = st
-  let seen = @hashset.HashSet::new()
+  let seen = @hashset.HashSet([])
   for name in vaccu.acc {
     sort_loop(vaccu, separator_hack, loadpath, seen, LFilename::make(name))
   }

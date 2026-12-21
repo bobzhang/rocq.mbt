@@ -118,7 +118,7 @@ fn g_ltac2_ltac1_init_0() -> Unit {
                 @parsing.Procq::rule_stop(),
                 @parsing.Procq::symbol_nterm(ltac_expr),
               ),
-              (e) => (loc) => { (@list.List::new(), e) },
+              (e) => (loc) => { (@list.List([]), e) },
             ),
             @parsing.Procq::production_make(
               @parsing.Procq::rule_next(

@@ -341,7 +341,7 @@ fn typing_ht_make(table : TypingHTTable, c : @kernel.Constr) -> TypingHT {
       App(f, al) if al.length() > 0 => {
         let f = typing_ht_make(table, f)
         let n = al.length()
-        let args = Array::new(capacity=n)
+        let args = Array::Array(capacity=n)
         for i in 0..<(n - 1) {
           args.push(typing_ht_make(table, al[i]))
         }
