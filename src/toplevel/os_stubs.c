@@ -139,3 +139,109 @@ MOONBIT_FFI_EXPORT double rocq_toplevel_time(int kind) {
     return (double)t.tv_sec + (double)t.tv_usec / 1e6;
   }
 }
+
+// The persistent caches of micromega (plugins/micromega/persistent_cache.ml):
+// compilations running at the same time share these files, so they are read
+// and appended to under a lock of their first byte (Unix.lockf), as upstream.
+#include <fcntl.h>
+#include <sys/stat.h>
+
+static int pcache_lock(int fd, int cmd, short type) {
+  struct flock l;
+  memset(&l, 0, sizeof(l));
+  l.l_type = type;
+  l.l_whence = SEEK_SET;
+  l.l_start = 0;
+  l.l_len = 1;
+  int r;
+  do {
+    r = fcntl(fd, cmd, &l);
+  } while (r == -1 && errno == EINTR);
+  return r == 0;
+}
+
+static int pcache_pread(int fd, void *buf, size_t len, off_t pos) {
+  size_t n = 0;
+  while (n < len) {
+    ssize_t r = pread(fd, (char *)buf + n, len - n, pos + (off_t)n);
+    if (r == -1 && errno == EINTR) continue;
+    if (r <= 0) return 0;
+    n += (size_t)r;
+  }
+  return 1;
+}
+
+// [len] bytes at [pos], or the empty array.
+static moonbit_bytes_t pcache_read(int fd, off_t len, off_t pos, int *ok) {
+  if (len >= 0 && len <= INT32_MAX) {
+    moonbit_bytes_t res = moonbit_make_bytes((int32_t)len, 0);
+    if (pcache_pread(fd, res, (size_t)len, pos)) {
+      *ok = 1;
+      return res;
+    }
+    moonbit_decref(res);
+  }
+  return moonbit_make_bytes(0, 0);
+}
+
+// The contents of a file, created if it does not exist. [ok[0]] is set if it
+// could be read.
+MOONBIT_FFI_EXPORT moonbit_bytes_t rocq_toplevel_pcache_read(
+    moonbit_bytes_t path, int32_t *ok) {
+  int done = 0;
+  moonbit_bytes_t res = NULL;
+  int fd = open((const char *)path, O_RDONLY | O_CREAT | O_CLOEXEC, 0666);
+  if (fd != -1) {
+    struct stat st;
+    if (pcache_lock(fd, F_SETLKW, F_RDLCK) && fstat(fd, &st) == 0) {
+      res = pcache_read(fd, st.st_size, 0, &done);
+    }
+    close(fd);  // releases the lock
+  }
+  ok[0] = done;
+  return res ? res : moonbit_make_bytes(0, 0);
+}
+
+// The bytes after the big-endian 32-bit length at [pos].
+MOONBIT_FFI_EXPORT moonbit_bytes_t rocq_toplevel_pcache_read_blob(
+    moonbit_bytes_t path, int32_t pos, int32_t *ok) {
+  int done = 0;
+  moonbit_bytes_t res = NULL;
+  int fd = open((const char *)path, O_RDONLY | O_CLOEXEC);
+  if (fd != -1) {
+    unsigned char h[4];
+    struct stat st;
+    if (pcache_lock(fd, F_SETLKW, F_RDLCK) && fstat(fd, &st) == 0 &&
+        pcache_pread(fd, h, 4, pos)) {
+      off_t len = ((off_t)h[0] << 24) | (h[1] << 16) | (h[2] << 8) | h[3];
+      if (len <= st.st_size - pos - 4) {
+        res = pcache_read(fd, len, (off_t)pos + 4, &done);
+      }
+    }
+    close(fd);
+  }
+  ok[0] = done;
+  return res ? res : moonbit_make_bytes(0, 0);
+}
+
+// Appends to a file, or replaces its contents ([trunc]). 0 if the file could
+// not be opened.
+MOONBIT_FFI_EXPORT int rocq_toplevel_pcache_write(moonbit_bytes_t path,
+                                                  moonbit_bytes_t data,
+                                                  int32_t len, int trunc) {
+  int fd = open((const char *)path, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC,
+                0666);
+  if (fd == -1) return 0;
+  if (pcache_lock(fd, F_SETLKW, F_WRLCK)) {
+    int32_t n = 0;
+    if (trunc && ftruncate(fd, 0) == -1) n = len;
+    while (n < len) {
+      ssize_t r = write(fd, data + n, (size_t)(len - n));
+      if (r == -1 && errno == EINTR) continue;
+      if (r <= 0) break;
+      n += (int32_t)r;
+    }
+  }
+  close(fd);
+  return 1;
+}

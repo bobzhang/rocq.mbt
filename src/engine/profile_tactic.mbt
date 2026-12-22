@@ -1025,7 +1025,7 @@ pub fn reset_profile() -> Unit {
 // Named timers ------------------------------------------------------------------------
 
 ///|
-let timer_data : Ref[@sorted_map.SortedMap[String, UInt64]] = Ref(
+let timer_data : Ref[@sorted_map.SortedMap[String, SystemTime]] = Ref(
   @sorted_map.SortedMap::empty(),
 )
 
@@ -1040,21 +1040,21 @@ fn timer_name(name : String?) -> String {
 ///|
 /// Profile_tactic.restart_timer
 pub fn restart_timer(name : String?) -> Unit {
-  timer_data.val = timer_data.val.insert(timer_name(name), @env.now())
+  timer_data.val = timer_data.val.insert(timer_name(name), get_time())
 }
 
 ///|
-fn get_timer(name : String?) -> UInt64 {
+fn get_timer(name : String?) -> SystemTime {
   match timer_data.val.get(timer_name(name)) {
     Some(t) => t
-    None => @env.now()
+    None => get_time()
   }
 }
 
 ///|
 /// Profile_tactic.finish_timing
 pub fn finish_timing(prefix~ : String, name : String?) -> Unit {
-  let tend = @env.now()
+  let tend = get_time()
   let tstart = get_timer(name)
   @lib.Feedback::msg_notice(
     @lib.str(prefix) +

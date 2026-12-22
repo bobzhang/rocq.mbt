@@ -1170,8 +1170,6 @@ pub(all) struct CoqObject[A] {
   coq_object_object : A
 }
 
-type DclBodyOpacity
-
 pub struct DclConstantObj {
   cst_kind : @interp.LogicalKind
   cst_locl : @library.ImportStatus
@@ -1179,8 +1177,6 @@ pub struct DclConstantObj {
   cst_loc : @lib.Loc?
 }
 pub impl @clib.VoCodec for DclConstantObj
-
-type DclEffectBody
 
 pub(all) enum DclOblCheckFinal {
   AllFinal
@@ -1215,10 +1211,6 @@ pub struct DclObligations {
 }
 
 type DclProofBody[E]
-
-type DclProofObject
-
-type DclProofUsing
 
 type DclSideEff
 

@@ -432,17 +432,16 @@ extern "C" fn os_isatty_ffi(fd : Int32) -> Int32 = "rocq_toplevel_isatty"
 extern "C" fn os_strerror_ffi(err : Int32) -> Bytes = "rocq_toplevel_strerror"
 
 ///|
+/// A NUL-terminated string
+fn os_c_string(s : String) -> Bytes {
+  let b = @utf8.encode(s)
+  Bytes::makei(b.length() + 1, i => if i < b.length() { b[i] } else { b'\x00' })
+}
+
+///|
 /// [Sys.chdir dir]
 fn os_chdir(dir : String) -> Unit raise @vernac.SysError {
-  let b = @utf8.encode(dir)
-  let z = Bytes::makei(b.length() + 1, i => {
-    if i < b.length() {
-      b[i]
-    } else {
-      b'\x00'
-    }
-  })
-  let err = os_chdir_ffi(z)
+  let err = os_chdir_ffi(os_c_string(dir))
   if err != 0 {
     raise @vernac.SysError(dir + ": " + os_strerror(err))
   }
@@ -500,4 +499,62 @@ pub fn os_grow_stack(args : Array[String]) -> Unit {
     buf.push(b'\x00')
   }
   os_grow_stack_ffi(Bytes::from_array(buf))
+}
+
+// ---------------------------------------------------------------------------
+// The files of micromega's persistent caches
+
+///|
+#borrow(path, ok)
+extern "C" fn os_pcache_read_ffi(path : Bytes, ok : FixedArray[Int32]) -> Bytes = "rocq_toplevel_pcache_read"
+
+///|
+#borrow(path, ok)
+extern "C" fn os_pcache_read_blob_ffi(
+  path : Bytes,
+  pos : Int32,
+  ok : FixedArray[Int32],
+) -> Bytes = "rocq_toplevel_pcache_read_blob"
+
+///|
+#borrow(path, data)
+extern "C" fn os_pcache_write_ffi(
+  path : Bytes,
+  data : Bytes,
+  len : Int32,
+  trunc : Bool,
+) -> Bool = "rocq_toplevel_pcache_write"
+
+///|
+/// Read a file under a read lock, creating it if it does not exist; None if
+/// it cannot be read or locked.
+pub fn os_pcache_read(f : String) -> Bytes? {
+  let ok : FixedArray[Int32] = [0]
+  let b = os_pcache_read_ffi(os_c_string(f), ok)
+  if ok[0] != 0 {
+    Some(b)
+  } else {
+    None
+  }
+}
+
+///|
+/// The bytes after the length (big-endian, 32 bits) at a position of a file,
+/// read under a read lock; None if they are not all there.
+pub fn os_pcache_read_blob(f : String, pos : Int32) -> Bytes? {
+  let ok : FixedArray[Int32] = [0]
+  let b = os_pcache_read_blob_ffi(os_c_string(f), pos, ok)
+  if ok[0] != 0 {
+    Some(b)
+  } else {
+    None
+  }
+}
+
+///|
+/// Append to a file, or replace its contents ([trunc]), under a write lock
+/// (nothing is written if it cannot be locked); false if the file cannot be
+/// opened.
+pub fn os_pcache_write(f : String, data : Bytes, trunc~ : Bool) -> Bool {
+  os_pcache_write_ffi(os_c_string(f), data, data.length(), trunc)
 }

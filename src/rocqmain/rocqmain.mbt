@@ -311,23 +311,24 @@ fn run_subcommand(
 ///|
 /// Not in upstream: the file operations of micromega's persistent caches
 /// (.lia.cache, .nia.cache, .nra.cache, .csdp.cache: see
-/// src/plugins/micromega/persistent_cache.mbt), on moonbitlang/x/fs.
+/// src/plugins/micromega/persistent_cache.mbt).
 fn install_micromega_cache_fs() -> Unit {
   @micromega.set_pcache_file_system({
     read: f => {
-      if !@fs.path_exists(f) {
-        @fs.write_bytes_to_file(f, b"")
+      match @toplevel.os_pcache_read(f) {
+        Some(b) => b
+        None => raise Failure(f + ": cannot be read")
       }
-      @fs.read_file_to_bytes(f)
     },
-    write: (f, data) => @fs.write_bytes_to_file(f, data),
+    write: (f, data) => {
+      guard @toplevel.os_pcache_write(f, data, trunc=true) else {
+        raise Failure(f + ": cannot be written")
+      }
+    },
     append: (f, data) => {
-      let old = if @fs.path_exists(f) { @fs.read_file_to_bytes(f) } else { b"" }
-      let buf = Buffer()
-      buf.write_bytesview(old)
-      buf.write_bytesview(data)
-      @fs.write_bytes_to_file(f, buf.to_bytes())
+      @toplevel.os_pcache_write(f, data, trunc=false) |> ignore
     },
+    read_blob: @toplevel.os_pcache_read_blob,
   })
 }
 

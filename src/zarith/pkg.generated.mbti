@@ -4,6 +4,7 @@ package "bobzhang/rocq/src/zarith"
 import {
   "bobzhang/rocq/src/clib",
   "moonbitlang/core/bigint",
+  "moonbitlang/core/debug",
 }
 
 // Values
@@ -111,6 +112,7 @@ pub impl Mul for Q
 pub impl Neg for Q
 pub impl Show for Q
 pub impl Sub for Q
+pub impl @debug.Debug for Q
 
 #derive(Eq)
 pub(all) enum QKind {

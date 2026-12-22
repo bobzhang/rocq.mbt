@@ -5,6 +5,7 @@ import {
   "bobzhang/rocq/src/kernel",
   "bobzhang/rocq/src/lib",
   "bobzhang/rocq/src/vernac",
+  "moonbitlang/core/debug",
   "moonbitlang/core/immut/sorted_map",
   "moonbitlang/core/immut/sorted_set",
   "moonbitlang/core/list",
@@ -76,19 +77,19 @@ pub(all) struct LibraryT {
   library_digest : @kernel.VoDigest
 }
 
-#derive(Show)
+#derive(@debug.Debug)
 pub(all) enum ObjectFile {
   PhysicalFile(String)
   LogicalFile(SectionPath)
 }
 
-#derive(Show)
+#derive(@debug.Debug)
 pub(all) struct SectionPath {
   dirpath : Array[String]
   basename : String
 }
 
-#derive(Eq, Show)
+#derive(Eq, @debug.Debug)
 pub(all) struct UnsafeFlags {
   unguarded : Bool
   nonpositive : Bool

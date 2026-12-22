@@ -71,6 +71,10 @@ let system_time_hook : Ref[() -> SystemDuration] = Ref(() => {
 ///|
 pub fn set_system_time(f : () -> SystemDuration) -> Unit {
   system_time_hook.val = f
+  @engine.set_system_time_clock(() => {
+    let { real, user, system, .. } = f()
+    { real, user, system, }
+  })
 }
 
 ///|

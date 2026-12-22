@@ -141,7 +141,7 @@ fn pcache_fs() -> @micromega.PCacheFileSystem {
 
 ''' + e.s[j:]
 e.s = e.s.replace("pcache_fs.val.", "pcache_fs().")
-e.rep("let pcache_version : Int = 15584", "let pcache_version : Int = 15585")
+e.rep("let pcache_version : Int32 = 15584", "let pcache_version : Int32 = 15585")
 e.rep("& 0x7FFFFFFF", "& 0x3FFFFFFF", 2)
 e.s = '''// Port of persistent_cache.ml (+ persistent_cache.mli) of the
 // rocq-micromega-plugin package (src/persistent_cache.ml): a persistent

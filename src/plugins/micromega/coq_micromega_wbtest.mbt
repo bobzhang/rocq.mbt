@@ -68,6 +68,14 @@ test "persistent cache: corrupted record lengths" {
     append: (f, b) => {
       files[f] = Bytes::from_array([..files.get(f).unwrap_or(b""), ..b])
     },
+    read_blob: (f, pos) => {
+      let b = files.get(f).unwrap_or(b"")
+      match pcache_read_int32(b, pos) {
+        Some(len) if len >= 0 && len <= b.length() - pos - 4 =>
+          Some(b[pos + 4:pos + 4 + len].to_owned())
+        _ => None
+      }
+    },
   })
   let key : PCacheKey[Int32] = { equal: (x, y) => x == y, hash: x => x, }
   let header = [

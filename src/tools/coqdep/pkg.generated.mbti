@@ -9,27 +9,10 @@ import {
 pub fn coqdep_main(Array[String]) -> Unit raise
 
 // Errors
-type CoqdepError
-
-type CoqdepExit
-
-type FindlibError
-
-type FlError
-
-type LexError
-
-type ProjectFileError
-
-type SysErr
 
 // Types and methods
 #derive(Eq, @debug.Debug)
 type ArgSource
-
-type Args
-
-type CState
 
 #derive(Eq, @debug.Debug)
 type CoqToken
@@ -37,24 +20,14 @@ type CoqToken
 #derive(Eq, @debug.Debug)
 type Dep
 
-type DepInfo
-
-type Fileset
-
 #derive(Eq, @debug.Debug)
 type LFilename
 
 #derive(Eq, @debug.Debug)
 type LexLoc
 
-type Lexbuf
-
 #derive(Eq, @debug.Debug)
 type LoadArg
-
-type LpResult
-
-type LpState
 
 #derive(Eq, @debug.Debug)
 type MetaFile
@@ -65,12 +38,8 @@ type ProjNativeCompiler
 #derive(Eq, @debug.Debug)
 type ProjPath
 
-type Project[A]
-
 #derive(Eq, @debug.Debug)
 type Sourced[A]
-
-type VAccu
 
 // Type aliases
 

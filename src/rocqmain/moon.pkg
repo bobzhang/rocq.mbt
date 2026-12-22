@@ -38,7 +38,6 @@ import {
   "bobzhang/rocq/src/plugins/ltac2_ltac1",
   "moonbitlang/core/list",
   "moonbitlang/core/env",
-  "moonbitlang/x/fs",
 }
 
 supported_targets = "native"

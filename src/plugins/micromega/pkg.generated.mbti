@@ -199,6 +199,7 @@ pub(all) struct PCacheFileSystem {
   read : (String) -> Bytes raise
   write : (String, Bytes) -> Unit raise
   append : (String, Bytes) -> Unit raise
+  read_blob : (String, Int32) -> Bytes?
 }
 
 pub(all) struct PCacheKey[K] {

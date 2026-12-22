@@ -18,13 +18,13 @@
 //   are therefore rejected ("invalid table format") and rewritten, as
 //   upstream does with an incompatible cache.
 // - No direct file I/O in MoonBit: files are read, written and appended
-//   through the settable hook [set_pcache_file_system] (whole-file
-//   operations; [read] creates a missing file, as [O_CREAT]). The default
+//   through the settable hook [set_pcache_file_system]. The default
 //   has no file system: opening a cache fails, so [memo] calls the
 //   function without caching (upstream's behaviour when the cache file
 //   cannot be opened). The driver (src/topbin) installs a real one.
-// - Locking ([Unix.lockf]) is not available: [do_under_lock] always runs
-//   its function (the cache is not protected against concurrent writers).
+// - Locking ([do_under_lock]) is done by the file operations: the records
+//   are appended, and read, under a [lockf] lock, as compilations running
+//   at the same time in a directory share its caches.
 
 ///|
 /// [pcache_version]: last PR that requires the regeneration of caches.
@@ -37,8 +37,11 @@ pub(all) struct PCacheFileSystem {
   read : (String) -> Bytes raise
   /// replace the contents of a file
   write : (String, Bytes) -> Unit raise
-  /// append to a file
+  /// append to a file (nothing is written if it cannot be locked)
   append : (String, Bytes) -> Unit raise
+  /// [read_blob f pos]: the bytes after the length (big-endian, 32 bits) at
+  /// [pos]; None if they are not all in the file, or it cannot be read
+  read_blob : (String, Int32) -> Bytes?
 }
 
 ///|
@@ -46,6 +49,7 @@ let pcache_fs : Ref[PCacheFileSystem] = Ref({
   read: f => raise Failure(f + ": no file system installed"),
   write: (f, _) => raise Failure(f + ": no file system installed"),
   append: (f, _) => raise Failure(f + ": no file system installed"),
+  read_blob: (_, _) => None,
 })
 
 ///|
@@ -229,17 +233,13 @@ pub fn[K : @clib.VoCodec, V : @clib.VoCodec] PHashtable::find(
   if lpos.is_empty() {
     raise @clib.NotFound
   }
-  let ch = (pcache_fs.val.read)(t.file)
   for data in lpos {
     match data.pos {
       None => ()
       Some(pos) => {
-        let len = match pcache_read_int32(ch, pos) {
-          // [pos + 4 <= ch.length()]: no overflow
-          Some(len) if len >= 0 && len <= ch.length() - pos - 4 => len
-          _ => continue
+        guard (pcache_fs.val.read_blob)(t.file, pos) is Some(blob) else {
+          continue
         }
-        let blob = ch[pos + 4:pos + 4 + len].to_owned()
         let (kp, v) : (K, V) = @clib.vo_of_bytes(blob) catch { _ => continue }
         if (t.key.equal)(k, kp) {
           // store the data in memory

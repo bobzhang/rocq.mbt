@@ -23,7 +23,7 @@
 //   interruption points of [Control.check_for_interrupt] (see
 //   src/lib/control.mbt); [tclALLOCLIMIT] cannot interrupt it (see
 //   [NonLogical::alloc_limit]).
-// - [tclTIME] measures wall-clock time with [@env.now()] (milliseconds).
+// - [tclTIME] uses the clocks of system_time.mbt.
 // - Lists of goals / tactics are [@list.List]s.
 
 ///|
@@ -1728,16 +1728,10 @@ pub fn[A] tcl_alloclimit(n : Int64, t : Tactic[A]) -> Tactic[A] {
 }
 
 ///|
-fn fmt_time_difference(t1 : UInt64, t2 : UInt64) -> @lib.Pp {
-  let ms = (t2 - t1).to_double()
-  @lib.str((ms / 1000.0).to_string() + " secs")
-}
-
-///|
-/// Proofview.tclTIME: reports the (wall-clock) time of each success and
+/// Proofview.tclTIME: reports the time of each success and
 /// failure of [t].
 pub fn[A] tcl_time(s : String?, t : Tactic[A]) -> Tactic[A] {
-  let pr_time = (t1 : UInt64, t2 : UInt64, n : Int32, msg : String) => {
+  let pr_time = (t1 : SystemTime, t2 : SystemTime, n : Int32, msg : String) => {
     let msg = if n == 0 {
       @lib.str(msg)
     } else {
@@ -1756,16 +1750,16 @@ pub fn[A] tcl_time(s : String?, t : Tactic[A]) -> Tactic[A] {
   }
   fn aux(n : Int32, t : Tactic[A]) -> Tactic[A] {
     tcl_bind(tcl_unit(()), _ => {
-      let tstart = @env.now()
+      let tstart = get_time()
       tcl_bind(BackState::split(t), r => {
         match r {
           Err(e) => {
-            let tend = @env.now()
+            let tend = get_time()
             pr_time(tstart, tend, n, "failure")
             tcl_zero(e)
           }
           Ok((x, k)) => {
-            let tend = @env.now()
+            let tend = get_time()
             pr_time(tstart, tend, n, "success")
             tcl_or(tcl_unit(x), e => aux(n + 1, k(e)))
           }

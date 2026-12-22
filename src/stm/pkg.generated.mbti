@@ -56,10 +56,6 @@ pub(all) enum AsyncProofs {
   APon
 }
 
-type Backtrack
-
-type Backup
-
 pub(all) enum BlockClassification {
   ValidBlock(RecoveryAction)
   Leaks
@@ -83,15 +79,11 @@ pub(all) struct BranchInfo[N, K] {
   pos : N
 }
 
-type BranchResult
-
 pub(all) enum BranchType {
   Master
   Proof(Int32)
   Edit(@lib.Stateid, @lib.Stateid, @vernac.VernacQedType, Branch)
 }
-
-type BtCont[A, B]
 
 #derive(Eq)
 type CQueue
@@ -117,7 +109,7 @@ pub fn[N : Compare, E, I, D] Dag::clear_info(Self[N, E, I, D], N) -> Self[N, E, 
 pub fn[N : Compare, E, I, D] Dag::create_property(Self[N, E, I, D], @list.List[N], D) -> Self[N, E, I, D]
 pub fn[N : Compare, E, I, D] Dag::del_edge(Self[N, E, I, D], N, N) -> Self[N, E, I, D]
 pub fn[N : Compare, E, I, D] Dag::del_nodes(Self[N, E, I, D], @sorted_set.SortedSet[N]) -> Self[N, E, I, D]
-pub fn[N : Compare, E, I, D] Dag::del_property(Self[N, E, I, D], DagProperty[N, D]) -> Self[N, E, I, D]
+pub fn[N, E, I, D] Dag::del_property(Self[N, E, I, D], DagProperty[N, D]) -> Self[N, E, I, D]
 pub fn[N, E, I, D] Dag::empty() -> Self[N, E, I, D]
 pub fn[N : Compare, E, I, D] Dag::from_node(Self[N, E, I, D], N) -> @list.List[(N, E)]?
 pub fn[N : Compare, E, I, D] Dag::get_info(Self[N, E, I, D], N) -> I?
@@ -160,17 +152,9 @@ pub(all) enum FocusedGoal {
   NotSimple
 }
 
-type ProofTask
-
-type ProofTaskBuild
-
 type Pt
 
 type QedT
-
-type Reach
-
-type Reason
 
 pub(all) struct RecoveryAction {
   base_state : @lib.Stateid
@@ -183,12 +167,8 @@ pub enum SeffT {
   CherryPickEnv
 }
 
-type Slaves
-
 #derive(Eq, @debug.Debug)
 type SpawnedChandescr
-
-type State
 
 type StateInfo
 
@@ -198,8 +178,6 @@ pub(all) struct StaticBlockDeclaration {
   dynamic_switch : @lib.Stateid
   carry_on_data : @clib.Dyn
 }
-
-type Step
 
 pub enum Stm {
 }
@@ -255,8 +233,6 @@ pub(all) struct StmFocus {
   tip : @lib.Stateid
 }
 
-type StmFrozen
-
 type StmGlobals
 
 pub(all) struct StmInitOptions {
@@ -279,8 +255,6 @@ pub(all) struct StmOpt {
   async_proofs_worker_priority : WorkerPriority
 }
 
-type StmRequest
-
 pub enum StmState {
   Valid(@vernac.Vernacstate?)
   Expired
@@ -290,8 +264,6 @@ pub enum StmState {
 pub enum Stmargs {
 }
 pub fn Stmargs::parse_args(@sysinit.Coqargs, @list.List[String]) -> (StmOpt, @list.List[String])
-
-type SyncKind
 
 #derive(Eq, @debug.Debug)
 pub(all) enum TacErrorFilter {
@@ -315,8 +287,6 @@ pub(all) enum Until[A] {
   UCont(A)
 }
 
-type VCS
-
 type Vcs[N, K, E, I, D]
 pub fn[N, K, E, I, D] Vcs::branch(Self[N, K, E, I, D], root? : N, pos? : N, Branch, K) -> Self[N, K, E, I, D] raise @lib.Anomaly
 pub fn[N, K, E, I, D] Vcs::branches(Self[N, K, E, I, D]) -> @list.List[Branch]
@@ -326,7 +296,7 @@ pub fn[N : Compare, K, E, I, D] Vcs::create_property(Self[N, K, E, I, D], @list.
 pub fn[N, K, E, I, D] Vcs::current_branch(Self[N, K, E, I, D]) -> Branch
 pub fn[N, K, E, I, D] Vcs::dag(Self[N, K, E, I, D]) -> Dag[N, E, I, D]
 pub fn[N, K, E, I, D] Vcs::delete_branch(Self[N, K, E, I, D], Branch) -> Self[N, K, E, I, D]
-pub fn[N : Compare, K, E, I, D] Vcs::delete_property(Self[N, K, E, I, D], DagProperty[N, D]) -> Self[N, K, E, I, D]
+pub fn[N, K, E, I, D] Vcs::delete_property(Self[N, K, E, I, D], DagProperty[N, D]) -> Self[N, K, E, I, D]
 pub fn[N, K, E, I, D] Vcs::empty(N, K) -> Self[N, K, E, I, D]
 pub fn[N : Compare, K, E, I, D] Vcs::gc(Self[N, K, E, I, D]) -> (Self[N, K, E, I, D], @sorted_set.SortedSet[N])
 pub fn[N, K, E, I, D] Vcs::get_branch(Self[N, K, E, I, D], Branch) -> BranchInfo[N, K] raise @lib.Anomaly
@@ -337,10 +307,6 @@ pub fn[N : Compare, K, E, I, D] Vcs::reachable(Self[N, K, E, I, D], N) -> @sorte
 pub fn[N, K, E, I, D] Vcs::reset_branch(Self[N, K, E, I, D], Branch, N) -> Self[N, K, E, I, D]
 pub fn[N : Compare, K, E, I, D] Vcs::rewrite_merge(Self[N, K, E, I, D], N, ours~ : E, theirs~ : E, at~ : N, Branch) -> Self[N, K, E, I, D] raise
 pub fn[N : Compare, K, E, I, D] Vcs::set_info(Self[N, K, E, I, D], N, I) -> Self[N, K, E, I, D]
-
-type VcsAux
-
-type Visit
 
 #derive(Eq, @debug.Debug)
 pub(all) enum WorkerPriority {

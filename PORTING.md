@@ -1416,8 +1416,10 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   upstream's "Skipping the rest of this tactic: ... CSDP" message (Sos'
   calls to `csdp` go through settable hooks that fail by default);
   persistent caches use VoCodec instead of Marshal and the file
-  operations of `set_pcache_file_system` (installed by `src/topbin`; the
-  default has none, so the provers run uncached), without locking. The
+  operations of `set_pcache_file_system` (installed by `src/rocqmain`; the
+  default has none, so the provers run uncached): records are appended and
+  read under a `lockf` lock, as upstream, since compilations running at the
+  same time (`make -j`) share the files. The
   options and the plugin declarations are registered in init_order.mbt
   (dune link order). Stdlib's micromega theory is not available: the e2e
   tests (micromega_e2e_test.mbt) define Stdlib's syntax types, evaluation

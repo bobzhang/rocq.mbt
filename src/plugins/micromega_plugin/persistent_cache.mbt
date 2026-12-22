@@ -195,17 +195,13 @@ pub fn[K : @clib.VoCodec, V : @clib.VoCodec] PHashtable::find(
   if lpos.is_empty() {
     raise @clib.NotFound
   }
-  let ch = (pcache_fs().read)(t.file)
   for data in lpos {
     match data.pos {
       None => ()
       Some(pos) => {
-        let len = match pcache_read_int32(ch, pos) {
-          // [pos + 4 <= ch.length()]: no overflow
-          Some(len) if len >= 0 && len <= ch.length() - pos - 4 => len
-          _ => continue
+        guard (pcache_fs().read_blob)(t.file, pos) is Some(blob) else {
+          continue
         }
-        let blob = ch[pos + 4:pos + 4 + len].to_owned()
         let (kp, v) : (K, V) = @clib.vo_of_bytes(blob) catch { _ => continue }
         if (t.key.equal)(k, kp) {
           // store the data in memory

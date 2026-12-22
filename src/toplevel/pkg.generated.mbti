@@ -87,6 +87,12 @@ pub fn os_isatty(Int32) -> Bool
 
 pub fn os_open_out(String, truncate? : Bool) -> @vernac.OutChannel raise @vernac.SysError
 
+pub fn os_pcache_read(String) -> Bytes?
+
+pub fn os_pcache_read_blob(String, Int32) -> Bytes?
+
+pub fn os_pcache_write(String, Bytes, trunc~ : Bool) -> Bool
+
 pub fn os_read_char() -> Char?
 
 pub fn os_read_file(String) -> String raise @vernac.SysError

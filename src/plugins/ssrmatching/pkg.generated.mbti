@@ -10,6 +10,7 @@ import {
   "bobzhang/rocq/src/parsing",
   "bobzhang/rocq/src/plugins/ltac",
   "bobzhang/rocq/src/pretyping",
+  "moonbitlang/core/debug",
   "moonbitlang/core/list",
   "moonbitlang/core/ref",
 }
@@ -153,7 +154,7 @@ pub(all) struct Pattern {
 
 type PatternExtension
 
-#derive(Eq, Show)
+#derive(Eq, @debug.Debug)
 pub(all) enum SsrDir {
   L2R
   R2L
@@ -170,7 +171,7 @@ pub(all) enum SsrPattern[InPat, Term] {
 }
 pub impl[InPat : @clib.VoCodec, Term : @clib.VoCodec] @clib.VoCodec for SsrPattern[InPat, Term]
 
-#derive(Eq, Show)
+#derive(Eq, @debug.Debug)
 pub(all) enum SsrTermKind {
   InParens
   WithAt

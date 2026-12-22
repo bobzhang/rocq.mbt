@@ -1010,6 +1010,8 @@ pub fn set_reserved_typed_name((@kernel.Env, EvarMap, @kernel.Constr) -> @kernel
 
 pub fn set_stateid_is_valid((Int32, @lib.Stateid) -> Bool) -> Unit
 
+pub fn set_system_time_clock(() -> SystemTime) -> Unit
+
 pub fn shelve() -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
 
 pub fn shelve_goals(@list.List[Int32]) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
@@ -1967,6 +1969,12 @@ pub fn Supply::fresh_qvar(Self) -> (Self, @kernel.QVar)
 pub fn Supply::get_namespace(Self) -> String
 pub fn Supply::set_namespace(Self, String) -> Self
 pub fn Supply::union(Self, Self) -> Self
+
+pub(all) struct SystemTime {
+  real : Double
+  user : Double
+  system : Double
+}
 
 pub(all) enum Telescope {
   TNil(EvarMap)
