@@ -1261,7 +1261,7 @@ pub(all) enum Abstraction {
 }
 
 pub struct BackState[A, I, O, E] {
-  iolist : (I) -> ListView[(A, O), E] raise
+  // private fields
 }
 pub fn[A, B, I, M, O, E] BackState::bind(Self[A, I, M, E], (A) -> Self[B, M, O, E] raise) -> Self[B, I, O, E]
 pub fn[A, I, O, E] BackState::break_((E) -> E? raise, Self[A, I, O, E]) -> Self[A, I, O, E]
