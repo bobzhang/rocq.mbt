@@ -692,14 +692,7 @@ fn mb_pp_packet(
           (if xs.is_empty() { "" } else { "(" + xs.join(", ") + ")" })
       }
       let boxed = l.mapi((i, t) => mb_box(c, vc, t, xs[i]))
-      arms_to.push(
-        pat +
-        " => RocqObj::Con(" +
-        j.to_string() +
-        ", [" +
-        boxed.join(", ") +
-        "])",
-      )
+      arms_to.push(pat + " => " + mb_con(j, boxed))
       let unboxed = l.mapi((i, t) => mb_unbox(c, vc, t, xs[i]))
       let v = match fields {
         Some(fs) =>
@@ -713,9 +706,7 @@ fn mb_pp_packet(
           ctors[j] +
           (if xs.is_empty() { "" } else { "(" + unboxed.join(", ") + ")" })
       }
-      arms_of.push(
-        "RocqObj::Con(" + j.to_string() + ", [" + xs.join(", ") + "]) => " + v,
-      )
+      arms_of.push(mb_con(j, xs) + " => " + v)
     }
     c.in_conv = false
     arms_of.push("_ => " + mb_abort("rocq: bad value of " + tname))

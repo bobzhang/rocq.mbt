@@ -30,13 +30,13 @@ let moonbit_keywords : @sorted_set.SortedSet[String] = @sorted_set.SortedSet([
   "abort", "panic", "ignore", "not", "fail", "println", "print", "physical_equal",
   "tuple", "repr", "inspect",
   // the runtime
-   "RocqObj", "RocqLazy", "RocqPArray", "RocqForeignCell", "rocq_app", "rocq_force",
-  "rocq_of_obj_B", "rocq_of_obj_I", "rocq_of_obj_L", "rocq_of_obj_D", "rocq_of_obj_Z",
-  "rocq_of_obj_S", "rocq_of_obj_C", "rocq_of_obj_By", "rocq_of_obj_Opt", "rocq_of_obj_PA",
-  "rocq_of_obj_Tup", "rocq_lazy_of_obj_back", "rocq_foreign_to_obj", "rocq_foreign_of_obj",
-  "rocq_parray_to_obj", "rocq_parray_of_obj", "rocq_parray_max_length", "rocq_parray_of_array",
-  "rocq_parray_make", "rocq_parray_get", "rocq_parray_set", "rocq_parray_length",
-  "rocq_parray_default", "rocq_parray_copy",
+   "RocqObj", "RocqLazy", "RocqPArray", "RocqForeignCell", "rocq_app", "rocq_app2",
+  "rocq_app3", "rocq_con", "rocq_tup", "rocq_fields", "rocq_force", "rocq_of_obj_B",
+  "rocq_of_obj_I", "rocq_of_obj_L", "rocq_of_obj_D", "rocq_of_obj_Z", "rocq_of_obj_S",
+  "rocq_of_obj_C", "rocq_of_obj_By", "rocq_of_obj_Opt", "rocq_of_obj_PA", "rocq_lazy_of_obj_back",
+  "rocq_foreign_to_obj", "rocq_foreign_of_obj", "rocq_parray_to_obj", "rocq_parray_of_obj",
+  "rocq_parray_max_length", "rocq_parray_of_array", "rocq_parray_make", "rocq_parray_get",
+  "rocq_parray_set", "rocq_parray_length", "rocq_parray_default", "rocq_parray_copy",
 ])
 
 ///|
@@ -258,6 +258,47 @@ fn mb_schema_var(i : Int32) -> String {
       "T" + i.to_string()
     },
   )
+}
+
+///|
+/// The largest number of arguments with a constructor of [RocqObj] of its
+/// own.
+const MB_CON_MAX : Int32 = 8
+
+///|
+/// The universal constructor of tag [tag] with [n] arguments (value or
+/// pattern): what is printed before and after the arguments. Up to
+/// [MB_CON_MAX] arguments, the value is one object ([Con2(tag, a, b)]).
+fn mb_con_parts(tag : Int32, n : Int32) -> (String, String) {
+  if n == 0 {
+    ("RocqObj::Con0(" + tag.to_string(), ")")
+  } else if n <= MB_CON_MAX {
+    ("RocqObj::Con" + n.to_string() + "(" + tag.to_string() + ", ", ")")
+  } else {
+    ("RocqObj::ConN(" + tag.to_string() + ", [", "])")
+  }
+}
+
+///|
+fn mb_con(tag : Int32, l : Array[String]) -> String {
+  let (pre, suf) = mb_con_parts(tag, l.length())
+  pre + l.join(", ") + suf
+}
+
+///|
+/// The same for a tuple of [n] components.
+fn mb_tup_parts(n : Int32) -> (String, String) {
+  if n == 2 || n == 3 {
+    ("RocqObj::Tup" + n.to_string() + "(", ")")
+  } else {
+    ("RocqObj::TupN([", "])")
+  }
+}
+
+///|
+fn mb_tup(l : Array[String]) -> String {
+  let (pre, suf) = mb_tup_parts(l.length())
+  pre + l.join(", ") + suf
 }
 
 // The global tables. They are filled by the collect pass of [pp_struct]

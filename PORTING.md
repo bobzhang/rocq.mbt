@@ -1742,7 +1742,7 @@ selects it.
 - **Universal mode.** A declaration that the type system cannot express
   (it contains `MLmagic`, uses a nested/non-regular inductive, or calls a
   universal declaration without facade) is printed over the universal
-  type `RocqObj` (`Con(tag, fields)`, `Fun`, `Lz`, boxes of custom types:
+  type `RocqObj` (`Con0(tag)` .. `Con8(tag, a, ..)`, `Fun`, `Lz`, boxes of custom types:
   `B I L D Z S C By U Opt PA Tup`) as `name__u`, followed by a typed facade
   `name` converting arguments and result when its type is closed (no type
   variables). Every typed inductive then has `t__to_obj`/`t__of_obj`
@@ -1868,8 +1868,20 @@ selects it.
   The cell does not mention the function: MoonBit rejects a `let` that
   depends on itself.
 - **Options and pairs in universal code** (`mb_direct_custom`) are built
-  and matched as `RocqObj::Opt` / `RocqObj::Tup`, without a detour by the
+  and matched as `RocqObj::Opt` / `RocqObj::Tup2`, without a detour by the
   typed representation.
+- **Layout of universal values.** Allocation and reference counting
+  dominate the running time, so a constructor is one object:
+  `Con2(tag, a, b)` (up to 8 arguments, then `ConN(tag, [..])`; `Tup2`,
+  `Tup3`, `TupN`); closed ones are static data in native code. The first
+  layout, `Con(tag, Array)`, was three objects. Functions of two or three
+  parameters are `Fun2`, `Fun3`, applied by `rocq_app2`, `rocq_app3`
+  (`mb_ulam`, `mb_uapp`), which also accept the other arities. Fiat-Crypto:
+  p256_64 in 2.3 s instead of 5.0 (OCaml: 0.7), memory halved, and the
+  native build in 80 s instead of 9 min. Tried without gain: one variant per
+  small tag (5% on arithmetic only), `#unsafe_cycle_free`. Code
+  written by hand builds and inspects values of any size by `rocq_con`,
+  `rocq_tup` and `rocq_fields`.
 - **Which mode?** Typed code is readable and is the default. A development
   with casts nearly everywhere (Fiat-Crypto) is universal anyway, and its
   few typed functions cost a conversion of their arguments at each call:

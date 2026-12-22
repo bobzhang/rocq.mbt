@@ -100,13 +100,55 @@ fn mb_app(h : String, args : ArrayView[String]) -> String {
 }
 
 ///|
-/// Application in the universal representation.
+/// Application in the universal representation: up to three arguments at
+/// once.
 fn mb_uapp(h : String, args : ArrayView[String]) -> String {
   let mut acc = h
-  for a in args {
-    acc = "rocq_app(" + acc + ", " + a + ")"
+  let n = args.length()
+  for i = 0; i < n; i = i + 3 {
+    let k = mb_min(3, n - i)
+    acc = "rocq_app" +
+      (if k == 1 { "" } else { k.to_string() }) +
+      "(" +
+      acc +
+      ", " +
+      args[i:i + k].join(", ") +
+      ")"
   }
   acc
+}
+
+///|
+/// The function of parameters [xs] in the universal representation:
+/// [RocqObj::Fun], [Fun2] or [Fun3], nested beyond three parameters.
+/// [body] is printed by [mb_ulam_depth] levels deeper if [ind] is given.
+fn mb_ulam(xs : ArrayView[String], body : String, ind? : Int32) -> String {
+  let n = xs.length()
+  let mut s = body
+  // the first group is outermost, as in [mb_uapp]
+  for g = mb_ulam_depth(n) - 1; g >= 0; g = g - 1 {
+    let ps = xs[3 * g:mb_min(3 * g + 3, n)]
+    let (a, b) = match ind {
+      Some(ind) => (mb_nl(ind + 2 * (g + 1)), mb_nl(ind + 2 * g))
+      None => (" ", " ")
+    }
+    s = "RocqObj::Fun" +
+      (if ps.length() == 1 { "" } else { ps.length().to_string() }) +
+      "(fn(" +
+      ps.join(", ") +
+      ") {" +
+      a +
+      s +
+      b +
+      "})"
+  }
+  s
+}
+
+///|
+/// The number of nested functions of [mb_ulam] for [n] parameters.
+fn mb_ulam_depth(n : Int32) -> Int32 {
+  (n + 2) / 3
 }
 
 ///|
@@ -134,11 +176,11 @@ fn mb_call(
     let (binds, args) = mb_bind_args(c, args)
     let xs = Array::makei(k - n, _ => c.fresh("x"))
     let mut s = mb_paren(head) + "(" + (args + xs).join(", ") + ")"
-    for i = xs.length() - 1; i >= 0; i = i - 1 {
-      s = if univ {
-        "RocqObj::Fun(fn(" + xs[i] + ") { " + s + " })"
-      } else {
-        "fn(" + xs[i] + ") { " + s + " }"
+    if univ {
+      s = mb_ulam(xs[:], s)
+    } else {
+      for i = xs.length() - 1; i >= 0; i = i - 1 {
+        s = "fn(" + xs[i] + ") { " + s + " }"
       }
     }
     mb_with_binds(binds, s)
@@ -1394,18 +1436,8 @@ fn mb_uexpr(
       let la = mb_remove_all(la, names)
       let names = names.rev().to_array()
       let n = names.length()
-      let b = mb_uexpr(c, env_, la, ind + 2 * n, body, [])
-      let mut s = b
-      for i = n - 1; i >= 0; i = i - 1 {
-        s = "RocqObj::Fun(fn(" +
-          mb_var(names[i]) +
-          ") {" +
-          mb_nl(ind + 2 * (i + 1)) +
-          s +
-          mb_nl(ind + 2 * i) +
-          "})"
-      }
-      mb_uapp(s, args[:])
+      let b = mb_uexpr(c, env_, la, ind + 2 * mb_ulam_depth(n), body, [])
+      mb_uapp(mb_ulam(names.map(mb_var)[:], b, ind~), args[:])
     }
     MLletin(id, a1, a2) => {
       let (i, env_) = @extraction.push_vars(
@@ -1495,7 +1527,7 @@ fn mb_utuple(
   match t {
     MLcons(_, r, _) => mb_ucons(c, r, pa, binds, ind)
     _ => {
-      let v = "RocqObj::Tup([" + pa.join(", ") + "])"
+      let v = mb_tup(pa)
       if binds.is_empty() {
         v
       } else {
@@ -1535,10 +1567,10 @@ fn mb_typed_call_from_u(
   } else {
     let (binds, args) = mb_bind_args(c, args)
     let xs = Array::makei(k - n, _ => c.fresh("x"))
-    let mut s = mb_typed_call_from_u(c, head, k, false, t, args + xs)
-    for i = xs.length() - 1; i >= 0; i = i - 1 {
-      s = "RocqObj::Fun(fn(" + xs[i] + ") { " + s + " })"
-    }
+    let s = mb_ulam(
+      xs[:],
+      mb_typed_call_from_u(c, head, k, false, t, args + xs),
+    )
     mb_with_binds(binds, s)
   }
 }
@@ -1634,13 +1666,13 @@ fn mb_ucons(
     }
     None => ()
   }
-  let pre = "RocqObj::Con(" + mb_ctor_tag(r).to_string() + ", ["
+  let (pre, suf) = mb_con_parts(mb_ctor_tag(r), pa.length())
   if mb_is_coind(c, indr) {
     "RocqObj::Lz(RocqLazy::make(fn() { " +
-    with_binds(pre + pa.join(", ") + "])") +
+    with_binds(pre + pa.join(", ") + suf) +
     " }))"
   } else {
-    with_binds(mb_share(pre, pa, "])", "RocqObj"))
+    with_binds(mb_share(pre, pa, suf, "RocqObj"))
   }
 }
 
@@ -1714,7 +1746,10 @@ fn mb_direct_value(
   pa : Array[String],
 ) -> String {
   match d {
-    DTuple => mb_share("RocqObj::Tup([", pa, "])", "RocqObj")
+    DTuple => {
+      let (pre, suf) = mb_tup_parts(pa.length())
+      mb_share(pre, pa, suf, "RocqObj")
+    }
     DOption =>
       if mb_custom_ctor_of(r) == Some("Some") {
         mb_share("RocqObj::Opt(Some(", pa, "))", "RocqObj")
@@ -1733,7 +1768,7 @@ fn mb_direct_pat(
   ps : Array[String],
 ) -> String {
   match d {
-    DTuple => "RocqObj::Tup([" + ps.join(", ") + "])"
+    DTuple => mb_tup(ps)
     DOption =>
       if mb_custom_ctor_of(r) == Some("Some") {
         "RocqObj::Opt(Some(" + ps.join(", ") + "))"
@@ -1771,11 +1806,7 @@ fn mb_upat(
       if mb_custom_ctor_of(r) is Some(_) {
         return mb_fail("deep pattern on a custom constructor in universal code")
       }
-      "RocqObj::Con(" +
-      mb_ctor_tag(r).to_string() +
-      ", [" +
-      mb_fit_args(c, r, ids.map(mb_var)).join(", ") +
-      "])"
+      mb_con(mb_ctor_tag(r), mb_fit_args(c, r, ids.map(mb_var)))
     }
     Pcons(r, l) => {
       if mb_direct_custom_ctor(r) is Some(d) {
@@ -1785,16 +1816,9 @@ fn mb_upat(
       if mb_custom_ctor_of(r) is Some(_) {
         return mb_fail("deep pattern on a custom constructor in universal code")
       }
-      "RocqObj::Con(" +
-      mb_ctor_tag(r).to_string() +
-      ", [" +
-      l.map(p => mb_upat(c, ids, env, p)).to_array().join(", ") +
-      "])"
+      mb_con(mb_ctor_tag(r), l.map(p => mb_upat(c, ids, env, p)).to_array())
     }
-    Ptuple(l) =>
-      "RocqObj::Tup([" +
-      l.map(p => mb_upat(c, ids, env, p)).to_array().join(", ") +
-      "])"
+    Ptuple(l) => mb_tup(l.map(p => mb_upat(c, ids, env, p)).to_array())
     Pwild => "_"
     Prel(n) => mb_var(@extraction.get_db_name(n, env))
   }

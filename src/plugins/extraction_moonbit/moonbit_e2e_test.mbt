@@ -665,15 +665,15 @@ test "moonbit e2e: casts give the universal representation, with facades" {
       #|
       #|pub fn nat__to_obj(x : Nat) -> RocqObj {
       #|  match x {
-      #|    Nat::O => RocqObj::Con(0, [])
-      #|    Nat::S(a1) => RocqObj::Con(1, [nat__to_obj(a1)])
+      #|    Nat::O => RocqObj::Con0(0)
+      #|    Nat::S(a1) => RocqObj::Con1(1, nat__to_obj(a1))
       #|  }
       #|}
       #|
       #|pub fn nat__of_obj(o : RocqObj) -> Nat {
       #|  match o {
-      #|    RocqObj::Con(0, []) => Nat::O
-      #|    RocqObj::Con(1, [a1]) => Nat::S(nat__of_obj(a1))
+      #|    RocqObj::Con0(0) => Nat::O
+      #|    RocqObj::Con1(1, a1) => Nat::S(nat__of_obj(a1))
       #|    _ => abort("rocq: bad value of Nat")
       #|  }
       #|}
@@ -692,13 +692,13 @@ test "moonbit e2e: casts give the universal representation, with facades" {
       #|
       #|pub fn monoid__to_obj(x : Monoid) -> RocqObj {
       #|  match x {
-      #|    { op: a1, munit: a2 } => RocqObj::Con(0, [{ let f__1 = a1; RocqObj::Fun(fn(x__2) { RocqObj::Fun(f__1(x__2)) }) }, a2])
+      #|    { op: a1, munit: a2 } => RocqObj::Con2(0, { let f__1 = a1; RocqObj::Fun(fn(x__2) { RocqObj::Fun(f__1(x__2)) }) }, a2)
       #|  }
       #|}
       #|
       #|pub fn monoid__of_obj(o : RocqObj) -> Monoid {
       #|  match o {
-      #|    RocqObj::Con(0, [a1, a2]) => Monoid::{ op: { let f__3 = a1; fn(x__4) { { let f__5 = rocq_app(f__3, x__4); fn(x__6) { rocq_app(f__5, x__6) } } } }, munit: a2 }
+      #|    RocqObj::Con2(0, a1, a2) => Monoid::{ op: { let f__3 = a1; fn(x__4) { { let f__5 = rocq_app(f__3, x__4); fn(x__6) { rocq_app(f__5, x__6) } } } }, munit: a2 }
       #|    _ => abort("rocq: bad value of Monoid")
       #|  }
       #|}
@@ -711,7 +711,7 @@ test "moonbit e2e: casts give the universal representation, with facades" {
       #|  }
       #|}
       #|
-      #|pub let add_monoid__u : RocqObj = RocqObj::Con(0, [RocqObj::Fun(fn(x__7) { RocqObj::Fun(fn(x__8) { nat__to_obj(add(nat__of_obj(x__7), nat__of_obj(x__8))) }) }), rocq___k1])
+      #|pub let add_monoid__u : RocqObj = RocqObj::Con2(0, RocqObj::Fun2(fn(x__7, x__8) { nat__to_obj(add(nat__of_obj(x__7), nat__of_obj(x__8))) }), rocq___k1)
       #|
       #|pub let add_monoid : Monoid = monoid__of_obj(add_monoid__u)
       #|
@@ -722,9 +722,9 @@ test "moonbit e2e: casts give the universal representation, with facades" {
       #|
       #|// The closed constructor terms, shared.
       #|
-      #|let rocq___k1 : RocqObj = RocqObj::Con(0, [])
+      #|let rocq___k1 : RocqObj = RocqObj::Con0(0)
       #|
-      #|let rocq___k3 : RocqObj = RocqObj::Con(1, [RocqObj::Con(1, [rocq___k1])])
+      #|let rocq___k3 : RocqObj = RocqObj::Con1(1, RocqObj::Con1(1, rocq___k1))
       #|
       #|// Runtime: memoized lazy values (coinductive types).
       #|pub struct RocqLazy[T] {
@@ -804,10 +804,25 @@ test "moonbit e2e: casts give the universal representation, with facades" {
       #|
       #|// Runtime: the universal representation of values.
       #|pub(all) enum RocqObj {
-      #|  Con(Int, Array[RocqObj])
+      #|  // the constructors with their number (one object up to 8 arguments)
+      #|  Con0(Int)
+      #|  Con1(Int, RocqObj)
+      #|  Con2(Int, RocqObj, RocqObj)
+      #|  Con3(Int, RocqObj, RocqObj, RocqObj)
+      #|  Con4(Int, RocqObj, RocqObj, RocqObj, RocqObj)
+      #|  Con5(Int, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj)
+      #|  Con6(Int, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj)
+      #|  Con7(Int, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj)
+      #|  Con8(Int, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj)
+      #|  ConN(Int, FixedArray[RocqObj])
+      #|  // the functions of one, two or three parameters
       #|  Fun((RocqObj) -> RocqObj)
+      #|  Fun2((RocqObj, RocqObj) -> RocqObj)
+      #|  Fun3((RocqObj, RocqObj, RocqObj) -> RocqObj)
       #|  Lz(RocqLazy[RocqObj])
-      #|  Tup(Array[RocqObj])
+      #|  Tup2(RocqObj, RocqObj)
+      #|  Tup3(RocqObj, RocqObj, RocqObj)
+      #|  TupN(FixedArray[RocqObj])
       #|  U
       #|  B(Bool)
       #|  I(Int)
@@ -825,6 +840,28 @@ test "moonbit e2e: casts give the universal representation, with facades" {
       #|pub fn rocq_app(f : RocqObj, x : RocqObj) -> RocqObj {
       #|  match f {
       #|    Fun(g) => g(x)
+      #|    Fun2(g) => Fun(fn(y) { g(x, y) })
+      #|    Fun3(g) => Fun2(fn(y, z) { g(x, y, z) })
+      #|    U => U
+      #|    _ => abort("rocq: application of a non-function")
+      #|  }
+      #|}
+      #|
+      #|pub fn rocq_app2(f : RocqObj, x : RocqObj, y : RocqObj) -> RocqObj {
+      #|  match f {
+      #|    Fun2(g) => g(x, y)
+      #|    Fun(g) => rocq_app(g(x), y)
+      #|    Fun3(g) => Fun(fn(z) { g(x, y, z) })
+      #|    U => U
+      #|    _ => abort("rocq: application of a non-function")
+      #|  }
+      #|}
+      #|
+      #|pub fn rocq_app3(f : RocqObj, x : RocqObj, y : RocqObj, z : RocqObj) -> RocqObj {
+      #|  match f {
+      #|    Fun3(g) => g(x, y, z)
+      #|    Fun2(g) => rocq_app(g(x, y), z)
+      #|    Fun(g) => rocq_app2(g(x), y, z)
       #|    U => U
       #|    _ => abort("rocq: application of a non-function")
       #|  }
@@ -877,8 +914,48 @@ test "moonbit e2e: casts give the universal representation, with facades" {
       #|  match o { PA(x) => x; _ => abort("rocq: PArray expected") }
       #|}
       #|
-      #|pub fn rocq_of_obj_Tup(o : RocqObj) -> Array[RocqObj] {
-      #|  match o { Tup(x) => x; _ => abort("rocq: tuple expected") }
+      #|// For code written by hand: the constructor number [tag] applied to [l],
+      #|// the tuple [l], and the number (0 for a tuple) and arguments of a value.
+      #|pub fn rocq_con(tag : Int, l : Array[RocqObj]) -> RocqObj {
+      #|  match l {
+      #|    [] => Con0(tag)
+      #|    [a] => Con1(tag, a)
+      #|    [a, b] => Con2(tag, a, b)
+      #|    [a, b, c] => Con3(tag, a, b, c)
+      #|    [a, b, c, d] => Con4(tag, a, b, c, d)
+      #|    [a, b, c, d, e] => Con5(tag, a, b, c, d, e)
+      #|    [a, b, c, d, e, f] => Con6(tag, a, b, c, d, e, f)
+      #|    [a, b, c, d, e, f, g] => Con7(tag, a, b, c, d, e, f, g)
+      #|    [a, b, c, d, e, f, g, h] => Con8(tag, a, b, c, d, e, f, g, h)
+      #|    _ => ConN(tag, FixedArray::from_array(l))
+      #|  }
+      #|}
+      #|
+      #|pub fn rocq_tup(l : Array[RocqObj]) -> RocqObj {
+      #|  match l {
+      #|    [a, b] => Tup2(a, b)
+      #|    [a, b, c] => Tup3(a, b, c)
+      #|    _ => TupN(FixedArray::from_array(l))
+      #|  }
+      #|}
+      #|
+      #|pub fn rocq_fields(o : RocqObj) -> (Int, Array[RocqObj])? {
+      #|  match o {
+      #|    Con0(t) => Some((t, []))
+      #|    Con1(t, a) => Some((t, [a]))
+      #|    Con2(t, a, b) => Some((t, [a, b]))
+      #|    Con3(t, a, b, c) => Some((t, [a, b, c]))
+      #|    Con4(t, a, b, c, d) => Some((t, [a, b, c, d]))
+      #|    Con5(t, a, b, c, d, e) => Some((t, [a, b, c, d, e]))
+      #|    Con6(t, a, b, c, d, e, f) => Some((t, [a, b, c, d, e, f]))
+      #|    Con7(t, a, b, c, d, e, f, g) => Some((t, [a, b, c, d, e, f, g]))
+      #|    Con8(t, a, b, c, d, e, f, g, h) => Some((t, [a, b, c, d, e, f, g, h]))
+      #|    ConN(t, l) => Some((t, Array::from_fixed_array(l)))
+      #|    Tup2(a, b) => Some((0, [a, b]))
+      #|    Tup3(a, b, c) => Some((0, [a, b, c]))
+      #|    TupN(l) => Some((0, Array::from_fixed_array(l)))
+      #|    _ => None
+      #|  }
       #|}
       #|
       #|pub fn[T] rocq_parray_to_obj(a : RocqPArray[T], f : (T) -> RocqObj) -> RocqObj {
@@ -965,15 +1042,15 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
       #|
       #|pub fn nat__to_obj(x : Nat) -> RocqObj {
       #|  match x {
-      #|    Nat::O => RocqObj::Con(0, [])
-      #|    Nat::S(a1) => RocqObj::Con(1, [nat__to_obj(a1)])
+      #|    Nat::O => RocqObj::Con0(0)
+      #|    Nat::S(a1) => RocqObj::Con1(1, nat__to_obj(a1))
       #|  }
       #|}
       #|
       #|pub fn nat__of_obj(o : RocqObj) -> Nat {
       #|  match o {
-      #|    RocqObj::Con(0, []) => Nat::O
-      #|    RocqObj::Con(1, [a1]) => Nat::S(nat__of_obj(a1))
+      #|    RocqObj::Con0(0) => Nat::O
+      #|    RocqObj::Con1(1, a1) => Nat::S(nat__of_obj(a1))
       #|    _ => abort("rocq: bad value of Nat")
       #|  }
       #|}
@@ -984,13 +1061,13 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
       #|
       #|pub fn[A, B] prod__to_obj(x : Prod[A, B], t1 : (A) -> RocqObj, o1 : (RocqObj) -> A, t2 : (B) -> RocqObj, o2 : (RocqObj) -> B) -> RocqObj {
       #|  match x {
-      #|    Prod::Pair(a1, a2) => RocqObj::Con(0, [t1(a1), t2(a2)])
+      #|    Prod::Pair(a1, a2) => RocqObj::Con2(0, t1(a1), t2(a2))
       #|  }
       #|}
       #|
       #|pub fn[A, B] prod__of_obj(o : RocqObj, t1 : (A) -> RocqObj, o1 : (RocqObj) -> A, t2 : (B) -> RocqObj, o2 : (RocqObj) -> B) -> Prod[A, B] {
       #|  match o {
-      #|    RocqObj::Con(0, [a1, a2]) => Prod::Pair(o1(a1), o2(a2))
+      #|    RocqObj::Con2(0, a1, a2) => Prod::Pair(o1(a1), o2(a2))
       #|    _ => abort("rocq: bad value of Prod")
       #|  }
       #|}
@@ -1004,7 +1081,7 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
       #|pub let two : Nat = nat__of_obj(two__u)
       #|
       #|pub fn pairf__u(n : RocqObj) -> RocqObj {
-      #|  RocqObj::Con(0, [n, RocqObj::Con(1, [n])])
+      #|  RocqObj::Con2(0, n, RocqObj::Con1(1, n))
       #|}
       #|
       #|pub fn pairf(x__1 : Nat) -> Prod[Nat, Nat] {
@@ -1014,7 +1091,7 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
       #|
       #|// The closed constructor terms, shared.
       #|
-      #|let rocq___k3 : RocqObj = RocqObj::Con(1, [RocqObj::Con(1, [RocqObj::Con(0, [])])])
+      #|let rocq___k3 : RocqObj = RocqObj::Con1(1, RocqObj::Con1(1, RocqObj::Con0(0)))
       #|
       #|// Runtime: memoized lazy values (coinductive types).
       #|pub struct RocqLazy[T] {
@@ -1094,10 +1171,25 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
       #|
       #|// Runtime: the universal representation of values.
       #|pub(all) enum RocqObj {
-      #|  Con(Int, Array[RocqObj])
+      #|  // the constructors with their number (one object up to 8 arguments)
+      #|  Con0(Int)
+      #|  Con1(Int, RocqObj)
+      #|  Con2(Int, RocqObj, RocqObj)
+      #|  Con3(Int, RocqObj, RocqObj, RocqObj)
+      #|  Con4(Int, RocqObj, RocqObj, RocqObj, RocqObj)
+      #|  Con5(Int, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj)
+      #|  Con6(Int, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj)
+      #|  Con7(Int, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj)
+      #|  Con8(Int, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj)
+      #|  ConN(Int, FixedArray[RocqObj])
+      #|  // the functions of one, two or three parameters
       #|  Fun((RocqObj) -> RocqObj)
+      #|  Fun2((RocqObj, RocqObj) -> RocqObj)
+      #|  Fun3((RocqObj, RocqObj, RocqObj) -> RocqObj)
       #|  Lz(RocqLazy[RocqObj])
-      #|  Tup(Array[RocqObj])
+      #|  Tup2(RocqObj, RocqObj)
+      #|  Tup3(RocqObj, RocqObj, RocqObj)
+      #|  TupN(FixedArray[RocqObj])
       #|  U
       #|  B(Bool)
       #|  I(Int)
@@ -1115,6 +1207,28 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
       #|pub fn rocq_app(f : RocqObj, x : RocqObj) -> RocqObj {
       #|  match f {
       #|    Fun(g) => g(x)
+      #|    Fun2(g) => Fun(fn(y) { g(x, y) })
+      #|    Fun3(g) => Fun2(fn(y, z) { g(x, y, z) })
+      #|    U => U
+      #|    _ => abort("rocq: application of a non-function")
+      #|  }
+      #|}
+      #|
+      #|pub fn rocq_app2(f : RocqObj, x : RocqObj, y : RocqObj) -> RocqObj {
+      #|  match f {
+      #|    Fun2(g) => g(x, y)
+      #|    Fun(g) => rocq_app(g(x), y)
+      #|    Fun3(g) => Fun(fn(z) { g(x, y, z) })
+      #|    U => U
+      #|    _ => abort("rocq: application of a non-function")
+      #|  }
+      #|}
+      #|
+      #|pub fn rocq_app3(f : RocqObj, x : RocqObj, y : RocqObj, z : RocqObj) -> RocqObj {
+      #|  match f {
+      #|    Fun3(g) => g(x, y, z)
+      #|    Fun2(g) => rocq_app(g(x, y), z)
+      #|    Fun(g) => rocq_app2(g(x), y, z)
       #|    U => U
       #|    _ => abort("rocq: application of a non-function")
       #|  }
@@ -1167,8 +1281,48 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
       #|  match o { PA(x) => x; _ => abort("rocq: PArray expected") }
       #|}
       #|
-      #|pub fn rocq_of_obj_Tup(o : RocqObj) -> Array[RocqObj] {
-      #|  match o { Tup(x) => x; _ => abort("rocq: tuple expected") }
+      #|// For code written by hand: the constructor number [tag] applied to [l],
+      #|// the tuple [l], and the number (0 for a tuple) and arguments of a value.
+      #|pub fn rocq_con(tag : Int, l : Array[RocqObj]) -> RocqObj {
+      #|  match l {
+      #|    [] => Con0(tag)
+      #|    [a] => Con1(tag, a)
+      #|    [a, b] => Con2(tag, a, b)
+      #|    [a, b, c] => Con3(tag, a, b, c)
+      #|    [a, b, c, d] => Con4(tag, a, b, c, d)
+      #|    [a, b, c, d, e] => Con5(tag, a, b, c, d, e)
+      #|    [a, b, c, d, e, f] => Con6(tag, a, b, c, d, e, f)
+      #|    [a, b, c, d, e, f, g] => Con7(tag, a, b, c, d, e, f, g)
+      #|    [a, b, c, d, e, f, g, h] => Con8(tag, a, b, c, d, e, f, g, h)
+      #|    _ => ConN(tag, FixedArray::from_array(l))
+      #|  }
+      #|}
+      #|
+      #|pub fn rocq_tup(l : Array[RocqObj]) -> RocqObj {
+      #|  match l {
+      #|    [a, b] => Tup2(a, b)
+      #|    [a, b, c] => Tup3(a, b, c)
+      #|    _ => TupN(FixedArray::from_array(l))
+      #|  }
+      #|}
+      #|
+      #|pub fn rocq_fields(o : RocqObj) -> (Int, Array[RocqObj])? {
+      #|  match o {
+      #|    Con0(t) => Some((t, []))
+      #|    Con1(t, a) => Some((t, [a]))
+      #|    Con2(t, a, b) => Some((t, [a, b]))
+      #|    Con3(t, a, b, c) => Some((t, [a, b, c]))
+      #|    Con4(t, a, b, c, d) => Some((t, [a, b, c, d]))
+      #|    Con5(t, a, b, c, d, e) => Some((t, [a, b, c, d, e]))
+      #|    Con6(t, a, b, c, d, e, f) => Some((t, [a, b, c, d, e, f]))
+      #|    Con7(t, a, b, c, d, e, f, g) => Some((t, [a, b, c, d, e, f, g]))
+      #|    Con8(t, a, b, c, d, e, f, g, h) => Some((t, [a, b, c, d, e, f, g, h]))
+      #|    ConN(t, l) => Some((t, Array::from_fixed_array(l)))
+      #|    Tup2(a, b) => Some((0, [a, b]))
+      #|    Tup3(a, b, c) => Some((0, [a, b, c]))
+      #|    TupN(l) => Some((0, Array::from_fixed_array(l)))
+      #|    _ => None
+      #|  }
       #|}
       #|
       #|pub fn[T] rocq_parray_to_obj(a : RocqPArray[T], f : (T) -> RocqObj) -> RocqObj {
@@ -1292,14 +1446,14 @@ test "moonbit e2e: custom extractions and arity" {
       #|
       #|pub fn f__u(b : RocqObj, n : RocqObj) -> RocqObj {
       #|  if rocq_of_obj_B(b) {
-      #|    RocqObj::Tup([RocqObj::Z((((fn(a : BigInt, b : BigInt) { a + b })))(rocq_of_obj_Z(n), rocq_of_obj_Z(n))), b])
+      #|    RocqObj::Tup2(RocqObj::Z((((fn(a : BigInt, b : BigInt) { a + b })))(rocq_of_obj_Z(n), rocq_of_obj_Z(n))), b)
       #|  } else {
-      #|    RocqObj::Tup([n, is_zero__u(n)])
+      #|    RocqObj::Tup2(n, is_zero__u(n))
       #|  }
       #|}
       #|
       #|pub fn f(x__1 : Bool, x__2 : BigInt) -> (BigInt, Bool) {
-      #|  { let a__1 = rocq_of_obj_Tup(f__u(RocqObj::B(x__1), RocqObj::Z(x__2))); (rocq_of_obj_Z(a__1[0]), rocq_of_obj_B(a__1[1])) }
+      #|  (match f__u(RocqObj::B(x__1), RocqObj::Z(x__2)) { RocqObj::Tup2(a0__1, a1__2) => (rocq_of_obj_Z(a0__1), rocq_of_obj_B(a1__2)); _ => abort("rocq: tuple expected") })
       #|}
       #|
       #|
@@ -1381,10 +1535,25 @@ test "moonbit e2e: custom extractions and arity" {
       #|
       #|// Runtime: the universal representation of values.
       #|pub(all) enum RocqObj {
-      #|  Con(Int, Array[RocqObj])
+      #|  // the constructors with their number (one object up to 8 arguments)
+      #|  Con0(Int)
+      #|  Con1(Int, RocqObj)
+      #|  Con2(Int, RocqObj, RocqObj)
+      #|  Con3(Int, RocqObj, RocqObj, RocqObj)
+      #|  Con4(Int, RocqObj, RocqObj, RocqObj, RocqObj)
+      #|  Con5(Int, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj)
+      #|  Con6(Int, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj)
+      #|  Con7(Int, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj)
+      #|  Con8(Int, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj)
+      #|  ConN(Int, FixedArray[RocqObj])
+      #|  // the functions of one, two or three parameters
       #|  Fun((RocqObj) -> RocqObj)
+      #|  Fun2((RocqObj, RocqObj) -> RocqObj)
+      #|  Fun3((RocqObj, RocqObj, RocqObj) -> RocqObj)
       #|  Lz(RocqLazy[RocqObj])
-      #|  Tup(Array[RocqObj])
+      #|  Tup2(RocqObj, RocqObj)
+      #|  Tup3(RocqObj, RocqObj, RocqObj)
+      #|  TupN(FixedArray[RocqObj])
       #|  U
       #|  B(Bool)
       #|  I(Int)
@@ -1402,6 +1571,28 @@ test "moonbit e2e: custom extractions and arity" {
       #|pub fn rocq_app(f : RocqObj, x : RocqObj) -> RocqObj {
       #|  match f {
       #|    Fun(g) => g(x)
+      #|    Fun2(g) => Fun(fn(y) { g(x, y) })
+      #|    Fun3(g) => Fun2(fn(y, z) { g(x, y, z) })
+      #|    U => U
+      #|    _ => abort("rocq: application of a non-function")
+      #|  }
+      #|}
+      #|
+      #|pub fn rocq_app2(f : RocqObj, x : RocqObj, y : RocqObj) -> RocqObj {
+      #|  match f {
+      #|    Fun2(g) => g(x, y)
+      #|    Fun(g) => rocq_app(g(x), y)
+      #|    Fun3(g) => Fun(fn(z) { g(x, y, z) })
+      #|    U => U
+      #|    _ => abort("rocq: application of a non-function")
+      #|  }
+      #|}
+      #|
+      #|pub fn rocq_app3(f : RocqObj, x : RocqObj, y : RocqObj, z : RocqObj) -> RocqObj {
+      #|  match f {
+      #|    Fun3(g) => g(x, y, z)
+      #|    Fun2(g) => rocq_app(g(x, y), z)
+      #|    Fun(g) => rocq_app2(g(x), y, z)
       #|    U => U
       #|    _ => abort("rocq: application of a non-function")
       #|  }
@@ -1454,8 +1645,48 @@ test "moonbit e2e: custom extractions and arity" {
       #|  match o { PA(x) => x; _ => abort("rocq: PArray expected") }
       #|}
       #|
-      #|pub fn rocq_of_obj_Tup(o : RocqObj) -> Array[RocqObj] {
-      #|  match o { Tup(x) => x; _ => abort("rocq: tuple expected") }
+      #|// For code written by hand: the constructor number [tag] applied to [l],
+      #|// the tuple [l], and the number (0 for a tuple) and arguments of a value.
+      #|pub fn rocq_con(tag : Int, l : Array[RocqObj]) -> RocqObj {
+      #|  match l {
+      #|    [] => Con0(tag)
+      #|    [a] => Con1(tag, a)
+      #|    [a, b] => Con2(tag, a, b)
+      #|    [a, b, c] => Con3(tag, a, b, c)
+      #|    [a, b, c, d] => Con4(tag, a, b, c, d)
+      #|    [a, b, c, d, e] => Con5(tag, a, b, c, d, e)
+      #|    [a, b, c, d, e, f] => Con6(tag, a, b, c, d, e, f)
+      #|    [a, b, c, d, e, f, g] => Con7(tag, a, b, c, d, e, f, g)
+      #|    [a, b, c, d, e, f, g, h] => Con8(tag, a, b, c, d, e, f, g, h)
+      #|    _ => ConN(tag, FixedArray::from_array(l))
+      #|  }
+      #|}
+      #|
+      #|pub fn rocq_tup(l : Array[RocqObj]) -> RocqObj {
+      #|  match l {
+      #|    [a, b] => Tup2(a, b)
+      #|    [a, b, c] => Tup3(a, b, c)
+      #|    _ => TupN(FixedArray::from_array(l))
+      #|  }
+      #|}
+      #|
+      #|pub fn rocq_fields(o : RocqObj) -> (Int, Array[RocqObj])? {
+      #|  match o {
+      #|    Con0(t) => Some((t, []))
+      #|    Con1(t, a) => Some((t, [a]))
+      #|    Con2(t, a, b) => Some((t, [a, b]))
+      #|    Con3(t, a, b, c) => Some((t, [a, b, c]))
+      #|    Con4(t, a, b, c, d) => Some((t, [a, b, c, d]))
+      #|    Con5(t, a, b, c, d, e) => Some((t, [a, b, c, d, e]))
+      #|    Con6(t, a, b, c, d, e, f) => Some((t, [a, b, c, d, e, f]))
+      #|    Con7(t, a, b, c, d, e, f, g) => Some((t, [a, b, c, d, e, f, g]))
+      #|    Con8(t, a, b, c, d, e, f, g, h) => Some((t, [a, b, c, d, e, f, g, h]))
+      #|    ConN(t, l) => Some((t, Array::from_fixed_array(l)))
+      #|    Tup2(a, b) => Some((0, [a, b]))
+      #|    Tup3(a, b, c) => Some((0, [a, b, c]))
+      #|    TupN(l) => Some((0, Array::from_fixed_array(l)))
+      #|    _ => None
+      #|  }
       #|}
       #|
       #|pub fn[T] rocq_parray_to_obj(a : RocqPArray[T], f : (T) -> RocqObj) -> RocqObj {
@@ -1845,13 +2076,13 @@ test "moonbit e2e: Separate Extraction with a custom type without box" {
       #|
       #|pub fn mb_custom_box_located__to_obj(x : Mb_custom_box_located) -> RocqObj {
       #|  match x {
-      #|    Mb_custom_box_located::At(a1, a2) => RocqObj::Con(0, [rocq_foreign_to_obj(rocq_foreign_cell__Loc, a1), datatypes_nat__to_obj(a2)])
+      #|    Mb_custom_box_located::At(a1, a2) => RocqObj::Con2(0, rocq_foreign_to_obj(rocq_foreign_cell__Loc, a1), datatypes_nat__to_obj(a2))
       #|  }
       #|}
       #|
       #|pub fn mb_custom_box_located__of_obj(o : RocqObj) -> Mb_custom_box_located {
       #|  match o {
-      #|    RocqObj::Con(0, [a1, a2]) => Mb_custom_box_located::At(rocq_foreign_of_obj(rocq_foreign_cell__Loc, a1), datatypes_nat__of_obj(a2))
+      #|    RocqObj::Con2(0, a1, a2) => Mb_custom_box_located::At(rocq_foreign_of_obj(rocq_foreign_cell__Loc, a1), datatypes_nat__of_obj(a2))
       #|    _ => abort("rocq: bad value of Mb_custom_box_located")
       #|  }
       #|}
@@ -1869,15 +2100,15 @@ test "moonbit e2e: Separate Extraction with a custom type without box" {
       #|
       #|pub fn mb_custom_box_kind__to_obj(x : Mb_custom_box_kind) -> RocqObj {
       #|  match x {
-      #|    Mb_custom_box_kind::K1 => RocqObj::Con(0, [])
-      #|    Mb_custom_box_kind::K2 => RocqObj::Con(1, [])
+      #|    Mb_custom_box_kind::K1 => RocqObj::Con0(0)
+      #|    Mb_custom_box_kind::K2 => RocqObj::Con0(1)
       #|  }
       #|}
       #|
       #|pub fn mb_custom_box_kind__of_obj(o : RocqObj) -> Mb_custom_box_kind {
       #|  match o {
-      #|    RocqObj::Con(0, []) => Mb_custom_box_kind::K1
-      #|    RocqObj::Con(1, []) => Mb_custom_box_kind::K2
+      #|    RocqObj::Con0(0) => Mb_custom_box_kind::K1
+      #|    RocqObj::Con0(1) => Mb_custom_box_kind::K2
       #|    _ => abort("rocq: bad value of Mb_custom_box_kind")
       #|  }
       #|}

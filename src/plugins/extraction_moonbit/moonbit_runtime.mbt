@@ -91,10 +91,25 @@ let mb_runtime_obj : String =
   #|
   #|// Runtime: the universal representation of values.
   #|pub(all) enum RocqObj {
-  #|  Con(Int, Array[RocqObj])
+  #|  // the constructors with their number (one object up to 8 arguments)
+  #|  Con0(Int)
+  #|  Con1(Int, RocqObj)
+  #|  Con2(Int, RocqObj, RocqObj)
+  #|  Con3(Int, RocqObj, RocqObj, RocqObj)
+  #|  Con4(Int, RocqObj, RocqObj, RocqObj, RocqObj)
+  #|  Con5(Int, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj)
+  #|  Con6(Int, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj)
+  #|  Con7(Int, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj)
+  #|  Con8(Int, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj, RocqObj)
+  #|  ConN(Int, FixedArray[RocqObj])
+  #|  // the functions of one, two or three parameters
   #|  Fun((RocqObj) -> RocqObj)
+  #|  Fun2((RocqObj, RocqObj) -> RocqObj)
+  #|  Fun3((RocqObj, RocqObj, RocqObj) -> RocqObj)
   #|  Lz(RocqLazy[RocqObj])
-  #|  Tup(Array[RocqObj])
+  #|  Tup2(RocqObj, RocqObj)
+  #|  Tup3(RocqObj, RocqObj, RocqObj)
+  #|  TupN(FixedArray[RocqObj])
   #|  U
   #|  B(Bool)
   #|  I(Int)
@@ -112,6 +127,28 @@ let mb_runtime_obj : String =
   #|pub fn rocq_app(f : RocqObj, x : RocqObj) -> RocqObj {
   #|  match f {
   #|    Fun(g) => g(x)
+  #|    Fun2(g) => Fun(fn(y) { g(x, y) })
+  #|    Fun3(g) => Fun2(fn(y, z) { g(x, y, z) })
+  #|    U => U
+  #|    _ => abort("rocq: application of a non-function")
+  #|  }
+  #|}
+  #|
+  #|pub fn rocq_app2(f : RocqObj, x : RocqObj, y : RocqObj) -> RocqObj {
+  #|  match f {
+  #|    Fun2(g) => g(x, y)
+  #|    Fun(g) => rocq_app(g(x), y)
+  #|    Fun3(g) => Fun(fn(z) { g(x, y, z) })
+  #|    U => U
+  #|    _ => abort("rocq: application of a non-function")
+  #|  }
+  #|}
+  #|
+  #|pub fn rocq_app3(f : RocqObj, x : RocqObj, y : RocqObj, z : RocqObj) -> RocqObj {
+  #|  match f {
+  #|    Fun3(g) => g(x, y, z)
+  #|    Fun2(g) => rocq_app(g(x, y), z)
+  #|    Fun(g) => rocq_app2(g(x), y, z)
   #|    U => U
   #|    _ => abort("rocq: application of a non-function")
   #|  }
@@ -164,8 +201,48 @@ let mb_runtime_obj : String =
   #|  match o { PA(x) => x; _ => abort("rocq: PArray expected") }
   #|}
   #|
-  #|pub fn rocq_of_obj_Tup(o : RocqObj) -> Array[RocqObj] {
-  #|  match o { Tup(x) => x; _ => abort("rocq: tuple expected") }
+  #|// For code written by hand: the constructor number [tag] applied to [l],
+  #|// the tuple [l], and the number (0 for a tuple) and arguments of a value.
+  #|pub fn rocq_con(tag : Int, l : Array[RocqObj]) -> RocqObj {
+  #|  match l {
+  #|    [] => Con0(tag)
+  #|    [a] => Con1(tag, a)
+  #|    [a, b] => Con2(tag, a, b)
+  #|    [a, b, c] => Con3(tag, a, b, c)
+  #|    [a, b, c, d] => Con4(tag, a, b, c, d)
+  #|    [a, b, c, d, e] => Con5(tag, a, b, c, d, e)
+  #|    [a, b, c, d, e, f] => Con6(tag, a, b, c, d, e, f)
+  #|    [a, b, c, d, e, f, g] => Con7(tag, a, b, c, d, e, f, g)
+  #|    [a, b, c, d, e, f, g, h] => Con8(tag, a, b, c, d, e, f, g, h)
+  #|    _ => ConN(tag, FixedArray::from_array(l))
+  #|  }
+  #|}
+  #|
+  #|pub fn rocq_tup(l : Array[RocqObj]) -> RocqObj {
+  #|  match l {
+  #|    [a, b] => Tup2(a, b)
+  #|    [a, b, c] => Tup3(a, b, c)
+  #|    _ => TupN(FixedArray::from_array(l))
+  #|  }
+  #|}
+  #|
+  #|pub fn rocq_fields(o : RocqObj) -> (Int, Array[RocqObj])? {
+  #|  match o {
+  #|    Con0(t) => Some((t, []))
+  #|    Con1(t, a) => Some((t, [a]))
+  #|    Con2(t, a, b) => Some((t, [a, b]))
+  #|    Con3(t, a, b, c) => Some((t, [a, b, c]))
+  #|    Con4(t, a, b, c, d) => Some((t, [a, b, c, d]))
+  #|    Con5(t, a, b, c, d, e) => Some((t, [a, b, c, d, e]))
+  #|    Con6(t, a, b, c, d, e, f) => Some((t, [a, b, c, d, e, f]))
+  #|    Con7(t, a, b, c, d, e, f, g) => Some((t, [a, b, c, d, e, f, g]))
+  #|    Con8(t, a, b, c, d, e, f, g, h) => Some((t, [a, b, c, d, e, f, g, h]))
+  #|    ConN(t, l) => Some((t, Array::from_fixed_array(l)))
+  #|    Tup2(a, b) => Some((0, [a, b]))
+  #|    Tup3(a, b, c) => Some((0, [a, b, c]))
+  #|    TupN(l) => Some((0, Array::from_fixed_array(l)))
+  #|    _ => None
+  #|  }
   #|}
   #|
   #|pub fn[T] rocq_parray_to_obj(a : RocqPArray[T], f : (T) -> RocqObj) -> RocqObj {

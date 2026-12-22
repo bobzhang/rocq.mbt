@@ -641,13 +641,7 @@ fn mb_box_custom(
         _ if mb_is_tuple_custom(s, l.length()) => {
           let xs = l.mapi((i, _) => c.fresh("t" + i.to_string()))
           let items = l.mapi((i, t) => mb_box(c, vc, t, xs[i]))
-          "{ let (" +
-          xs.join(", ") +
-          ") = " +
-          e +
-          "; RocqObj::Tup([" +
-          items.join(", ") +
-          "]) }"
+          "{ let (" + xs.join(", ") + ") = " + e + "; " + mb_tup(items) + " }"
         }
         _ if l.length() == 0 && mb_is_foreign_type(s) =>
           "rocq_foreign_to_obj(" + mb_foreign_cell(s) + ", " + e + ")"
@@ -693,17 +687,17 @@ fn mb_unbox_custom(
           mb_conv_fn(c, vc, l[0], false) +
           ")"
         _ if mb_is_tuple_custom(s, l.length()) => {
-          let a = c.fresh("a")
-          let items = l.mapi((i, t) => {
-            mb_unbox(c, vc, t, a + "[" + i.to_string() + "]")
-          })
-          "{ let " +
-          a +
-          " = rocq_of_obj_Tup(" +
-          e +
-          "); (" +
+          let xs = l.mapi((i, _) => c.fresh("a" + i.to_string()))
+          let items = l.mapi((i, t) => mb_unbox(c, vc, t, xs[i]))
+          "(match " +
+          mb_subject(e) +
+          " { " +
+          mb_tup(xs) +
+          " => (" +
           items.join(", ") +
-          ") }"
+          "); _ => " +
+          mb_abort("rocq: tuple expected") +
+          " })"
         }
         _ if l.length() == 0 && mb_is_foreign_type(s) =>
           "rocq_foreign_of_obj(" + mb_foreign_cell(s) + ", " + e + ")"
