@@ -937,7 +937,6 @@ test "moonbit e2e: casts give the universal representation, with facades" {
       #|}
       #|
       #|
-
     ),
   )
 }
@@ -1228,7 +1227,6 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
       #|}
       #|
       #|
-
     ),
   )
 }
@@ -1516,7 +1514,6 @@ test "moonbit e2e: custom extractions and arity" {
       #|}
       #|
       #|
-
     ),
   )
 }
