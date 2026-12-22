@@ -692,7 +692,16 @@ fn mb_pp_packet(
           (if xs.is_empty() { "" } else { "(" + xs.join(", ") + ")" })
       }
       let boxed = l.mapi((i, t) => mb_box(c, vc, t, xs[i]))
-      arms_to.push(pat + " => " + mb_con(j, boxed))
+      // (a shared constant: moonc's js backend may declare the constant
+      // that it makes of [Con0(j)], in an instance of a generic function,
+      // after the code that runs it when the program starts)
+      let v = if boxed.is_empty() {
+        let (pre, suf) = mb_con_parts(j, 0)
+        mb_share(pre, [], suf, "RocqObj")
+      } else {
+        mb_con(j, boxed)
+      }
+      arms_to.push(pat + " => " + v)
       let unboxed = l.mapi((i, t) => mb_unbox(c, vc, t, xs[i]))
       let v = match fields {
         Some(fs) =>

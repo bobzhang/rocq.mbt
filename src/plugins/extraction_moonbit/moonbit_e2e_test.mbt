@@ -665,7 +665,7 @@ test "moonbit e2e: casts give the universal representation, with facades" {
       #|
       #|pub fn nat__to_obj(x : Nat) -> RocqObj {
       #|  match x {
-      #|    Nat::O => RocqObj::Con0(0)
+      #|    Nat::O => rocq___k1
       #|    Nat::S(a1) => RocqObj::Con1(1, nat__to_obj(a1))
       #|  }
       #|}
@@ -1014,6 +1014,7 @@ test "moonbit e2e: casts give the universal representation, with facades" {
       #|}
       #|
       #|
+
     ),
   )
 }
@@ -1042,7 +1043,7 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
       #|
       #|pub fn nat__to_obj(x : Nat) -> RocqObj {
       #|  match x {
-      #|    Nat::O => RocqObj::Con0(0)
+      #|    Nat::O => rocq___k1
       #|    Nat::S(a1) => RocqObj::Con1(1, nat__to_obj(a1))
       #|  }
       #|}
@@ -1091,7 +1092,9 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
       #|
       #|// The closed constructor terms, shared.
       #|
-      #|let rocq___k3 : RocqObj = RocqObj::Con1(1, RocqObj::Con1(1, RocqObj::Con0(0)))
+      #|let rocq___k1 : RocqObj = RocqObj::Con0(0)
+      #|
+      #|let rocq___k3 : RocqObj = RocqObj::Con1(1, RocqObj::Con1(1, rocq___k1))
       #|
       #|// Runtime: memoized lazy values (coinductive types).
       #|pub struct RocqLazy[T] {
@@ -1381,6 +1384,7 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
       #|}
       #|
       #|
+
     ),
   )
 }
@@ -2100,8 +2104,8 @@ test "moonbit e2e: Separate Extraction with a custom type without box" {
       #|
       #|pub fn mb_custom_box_kind__to_obj(x : Mb_custom_box_kind) -> RocqObj {
       #|  match x {
-      #|    Mb_custom_box_kind::K1 => RocqObj::Con0(0)
-      #|    Mb_custom_box_kind::K2 => RocqObj::Con0(1)
+      #|    Mb_custom_box_kind::K1 => mb_custom_box___k1
+      #|    Mb_custom_box_kind::K2 => mb_custom_box___k2
       #|  }
       #|}
       #|
@@ -2132,6 +2136,14 @@ test "moonbit e2e: Separate Extraction with a custom type without box" {
       #|  v
       #|}
       #|
+      #|
+      #|// The closed constructor terms, shared.
+      #|
+      #|let mb_custom_box___k1 : RocqObj = RocqObj::Con0(0)
+      #|
+      #|let mb_custom_box___k2 : RocqObj = RocqObj::Con0(1)
+      #|
+
     ),
   ) // the cell of the custom type, shared by the files of the package
   inspect(
