@@ -1121,45 +1121,27 @@ pub fn matches_head(
 }
 
 ///|
-type CmNext = () -> @clib.IStream[MatchingResult]
-
-///|
-/// [authorized_occ]: tells if it is an authorized occurrence and if the
-/// instance is closed.
+/// [authorized_occ]: the substitution if it is an authorized occurrence and
+/// the instance is closed (when [closed]).
 fn cm_authorized_occ(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   closed : Bool,
   pat : (BindingBoundVars, ConstrPattern),
   c : @kernel.Constr,
-  mk_ctx : (@kernel.Constr) -> @kernel.Constr,
-) -> (CmNext) -> @clib.IStream[MatchingResult] {
-  let res = try cm_matches_core_closed(env, sigma, pat, c) catch {
-    PatternMatchingFailure => None
+) -> (BoundIdentMap, PatvarMap)? {
+  let subst = cm_matches_core_closed(env, sigma, pat, c) catch {
+    PatternMatchingFailure => return None
     e =>
       abort(
         "Constr_matching.sub_match: " +
         @lib.string_of_ppcmds(@lib.CErrors::print(e)),
       )
-  } noraise {
-    s => Some(s)
   }
-  match res {
-    None => next => next()
-    Some(subst) =>
-      if closed && subst.1.iter().any(kv => !@engine.Vars::closed0(sigma, kv.1)) {
-        next => next()
-      } else {
-        next => {
-          @clib.IStream::cons(
-            {
-              m_sub: subst,
-              m_ctx: cm_context_lazy(() => mk_ctx(@engine.mk_meta(special_meta))),
-            },
-            @clib.IStream::thunk(() => next().peek()),
-          )
-        }
-      }
+  if closed && subst.1.iter().any(kv => !@engine.Vars::closed0(sigma, kv.1)) {
+    None
+  } else {
+    Some(subst)
   }
 }
 
@@ -1229,220 +1211,245 @@ fn cm_case_subterms(
 }
 
 ///|
-fn cm_sub_aux(
-  sm : CmSubMatch,
+/// The rest of a search: the terms still to be tried, innermost first. In
+/// upstream it is a continuation ([next]), whose calls are all tail calls.
+/// These are not guaranteed to run in constant stack here (one frame or more
+/// for each subterm that does not match), hence this explicit form and the
+/// loop of [cm_sub_run].
+priv struct CmSiblings {
+  /// builds the whole term from all the siblings
+  mk_ctx : (@list.List[@kernel.Constr]) -> @kernel.Constr
+  /// the siblings already tried, in reverse order
+  lacc : @list.List[@kernel.Constr]
+  lc : @list.List[(@kernel.Env, @kernel.Constr)]
+}
+
+///|
+/// [try_aux lc mk_ctx next]
+fn cm_push_siblings(
+  lc : @list.List[(@kernel.Env, @kernel.Constr)],
+  mk_ctx : (@list.List[@kernel.Constr]) -> @kernel.Constr,
+  next : @list.List[CmSiblings],
+) -> @list.List[CmSiblings] {
+  next.prepend({ mk_ctx, lacc: @list.List([]), lc, })
+}
+
+///|
+/// The immediate subterms of [c], to be tried before [next].
+fn cm_sub_children(
+  sigma : @engine.EvarMap,
   env : @kernel.Env,
   c : @kernel.Constr,
   mk_ctx : (@kernel.Constr) -> @kernel.Constr,
-  next : CmNext,
+  next : @list.List[CmSiblings],
+) -> @list.List[CmSiblings] {
+  match @engine.kind(sigma, c) {
+    Cast(c1, k, c2) => {
+      let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
+        match l {
+          More(c1, tail=Empty) => mk_ctx(@engine.mk_cast(c1, k, c2))
+          _ => abort("Constr_matching: assert false")
+        }
+      }
+      cm_push_siblings(@list.List([(env, c1)]), next_mk_ctx, next)
+    }
+    Lambda(x, c1, c2) => {
+      let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
+        match l {
+          More(c1, tail=More(c2, tail=Empty)) =>
+            mk_ctx(@engine.mk_lambda(x, c1, c2))
+          _ => abort("Constr_matching: assert false")
+        }
+      }
+      let env_ = @engine.push_rel(LocalAssum(x, c1), env)
+      cm_push_siblings(@list.List([(env, c1), (env_, c2)]), next_mk_ctx, next)
+    }
+    Prod(x, c1, c2) => {
+      let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
+        match l {
+          More(c1, tail=More(c2, tail=Empty)) =>
+            mk_ctx(@engine.mk_prod(x, c1, c2))
+          _ => abort("Constr_matching: assert false")
+        }
+      }
+      let env_ = @engine.push_rel(LocalAssum(x, c1), env)
+      cm_push_siblings(@list.List([(env, c1), (env_, c2)]), next_mk_ctx, next)
+    }
+    LetIn(x, c1, t, c2) => {
+      let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
+        match l {
+          More(c1, tail=More(c2, tail=Empty)) =>
+            mk_ctx(@engine.mk_letin(x, c1, t, c2))
+          _ => abort("Constr_matching: assert false")
+        }
+      }
+      let env_ = @engine.push_rel(LocalDef(x, c1, t), env)
+      cm_push_siblings(@list.List([(env, c1), (env_, c2)]), next_mk_ctx, next)
+    }
+    App(c1, lc) => {
+      let lc1 = lc[0:lc.length() - 1].to_owned()
+      let app = @engine.mk_app_e(c1, lc1)
+      let mk_ctx = (l : @list.List[@kernel.Constr]) => {
+        match l {
+          More(app_, tail=More(c, tail=Empty)) =>
+            mk_ctx(@engine.mk_app_e(app_, [c]))
+          _ => abort("Constr_matching: assert false")
+        }
+      }
+      cm_push_siblings(
+        @list.List([(env, app), (env, lc[lc.length() - 1])]),
+        mk_ctx,
+        next,
+      )
+    }
+    Case(ci, u, pms, hd0, iv, _, lc0) as cc => {
+      let ec = @engine.expand_case_e(env, sigma, cc)
+      let hdr = ec.ret_relevance
+      let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
+        match l {
+          More(c1, tail=rem) => {
+            let rem = rem.to_array()
+            let npms = pms.length()
+            if rem.length() < npms + 1 {
+              abort("Constr_matching: assert false")
+            }
+            let pms = rem[0:npms].to_owned()
+            let hd = rem[npms]
+            let lc = rem[npms + 1:].to_owned()
+            let ret : @kernel.CaseReturn = {
+              names: hd0.names,
+              body: hd,
+              relevance: hdr,
+            }
+            if lc.length() != lc0.length() {
+              abort("Constr_matching: Array.map2: Invalid_argument")
+            }
+            let brs : Array[@kernel.CaseBranch] = lc0.mapi((i, b) => {
+              names: b.names,
+              body: lc[i],
+            })
+            mk_ctx(Case(ci, u, pms, ret, iv, c1, brs))
+          }
+          _ => abort("Constr_matching: assert false")
+        }
+      }
+      cm_push_siblings(cm_case_subterms(env, sigma, cc), next_mk_ctx, next)
+    }
+    Fix(fp) => {
+      let nb_fix = fp.decl.types.length()
+      let next_mk_ctx = (le : @list.List[@kernel.Constr]) => {
+        let le = le.to_array()
+        if le.length() < nb_fix {
+          abort("Constr_matching: List.chop")
+        }
+        mk_ctx(
+          @engine.mk_fix({
+            ..fp,
+            decl: {
+              names: fp.decl.names,
+              types: le[0:nb_fix].to_owned(),
+              bodies: le[nb_fix:].to_owned(),
+            },
+          }),
+        )
+      }
+      let env_ = env.push_rec_types(fp.decl)
+      let sub = cm_subargs(env, fp.decl.types).concat(
+        cm_subargs(env_, fp.decl.bodies),
+      )
+      cm_push_siblings(sub, next_mk_ctx, next)
+    }
+    CoFix(fp) => {
+      let nb_fix = fp.decl.types.length()
+      let next_mk_ctx = (le : @list.List[@kernel.Constr]) => {
+        let le = le.to_array()
+        if le.length() < nb_fix {
+          abort("Constr_matching: List.chop")
+        }
+        mk_ctx(
+          @engine.mk_cofix({
+            ..fp,
+            decl: {
+              names: fp.decl.names,
+              types: le[0:nb_fix].to_owned(),
+              bodies: le[nb_fix:].to_owned(),
+            },
+          }),
+        )
+      }
+      let env_ = env.push_rec_types(fp.decl)
+      let sub = cm_subargs(env, fp.decl.types).concat(
+        cm_subargs(env_, fp.decl.bodies),
+      )
+      cm_push_siblings(sub, next_mk_ctx, next)
+    }
+    Proj(p, _, c_) =>
+      match cm_sub_expand_projection(env, sigma, p, c_) {
+        Some(term) =>
+          cm_push_siblings(
+            @list.List([(env, term)]),
+            l => mk_ctx(l.unsafe_head()),
+            next,
+          )
+        None => next
+      }
+    Array(u, t, def, ty) => {
+      let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
+        match l {
+          More(def, tail=More(ty, tail=l)) =>
+            mk_ctx(Array(u, l.to_array(), def, ty))
+          _ => abort("Constr_matching: assert false")
+        }
+      }
+      let sub = @list.List([(env, def), (env, ty)]).concat(cm_subargs(env, t))
+      cm_push_siblings(sub, next_mk_ctx, next)
+    }
+    Construct(_)
+    | Ind(_)
+    | Evar(_)
+    | Const(_)
+    | Rel(_)
+    | Meta(_)
+    | Var(_)
+    | Sort(_)
+    | Int(_)
+    | Float(_)
+    | String(_) => next
+  }
+}
+
+///|
+/// [aux] of upstream's [sub_match], on the terms of [work].
+fn cm_sub_run(
+  sm : CmSubMatch,
+  work : @list.List[CmSiblings],
 ) -> @clib.IStream[MatchingResult] {
   let sigma = sm.sigma
-  let here = cm_authorized_occ(env, sigma, sm.closed, sm.pat, c, mk_ctx)
-  let next = () => {
-    match @engine.kind(sigma, c) {
-      Cast(c1, k, c2) => {
-        let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
-          match l {
-            More(c1, tail=Empty) => mk_ctx(@engine.mk_cast(c1, k, c2))
-            _ => abort("Constr_matching: assert false")
-          }
-        }
-        cm_try_aux(sm, @list.List([(env, c1)]), next_mk_ctx, next)
-      }
-      Lambda(x, c1, c2) => {
-        let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
-          match l {
-            More(c1, tail=More(c2, tail=Empty)) =>
-              mk_ctx(@engine.mk_lambda(x, c1, c2))
-            _ => abort("Constr_matching: assert false")
-          }
-        }
-        let env_ = @engine.push_rel(LocalAssum(x, c1), env)
-        cm_try_aux(sm, @list.List([(env, c1), (env_, c2)]), next_mk_ctx, next)
-      }
-      Prod(x, c1, c2) => {
-        let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
-          match l {
-            More(c1, tail=More(c2, tail=Empty)) =>
-              mk_ctx(@engine.mk_prod(x, c1, c2))
-            _ => abort("Constr_matching: assert false")
-          }
-        }
-        let env_ = @engine.push_rel(LocalAssum(x, c1), env)
-        cm_try_aux(sm, @list.List([(env, c1), (env_, c2)]), next_mk_ctx, next)
-      }
-      LetIn(x, c1, t, c2) => {
-        let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
-          match l {
-            More(c1, tail=More(c2, tail=Empty)) =>
-              mk_ctx(@engine.mk_letin(x, c1, t, c2))
-            _ => abort("Constr_matching: assert false")
-          }
-        }
-        let env_ = @engine.push_rel(LocalDef(x, c1, t), env)
-        cm_try_aux(sm, @list.List([(env, c1), (env_, c2)]), next_mk_ctx, next)
-      }
-      App(c1, lc) => {
-        let lc1 = lc[0:lc.length() - 1].to_owned()
-        let app = @engine.mk_app_e(c1, lc1)
-        let mk_ctx = (l : @list.List[@kernel.Constr]) => {
-          match l {
-            More(app_, tail=More(c, tail=Empty)) =>
-              mk_ctx(@engine.mk_app_e(app_, [c]))
-            _ => abort("Constr_matching: assert false")
-          }
-        }
-        cm_try_aux(
-          sm,
-          @list.List([(env, app), (env, lc[lc.length() - 1])]),
-          mk_ctx,
-          next,
+  let mut work = work
+  while work is More({ mk_ctx, lacc, lc, }, tail=next) {
+    guard lc is More((env, c), tail=tl) else {
+      work = next
+      continue
+    }
+    let next = next.prepend({ mk_ctx, lacc: lacc.prepend(c), lc: tl, })
+    let mk_ctx = (ce : @kernel.Constr) => {
+      mk_ctx(lacc.rev_concat(tl.map(x => x.1).prepend(ce)))
+    }
+    match cm_authorized_occ(env, sigma, sm.closed, sm.pat, c) {
+      None => work = cm_sub_children(sigma, env, c, mk_ctx, next)
+      Some(subst) =>
+        return @clib.IStream::cons(
+          {
+            m_sub: subst,
+            m_ctx: cm_context_lazy(() => mk_ctx(@engine.mk_meta(special_meta))),
+          },
+          @clib.IStream::thunk(() => {
+            cm_sub_run(sm, cm_sub_children(sigma, env, c, mk_ctx, next)).peek()
+          }),
         )
-      }
-      Case(ci, u, pms, hd0, iv, _, lc0) as cc => {
-        let ec = @engine.expand_case_e(env, sigma, cc)
-        let hdr = ec.ret_relevance
-        let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
-          match l {
-            More(c1, tail=rem) => {
-              let rem = rem.to_array()
-              let npms = pms.length()
-              if rem.length() < npms + 1 {
-                abort("Constr_matching: assert false")
-              }
-              let pms = rem[0:npms].to_owned()
-              let hd = rem[npms]
-              let lc = rem[npms + 1:].to_owned()
-              let ret : @kernel.CaseReturn = {
-                names: hd0.names,
-                body: hd,
-                relevance: hdr,
-              }
-              if lc.length() != lc0.length() {
-                abort("Constr_matching: Array.map2: Invalid_argument")
-              }
-              let brs : Array[@kernel.CaseBranch] = lc0.mapi((i, b) => {
-                names: b.names,
-                body: lc[i],
-              })
-              mk_ctx(Case(ci, u, pms, ret, iv, c1, brs))
-            }
-            _ => abort("Constr_matching: assert false")
-          }
-        }
-        cm_try_aux(sm, cm_case_subterms(env, sigma, cc), next_mk_ctx, next)
-      }
-      Fix(fp) => {
-        let nb_fix = fp.decl.types.length()
-        let next_mk_ctx = (le : @list.List[@kernel.Constr]) => {
-          let le = le.to_array()
-          if le.length() < nb_fix {
-            abort("Constr_matching: List.chop")
-          }
-          mk_ctx(
-            @engine.mk_fix({
-              ..fp,
-              decl: {
-                names: fp.decl.names,
-                types: le[0:nb_fix].to_owned(),
-                bodies: le[nb_fix:].to_owned(),
-              },
-            }),
-          )
-        }
-        let env_ = env.push_rec_types(fp.decl)
-        let sub = cm_subargs(env, fp.decl.types).concat(
-          cm_subargs(env_, fp.decl.bodies),
-        )
-        cm_try_aux(sm, sub, next_mk_ctx, next)
-      }
-      CoFix(fp) => {
-        let nb_fix = fp.decl.types.length()
-        let next_mk_ctx = (le : @list.List[@kernel.Constr]) => {
-          let le = le.to_array()
-          if le.length() < nb_fix {
-            abort("Constr_matching: List.chop")
-          }
-          mk_ctx(
-            @engine.mk_cofix({
-              ..fp,
-              decl: {
-                names: fp.decl.names,
-                types: le[0:nb_fix].to_owned(),
-                bodies: le[nb_fix:].to_owned(),
-              },
-            }),
-          )
-        }
-        let env_ = env.push_rec_types(fp.decl)
-        let sub = cm_subargs(env, fp.decl.types).concat(
-          cm_subargs(env_, fp.decl.bodies),
-        )
-        cm_try_aux(sm, sub, next_mk_ctx, next)
-      }
-      Proj(p, _, c_) =>
-        match cm_sub_expand_projection(env, sigma, p, c_) {
-          Some(term) => cm_sub_aux(sm, env, term, mk_ctx, next)
-          None => next()
-        }
-      Array(u, t, def, ty) => {
-        let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
-          match l {
-            More(def, tail=More(ty, tail=l)) =>
-              mk_ctx(Array(u, l.to_array(), def, ty))
-            _ => abort("Constr_matching: assert false")
-          }
-        }
-        let sub = @list.List([(env, def), (env, ty)]).concat(cm_subargs(env, t))
-        cm_try_aux(sm, sub, next_mk_ctx, next)
-      }
-      Construct(_)
-      | Ind(_)
-      | Evar(_)
-      | Const(_)
-      | Rel(_)
-      | Meta(_)
-      | Var(_)
-      | Sort(_)
-      | Int(_)
-      | Float(_)
-      | String(_) => next()
     }
   }
-  here(next)
-}
-
-///|
-/// Tries [sub_match] for all terms in the list.
-fn cm_try_aux(
-  sm : CmSubMatch,
-  lc : @list.List[(@kernel.Env, @kernel.Constr)],
-  mk_ctx : (@list.List[@kernel.Constr]) -> @kernel.Constr,
-  next : CmNext,
-) -> @clib.IStream[MatchingResult] {
-  cm_try_sub_match_rec(sm, mk_ctx, next, @list.List([]), lc)
-}
-
-///|
-fn cm_try_sub_match_rec(
-  sm : CmSubMatch,
-  mk_ctx : (@list.List[@kernel.Constr]) -> @kernel.Constr,
-  next : CmNext,
-  lacc : @list.List[@kernel.Constr],
-  lc : @list.List[(@kernel.Env, @kernel.Constr)],
-) -> @clib.IStream[MatchingResult] {
-  match lc {
-    Empty => next()
-    More((env, c), tail=tl) => {
-      let mk_ctx_ = (ce : @kernel.Constr) => {
-        mk_ctx(lacc.rev_concat(tl.map(x => x.1).prepend(ce)))
-      }
-      let next_ = () => {
-        cm_try_sub_match_rec(sm, mk_ctx, next, lacc.prepend(c), tl)
-      }
-      cm_sub_aux(sm, env, c, mk_ctx_, next_)
-    }
-  }
+  @clib.IStream::empty()
 }
 
 ///|
@@ -1456,7 +1463,14 @@ fn cm_sub_match(
 ) -> @clib.IStream[MatchingResult] {
   let sm : CmSubMatch = { sigma, closed, pat, }
   @clib.IStream::thunk(() => {
-    cm_sub_aux(sm, env, c, x => x, () => @clib.IStream::empty()).peek()
+    cm_sub_run(
+      sm,
+      cm_push_siblings(
+        @list.List([(env, c)]),
+        l => l.unsafe_head(),
+        @list.List([]),
+      ),
+    ).peek()
   })
 }
 

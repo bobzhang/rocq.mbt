@@ -246,3 +246,25 @@ test "constr_matching: match_subterm" {
     ),
   )
 }
+
+///|
+/// The search uses no stack for the subterms that do not match (upstream's
+/// calls are tail calls): a term with about 2^20 subterms.
+test "constr_matching: match_subterm, many subterms" {
+  let env = pt_env()
+  let sigma = @engine.EvarMap::from_env(env)
+  let mut t = pt_o()
+  for _ in 0..<18 {
+    t = @kernel.mk_app(Var("f"), [t, t])
+  }
+  assert_false(@pretyping.is_matching_appsubterm(env, sigma, PVar("g"), t))
+  // the only match is the last subterm
+  let t = @kernel.mk_app(Var("f"), [t, Var("g")])
+  let results = @pretyping.match_subterm(
+    env,
+    sigma,
+    (@sorted_set.SortedSet::empty(), PVar("g")),
+    t,
+  ).to_array()
+  assert_eq(results.length(), 1)
+}
