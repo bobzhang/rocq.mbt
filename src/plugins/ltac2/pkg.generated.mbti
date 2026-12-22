@@ -1462,6 +1462,8 @@ pub(all) enum IntroPatternNaming {
   IntroAnonymous
 }
 
+type LtacState
+
 type MapTag[A, S, M]
 
 pub(all) struct MapType[A, S, M] {

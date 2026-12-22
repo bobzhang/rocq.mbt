@@ -14,7 +14,6 @@ import {
   "bobzhang/rocq/src/proofs",
   "bobzhang/rocq/src/tactics",
   "bobzhang/rocq/src/vernac",
-  "moonbitlang/core/debug",
   "moonbitlang/core/immut/sorted_map",
   "moonbitlang/core/immut/sorted_set",
   "moonbitlang/core/list",
@@ -642,7 +641,7 @@ type ArgumentInterp[B, C]
 
 type ArgumentSubst[B]
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Show)
 pub(all) enum BinaryStrategy {
   Compose
 }
@@ -657,7 +656,7 @@ pub(all) enum Cmp {
 }
 pub impl @clib.VoCodec for Cmp
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Show)
 pub(all) enum DebugInfo {
   DebugOn(Int32)
   DebugOff
@@ -735,7 +734,7 @@ pub(all) enum GenTacticExprR[T, D, P, RP, C, R, N, O, X, L] {
 }
 pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec + @pretyping.GenLevel] @clib.VoCodec for GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Show)
 pub(all) enum GlobalFlag {
   TacGlobal
   TacLocal
@@ -761,7 +760,7 @@ pub(all) enum InversionStrength[C, D, Id] {
 }
 pub impl[C : @clib.VoCodec, D : @clib.VoCodec, Id : @clib.VoCodec] @clib.VoCodec for InversionStrength[C, D, Id]
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Show)
 pub(all) enum LazyFlag {
   General
   Select
@@ -829,14 +828,14 @@ pub(all) enum MessageToken[Id] {
 }
 pub impl[Id : @clib.VoCodec] @clib.VoCodec for MessageToken[Id]
 
-#derive(Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, Show)
 pub(all) struct MlTacticEntry {
   mltac_name : MlTacticName
   mltac_index : Int32
 }
 pub impl @clib.VoCodec for MlTacticEntry
 
-#derive(Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, Show)
 pub(all) struct MlTacticName {
   mltac_plugin : String
   mltac_tactic : String
@@ -845,7 +844,7 @@ pub impl @clib.VoCodec for MlTacticName
 
 type MlTySig[R, A]
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Show)
 pub(all) enum NaryStrategy {
   Choice
 }
@@ -935,6 +934,8 @@ type TacticArgument[A, B, C]
 type TacticGrammarObj
 pub impl @clib.VoCodec for TacticGrammarObj
 
+type TentSigItem
+
 pub(all) enum Test[I] {
   Test(Cmp, I, I)
 }
@@ -944,7 +945,7 @@ type TyML
 
 type TySig[R]
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Show)
 pub(all) enum UnaryStrategy {
   USubterms
   USubterm

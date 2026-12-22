@@ -1931,6 +1931,8 @@ pub fn[R, G, T, E] GenRegister::obj(Self[E], GenargType[R, G, T]) -> E
 pub fn[E] GenRegister::obj_of_tag(Self[E], ArgTAny) -> E
 pub fn[R, G, T, E] GenRegister::register0(Self[E], GenargType[R, G, T], E) -> Unit
 
+type GenVal
+
 pub enum Genarg {
 }
 pub fn[A, B, L] Genarg::abstract_argument_type_eq(AbstractArgumentType[A, L], AbstractArgumentType[B, L]) -> Bool
@@ -2045,6 +2047,8 @@ pub fn GlobEnv::push_rel(Self, @engine.EvarMap, @kernel.RelDecl) -> (@kernel.Rel
 pub fn GlobEnv::push_rel_context(Self, force_names? : Bool, @engine.EvarMap, @kernel.RelContext) -> (@kernel.RelContext, Self) raise
 pub fn GlobEnv::renamed_env(Self) -> @kernel.Env
 pub fn GlobEnv::vars_of_env(Self) -> @sorted_set.SortedSet[String]
+
+type GlobEnvLazyExt
 
 #derive(Eq, @debug.Debug)
 pub(all) enum GlobFixKind {

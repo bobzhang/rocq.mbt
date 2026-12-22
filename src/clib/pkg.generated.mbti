@@ -382,6 +382,8 @@ pub fn VoReader::tag(Self) -> Int32 raise VoDecodeError
 pub fn VoReader::uvarint(Self) -> Int32 raise VoDecodeError
 pub fn VoReader::varint(Self) -> Int32 raise VoDecodeError
 
+type VoSharedOut[T]
+
 type VoSharedTable[T]
 pub fn[T] VoSharedTable::VoSharedTable(String) -> Self[T]
 pub fn[T : VoCodec] VoSharedTable::decode(Self[T], VoReader) -> T raise VoDecodeError
