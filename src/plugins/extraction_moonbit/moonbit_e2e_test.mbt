@@ -487,12 +487,12 @@ test "moonbit e2e: inductive types, polymorphic functions, matches" {
       #|  }
       #|}
       #|
-      #|pub let test0 : Nat = hd(Nat::O, List::Cons(rocq__k1, List::Nil))
+      #|pub let test0 : Nat = hd(Nat::O, List::Cons(rocq___k1, List::Nil))
       #|
       #|
       #|// The closed constructor terms, shared.
       #|
-      #|let rocq__k1 : Nat = Nat::S(Nat::O)
+      #|let rocq___k1 : Nat = Nat::S(Nat::O)
       #|
       #|
     ),
@@ -711,20 +711,20 @@ test "moonbit e2e: casts give the universal representation, with facades" {
       #|  }
       #|}
       #|
-      #|pub let add_monoid__u : RocqObj = RocqObj::Con(0, [RocqObj::Fun(fn(x__7) { RocqObj::Fun(fn(x__8) { nat__to_obj(add(nat__of_obj(x__7), nat__of_obj(x__8))) }) }), rocq__k1])
+      #|pub let add_monoid__u : RocqObj = RocqObj::Con(0, [RocqObj::Fun(fn(x__7) { RocqObj::Fun(fn(x__8) { nat__to_obj(add(nat__of_obj(x__7), nat__of_obj(x__8))) }) }), rocq___k1])
       #|
       #|pub let add_monoid : Monoid = monoid__of_obj(add_monoid__u)
       #|
-      #|pub let four__u : RocqObj = twice(monoid__of_obj(add_monoid__u), rocq__k3)
+      #|pub let four__u : RocqObj = twice(monoid__of_obj(add_monoid__u), rocq___k3)
       #|
       #|pub let four : Nat = nat__of_obj(four__u)
       #|
       #|
       #|// The closed constructor terms, shared.
       #|
-      #|let rocq__k1 : RocqObj = RocqObj::Con(0, [])
+      #|let rocq___k1 : RocqObj = RocqObj::Con(0, [])
       #|
-      #|let rocq__k3 : RocqObj = RocqObj::Con(1, [RocqObj::Con(1, [rocq__k1])])
+      #|let rocq___k3 : RocqObj = RocqObj::Con(1, [RocqObj::Con(1, [rocq___k1])])
       #|
       #|// Runtime: memoized lazy values (coinductive types).
       #|pub struct RocqLazy[T] {
@@ -995,7 +995,7 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
       #|  x
       #|}
       #|
-      #|pub let two__u : RocqObj = idf__u(rocq__k3)
+      #|pub let two__u : RocqObj = idf__u(rocq___k3)
       #|
       #|pub let two : Nat = nat__of_obj(two__u)
       #|
@@ -1010,7 +1010,7 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
       #|
       #|// The closed constructor terms, shared.
       #|
-      #|let rocq__k3 : RocqObj = RocqObj::Con(1, [RocqObj::Con(1, [RocqObj::Con(0, [])])])
+      #|let rocq___k3 : RocqObj = RocqObj::Con(1, [RocqObj::Con(1, [RocqObj::Con(0, [])])])
       #|
       #|// Runtime: memoized lazy values (coinductive types).
       #|pub struct RocqLazy[T] {
@@ -1566,7 +1566,7 @@ test "moonbit e2e: opaque functors, nested matches, local functions" {
       #|  Cons(A, List[A])
       #|}
       #|
-      #|pub let a : Nat = rocq__k1
+      #|pub let a : Nat = rocq___k1
       #|
       #|pub type T = Nat
       #|
@@ -1664,7 +1664,7 @@ test "moonbit e2e: opaque functors, nested matches, local functions" {
       #|
       #|// The closed constructor terms, shared.
       #|
-      #|let rocq__k1 : Nat = Nat::S(Nat::O)
+      #|let rocq___k1 : Nat = Nat::S(Nat::O)
       #|
       #|
     ),
@@ -2035,7 +2035,7 @@ test "moonbit e2e: evaluation order" {
       #|}
       #|
       #|pub fn t_deep(g : (Unit0) -> Nat) -> List[Nat] {
-      #|  mk2(rocq__k10, g(Unit0::Tt))
+      #|  mk2(rocq___k10, g(Unit0::Tt))
       #|}
       #|
       #|pub fn t_match(g : (Unit0) -> Nat) -> Nat {
@@ -2054,7 +2054,7 @@ test "moonbit e2e: evaluation order" {
       #|
       #|// The closed constructor terms, shared.
       #|
-      #|let rocq__k10 : Nat = Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::O))))))))))
+      #|let rocq___k10 : Nat = Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::S(Nat::O))))))))))
       #|
       #|
     ),

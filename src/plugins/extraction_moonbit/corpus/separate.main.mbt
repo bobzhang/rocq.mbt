@@ -11,4 +11,6 @@ fn main {
   println(@lib.separate_t_shd)
   println(@lib.separate_t_fold)
   println(show(@lib.separate_t_list))
+  println(@lib.separate_t_names)
+  println(@lib.separate__Sub_U_x)
 }

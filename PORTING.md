@@ -1855,7 +1855,7 @@ selects it.
   term without variables to static data; moonc generates the code of its
   allocations at each occurrence, run at each use. Each distinct closed
   term of a file (of a type without parameters, or universal) is
-  therefore printed once, as a top-level constant `PREFIX__kN`; so are the
+  therefore printed once, as a top-level constant `PREFIX___kN`; so are the
   conversions of such constants. Fiat-Crypto: 1.38 million constructor
   applications become 0.2 million, and 2.6 GB of generated C 0.65 GB (with
   universal mode, below).

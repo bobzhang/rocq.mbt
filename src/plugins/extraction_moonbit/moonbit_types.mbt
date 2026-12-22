@@ -89,9 +89,9 @@ fn mb_global(
     Term =>
       match s.get_char(0) {
         Some(ch) if ch >= 'A' && ch <= 'Z' => "_" + s
-        // [_Foo] and [Foo] stay distinct
-        Some('_') if c.table.get_modular() &&
-          s.iter().find_first(ch => ch != '_') is Some('A'..<='Z') => "_" + s
+        // a Rocq name [_Foo] stays distinct from [Foo]
+        Some('_') if c.table.get_modular() && mb_is_under_upper(c, r, s) =>
+          "_" + s
         _ => s
       }
     _ if c.table.get_modular() => s
@@ -106,6 +106,14 @@ fn mb_global(
   } else {
     s
   }
+}
+
+///|
+/// Is [s], the printed name of [r], the name [_Foo] that [r] has in Rocq
+/// (underscores then an uppercase letter; not in a submodule)?
+fn mb_is_under_upper(c : Ctx, r : @extraction.Global, s : String) -> Bool {
+  s == @extraction.safe_basename_of_global(c.table.get_table(), r) &&
+  s.iter().find_first(ch => ch != '_') is Some('A'..<='Z')
 }
 
 ///|

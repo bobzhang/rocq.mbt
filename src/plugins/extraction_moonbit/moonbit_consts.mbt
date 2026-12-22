@@ -5,7 +5,7 @@
 // runs, and generates the code of the allocations each time the term
 // occurs (Fiat-Crypto: 1.2 million constructors, for 3500 distinct terms,
 // 2.4 GB of C). Each distinct closed term is therefore printed once, as a
-// top-level constant [PREFIX__kN] at the end of the file.
+// top-level constant [PREFIX___kN] (no Rocq name is printed with three underscores before a lowercase letter) at the end of the file.
 
 ///|
 /// A closed term: [pre], the components separated by commas, [suf]; its
@@ -129,7 +129,7 @@ fn mb_share(
     Some(i) => mb_closed.val[i].name
     None => {
       let i = mb_closed.val.length()
-      let name = mb_closed_prefix.val + "__k" + (i + 1).to_string()
+      let name = mb_closed_prefix.val + "___k" + (i + 1).to_string()
       mb_closed.val.push({ name, pre, comps: comps.copy(), suf, typ, })
       mb_closed_index.val.set(key, i)
       mb_closed_names.val.set(name, i)
@@ -154,7 +154,7 @@ fn mb_closed_defs(text : String) -> String {
   }
   // the constants used by the code
   let used = Array::make(n, false)
-  let pat = mb_closed_prefix.val + "__k"
+  let pat = mb_closed_prefix.val + "___k"
   for part in text.split(pat) {
     let mut e = 0
     while e < part.length() &&

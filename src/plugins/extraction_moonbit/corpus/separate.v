@@ -19,4 +19,14 @@ Definition t_shd := shd (from 5).
 Definition t_fold : nat := fold {| carrier := nat; op := Nat.mul; munit := 1 |} (cons 2 (cons 3 (cons 7 nil))).
 Definition t_list := l.
 
-Separate Extraction t_sum t_len t_shd t_fold t_list.
+(* names that differ by an underscore, or look like a shared constant *)
+Definition Foo (n : nat) := n + 1.
+Definition _Foo (n : nat) := n + 2.
+Definition _k1 (l : list nat) := sum (cons 10 l).
+(* names of submodules: the main program uses separate__Sub_U_x *)
+Module Sub. Definition x := 7. Definition _Foo := 8. Definition Foo := 9. End Sub.
+Definition t_names :=
+  _k1 (cons (Foo 0) (cons (_Foo 0) (cons 5 (cons Sub._Foo (cons Sub.Foo nil))))).
+Example e_names : t_names = 35 := eq_refl.
+
+Separate Extraction t_sum t_len t_shd t_fold t_list t_names Sub.x.
