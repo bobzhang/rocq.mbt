@@ -17,7 +17,7 @@
        --qualid Constr=@parsing. --qualid Prim=@parsing. --qualid Pltac= \
        --init coretactics_init src/plugins/ltac/coretactics.mlg
 
-   (checked by uptodate_coretactics_test.mbt).
+   (checked by src/coqpp/uptodate).
 
    Deviations:
    - The witnesses of [Stdarg] (opened upstream) are the aliases of

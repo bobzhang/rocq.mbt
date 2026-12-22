@@ -16,7 +16,7 @@
        --qualid Attributes=@vernac.attr_ --qualid Tactic_option=@vernac. \
        --init g_ground_init src/plugins/firstorder/g_ground.mlg
 
-   (checked by uptodate_test.mbt). The extension blocks are run by
+   (checked by src/coqpp/uptodate). The extension blocks are run by
    [g_ground_init], called from the [fn init] of firstorder_plugin.mbt,
    after the plugin is declared to Mltop.
 

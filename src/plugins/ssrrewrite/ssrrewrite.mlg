@@ -15,7 +15,7 @@
      moon run src/coqpp -- -o src/plugins/ssrrewrite/ssrrewrite.mbt \
        --init ssrrewrite_init src/plugins/ssrrewrite/ssrrewrite.mlg
 
-   (checked by uptodate_test.mbt). The extension blocks are run by
+   (checked by src/coqpp/uptodate). The extension blocks are run by
    [ssrrewrite_init], called from init_order.mbt; the [let () = ...]
    block declaring the option "SsrRewrite", which precedes the first
    extension block, is the function [init_ssrrewrite], called just before

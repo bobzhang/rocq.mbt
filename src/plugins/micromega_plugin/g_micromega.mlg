@@ -24,7 +24,7 @@
      moon run src/coqpp -- -o src/plugins/micromega_plugin/g_micromega.mbt \
        --init g_micromega_init src/plugins/micromega_plugin/g_micromega.mlg
 
-   (checked by uptodate_test.mbt). The extension blocks are run by
+   (checked by src/coqpp/uptodate). The extension blocks are run by
    [g_micromega_init], called from init_order.mbt.
 
    Deviations:

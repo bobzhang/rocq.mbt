@@ -17,7 +17,7 @@
        --qualid Constr=@parsing. --qualid Prim=@parsing. --qualid Pltac= \
        --init g_class_init src/plugins/ltac/g_class.mlg
 
-   (checked by uptodate_g_class_test.mbt). The extension blocks are run by
+   (checked by src/coqpp/uptodate). The extension blocks are run by
    [g_class_init], called from init_order.mbt in link order.
 
    Deviations:

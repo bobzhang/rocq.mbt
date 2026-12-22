@@ -15,7 +15,7 @@
      moon run src/coqpp -- -o src/plugins/rtauto/g_rtauto.mbt \
        --init g_rtauto_init src/plugins/rtauto/g_rtauto.mlg
 
-   (checked by uptodate_test.mbt). The extension blocks are run by
+   (checked by src/coqpp/uptodate). The extension blocks are run by
    [g_rtauto_init], called from init_order.mbt, after the plugin is
    declared to Mltop.
 

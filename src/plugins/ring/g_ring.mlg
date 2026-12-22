@@ -14,7 +14,7 @@
      moon run src/coqpp -- -o src/plugins/ring/g_ring.mbt \
        --init g_ring_init src/plugins/ring/g_ring.mlg
 
-   (checked by uptodate_test.mbt). The extension blocks are run by
+   (checked by src/coqpp/uptodate). The extension blocks are run by
    [g_ring_init], called from init_order.mbt after the plugin is declared
    to Mltop and the module-level effects of Ring are run.
 

@@ -15,7 +15,7 @@
        --qualid Vernac=@vernac. --init g_indfun_init \
        src/plugins/funind/g_indfun.mlg
 
-   (checked by uptodate_test.mbt). The extension blocks are run by
+   (checked by src/coqpp/uptodate). The extension blocks are run by
    [g_indfun_init], called from init_order.mbt after the plugin is declared
    to Mltop.
 

@@ -16,7 +16,7 @@
        --qualid Attributes=@vernac.attr_ \
        --init g_number_string_init src/plugins/syntax/g_number_string.mlg
 
-   (checked by uptodate_test.mbt). The extension blocks are run by
+   (checked by src/coqpp/uptodate). The extension blocks are run by
    [g_number_string_init], called from the [fn init] of
    number_string_plugin.mbt, after the plugin is declared to Mltop.
 

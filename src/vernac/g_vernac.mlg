@@ -16,7 +16,7 @@
        --api CLexer=@parsing.CLexer:: --qualid Constr=@parsing. \
        --init g_vernac_init src/vernac/g_vernac.mlg
 
-   (checked by uptodate_test.mbt). The rules are run by [g_vernac_init],
+   (checked by src/coqpp/uptodate). The rules are run by [g_vernac_init],
    called from init_order.mbt (link order).
 
    Deviations:

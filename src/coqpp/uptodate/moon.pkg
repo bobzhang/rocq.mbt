@@ -1,0 +1,12 @@
+// Test-only package, apart from the packages of the grammar files: its
+// test executable links coqpp only, not the plugins.
+
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "bobzhang/rocq/src/coqpp/lib" @coqpplib,
+} for "test"
+
+options(
+  targets: { "uptodate_test.mbt": [ "native", "wasm" ] },
+)

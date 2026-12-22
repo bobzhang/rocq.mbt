@@ -15,7 +15,7 @@
      moon run src/coqpp -- -o src/plugins/cc/g_congruence.mbt \
        --init g_congruence_init src/plugins/cc/g_congruence.mlg
 
-   (checked by uptodate_test.mbt). The extension blocks are run by
+   (checked by src/coqpp/uptodate). The extension blocks are run by
    [g_congruence_init], called from the [fn init] of cc_plugin.mbt, after
    the plugin is declared to Mltop.
 

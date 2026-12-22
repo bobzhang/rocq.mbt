@@ -16,7 +16,7 @@
        --qualid Vernacentries.DefAttributes=gderive_ \
        --init g_derive_init src/plugins/derive/g_derive.mlg
 
-   (checked by uptodate_test.mbt). The extension blocks are run by
+   (checked by src/coqpp/uptodate). The extension blocks are run by
    [g_derive_init], called from init_order.mbt.
 
    Deviations:

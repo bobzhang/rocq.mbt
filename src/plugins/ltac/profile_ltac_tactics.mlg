@@ -19,7 +19,7 @@
        --init profile_ltac_tactics_init \
        src/plugins/ltac/profile_ltac_tactics.mlg
 
-   (checked by uptodate_profile_ltac_tactics_test.mbt).
+   (checked by src/coqpp/uptodate).
 
    Deviations:
    - [Profile_tactic] (opened upstream) is src/engine/profile_tactic.mbt

@@ -17,7 +17,7 @@
        --qualid Prim=@parsing. \
        --init ssrtacs_init src/plugins/ssr/ssrtacs.mlg
 
-   (checked by uptodate_ssrtacs_test.mbt). The extension blocks are run by
+   (checked by src/coqpp/uptodate). The extension blocks are run by
    [ssrtacs_init], called from init_order.mbt at the position of [Ssrtacs]
    in the link order; the [let () = ssrautoprop_tac := ssrautoprop] block,
    which precedes the first extension block, is the function
