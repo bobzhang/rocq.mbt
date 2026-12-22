@@ -384,6 +384,15 @@ let worker_level : Ref[Int32] = Ref(1)
 let worker_sort : Ref[Int32] = Ref(1)
 
 ///|
+/// Not in upstream: the task run next in this process is one of a new worker
+/// (see src/stm/partac.mbt), whose indices start again. To be called when
+/// [async_proofs_worker_id] is set to a name that was not used yet.
+pub fn supply_new_worker() -> Unit {
+  worker_level.val = 1
+  worker_sort.val = 1
+}
+
+///|
 fn supply_next_index(n : Int32, worker : Ref[Int32]) -> Int32 {
   if @lib.Flags::async_proofs_is_worker() {
     let n = if n > worker.val { n } else { worker.val }

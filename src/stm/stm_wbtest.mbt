@@ -565,6 +565,44 @@ test "stm: par: (Partac)" {
 }
 
 ///|
+/// The tasks of [par:] start from the same state: the universes of each goal
+/// need names of their own (those of a worker), or the results of two goals
+/// share a universe, here [i] and [Set] (from Fiat-Crypto's AffineProofs.v).
+test "stm: par: the universes of the goals are distinct" {
+  stmt_with(t => {
+    t.ok([
+      "Inductive prod (A B : Type) : Type := pair : forall (_ : A) (_ : B), prod A B.",
+      "Polymorphic Inductive pbox@{u} (A : Type@{u}) : Type@{u} := pb : forall (_ : A), pbox A.",
+      "Polymorphic Definition pid@{u} (A : Type@{u}) (x : pbox@{u} A) : pbox@{u} A := x.",
+      "Universe i.", "Axiom F : Type@{i}.", "Goal prod (forall _ : pbox@{i} F, pbox@{i} F) (forall _ : pbox@{Set} nat, pbox@{Set} nat).",
+      "Proof.", "split.", "par: (intros x; exact (pid _ x)).", "Qed.", "Goal prod (forall _ : pbox@{i} F, pbox@{i} F) (forall _ : pbox@{Set} nat, pbox@{Set} nat).",
+      "Proof.", "split.", "par: abstract (intros x; exact (pid _ x)).", "Qed.",
+    ])
+  })
+}
+
+///|
+/// The names of a tactic run by a worker are not in the .glob file: here
+/// those of [all:] and not those of [par:].
+test "stm: par: no .glob output" {
+  stmt_with(t => {
+    t.ok([
+      "Inductive prod (A B : Type) : Type := pair : forall (_ : A) (_ : B), prod A B.",
+      "Inductive T : Set := c : T.", "Definition par_name := c.", "Definition all_name := c.",
+      "Goal prod T T.", "Proof.", "split.",
+    ])
+    @interp.push_output(File("par.glob"))
+    t.ok([
+      "par: exact par_name.", "Qed.", "Goal prod T T.", "Proof.", "split.", "all: exact all_name.",
+    ])
+    @interp.pop_output()
+    let glob = @interp.glob_buffer_contents("par.glob").unwrap()
+    assert_true(glob.contains("all_name"))
+    assert_false(glob.contains("par_name"))
+  })
+}
+
+///|
 /// test-suite/output/unification.v: rewriting with a hypothesis in a goal
 /// with an evar ([eexists]) hashes the evar in the matching of
 /// Unification (an [AConstr] leaf), which needs [EConstr]'s hash, not the

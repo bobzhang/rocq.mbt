@@ -1046,6 +1046,8 @@ pub fn subterm_source(Int32, where_? : SubevarKind, (@lib.Loc?, EvarKind)) -> (@
 
 pub let supply_empty : Supply
 
+pub fn supply_new_worker() -> Unit
+
 pub fn swap(Int32, Int32) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
 
 pub fn[A, B] tac_list_fold_left((B, A) -> BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], B, @list.List[A]) -> BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]

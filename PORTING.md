@@ -1909,7 +1909,9 @@ stm_reach, stm), dag.ml, vcs.ml, proofBlockDelimiter.ml and stmargs.ml.
   as `-async-proofs-j 0`), except in a `VosDoc`, where the delegated tasks
   are enqueued and dumped by `snapshot_vos` (forcing one aborts); `par:`
   (`Partac.enable_par`) runs the task of each goal on the state frozen
-  when it starts, restored after each task, and reports a failed goal as
+  when it starts, restored after each task, under the name of a worker of
+  its own (`tactic:0:0`, …; upstream has two for all the goals), so that
+  the universes of two goals have different names, and reports a failed goal as
   upstream (`RemoteException`, "(for goal N)"); `stop_worker` does nothing; the private
   `extra-env=` flag is parsed and ignored. Aux_file hints are not recorded
   by the STM.

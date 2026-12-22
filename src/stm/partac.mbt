@@ -7,7 +7,8 @@
 // worker runs on a copy of that state and its side effects are lost). The
 // responses ([RespBuiltSubProof], [RespNoProgress], [RespError]) and their
 // handling ([get_results], [assign_tac]) are upstream's; a task cannot be
-// killed, so [RespKilled] and the missing results do not occur. The
+// killed, so [RespKilled] and the missing results do not occur. A task runs
+// under the name of a worker, for the names of its universes. The
 // [AsyncTaskQueue.RemoteException] raised for a failed goal (printed as
 // the worker's message followed by "(for goal N)") is [RemoteException].
 
@@ -152,6 +153,31 @@ fn partac_get_results(
 }
 
 ///|
+/// [AsyncTaskQueue.uid]: the number of workers spawned
+let partac_uid : Ref[Int32] = Ref(0)
+
+///|
+/// Run the task of a goal as a worker: as all the tasks start from the same
+/// state, the universes they generate would otherwise have the same names,
+/// and be identified when the results are merged. Upstream has two workers
+/// for all the goals; here each goal has its own one, with upstream's name
+/// for the first two goals.
+/// A worker does not write the names of the tactic in the .glob file.
+fn[A] partac_as_worker(goalno : Int32, f : () -> A) -> A {
+  let id = @lib.async_proofs_worker_id.val
+  @lib.async_proofs_worker_id.val = "tactic:" +
+    ((goalno - 1) % 2).to_string() +
+    ":" +
+    (partac_uid.val + goalno - 1).to_string()
+  @engine.supply_new_worker()
+  @interp.pause()
+  let res = f()
+  @interp.pop_output()
+  @lib.async_proofs_worker_id.val = id
+  res
+}
+
+///|
 /// [Partac.enable_par ~spawn_args ~nworkers] (see the header: the tasks run
 /// in the current process).
 pub fn enable_par() -> Unit {
@@ -162,11 +188,12 @@ pub fn enable_par() -> Unit {
       let results = []
       let mut i = 1
       for g in goals {
-        let r = partac_perform(pstate, t_ast, g, i)
+        let r = partac_as_worker(i, () => partac_perform(pstate, t_ast, g, i))
         @vernac.unfreeze_full_state(t_state)
         results.push((g, r))
         i += 1
       }
+      partac_uid.val += if i <= 3 { 2 } else { i - 1 }
       let results = partac_get_results(results)
       let (p, _, _) = @proofs.Proof::run_tactic(
         @library.Global::env(),
