@@ -89,6 +89,9 @@ fn mb_global(
     Term =>
       match s.get_char(0) {
         Some(ch) if ch >= 'A' && ch <= 'Z' => "_" + s
+        // [_Foo] and [Foo] stay distinct
+        Some('_') if c.table.get_modular() &&
+          s.iter().find_first(ch => ch != '_') is Some('A'..<='Z') => "_" + s
         _ => s
       }
     _ if c.table.get_modular() => s
@@ -325,6 +328,9 @@ fn mb_box(
     Tmeta({ contents: Some(u), .. }) => mb_box(c, vc, u, e)
     Tunknown | TvarPrime(_) | Tmeta(_) => e
     Tdummy(_) | Taxiom => mb_ignore(e, "RocqObj::U")
+    // a function between [RocqObj]s
+    Tarr(a, b) if mb_conv_is_id(vc, a) && mb_conv_is_id(vc, b) =>
+      "RocqObj::Fun(" + e + ")"
     Tarr(a, b) => {
       let f = c.fresh("f")
       let x = c.fresh("x")
@@ -352,7 +358,12 @@ fn mb_box(
         Some(s) => mb_box_custom(c, vc, s, l, e)
         None => {
           let fns = mb_conv_fns(c, vc, l)
-          mb_conv_name(c, r, true) + "(" + ([e] + fns).join(", ") + ")"
+          let conv = mb_conv_name(c, r, true) + "("
+          if fns.is_empty() && mb_is_shared(e) {
+            mb_share(conv, [e], ")", "RocqObj")
+          } else {
+            conv + ([e] + fns).join(", ") + ")"
+          }
         }
       }
     }
@@ -400,10 +411,41 @@ fn mb_unbox(
         Some(s) => mb_unbox_custom(c, vc, s, l, e)
         None => {
           let fns = mb_conv_fns(c, vc, l)
-          mb_conv_name(c, r, false) + "(" + ([e] + fns).join(", ") + ")"
+          let conv = mb_conv_name(c, r, false) + "("
+          if fns.is_empty() && mb_is_shared(e) && !mb_is_coind(c, r) {
+            mb_share(conv, [e], ")", mb_type_name(c, r))
+          } else {
+            conv + ([e] + fns).join(", ") + ")"
+          }
         }
       }
     }
+  }
+}
+
+///|
+/// Are the conversions of [t] the identity ([t] stands for [RocqObj])?
+fn mb_conv_is_id(vc : (Int32, Bool) -> String?, t : @extraction.MlType) -> Bool {
+  match t {
+    Tvar(i) => vc(i, true) is None && vc(i, false) is None
+    Tmeta({ contents: Some(u), .. }) => mb_conv_is_id(vc, u)
+    Tunknown | TvarPrime(_) | Tmeta(_) => true
+    Tdummy(_) | Taxiom | Tarr(_, _) => false
+    Tglob(r, l) =>
+      match mb_alias(r) {
+        Some(u) => mb_conv_is_id(vc, mb_subst(l.to_array(), u))
+        None => mb_is_uonly(r)
+      }
+  }
+}
+
+///|
+/// [x] if [e] is the call [f(x)].
+fn mb_unwrap_call(e : String, f : String) -> String? {
+  if e.has_prefix(f + "(") && mb_simple_head(e) {
+    Some(e[f.length() + 1:e.length() - 1].to_owned())
+  } else {
+    None
   }
 }
 
@@ -554,8 +596,15 @@ fn mb_box_custom(
     None =>
       match base {
         "Unit" | "()" => "{ ignore(" + e + "); RocqObj::U }"
+        "Option" if l.length() == 1 && mb_conv_is_id(vc, l[0]) =>
+          match mb_unwrap_call(e, "rocq_of_obj_Opt") {
+            Some(x) => x
+            None => "RocqObj::Opt(" + e + ")"
+          }
         "Option" if l.length() == 1 =>
           "RocqObj::Opt((" + e + ").map(" + mb_conv_fn(c, vc, l[0], true) + "))"
+        "RocqPArray" if l.length() == 1 && mb_conv_is_id(vc, l[0]) =>
+          "RocqObj::PA(" + e + ")"
         "RocqPArray" if l.length() == 1 =>
           "rocq_parray_to_obj(" + e + ", " + mb_conv_fn(c, vc, l[0], true) + ")"
         _ if mb_is_tuple_custom(s, l.length()) => {
@@ -590,6 +639,11 @@ fn mb_unbox_custom(
     None =>
       match base {
         "Unit" | "()" => "{ ignore(" + e + "); () }"
+        "Option" if l.length() == 1 && mb_conv_is_id(vc, l[0]) =>
+          match mb_unwrap_call(e, "RocqObj::Opt") {
+            Some(x) => mb_paren(x)
+            None => "rocq_of_obj_Opt(" + e + ")"
+          }
         "Option" if l.length() == 1 =>
           "rocq_of_obj_Opt(" +
           e +

@@ -446,10 +446,32 @@ fn mb_print_fn(
   generics : String,
   body : String,
 ) -> String {
+  ignore(c)
   if info.arity == 0 && !info.thunk {
     "pub let " + name + " : " + ret + " = " + body + "\n"
+  } else if info.arity == 0 && generics == "" && !mb_is_closed(body) {
+    // computed once, at the first use (OCaml: once, at the start). The cell
+    // does not refer to the function: MoonBit rejects a [let] that depends
+    // on itself, as that of a coinductive constant would.
+    let cell = name + "__cell"
+    "let " +
+    cell +
+    " : Ref[(" +
+    ret +
+    ")?] = { val: None }\n\npub fn " +
+    name +
+    "() -> " +
+    ret +
+    " {\n  if " +
+    cell +
+    ".val is Some(v) {\n    return v\n  }\n  let v : " +
+    ret +
+    " = " +
+    body +
+    "\n  " +
+    cell +
+    ".val = Some(v)\n  v\n}\n"
   } else {
-    ignore(c)
     "pub fn" +
     generics +
     " " +
@@ -798,7 +820,18 @@ fn mb_pp_decl(c : Ctx, conv : Bool, d : @extraction.MlDecl) -> String raise {
           let ids = mb_tvars(ids)
           let gen = if ids.is_empty() { "" } else { "[" + ids.join(", ") + "]" }
           // the type variables are [$0, $1, ...] or their names
-          let body = if s.contains("$") { mb_custom_type(s, ids) } else { s }
+          // or, as in [ExtrMoonBitBasic], appended in brackets
+          let body = if s.contains("[") ||
+            s == "Unit" ||
+            mb_box_variant(s) is Some(_) {
+            if s.contains("$") {
+              mb_custom_type(s, ids)
+            } else {
+              s
+            }
+          } else {
+            mb_custom_type(s, ids)
+          }
           "pub type " + name + gen + " = " + body + "\n\n"
         }
         None => {
@@ -873,6 +906,29 @@ fn mb_lines(s : String) -> @lib.Pp {
 }
 
 ///|
+/// The package that the tables of the backend describe: the output
+/// directory of a modular extraction ([None]: a single file).
+let mb_output : Ref[String?] = Ref(None)
+
+///|
+/// Start printing a structure into [out]. The tables are kept between the
+/// files of one package only: a single file is self-contained (it must not
+/// refer to an inductive printed by an earlier command, see [mb_canon]),
+/// and so is each output directory.
+fn mb_start_output(out : String?) -> Unit {
+  if out is None || out != mb_output.val {
+    mb_inds.val = @sorted_map.SortedMap::empty()
+    mb_ctors.val = @sorted_map.SortedMap::empty()
+    mb_equivs.val = @sorted_map.SortedMap::empty()
+    mb_aliases.val = @sorted_map.SortedMap::empty()
+    mb_ginfo.val = @sorted_map.SortedMap::empty()
+    mb_pure_globals.val = @sorted_map.SortedMap::empty()
+    mb_foreign_types.val = @sorted_set.SortedSet::empty()
+  }
+  mb_output.val = out
+}
+
+///|
 /// [pp_struct]
 fn mb_pp_struct(
   table : @extraction.State,
@@ -880,9 +936,13 @@ fn mb_pp_struct(
 ) -> @lib.Pp raise {
   mb_file_has_univ.val = false
   let modular = table.get_modular()
-  if !modular {
-    mb_foreign_types.val = @sorted_set.SortedSet::empty()
-  }
+  mb_start_output(
+    if modular {
+      Some(@extraction.output_directory())
+    } else {
+      None
+    },
+  )
   mb_force_univ.val = @sorted_set.SortedSet::empty()
   for e in s {
     mb_collect_sel(e.1)
@@ -900,12 +960,15 @@ fn mb_pp_struct(
   mb_compute_pure(s)
   let conv = modular || mb_file_has_univ.val
   let buf = StringBuilder()
+  mb_closed_start(mb_closed_prefix_of(table, s))
   for e in s {
     let (mp, sel) = e
     table.with_visibility(mp, @list.List([]), table => {
       mb_pp_sel(table, conv, sel, buf)
     })
   }
+  buf.write_string(mb_closed_defs(buf.to_string()))
+  mb_closed_start("")
   if modular {
     if table.get_phase() is Impl {
       mb_write_runtime()
@@ -938,6 +1001,22 @@ fn mb_pp_struct(
     text = text.clamped_view(end=text.length() - 1).to_owned()
   }
   mb_lines(text)
+}
+
+///|
+/// The prefix of the shared constants (moonbit_consts.mbt) of the file [s]:
+/// its module in a modular extraction, whose files form one package.
+fn mb_closed_prefix_of(
+  table : @extraction.State,
+  s : @extraction.MlStructure,
+) -> String {
+  match s {
+    More((MPfile(dp), _), ..) if table.get_modular() =>
+      mb_uncapitalize(
+        mb_id(@extraction.string_of_modfile(table.get_table(), dp)),
+      )
+    _ => "rocq"
+  }
 }
 
 ///|

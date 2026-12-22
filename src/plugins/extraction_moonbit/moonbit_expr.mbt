@@ -46,6 +46,12 @@ fn mb_simple_head(h : String) -> Bool {
       }
     } else if ch == '"' {
       in_str = true
+    } else if ch == '\'' {
+      // a character literal, which may be a quote or a parenthesis
+      k = k + 1
+      while k < chars.length() && chars[k] != '\'' {
+        k = k + (if chars[k] == '\\' { 2 } else { 1 })
+      }
     } else if ch == '(' {
       depth = depth + 1
     } else if ch == ')' {
@@ -687,6 +693,10 @@ fn mb_app_reorder(
   if cnt == 0 {
     return false
   }
+  // printed without its arguments: they are evaluated before
+  if h is (MLexn(_) | MLaxiom(_) | MLdummy(_)) {
+    return true
+  }
   if cnt >= 2 || !mb_pure(f, MB_PURE_FUEL) {
     return true
   }
@@ -1039,7 +1049,12 @@ fn mb_tcons(
       if pa.is_empty() {
         tn + "::" + cn
       } else {
-        tn + "::" + cn + "(" + pa.join(", ") + ")"
+        let pre = tn + "::" + cn + "("
+        if mb_ind_monomorphic(indr) && !mb_is_coind(c, indr) {
+          mb_share(pre, pa, ")", tn)
+        } else {
+          pre + pa.join(", ") + ")"
+        }
       }
     }
   }
@@ -1543,6 +1558,10 @@ fn mb_ucons(
       mb_block(ind, binds, v)
     }
   }
+  match mb_direct_custom(indr) {
+    Some(d) => return with_binds(mb_direct_value(d, r, pa))
+    None => ()
+  }
   match mb_custom_ctor_of(r) {
     Some(s) => {
       let ts = mb_ctor_types(r)
@@ -1553,13 +1572,112 @@ fn mb_ucons(
     }
     None => ()
   }
-  let v = with_binds(
-    "RocqObj::Con(" + mb_ctor_tag(r).to_string() + ", [" + pa.join(", ") + "])",
-  )
+  let pre = "RocqObj::Con(" + mb_ctor_tag(r).to_string() + ", ["
   if mb_is_coind(c, indr) {
-    "RocqObj::Lz(RocqLazy::make(fn() { " + v + " }))"
+    "RocqObj::Lz(RocqLazy::make(fn() { " +
+    with_binds(pre + pa.join(", ") + "])") +
+    " }))"
   } else {
-    v
+    with_binds(mb_share(pre, pa, "])", "RocqObj"))
+  }
+}
+
+///|
+/// Has the inductive [indr] no parameter?
+fn mb_ind_monomorphic(indr : @extraction.Global) -> Bool {
+  match mb_inds.val.get(indr) {
+    Some(ii) => ii.ind.ind_packets[ii.packet].ip_vars.is_empty()
+    None => false
+  }
+}
+
+///|
+/// The custom inductives whose values universal code builds and matches
+/// directly, without going through the typed representation.
+priv enum DirectCustom {
+  /// [RocqObj::Opt]
+  DOption
+  /// [RocqObj::Tup]
+  DTuple
+}
+
+///|
+/// Is the inductive [indr] extracted as [Option] or as a tuple, with
+/// constructors whose arguments are its parameters (boxed as they are)?
+fn mb_direct_custom(indr : @extraction.Global) -> DirectCustom? {
+  guard mb_custom_of_type(indr) is Some(s) else { None }
+  guard mb_inds.val.get(indr) is Some(ii) else { None }
+  let p = ii.ind.ind_packets[ii.packet]
+  if !p.ip_types.iter().all(l => l.iter().all(t => t is Tvar(_))) {
+    return None
+  }
+  let ctors = p.ip_consnames_ref.map(mb_custom_ctor_of)
+  match ctors {
+    [Some("")] if mb_is_tuple_custom(s, p.ip_types[0].length()) &&
+      p.ip_types[0].length() == p.ip_vars.length() &&
+      p.ip_types[0]
+      .to_array()
+      .mapi((i, t) => t is Tvar(j) && j == i + 1)
+      .all(b => b) => Some(DTuple)
+    [Some("Some"), Some("None")] | [Some("None"), Some("Some")] if s.replace_all(
+        old=" ",
+        new="",
+      )
+      is ("Option" | "Option[$0]") &&
+      p.ip_vars.length() == 1 &&
+      p.ip_types
+      .mapi((j, l) => {
+        l.length() == (if ctors[j] == Some("Some") { 1 } else { 0 })
+      })
+      .all(b => b) => Some(DOption)
+    _ => None
+  }
+}
+
+///|
+/// [mb_direct_custom] of the type of the constructor [r].
+fn mb_direct_custom_ctor(r : @extraction.Global) -> DirectCustom? {
+  match mb_ind_of_ctor(r) {
+    Some(i) => mb_direct_custom(i)
+    None => None
+  }
+}
+
+///|
+/// The constructor [r] of a [DirectCustom] applied to [pa], in universal
+/// code.
+fn mb_direct_value(
+  d : DirectCustom,
+  r : @extraction.Global,
+  pa : Array[String],
+) -> String {
+  match d {
+    DTuple => mb_share("RocqObj::Tup([", pa, "])", "RocqObj")
+    DOption =>
+      if mb_custom_ctor_of(r) == Some("Some") {
+        mb_share("RocqObj::Opt(Some(", pa, "))", "RocqObj")
+      } else {
+        mb_share("RocqObj::Opt(None", [], ")", "RocqObj")
+      }
+  }
+}
+
+///|
+/// The pattern of the constructor [r] of a [DirectCustom], in universal
+/// code.
+fn mb_direct_pat(
+  d : DirectCustom,
+  r : @extraction.Global,
+  ps : Array[String],
+) -> String {
+  match d {
+    DTuple => "RocqObj::Tup([" + ps.join(", ") + "])"
+    DOption =>
+      if mb_custom_ctor_of(r) == Some("Some") {
+        "RocqObj::Opt(Some(" + ps.join(", ") + "))"
+      } else {
+        "RocqObj::Opt(None)"
+      }
   }
 }
 
@@ -1585,6 +1703,9 @@ fn mb_upat(
 ) -> String raise {
   match p {
     Pusual(r) => {
+      if mb_direct_custom_ctor(r) is Some(d) {
+        return mb_direct_pat(d, r, mb_fit_args(c, r, ids.map(mb_var)))
+      }
       if mb_custom_ctor_of(r) is Some(_) {
         return mb_fail("deep pattern on a custom constructor in universal code")
       }
@@ -1595,6 +1716,10 @@ fn mb_upat(
       "])"
     }
     Pcons(r, l) => {
+      if mb_direct_custom_ctor(r) is Some(d) {
+        let ps = l.map(p => mb_upat(c, ids, env, p)).to_array()
+        return mb_direct_pat(d, r, mb_fit_args(c, r, ps))
+      }
       if mb_custom_ctor_of(r) is Some(_) {
         return mb_fail("deep pattern on a custom constructor in universal code")
       }
@@ -1632,7 +1757,8 @@ fn mb_ucase(
   }
   let r0 = mb_case_ctor(pv)
   let custom = match r0 {
-    Some(r) => mb_custom_ctor_of(r) is Some(_)
+    Some(r) =>
+      mb_custom_ctor_of(r) is Some(_) && mb_direct_custom_ctor(r) is None
     None => false
   }
   if @extraction.is_custom_match(pv) || custom {
@@ -1757,7 +1883,17 @@ fn mb_ucase(
       Some(r) => mb_is_coind(c, mb_ind_of_ctor(r).unwrap())
       None => false
     })
-  let head = if coind { "rocq_force(" + pe + ")" } else { pe }
+  // a variable pattern binds the lazy value itself, as in typed code
+  let lazy_var = if coind && pv.iter().any(br => br.1 is Prel(_)) {
+    Some(c.fresh("s"))
+  } else {
+    None
+  }
+  let head = match lazy_var {
+    Some(sv) => "rocq_force(" + sv + ")"
+    None if coind => "rocq_force(" + pe + ")"
+    None => pe
+  }
   let buf = StringBuilder()
   buf.write_string("match " + mb_subject(head) + " {")
   let mut total = false
@@ -1773,13 +1909,22 @@ fn mb_ucase(
       total = true
     }
     let pb = mb_uexpr(c, env_, la_, ind + 2, body, [])
+    let (pp, pb) = match lazy_var {
+      Some(sv) if p is Prel(_) =>
+        ("_", mb_block(ind + 2, ["let " + pp + " : RocqObj = " + sv], pb))
+      _ => (pp, pb)
+    }
     buf.write_string(mb_nl(ind + 2) + pp + " => " + pb)
   }
   if !total {
     buf.write_string(mb_nl(ind + 2) + "_ => " + mb_abort("rocq: match failure"))
   }
   buf.write_string(mb_nl(ind) + "}")
-  buf.to_string()
+  match lazy_var {
+    Some(sv) =>
+      mb_block(ind, ["let " + sv + " : RocqObj = " + pe], buf.to_string())
+    None => buf.to_string()
+  }
 }
 
 ///|

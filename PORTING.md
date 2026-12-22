@@ -1815,7 +1815,9 @@ selects it.
   types, review: regressions of the agy review, and functors: patterns
   of CompCert, i.e. applications of functors with opaque signatures,
   nested match/if, polymorphic local functions; evalorder: OCaml's order
-  of evaluation) in typed and
+  of evaluation; closed: shared terms and constants; effects: regressions
+  of the second agy review; primops: the primitive operations, with the
+  values computed by upstream's Rocq) in typed and
   universal mode into a fresh MoonBit module with a `main`, runs it on
   native, wasm-gc and js and compares with NAME.expected; then compiles
   (`moon build`) what the upstream test-suite extraction files without
@@ -1833,8 +1835,7 @@ selects it.
   and conversions are those of the original, when that one is extracted
   (`mb_equivs`, `mb_canon`); otherwise the copy is printed as usual.
   Singletons (a type alias anyway), inductives represented by `RocqObj`
-  and custom inductives are always printed as usual. The tables persist
-  across extraction commands (as `mb_inds`); unlike OCaml, the original
+  and custom inductives are always printed as usual. Unlike OCaml, the original
   is not added to the extracted code: two copies of an inductive that is
   not itself extracted are distinct MoonBit types.
 - **Customs in the universal representation.** A custom type without a
@@ -1850,6 +1851,30 @@ selects it.
   the conversions of an inductive, which a modular extraction prints for
   every inductive (another file may use them), it converts by aborting;
   universal code that uses one directly is an error.
+- **Closed terms** (moonbit_consts.mbt). ocamlopt compiles a constructor
+  term without variables to static data; moonc generates the code of its
+  allocations at each occurrence, run at each use. Each distinct closed
+  term of a file (of a type without parameters, or universal) is
+  therefore printed once, as a top-level constant `PREFIX__kN`; so are the
+  conversions of such constants. Fiat-Crypto: 1.38 million constructor
+  applications become 0.2 million, and 2.6 GB of generated C 0.65 GB (with
+  universal mode, below).
+- **Constants printed as functions** (`thunk`: enumerations, coinductive
+  constants, constants that may abort) are computed once, at the first
+  use, in a cell `NAME__cell` (a polymorphic one is computed at each use).
+  The cell does not mention the function: MoonBit rejects a `let` that
+  depends on itself.
+- **Options and pairs in universal code** (`mb_direct_custom`) are built
+  and matched as `RocqObj::Opt` / `RocqObj::Tup`, without a detour by the
+  typed representation.
+- **Which mode?** Typed code is readable and is the default. A development
+  with casts nearly everywhere (Fiat-Crypto) is universal anyway, and its
+  few typed functions cost a conversion of their arguments at each call:
+  `Set Extraction MoonBit Universal` halves the code.
+- **Tables.** What the backend knows of the constants and the inductives
+  (`mb_ginfo`, `mb_inds`, ..) is kept between the files of one output
+  directory only (`mb_start_output`): a file must not refer to an
+  inductive that an earlier command printed elsewhere.
 - **Syntax.** A `match` or an `if` that is the subject of a `match` or
   the condition of an `if` is parenthesized (MoonBit rejects it bare).
 - **Local functions.** MoonBit does not generalize local definitions, and
