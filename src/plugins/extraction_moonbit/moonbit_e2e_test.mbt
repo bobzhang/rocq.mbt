@@ -1014,7 +1014,6 @@ test "moonbit e2e: casts give the universal representation, with facades" {
       #|}
       #|
       #|
-
     ),
   )
 }
@@ -1384,7 +1383,6 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
       #|}
       #|
       #|
-
     ),
   )
 }
@@ -2143,7 +2141,6 @@ test "moonbit e2e: Separate Extraction with a custom type without box" {
       #|
       #|let mb_custom_box___k2 : RocqObj = RocqObj::Con0(1)
       #|
-
     ),
   ) // the cell of the custom type, shared by the files of the package
   inspect(
