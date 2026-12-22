@@ -162,9 +162,12 @@ let mb_type_labels : Ref[@sorted_set.SortedSet[String]] = Ref(
 )
 
 ///|
-/// Record the name of the type [label].
+/// Record the name of the type [label] (not in a modular extraction: the
+/// types have the prefix of their file).
 fn mb_add_type_label(label : String) -> Unit {
-  mb_type_labels.val = mb_type_labels.val.insert(mb_upper_id(mb_id(label)))
+  if mb_output.val is None {
+    mb_type_labels.val = mb_type_labels.val.insert(mb_upper_id(mb_id(label)))
+  }
 }
 
 ///|
