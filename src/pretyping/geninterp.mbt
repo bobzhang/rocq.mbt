@@ -18,9 +18,12 @@
 //   (OCaml code projects with a recursive function over the tag, e.g.
 //   [Taccoerce.prj]; it is provided here because the GADT cannot be matched
 //   on in MoonBit).
-// * The [ValRepr] registry stores, for each base generic type, the erased
-//   tag (working on [GenVal]s, the universal values of generic arguments);
-//   [val_tag] rebuilds a typed tag with the injections of the witness.
+// * The [ValRepr] registry is not a [GenRegister], whose objects are erased:
+//   the tag registered for a base generic type is kept, typed, in its
+//   [ArgTag]. [val_tag] recurses over the witness as upstream, but the
+//   recursion is part of the witness (its [val_tag] field, set by
+//   [Genarg::extra_arg], [list_arg], [opt_arg] and [pair_arg]) since the
+//   [genarg_type] GADT cannot be matched on.
 // * [ValTMap] (a [Dyn.Map]) is not ported: maps keyed by [ValTyp] can use
 //   [ValTyp::id].
 
@@ -253,81 +256,12 @@ pub fn Geninterp::val_any() -> ValTag[Val] {
 }
 
 ///|
-/// Erased [ValReprObj.obj]: a [Val.tag] for the top-level type of a base
-/// generic argument, working on universal values.
-priv struct ValReprErased {
-  repr : ValTagRepr
-  inject : (GenVal) -> Val
-  project : (Val) -> GenVal?
-}
-
-///|
-/// [ValRepr = Register(ValReprObj)]
-let val_repr_register : GenRegister[ValReprErased] = GenRegister("valrepr")
-
-///|
-fn val_tag_repr_of(t : ArgumentType) -> ValTagRepr {
-  match t {
-    ExtraArgType(s) => val_repr_register.obj_of_tag(s).repr
-    ListArgType(t) => VList(val_tag_repr_of(t))
-    OptArgType(t) => VOpt(val_tag_repr_of(t))
-    PairArgType(t1, t2) => VPair(val_tag_repr_of(t1), val_tag_repr_of(t2))
-  }
-}
-
-///|
-fn inject_genval(t : ArgumentType, v : GenVal) -> Val {
-  match (t, v) {
-    (ExtraArgType(s), _) => (val_repr_register.obj_of_tag(s).inject)(v)
-    (ListArgType(t), GVList(l)) =>
-      Val::make(val_typ_list_v, l.map(x => inject_genval(t, x)))
-    (OptArgType(t), GVOpt(o)) =>
-      Val::make(val_typ_opt_v, o.map(x => inject_genval(t, x)))
-    (PairArgType(t1, t2), GVPair(x, y)) =>
-      Val::make(val_typ_pair_v, (inject_genval(t1, x), inject_genval(t2, y)))
-    _ => abort("Anomaly: Geninterp.val_tag: ill-formed generic value")
-  }
-}
-
-///|
-fn project_genval(t : ArgumentType, v : Val) -> GenVal? {
-  match t {
-    ExtraArgType(s) => (val_repr_register.obj_of_tag(s).project)(v)
-    ListArgType(t) =>
-      v
-      .prj(val_typ_list_v)
-      .bind(l => list_traverse(l, x => project_genval(t, x)))
-      .map(l => GVList(l))
-    OptArgType(t) =>
-      match v.prj(val_typ_opt_v) {
-        None => None
-        Some(None) => Some(GVOpt(None))
-        Some(Some(x)) => project_genval(t, x).map(y => GVOpt(Some(y)))
-      }
-    PairArgType(t1, t2) =>
-      match v.prj(val_typ_pair_v) {
-        None => None
-        Some((x, y)) =>
-          match (project_genval(t1, x), project_genval(t2, y)) {
-            (Some(a), Some(b)) => Some(GVPair(a, b))
-            _ => None
-          }
-      }
-  }
-}
-
-///|
 /// [val_tag]: the dynamic type associated to a toplevel generic type.
 pub fn[A] Geninterp::val_tag(t : AbstractArgumentType[A, TLevel]) -> ValTag[A] {
-  {
-    repr: val_tag_repr_of(t.repr),
-    inject: x => inject_genval(t.repr, (t.inj)(x)),
-    project: v => {
-      match project_genval(t.repr, v) {
-        None => None
-        Some(g) => (t.prj)(g)
-      }
-    },
+  match t.val_tag {
+    Some(tag) => tag()
+    // [topwit] is the only constructor at level [TLevel]
+    None => abort("Assert_failure: Geninterp.val_tag")
   }
 }
 
@@ -349,15 +283,9 @@ pub fn[R, G, T] Geninterp::register_val0(
     }
     Some(tag) => tag
   }
-  let erased : ValReprErased = {
-    repr: tag.repr,
-    inject: g => {
-      match (wit.top_prj)(g) {
-        Some(x) => (tag.inject)(x)
-        None => abort("Anomaly: Geninterp: ill-typed generic value")
-      }
-    },
-    project: v => (tag.project)(v).map(wit.top_inj),
+  let s = Genarg::get_arg_tag(wit)
+  if s.val_repr is Some(_) {
+    abort("Anomaly: valrepr function already registered: " + s.repr() + ".")
   }
-  val_repr_register.register0(wit, erased)
+  s.val_repr = Some(tag)
 }

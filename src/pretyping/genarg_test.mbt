@@ -180,3 +180,85 @@ test "geninterp: values and tags" {
   let pv = @pretyping.Geninterp::val_inject(ptag, (1, Some(2)))
   assert_eq(@pretyping.Geninterp::val_project(ptag, pv), Some((1, Some(2))))
 }
+
+///|
+test "geninterp: val_tag of base and composite witnesses" {
+  let wit : @pretyping.GenargType[Int32, Int32, Int32] = @pretyping.Genarg::make0(
+    "test_val_tag",
+  )
+  // witnesses built before the registration see the registered tag
+  let top = @pretyping.Genarg::topwit(wit)
+  let nested = @pretyping.Genarg::topwit(
+    @pretyping.Genarg::wit_pair(
+      @pretyping.Genarg::wit_list(wit),
+      @pretyping.Genarg::wit_opt(wit),
+    ),
+  )
+  let ty : @pretyping.ValTyp[Int32] = @pretyping.Geninterp::val_create(
+    "test_val_tag_repr",
+  )
+  let tag = @pretyping.Geninterp::val_base(ty)
+  @pretyping.Geninterp::register_val0(wit, Some(tag))
+  let base = @pretyping.Geninterp::val_tag(top)
+  assert_eq(base.repr(), tag.repr())
+  assert_eq(@pretyping.Geninterp::val_inject(base, 3).prj(ty), Some(3))
+  // a witness rebuilt from its base tag shares the registration
+  let again = @pretyping.Genarg::extra_arg(@pretyping.Genarg::get_arg_tag(wit))
+  assert_eq(
+    @pretyping.Geninterp::val_tag(@pretyping.Genarg::topwit(again)).repr(),
+    tag.repr(),
+  )
+  // composite tags are the compositions of the registered ones
+  let by_hand = @pretyping.Geninterp::val_pair(
+    @pretyping.Geninterp::val_list(tag),
+    @pretyping.Geninterp::val_opt(tag),
+  )
+  let composite = @pretyping.Geninterp::val_tag(nested)
+  assert_eq(composite.repr(), by_hand.repr())
+  for x in [(@list.List([1, 2]), Some(3)), (@list.List([]), None)] {
+    let v = @pretyping.Geninterp::val_inject(composite, x)
+    assert_eq(@pretyping.Geninterp::val_project(by_hand, v), Some(x))
+    let v = @pretyping.Geninterp::val_inject(by_hand, x)
+    assert_eq(@pretyping.Geninterp::val_project(composite, v), Some(x))
+  }
+  // a value of another shape is not projected
+  let v = @pretyping.Geninterp::val_inject(tag, 1)
+  assert_eq(@pretyping.Geninterp::val_project(composite, v), None)
+}
+
+///|
+test "geninterp: a base type represented by a composite tag" {
+  let wit : @pretyping.GenargType[Int32, Int32, @list.List[Int32]] = @pretyping.Genarg::make0(
+    "test_val_tag_list",
+  )
+  let ty : @pretyping.ValTyp[Int32] = @pretyping.Geninterp::val_create(
+    "test_val_tag_elt",
+  )
+  let tag = @pretyping.Geninterp::val_list(@pretyping.Geninterp::val_base(ty))
+  @pretyping.Geninterp::register_val0(wit, Some(tag))
+  let t = @pretyping.Geninterp::val_tag(@pretyping.Genarg::topwit(wit))
+  assert_eq(t.repr(), tag.repr())
+  let v = @pretyping.Geninterp::val_inject(t, @list.List([1, 2]))
+  assert_eq(@pretyping.Geninterp::val_project(tag, v), Some(@list.List([1, 2])))
+}
+
+///|
+test "panic geninterp: val_tag of an unregistered type" {
+  let wit : @pretyping.GenargType[Int32, Int32, Int32] = @pretyping.Genarg::make0(
+    "test_val_tag_missing",
+  )
+  ignore(@pretyping.Geninterp::val_tag(@pretyping.Genarg::topwit(wit)))
+}
+
+///|
+test "panic geninterp: duplicate registration" {
+  let wit : @pretyping.GenargType[Int32, Int32, Int32] = @pretyping.Genarg::make0(
+    "test_val_tag_dup",
+  )
+  let ty : @pretyping.ValTyp[Int32] = @pretyping.Geninterp::val_create(
+    "test_val_tag_dup_repr",
+  )
+  let tag = Some(@pretyping.Geninterp::val_base(ty))
+  @pretyping.Geninterp::register_val0(wit, tag)
+  @pretyping.Geninterp::register_val0(wit, tag)
+}
