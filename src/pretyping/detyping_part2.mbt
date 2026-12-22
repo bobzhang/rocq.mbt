@@ -196,11 +196,11 @@ pub fn lookup_name_as_displayed(
     match @engine.kind(sigma, c) {
       Prod(name, _, c_) | LetIn(name, _, _, c_) =>
         match
-          @engine.compute_displayed_name_in(
+          @engine.compute_displayed_name_in_gen(
             genset,
+            @engine.Vars::noccurn,
             @library.Global::env(),
             sigma,
-            RenamingForGoal,
             avoid,
             name.name,
             c_,
@@ -242,11 +242,11 @@ pub fn lookup_index_as_renamed(
     match @engine.kind(sigma, c) {
       Prod(name, _, c_) | LetIn(name, _, _, c_) =>
         match
-          @engine.compute_displayed_name_in(
+          @engine.compute_displayed_name_in_gen(
             genset,
+            @engine.Vars::noccurn,
             @library.Global::env(),
             sigma,
-            RenamingForGoal,
             @sorted_set.SortedSet::empty(),
             name.name,
             c_,

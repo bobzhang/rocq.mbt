@@ -629,17 +629,22 @@ pub fn[A] Generator::next_name_away(
 ///|
 /// Namegen.visible_ids: the identifiers which would be captured when
 /// printing [c] under the names [nenv] (short names of the global
-/// references of [c] and names of its free de Bruijn indices).
+/// references of [c] and names of its free de Bruijn indices). [NotFound]
+/// if [c] has an evar that is not in [sigma]: this happens, for instance, in
+/// the message of [assert_fails tac], as the terms of a tactic closure are
+/// printed without their evars, and makes the tactic fail.
 fn visible_ids(
   sigma : EvarMap,
   env_t : (NamesContext, @kernel.Constr),
-) -> @sorted_set.SortedSet[String] {
+) -> @sorted_set.SortedSet[String] raise @library.NotFound {
   let (nenv, c) = env_t
   let nenv_arr = nenv.to_array()
   let mut gseen : @sorted_set.SortedSet[@kernel.GlobRef] = @sorted_set.SortedSet::empty()
   let mut vseen : @sorted_set.SortedSet[Int32] = @sorted_set.SortedSet::empty()
   let mut ids : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty()
-  fn visible(n : Int32, c : @kernel.Constr) -> Unit {
+  // the type of [visible]'s effect ([raise?] of [iter_with_binders_e])
+  let succ : (Int32) -> Int32 raise @library.NotFound = n => n + 1
+  fn visible(n : Int32, c : @kernel.Constr) -> Unit raise @library.NotFound {
     match kind(sigma, c) {
       Const(_) | Ind(_) | Construct(_) | Var(_) as c => {
         let g = global_of_constr(c)
@@ -672,8 +677,9 @@ fn visible_ids(
           }
         }
       Evar(evk, args) =>
-        // Not_found is not fatal in the debugger
-        if @lib.in_debugger.val && sigma.find_opt(evk) is None {
+        if sigma.find_opt(evk) is None {
+          // Not_found is not fatal in the debugger
+          guard @lib.in_debugger.val else { raise @library.NotFound }
           args.skip_iter(a => visible(n, a))
         } else {
           for a in expand_existential(sigma, (evk, args)) {
@@ -688,7 +694,7 @@ fn visible_ids(
           (),
           c,
         )
-      _ => iter_with_binders_e(sigma, n => n + 1, visible, n, c)
+      _ => iter_with_binders_e(sigma, succ, visible, n, c)
     }
   }
 
@@ -704,7 +710,7 @@ fn[A] next_name_away_in_cases_pattern(
   env_t : (NamesContext, @kernel.Constr),
   na : @kernel.Name,
   avoid : A,
-) -> (String, A) {
+) -> (String, A) raise @library.NotFound {
   let id = match na {
     Name(id) => id
     Anonymous => default_dependent_ident
@@ -890,7 +896,7 @@ fn[A] next_ident_away_for_default_printing(
   env_t : (NamesContext, @kernel.Constr),
   id : String,
   avoid : A,
-) -> (String, A) {
+) -> (String, A) raise @library.NotFound {
   let visible = visible_ids(sigma, env_t)
   let bad = (id : String) => visible.contains(id)
   gen.gen_ident(filter=bad, id, avoid)
@@ -903,7 +909,7 @@ fn[A] next_name_away_for_default_printing(
   env_t : (NamesContext, @kernel.Constr),
   na : @kernel.Name,
   avoid : A,
-) -> (String, A) {
+) -> (String, A) raise @library.NotFound {
   let id = match na {
     Name(id) => id
     // In principle, an anonymous name is not dependent and will not be
@@ -934,35 +940,13 @@ fn[A] next_name_for_display(
   flags : RenamingFlags,
   na : @kernel.Name,
   avoid : A,
-) -> (String, A) {
+) -> (String, A) raise @library.NotFound {
   match flags {
     RenamingForCasesPattern(nenv, c) =>
       next_name_away_in_cases_pattern(gen, sigma, (nenv, c), na, avoid)
     RenamingForGoal => next_name_away_in_goal(gen, env, na, avoid)
     RenamingElsewhereFor(nenv, c) =>
       next_name_away_for_default_printing(gen, sigma, (nenv, c), na, avoid)
-  }
-}
-
-///|
-fn[A, B] compute_displayed_name_in_gen_poly(
-  gen : Generator[A],
-  noccurn_fun : (EvarMap, Int32, B) -> Bool,
-  env : @kernel.Env,
-  sigma : EvarMap,
-  flags : RenamingFlags,
-  avoid : A,
-  na : @kernel.Name,
-  c : B,
-) -> (@kernel.Name, A) {
-  let noccurs = noccurn_fun(sigma, 1, c)
-  if noccurs {
-    (Anonymous, avoid)
-  } else {
-    let (fresh_id, avoid) = next_name_for_display(
-      gen, env, sigma, flags, na, avoid,
-    )
-    (Name(fresh_id), avoid)
   }
 }
 
@@ -978,17 +962,15 @@ pub fn[A] compute_displayed_name_in(
   avoid : A,
   na : @kernel.Name,
   c : @kernel.Constr,
-) -> (@kernel.Name, A) {
-  compute_displayed_name_in_gen_poly(
-    gen,
-    Vars::noccurn,
-    env,
-    sigma,
-    flags,
-    avoid,
-    na,
-    c,
-  )
+) -> (@kernel.Name, A) raise @library.NotFound {
+  if Vars::noccurn(sigma, 1, c) {
+    (Anonymous, avoid)
+  } else {
+    let (fresh_id, avoid) = next_name_for_display(
+      gen, env, sigma, flags, na, avoid,
+    )
+    (Name(fresh_id), avoid)
+  }
 }
 
 ///|
@@ -1003,17 +985,14 @@ pub fn[A, B] compute_displayed_name_in_gen(
   na : @kernel.Name,
   c : B,
 ) -> (@kernel.Name, A) {
-  // only flag which does not need a constr, maybe to be refined
-  compute_displayed_name_in_gen_poly(
-    gen,
-    f,
-    env,
-    sigma,
-    RenamingForGoal,
-    avoid,
-    na,
-    c,
-  )
+  if f(sigma, 1, c) {
+    (Anonymous, avoid)
+  } else {
+    // [RenamingForGoal]: only flag which does not need a constr, maybe to be
+    // refined
+    let (fresh_id, avoid) = next_name_away_in_goal(gen, env, na, avoid)
+    (Name(fresh_id), avoid)
+  }
 }
 
 ///|
@@ -1025,7 +1004,7 @@ pub fn[A] compute_displayed_let_name_in(
   flags : RenamingFlags,
   avoid : A,
   na : @kernel.Name,
-) -> (@kernel.Name, A) {
+) -> (@kernel.Name, A) raise @library.NotFound {
   let (fresh_id, avoid) = next_name_for_display(
     gen, env, sigma, flags, na, avoid,
   )

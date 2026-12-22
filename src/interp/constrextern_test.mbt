@@ -754,3 +754,24 @@ test "constrextern: round trip with constrintern" {
   ])
   assert_true(@interp.constr_expr_eq(cextt_roundtrip(c), c))
 }
+
+///|
+/// A term with an evar that is not in the evar map, as in the message of
+/// [assert_fails (has_evar x)]: an exception (which makes a tactic fail), not
+/// an [abort]; see [Namegen.visible_ids].
+test "constrextern: unknown evar under a binder" {
+  let env = @library.Global::env()
+  let f = @kernel.Constr::Var("f")
+  let body = @kernel.mk_app(f, [Rel(1), Evar(123456789, @clib.SList::empty())])
+  let c = @kernel.Constr::Lambda(it_na("x"), f, body)
+  let res = try cextt_extern(env, c) catch {
+    @library.NotFound => "Not_found"
+    _ => "other error"
+  } noraise {
+    _ => "no error"
+  }
+  assert_eq(res, "Not_found")
+  // without a binder the evar is printed
+  cextt_extern(env, @kernel.mk_app(f, [Evar(123456789, @clib.SList::empty())]))
+  |> ignore
+}

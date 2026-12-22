@@ -1458,6 +1458,8 @@ pub fn whd_zeta(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr 
 
 pub fn whd_zeta_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise
 
+pub fn[A] with_detype_errors(() -> A raise) -> A raise
+
 // Errors
 pub(all) suberror AnomalyInConversion {
   AnomalyInConversion(Error)

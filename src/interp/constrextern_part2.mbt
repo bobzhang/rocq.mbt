@@ -1254,7 +1254,9 @@ pub fn extern_constr(
     None => @list.List([])
     Some(x) => @list.List([(DelimOnlyTmpScope, x)])
   }
-  cext_extern_top(inctx, ((constr_some_level, None), scope), eenv, r)
+  @pretyping.with_detype_errors(() => {
+    cext_extern_top(inctx, ((constr_some_level, None), scope), eenv, r)
+  })
 }
 
 ///|
@@ -1315,7 +1317,9 @@ pub fn extern_type(
     sigma,
     t,
   )
-  extern_glob_type(extern_env(flags=flags.extern_, env, sigma), r, impargs?)
+  @pretyping.with_detype_errors(() => {
+    extern_glob_type(extern_env(flags=flags.extern_, env, sigma), r, impargs?)
+  })
 }
 
 ///|
@@ -1394,7 +1398,7 @@ fn[G] cext_compute_displayed_let_name_in(
   flags : @engine.RenamingFlags,
   avoid : (@engine.Generator[G], G),
   na : @kernel.Name,
-) -> (@kernel.Name, (@engine.Generator[G], G)) {
+) -> (@kernel.Name, (@engine.Generator[G], G)) raise @library.NotFound {
   let (gen, av) = avoid
   let (na, av) = @engine.compute_displayed_let_name_in(
     gen, env, sigma, flags, av, na,
@@ -1823,11 +1827,13 @@ pub fn extern_rel_context(
     sign,
   )
   let eenv = extern_env(env, sigma, flags=flags.extern_)
-  let a = a.map(d => cext_extended_glob_local_binder_of_decl(None, d))
-  cext_extern_local_binder(
-    cext_init_depth(eenv.flags),
-    ((constr_some_level, None), @list.List([])),
-    eenv,
-    a,
-  ).2
+  @pretyping.with_detype_errors(() => {
+    let a = a.map(d => cext_extended_glob_local_binder_of_decl(None, d))
+    cext_extern_local_binder(
+      cext_init_depth(eenv.flags),
+      ((constr_some_level, None), @list.List([])),
+      eenv,
+      a,
+    ).2
+  })
 }

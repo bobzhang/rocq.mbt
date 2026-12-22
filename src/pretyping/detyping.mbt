@@ -19,13 +19,15 @@
 //   to the dummy context. In [detype_eqns], the exceptions caught by
 //   [with e when CErrors.noncritical e] that [build_tree] can raise are
 //   [Exit] (option [Printing Matching] off) and [Not_found] (from
-//   [List.index]); both are the private suberror [DetypingFallback]. The
+//   [List.index], an unknown evar in [Avoid.compute_name]); all are the
+//   private suberror [DetypingFallback]. The
 //   [assert false]s (critical in OCaml) are [abort]s. An error other than
 //   [RetypeError] raised by [Retyping.expand_projection] /
 //   [Retyping.get_sort_quality_of] propagates (uncaught in OCaml): [detype]
 //   and its helpers raise. With [Later], the delayed node is a [DAst.delay]
-//   thunk, which cannot raise: such an error is an [abort] when the node is
-//   forced (non-raising closure).
+//   thunk, which cannot raise: the error of a node forced in
+//   [with_detype_errors] (all of [Constrextern]) is raised at the end of it
+//   (elsewhere: an [abort]).
 // * [Global.lookup_inductive] / [Environ.projection_repr_*] do not raise:
 //   the [with e when !Flags.in_debugger] fallback of the unfolded [Proj]
 //   case is taken when [Flags.in_debugger] is set and the inductive is not
@@ -219,7 +221,7 @@ priv struct DetypingNice {
     @engine.RenamingFlags,
     @kernel.Name,
     @kernel.Constr,
-  ) -> (@kernel.Name, DetypingNice)
+  ) -> (@kernel.Name, DetypingNice) raise @library.NotFound
   next_name_away : (@kernel.Name) -> (String, DetypingNice)
 }
 
@@ -318,7 +320,7 @@ fn dt_compute_name(
   env : DtEnv,
   na : @kernel.Name,
   c : @kernel.Constr,
-) -> (@kernel.Name, DetypingAvoid) {
+) -> (@kernel.Name, DetypingAvoid) raise @library.NotFound {
   match avoid {
     Nice(nice) => {
       let rflags : @engine.RenamingFlags = if flags.flg_isgoal {
@@ -790,7 +792,7 @@ fn dt_decomp_branch(
   e : (DetypingAvoid, DtEnv),
   sigma : @engine.EvarMap,
   br : (@kernel.RelContext, @kernel.Constr),
-) -> (@list.List[@kernel.Name], DtRhs) {
+) -> (@list.List[@kernel.Name], DtRhs) raise DetypingFallback {
   let (ctx, c) = br
   let n = ctx.length()
   let mut nal : @list.List[@kernel.Name] = @list.List([])
@@ -812,7 +814,9 @@ fn dt_decomp_branch(
       env,
       decl.name(),
       c_,
-    )
+    ) catch {
+      @library.NotFound => raise DetypingFallback
+    }
     nal = nal.prepend(na_)
     e = (avoid_, dt_add_name(dt_set_name(na_, decl), env))
     c = c_
@@ -1548,6 +1552,38 @@ fn dt_detype_instance(
 }
 
 ///|
+/// The first error raised while forcing a delayed node, when [active].
+let detype_later : DetypeLater = { active: false, error: None, }
+
+///|
+priv struct DetypeLater {
+  mut active : Bool
+  mut error : Error?
+}
+
+///|
+/// [f ()], which forces nodes delayed by [detype Later]. These cannot raise:
+/// an error becomes a placeholder, and is raised here once [f] is done, as if
+/// it had been raised by the node (whatever [f] did after it).
+pub fn[A] with_detype_errors(f : () -> A raise) -> A raise {
+  let { active, error, } = detype_later
+  detype_later.active = true
+  detype_later.error = None
+  let res = try f() catch {
+    e => Err(e)
+  } noraise {
+    x => Ok(x)
+  }
+  let err = detype_later.error
+  detype_later.active = active
+  detype_later.error = error
+  match (err, res) {
+    (Some(e), _) | (None, Err(e)) => raise e
+    (None, Ok(x)) => x
+  }
+}
+
+///|
 fn dt_detype(
   d : Delay,
   flags : DetypingFlg,
@@ -1559,14 +1595,21 @@ fn dt_detype(
   match d {
     Now => @lib.DAst::make(dt_detype_r(d, flags, avoid, env, sigma, t))
     Later =>
-      // kept: non-raising closure type ([DAst.delay] thunks cannot raise)
+      // non-raising closure type ([DAst.delay] thunks cannot raise)
       @lib.DAst::delay(() => {
         dt_detype_r(d, flags, avoid, env, sigma, t) catch {
-          e =>
-            abort(
-              "Detyping.detype: " +
-              @lib.string_of_ppcmds(@lib.CErrors::print(e)),
-            )
+          e => {
+            guard detype_later.active else {
+              abort(
+                "Detyping.detype: " +
+                @lib.string_of_ppcmds(@lib.CErrors::print(e)),
+              )
+            }
+            if detype_later.error is None {
+              detype_later.error = Some(e)
+            }
+            GVar("_ERROR_")
+          }
         }
       })
   }
