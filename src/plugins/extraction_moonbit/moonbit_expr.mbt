@@ -308,7 +308,7 @@ fn mb_var(id : String) -> String {
   if id == @extraction.dummy_name {
     "_"
   } else {
-    mb_id(id)
+    mb_local(id)
   }
 }
 
@@ -374,8 +374,8 @@ fn mb_glob_infix(r : @extraction.Global) -> Bool {
 ///|
 /// Is a reference to the constant [r] effect-free? Only an inlined custom
 /// constant that is not a function may not be: its text is evaluated at
-/// each use, as in OCaml. (A constant printed as a thunk is recomputed at
-/// each use, which OCaml does not do; its computation is taken as pure.)
+/// each use, as in OCaml. (A constant printed as a thunk is computed at its
+/// first use, not at the start; its computation is taken as pure.)
 fn mb_glob_pure(r : @extraction.Global) -> Bool {
   if !@extraction.is_inline_custom(r) {
     return true
@@ -385,7 +385,9 @@ fn mb_glob_pure(r : @extraction.Global) -> Bool {
   }
   let s = @extraction.find_custom(r) catch { _ => return true }
   let s = s.trim(chars=" ").to_owned()
-  mb_is_path(s) || mb_is_literal(s) || s.has_prefix("fn") || s.has_prefix("(fn")
+  // a call [fn_tick(1)] is not a function [fn(x) { .. }]
+  let is_fn = ["fn(", "fn ", "(fn(", "(fn "].iter().any(p => s.has_prefix(p))
+  mb_is_stable_path(s) || mb_is_literal(s) || is_fn
 }
 
 ///|
@@ -634,7 +636,7 @@ fn mb_pure(t : @extraction.MlAst, fuel : Int32) -> Bool {
 ///|
 /// Is the printed argument [s] a variable or a literal?
 fn mb_trivial(s : String) -> Bool {
-  mb_is_path(s) || mb_is_literal(s)
+  mb_is_stable_path(s) || mb_is_literal(s)
 }
 
 ///|
@@ -652,7 +654,9 @@ fn mb_first_group(
     MLglob(r) =>
       match mb_ginfo.val.get(r) {
         Some(i) if !i.thunk => i.arity
-        _ => 0
+        // [f()(x)]: the call [f()] comes first
+        Some(_) => return 0
+        None => 0
       }
     MLrel(i) =>
       match la.get(@extraction.get_db_name(i, env)) {
@@ -790,8 +794,8 @@ fn mb_texpr(
         return "()"
       }
       match la.get(id) {
-        Some(k) => mb_call(c, false, mb_id(id), k, k == 0, args)
-        None => mb_app(mb_id(id), args[:])
+        Some(k) => mb_call(c, false, mb_local(id), k, k == 0, args)
+        None => mb_app(mb_local(id), args[:])
       }
     }
     MLapp(f, a) => {
@@ -1256,7 +1260,7 @@ fn mb_fix(
     if names.length() == 1 {
       fns.push(
         "fn " +
-        mb_id(name) +
+        mb_local(name) +
         "(" +
         ps.join(", ") +
         ")" +
@@ -1270,7 +1274,7 @@ fn mb_fix(
     } else {
       fns.push(
         (if j == 0 { "letrec " } else { "and " }) +
-        mb_id(name) +
+        mb_local(name) +
         " = fn(" +
         ps.join(", ") +
         ")" +
@@ -1284,7 +1288,7 @@ fn mb_fix(
     }
   }
   let k = lams[i].0.length()
-  let call = mb_call(c, univ, mb_id(names[i]), k, k == 0, args)
+  let call = mb_call(c, univ, mb_local(names[i]), k, k == 0, args)
   mb_block(ind, fns, call)
 }
 
@@ -1306,8 +1310,8 @@ fn mb_uexpr(
         return mb_uapp("RocqObj::U", args[:])
       }
       match la.get(id) {
-        Some(k) => mb_call(c, true, mb_id(id), k, k == 0, args)
-        None => mb_uapp(mb_id(id), args[:])
+        Some(k) => mb_call(c, true, mb_local(id), k, k == 0, args)
+        None => mb_uapp(mb_local(id), args[:])
       }
     }
     MLapp(f, a) => {
@@ -1972,7 +1976,7 @@ fn mb_bind_args(
   let binds = []
   let res = []
   for a in args {
-    if mb_is_path(a) || mb_is_literal(a) {
+    if mb_trivial(a) {
       res.push(a)
     } else {
       let x = c.fresh("a")

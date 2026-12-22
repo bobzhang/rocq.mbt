@@ -317,6 +317,7 @@ fn mb_collect_decl(d : @extraction.MlDecl) -> Unit {
     Dind(ind) => {
       let uonly = mb_nonregular(ind)
       for i, p in ind.ind_packets {
+        mb_add_type_label(p.ip_typename)
         mb_inds.val = mb_inds.val.insert(p.ip_typename_ref, {
           ind,
           packet: i,
@@ -372,12 +373,16 @@ fn mb_collect_decl(d : @extraction.MlDecl) -> Unit {
         }
       }
     }
-    Dtype(r, vl, t) =>
+    Dtype(r, vl, t) => {
+      if r.glob is ConstRef(cst) {
+        mb_add_type_label(cst.user.label)
+      }
       if !@extraction.is_custom(r) && !(t is Taxiom) {
         mb_aliases.val = mb_aliases.val.insert(r, (vl.length(), t))
       } else {
         mb_aliases.val = mb_aliases.val.remove(r)
       }
+    }
     Dterm(r, a, t) => {
       let univ = !@extraction.is_custom(r) &&
         (univ_all || mb_force_univ.val.contains(r) || mb_needs_univ(a, t))
@@ -924,6 +929,8 @@ fn mb_start_output(out : String?) -> Unit {
     mb_ginfo.val = @sorted_map.SortedMap::empty()
     mb_pure_globals.val = @sorted_map.SortedMap::empty()
     mb_foreign_types.val = @sorted_set.SortedSet::empty()
+    mb_module_prefixes.val = @sorted_set.SortedSet::empty()
+    mb_type_labels.val = @sorted_set.SortedSet::empty()
   }
   mb_output.val = out
 }
@@ -945,6 +952,10 @@ fn mb_pp_struct(
   )
   mb_force_univ.val = @sorted_set.SortedSet::empty()
   for e in s {
+    if modular && e.0 is MPfile(dp) {
+      let p = mb_id(@extraction.string_of_modfile(table.get_table(), dp))
+      mb_module_prefixes.val = mb_module_prefixes.val.insert(mb_uncapitalize(p))
+    }
     mb_collect_sel(e.1)
   }
   let decls = []

@@ -13,4 +13,5 @@ fn main {
   println(show(@lib.separate_t_list))
   println(@lib.separate_t_names)
   println(@lib.separate__Sub_U_x)
+  println(@lib.separate_t_capture)
 }

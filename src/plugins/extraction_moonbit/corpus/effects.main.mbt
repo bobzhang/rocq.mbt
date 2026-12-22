@@ -5,4 +5,8 @@ fn main {
   println("\{a} \{b}")
   let (a, b) = @lib.t_flip
   println("\{a} \{b}")
+  let (a, b) = @lib.t_order(())
+  println("\{a} \{b}")
+  let (a, b) = @lib.t_types
+  println("\{a} \{b}")
 }

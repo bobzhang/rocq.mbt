@@ -5,3 +5,7 @@ tick false
 tick false
 false false
 true false
+fn_tick 2
+fn_tick 1
+true false
+true false

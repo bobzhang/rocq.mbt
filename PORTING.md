@@ -1871,6 +1871,11 @@ selects it.
   with casts nearly everywhere (Fiat-Crypto) is universal anyway, and its
   few typed functions cost a conversion of their arguments at each call:
   `Set Extraction MoonBit Universal` halves the code.
+- **Name spaces that MoonBit merges.** In a modular extraction a local
+  variable `datatypes_negb` would capture the calls of `negb` of
+  Datatypes: a variable that starts with the prefix of a file gets the
+  suffix `__v` (`mb_local`). A type variable `A` would hide an extracted
+  type `A`: it gets the suffix `__t` (`mb_fresh_tvar`).
 - **Tables.** What the backend knows of the constants and the inductives
   (`mb_ginfo`, `mb_inds`, ..) is kept between the files of one output
   directory only (`mb_start_output`): a file must not refer to an

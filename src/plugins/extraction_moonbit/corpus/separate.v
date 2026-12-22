@@ -29,4 +29,10 @@ Definition t_names :=
   _k1 (cons (Foo 0) (cons (_Foo 0) (cons 5 (cons Sub._Foo (cons Sub.Foo nil))))).
 Example e_names : t_names = 35 := eq_refl.
 
-Separate Extraction t_sum t_len t_shd t_fold t_list t_names Sub.x.
+(* variables with the printed name of a constant of another file *)
+Definition capture (datatypes_length : list nat -> nat) (l : list nat) :=
+  datatypes_length l + length l.
+Definition t_capture := capture (fun datatypes_app => sum (app datatypes_app datatypes_app)) t_list.
+Example e_capture : t_capture = 15 := eq_refl.
+
+Separate Extraction t_sum t_len t_shd t_fold t_list t_names Sub.x t_capture.

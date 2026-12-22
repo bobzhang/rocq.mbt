@@ -121,6 +121,65 @@ fn mb_is_path(s : String) -> Bool {
 }
 
 ///|
+/// Is [s] a path whose value does not change: not the read of a field
+/// ([counter.val] given by an [Extract Constant]), which may be mutable?
+fn mb_is_stable_path(s : String) -> Bool {
+  mb_is_path(s) &&
+  (!s.contains(".") || (s.has_prefix("@") && s.split(".").count() == 2))
+}
+
+///|
+/// In a modular extraction, the prefixes ([Datatypes] gives [datatypes])
+/// of the names of the files printed so far, that share a package.
+let mb_module_prefixes : Ref[@sorted_set.SortedSet[String]] = Ref(
+  @sorted_set.SortedSet::empty(),
+)
+
+///|
+/// The MoonBit name of a local variable. The core renames the variables
+/// apart from the global names of the file, but does not know the names
+/// [datatypes_negb] of a modular extraction: a variable of that shape would
+/// capture the calls of [negb]. It gets the suffix [__v], which [mb_id]
+/// never prints.
+fn mb_local(id : String) -> String {
+  let s = mb_id(id)
+  if !mb_module_prefixes.val.is_empty() {
+    for i, c in s {
+      if c == '_' &&
+        mb_module_prefixes.val.contains(s.clamped_view(end=i).to_owned()) {
+        return s + "__v"
+      }
+    }
+  }
+  s
+}
+
+///|
+/// The names of the extracted types, before their renaming: a type variable
+/// must not hide them (in OCaml, ['a] and [a] are different things).
+let mb_type_labels : Ref[@sorted_set.SortedSet[String]] = Ref(
+  @sorted_set.SortedSet::empty(),
+)
+
+///|
+/// Record the name of the type [label].
+fn mb_add_type_label(label : String) -> Unit {
+  mb_type_labels.val = mb_type_labels.val.insert(mb_upper_id(mb_id(label)))
+}
+
+///|
+/// The type variable [n], renamed if it is the name of an extracted type,
+/// maybe with the digits of its renaming ([A0]).
+fn mb_fresh_tvar(n : String) -> String {
+  let base = n.trim_end(chars="0123456789").to_owned()
+  if mb_type_labels.val.contains(n) || mb_type_labels.val.contains(base) {
+    n + "__t"
+  } else {
+    n
+  }
+}
+
+///|
 /// The names of the type variables [vl] of an inductive or a type
 /// definition: capitalized, distinct, not keywords.
 fn mb_tvars(vl : @list.List[String]) -> Array[String] {
@@ -134,11 +193,11 @@ fn mb_tvars(vl : @list.List[String]) -> Array[String] {
     let mut n = if v == "" || v == "_" { "T" } else { mb_upper_id(mb_id(v)) }
     let base = n
     let mut i = 0
-    while moonbit_keywords.contains(n) || res.contains(n) {
+    while moonbit_keywords.contains(n) || res.contains(mb_fresh_tvar(n)) {
       i = i + 1
       n = base + i.to_string()
     }
-    res.push(n)
+    res.push(mb_fresh_tvar(n))
   }
   res
 }
@@ -146,11 +205,13 @@ fn mb_tvars(vl : @list.List[String]) -> Array[String] {
 ///|
 /// The name of the [i]-th type variable of a declaration schema.
 fn mb_schema_var(i : Int32) -> String {
-  if i >= 1 && i <= 26 {
-    ('A'.to_int() + i - 1).unsafe_to_char().to_string()
-  } else {
-    "T" + i.to_string()
-  }
+  mb_fresh_tvar(
+    if i >= 1 && i <= 26 {
+      ('A'.to_int() + i - 1).unsafe_to_char().to_string()
+    } else {
+      "T" + i.to_string()
+    },
+  )
 }
 
 // The global tables. They are filled by the collect pass of [pp_struct]
