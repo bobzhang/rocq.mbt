@@ -30,7 +30,13 @@ let moonbit_keywords : @sorted_set.SortedSet[String] = @sorted_set.SortedSet([
   "abort", "panic", "ignore", "not", "fail", "println", "print", "physical_equal",
   "tuple", "repr", "inspect",
   // the runtime
-   "RocqObj", "RocqLazy", "RocqPArray", "rocq_app", "rocq_force",
+   "RocqObj", "RocqLazy", "RocqPArray", "RocqForeignCell", "rocq_app", "rocq_force",
+  "rocq_of_obj_B", "rocq_of_obj_I", "rocq_of_obj_L", "rocq_of_obj_D", "rocq_of_obj_Z",
+  "rocq_of_obj_S", "rocq_of_obj_C", "rocq_of_obj_By", "rocq_of_obj_Opt", "rocq_of_obj_PA",
+  "rocq_of_obj_Tup", "rocq_lazy_of_obj_back", "rocq_foreign_to_obj", "rocq_foreign_of_obj",
+  "rocq_parray_to_obj", "rocq_parray_of_obj", "rocq_parray_max_length", "rocq_parray_of_array",
+  "rocq_parray_make", "rocq_parray_get", "rocq_parray_set", "rocq_parray_length",
+  "rocq_parray_default", "rocq_parray_copy",
 ])
 
 ///|
@@ -143,15 +149,47 @@ let mb_module_prefixes : Ref[@sorted_set.SortedSet[String]] = Ref(
 /// never prints.
 fn mb_local(id : String) -> String {
   let s = mb_id(id)
+  if mb_has_module_prefix(s) {
+    s + "__v"
+  } else {
+    s
+  }
+}
+
+///|
+/// Has [s] the shape of a global name of a modular extraction?
+fn mb_has_module_prefix(s : String) -> Bool {
   if !mb_module_prefixes.val.is_empty() {
     for i, c in s {
       if c == '_' &&
         mb_module_prefixes.val.contains(s.clamped_view(end=i).to_owned()) {
-        return s + "__v"
+        return true
       }
     }
   }
-  s
+  false
+}
+
+///|
+/// The prefix of the file that has each global name of a modular
+/// extraction: [b_c] of the file A and [c] of the file A_b are both
+/// [a_b_c].
+let mb_name_owners : Ref[@hashmap.HashMap[String, String]] = Ref(
+  @hashmap.HashMap([]),
+)
+
+///|
+/// The global name [n] for the file of prefix [p]: with the suffix [__m] if
+/// another file has it.
+fn mb_own_name(p : String, n : String) -> String {
+  match mb_name_owners.val.get(n) {
+    Some(q) if q != p => mb_own_name(p, n + "__m")
+    Some(_) => n
+    None => {
+      mb_name_owners.val.set(n, p)
+      n
+    }
+  }
 }
 
 ///|
@@ -175,7 +213,9 @@ fn mb_add_type_label(label : String) -> Unit {
 /// maybe with the digits of its renaming ([A0]).
 fn mb_fresh_tvar(n : String) -> String {
   let base = n.trim_end(chars="0123456789").to_owned()
-  if mb_type_labels.val.contains(n) || mb_type_labels.val.contains(base) {
+  if mb_type_labels.val.contains(n) ||
+    mb_type_labels.val.contains(base) ||
+    mb_has_module_prefix(mb_uncapitalize(n)) {
     n + "__t"
   } else {
     n
@@ -184,8 +224,11 @@ fn mb_fresh_tvar(n : String) -> String {
 
 ///|
 /// The names of the type variables [vl] of an inductive or a type
-/// definition: capitalized, distinct, not keywords.
-fn mb_tvars(vl : @list.List[String]) -> Array[String] {
+/// definition: capitalized, distinct, not keywords. [custom]: the
+/// parameters of an [Extract Constant], which the user's text refers to:
+/// not renamed apart from the extracted types.
+fn mb_tvars(vl : @list.List[String], custom~ : Bool = false) -> Array[String] {
+  let fresh = if custom { n => n } else { mb_fresh_tvar }
   let res : Array[String] = []
   for v in vl {
     let v = if v.has_prefix("'") {
@@ -196,11 +239,11 @@ fn mb_tvars(vl : @list.List[String]) -> Array[String] {
     let mut n = if v == "" || v == "_" { "T" } else { mb_upper_id(mb_id(v)) }
     let base = n
     let mut i = 0
-    while moonbit_keywords.contains(n) || res.contains(mb_fresh_tvar(n)) {
+    while moonbit_keywords.contains(n) || res.contains(fresh(n)) {
       i = i + 1
       n = base + i.to_string()
     }
-    res.push(mb_fresh_tvar(n))
+    res.push(fresh(n))
   }
   res
 }

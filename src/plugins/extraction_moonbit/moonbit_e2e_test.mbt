@@ -873,6 +873,10 @@ test "moonbit e2e: casts give the universal representation, with facades" {
       #|  match o { Opt(x) => x; _ => abort("rocq: Option expected") }
       #|}
       #|
+      #|pub fn rocq_of_obj_PA(o : RocqObj) -> RocqPArray[RocqObj] {
+      #|  match o { PA(x) => x; _ => abort("rocq: PArray expected") }
+      #|}
+      #|
       #|pub fn rocq_of_obj_Tup(o : RocqObj) -> Array[RocqObj] {
       #|  match o { Tup(x) => x; _ => abort("rocq: tuple expected") }
       #|}
@@ -933,6 +937,7 @@ test "moonbit e2e: casts give the universal representation, with facades" {
       #|}
       #|
       #|
+
     ),
   )
 }
@@ -1159,6 +1164,10 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
       #|  match o { Opt(x) => x; _ => abort("rocq: Option expected") }
       #|}
       #|
+      #|pub fn rocq_of_obj_PA(o : RocqObj) -> RocqPArray[RocqObj] {
+      #|  match o { PA(x) => x; _ => abort("rocq: PArray expected") }
+      #|}
+      #|
       #|pub fn rocq_of_obj_Tup(o : RocqObj) -> Array[RocqObj] {
       #|  match o { Tup(x) => x; _ => abort("rocq: tuple expected") }
       #|}
@@ -1219,6 +1228,7 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
       #|}
       #|
       #|
+
     ),
   )
 }
@@ -1442,6 +1452,10 @@ test "moonbit e2e: custom extractions and arity" {
       #|  match o { Opt(x) => x; _ => abort("rocq: Option expected") }
       #|}
       #|
+      #|pub fn rocq_of_obj_PA(o : RocqObj) -> RocqPArray[RocqObj] {
+      #|  match o { PA(x) => x; _ => abort("rocq: PArray expected") }
+      #|}
+      #|
       #|pub fn rocq_of_obj_Tup(o : RocqObj) -> Array[RocqObj] {
       #|  match o { Tup(x) => x; _ => abort("rocq: tuple expected") }
       #|}
@@ -1502,6 +1516,7 @@ test "moonbit e2e: custom extractions and arity" {
       #|}
       #|
       #|
+
     ),
   )
 }

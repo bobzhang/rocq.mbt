@@ -774,8 +774,31 @@ fn mb_lr_scrutinee(
 /// be used at several types. Its type arguments may have been removed by
 /// the optimizations, and the backend has no types to tell: every local
 /// function is inlined (a function is a value: the meaning is unchanged).
+///
+/// So is a constructor applied to values, one of which abstracts a type
+/// (or a proof): [let p := (fun A (x : A) => x, tt) in ..].
 fn mb_inline_let(a : @extraction.MlAst) -> Bool {
-  a is MLlam(_)
+  a is MLlam(_) || (mb_is_value(a) && mb_has_type_lam(a))
+}
+
+///|
+/// Is [a] a function, a variable, or a constructor applied to values?
+fn mb_is_value(a : @extraction.MlAst) -> Bool {
+  match a {
+    MLlam(_) | MLrel(_) | MLdummy(_) => true
+    MLcons(_, _, l) | MLtuple(l) => l.iter().all(mb_is_value)
+    _ => false
+  }
+}
+
+///|
+/// Has the value [a] a component [fun _ => ..]?
+fn mb_has_type_lam(a : @extraction.MlAst) -> Bool {
+  match a {
+    MLlam(Dummy, _) => true
+    MLcons(_, _, l) | MLtuple(l) => l.iter().any(mb_has_type_lam)
+    _ => false
+  }
 }
 
 ///|
@@ -1243,6 +1266,7 @@ fn mb_fix(
     la_ = la_.insert(name, lams[j].0.length())
   }
   let fns = []
+  let cells = []
   for j, name in names {
     let (bl, body) = lams[j]
     let (ps, env2) = @extraction.push_vars(bl.map(@extraction.id_of_mlid), env_)
@@ -1257,6 +1281,40 @@ fn mb_fix(
       mb_texpr(c, env2, la2, ind + 4, body, [])
     }
     let ret = if univ { " -> RocqObj" } else { "" }
+    let pb = if bl.is_empty() {
+      // a local [cofix] without parameter: one value, as OCaml's [let rec]
+      let cell = mb_local(name) + "__cell"
+      cells.push(
+        "let " +
+        cell +
+        " : Ref[" +
+        (if univ { "RocqObj" } else { "_" }) +
+        "?] = { val: None }",
+      )
+      let nl = mb_nl(ind + 6)
+      "match " +
+      cell +
+      ".val {" +
+      nl +
+      "Some(v) => v" +
+      nl +
+      "None => {" +
+      nl +
+      "  let v = " +
+      pb +
+      nl +
+      "  " +
+      cell +
+      ".val = Some(v)" +
+      nl +
+      "  v" +
+      nl +
+      "}" +
+      mb_nl(ind + 4) +
+      "}"
+    } else {
+      pb
+    }
     if names.length() == 1 {
       fns.push(
         "fn " +
@@ -1289,7 +1347,7 @@ fn mb_fix(
   }
   let k = lams[i].0.length()
   let call = mb_call(c, univ, mb_local(names[i]), k, k == 0, args)
-  mb_block(ind, fns, call)
+  mb_block(ind, cells + fns, call)
 }
 
 // The universal printer: every value is a [RocqObj].

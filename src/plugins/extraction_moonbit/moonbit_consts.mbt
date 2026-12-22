@@ -16,6 +16,9 @@ priv struct ClosedTerm {
   comps : Array[String]
   suf : String
   typ : String
+  /// computed at the first use, by a function [name()]: a conversion that
+  /// may abort (see [mb_share_conv])
+  delayed : Bool
 }
 
 ///|
@@ -130,7 +133,14 @@ fn mb_share(
     None => {
       let i = mb_closed.val.length()
       let name = mb_closed_prefix.val + "___k" + (i + 1).to_string()
-      mb_closed.val.push({ name, pre, comps: comps.copy(), suf, typ, })
+      mb_closed.val.push({
+        name,
+        pre,
+        comps: comps.copy(),
+        suf,
+        typ,
+        delayed: false,
+      })
       mb_closed_index.val.set(key, i)
       mb_closed_names.val.set(name, i)
       name
@@ -139,9 +149,66 @@ fn mb_share(
 }
 
 ///|
+/// The conversion [conv(e)] of the shared constant [e] to the MoonBit type
+/// [typ], shared. It aborts if [e] is not a value of the type, which is
+/// possible in code that is never run (an absurd branch): it must not be
+/// computed when the program starts.
+fn mb_share_conv(conv : String, e : String, typ : String) -> String {
+  let key = typ + " " + conv + e
+  let i = match mb_closed_index.val.get(key) {
+    Some(i) => i
+    None => {
+      let i = mb_closed.val.length()
+      let name = mb_closed_prefix.val + "___k" + (i + 1).to_string()
+      mb_closed.val.push({
+        name,
+        pre: conv + "(",
+        comps: [e],
+        suf: ")",
+        typ,
+        delayed: true,
+      })
+      mb_closed_index.val.set(key, i)
+      mb_closed_names.val.set(name, i)
+      i
+    }
+  }
+  mb_closed.val[i].name + "()"
+}
+
+///|
 /// The nesting of the constants printed inside the constant that uses
 /// them.
 const MB_CLOSED_DEPTH : Int32 = 40
+
+///|
+/// A function without parameter that computes [body] once.
+fn mb_memo_fn(
+  head : String,
+  name : String,
+  typ : String,
+  body : String,
+) -> String {
+  let cell = name + "__cell"
+  "let " +
+  cell +
+  " : Ref[(" +
+  typ +
+  ")?] = { val: None }\n\n" +
+  head +
+  name +
+  "() -> " +
+  typ +
+  " {\n  if " +
+  cell +
+  ".val is Some(v) {\n    return v\n  }\n  let v : " +
+  typ +
+  " = " +
+  body +
+  "\n  " +
+  cell +
+  ".val = Some(v)\n  v\n}\n"
+}
 
 ///|
 /// The definitions of the shared constants that the printed code [text]
@@ -200,7 +267,9 @@ fn mb_closed_defs(text : String) -> String {
         }
       })
       let s = t.pre + comps.join(", ") + t.suf
-      if !used[i] && refs[i] == 1 && depth < MB_CLOSED_DEPTH {
+      if t.delayed {
+        buf.write_string(mb_memo_fn("fn ", t.name, t.typ, s) + "\n")
+      } else if !used[i] && refs[i] == 1 && depth < MB_CLOSED_DEPTH {
         texts[i] = s
         depths[i] = depth
       } else {

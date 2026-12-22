@@ -35,4 +35,10 @@ Definition capture (datatypes_length : list nat -> nat) (l : list nat) :=
 Definition t_capture := capture (fun datatypes_app => sum (app datatypes_app datatypes_app)) t_list.
 Example e_capture : t_capture = 15 := eq_refl.
 
-Separate Extraction t_sum t_len t_shd t_fold t_list t_names Sub.x t_capture.
+(* constructors and type variables with names that clash once encoded *)
+Inductive case := c' | C'.
+Definition t_case (c : case) := match c with c' => 1 | C' => 2 end.
+Inductive hold (Separate_case : Type) := Hold : Separate_case -> case -> hold Separate_case.
+Definition t_hold := match Hold nat 3 C' with Hold _ n c => t_case c + n end.
+
+Separate Extraction t_sum t_len t_shd t_fold t_list t_names Sub.x t_capture t_hold.

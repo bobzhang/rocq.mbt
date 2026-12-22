@@ -213,6 +213,9 @@ fn mb_backward_sel(
 /// universal representation copies the whole value)?
 fn mb_costly_type(t : @extraction.MlType) -> Bool {
   match mb_expand(t) {
+    // an array of converted elements
+    Tglob(r, More(t, tail=Empty)) if mb_custom_of_type(r) is Some(s) &&
+      mb_container_base(s) == "RocqPArray" => !mb_conv_is_id((_, _) => None, t)
     Tglob(r, l) =>
       (match mb_inds.val.get(r) {
         Some(ii) => mb_ind_recursive(ii.ind)
@@ -380,7 +383,10 @@ fn mb_collect_decl(d : @extraction.MlDecl) -> Unit {
       if !@extraction.is_custom(r) && !(t is Taxiom) {
         mb_aliases.val = mb_aliases.val.insert(r, (vl.length(), t))
       } else {
-        mb_aliases.val = mb_aliases.val.remove(r)
+        match mb_custom_var(r) {
+          Some(a) => mb_aliases.val = mb_aliases.val.insert(r, a)
+          None => mb_aliases.val = mb_aliases.val.remove(r)
+        }
       }
     }
     Dterm(r, a, t) => {
@@ -458,24 +464,7 @@ fn mb_print_fn(
     // computed once, at the first use (OCaml: once, at the start). The cell
     // does not refer to the function: MoonBit rejects a [let] that depends
     // on itself, as that of a coinductive constant would.
-    let cell = name + "__cell"
-    "let " +
-    cell +
-    " : Ref[(" +
-    ret +
-    ")?] = { val: None }\n\npub fn " +
-    name +
-    "() -> " +
-    ret +
-    " {\n  if " +
-    cell +
-    ".val is Some(v) {\n    return v\n  }\n  let v : " +
-    ret +
-    " = " +
-    body +
-    "\n  " +
-    cell +
-    ".val = Some(v)\n  v\n}\n"
+    mb_memo_fn("pub fn ", name, ret, body)
   } else {
     "pub fn" +
     generics +
@@ -514,7 +503,10 @@ fn mb_pp_term(
     let s = @extraction.find_custom(r)
     let xs = Array::makei(k, i => "x__" + (i + 1).to_string())
     let params = xs.mapi((i, x) => x + " : " + mb_type(c, [], ts[i]))
-    let body = mb_call(c, false, mb_paren(s), k, false, xs)
+    let body = match mb_infix_op(s) {
+      Some(op) if k == 2 => mb_infix(op, xs[0], xs[1])
+      _ => mb_call(c, false, mb_paren(s), k, false, xs)
+    }
     return "// User defined extraction\n" +
       mb_print_fn(c, name, info, params, mb_type(c, [], rt), gen, body)
   }
@@ -820,9 +812,12 @@ fn mb_pp_decl(c : Ctx, conv : Bool, d : @extraction.MlDecl) -> String raise {
       }
       let name = mb_global(c, Type, r)
       let vs = mb_tvars(vl)
+      if mb_custom_var(r) is Some(_) {
+        return "// type " + name + " (expanded)\n\n"
+      }
       match (Some(@extraction.find_type_custom(r)) catch { _ => None }) {
         Some((ids, s)) => {
-          let ids = mb_tvars(ids)
+          let ids = mb_tvars(ids, custom=true)
           let gen = if ids.is_empty() { "" } else { "[" + ids.join(", ") + "]" }
           // the type variables are [$0, $1, ...] or their names
           // or, as in [ExtrMoonBitBasic], appended in brackets
@@ -931,8 +926,25 @@ fn mb_start_output(out : String?) -> Unit {
     mb_foreign_types.val = @sorted_set.SortedSet::empty()
     mb_module_prefixes.val = @sorted_set.SortedSet::empty()
     mb_type_labels.val = @sorted_set.SortedSet::empty()
+    mb_name_owners.val = @hashmap.HashMap([])
   }
   mb_output.val = out
+}
+
+///|
+/// The type abbreviation given by [Extract Constant r "'a" => "$0"]: MoonBit
+/// has no alias of a type parameter.
+fn mb_custom_var(r : @extraction.Global) -> (Int32, @extraction.MlType)? {
+  if @extraction.is_inline_custom(r) {
+    return None
+  }
+  let (ids, s) = @extraction.find_type_custom(r) catch { _ => return None }
+  for i in 0..<ids.length() {
+    if s.trim(chars=" ") == "$" + i.to_string() {
+      return Some((ids.length(), Tvar(i + 1)))
+    }
+  }
+  None
 }
 
 ///|

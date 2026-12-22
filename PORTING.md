@@ -1816,7 +1816,7 @@ selects it.
   of CompCert, i.e. applications of functors with opaque signatures,
   nested match/if, polymorphic local functions; evalorder: OCaml's order
   of evaluation; closed: shared terms and constants; effects: regressions
-  of the second agy review; primops: the primitive operations, with the
+  of the second agy review; corners: of the last ones; primops: the primitive operations, with the
   values computed by upstream's Rocq) in typed and
   universal mode into a fresh MoonBit module with a `main`, runs it on
   native, wasm-gc and js and compares with NAME.expected; then compiles
@@ -1856,7 +1856,10 @@ selects it.
   allocations at each occurrence, run at each use. Each distinct closed
   term of a file (of a type without parameters, or universal) is
   therefore printed once, as a top-level constant `PREFIX___kN`; so are the
-  conversions of such constants. Fiat-Crypto: 1.38 million constructor
+  conversions of such constants. (A conversion from `RocqObj` aborts on a
+  value of another type, which an absurd branch may contain: it is computed
+  at its first use, by a function, not when the program starts,
+  `mb_share_conv`.) Fiat-Crypto: 1.38 million constructor
   applications become 0.2 million, and 2.6 GB of generated C 0.65 GB (with
   universal mode, below).
 - **Constants printed as functions** (`thunk`: enumerations, coinductive
@@ -1875,7 +1878,9 @@ selects it.
   variable `datatypes_negb` would capture the calls of `negb` of
   Datatypes: a variable that starts with the prefix of a file gets the
   suffix `__v` (`mb_local`). A type variable `A` would hide an extracted
-  type `A`: it gets the suffix `__t` (`mb_fresh_tvar`).
+  type `A`: it gets the suffix `__t` (`mb_fresh_tvar`). `b_c` of the file A
+  and `c` of the file A_b would both be `a_b_c`: the second one printed gets
+  the suffix `__m` (`mb_own_name`).
 - **Tables.** What the backend knows of the constants and the inductives
   (`mb_ginfo`, `mb_inds`, ..) is kept between the files of one output
   directory only (`mb_start_output`): a file must not refer to an
@@ -1890,7 +1895,9 @@ selects it.
   function (`MLletin(_, MLlam(..), _)`, by `ast_subst`): a function is a
   value, so the meaning is unchanged, at the cost of duplicated code
   (exponential in the worst case: nested local functions each using the
-  previous one twice; CompCert's extraction is fine).
+  previous one twice; CompCert's extraction is fine). So is a constructor
+  applied to values, one of which abstracts a type. A local `cofix` without
+  parameter is one value, kept in a local cell, as OCaml's `let rec`.
 - **Limitations.** No type reconstruction: polymorphic recursion and
   polymorphic local fixpoints, which MoonBit cannot generalize, are not
   detected (the generated code then fails to type-check; universal mode
@@ -1898,6 +1905,14 @@ selects it.
   usual renaming: `t`, `t0`); module types and unapplied functors are
   discarded, so code using functors is not extracted. The universal facade is omitted for polymorphic types.
   `Extract Callback`/`Extract Foreign Constant` are OCaml-only upstream.
+  A polymorphic constant that is not a function is computed at each use
+  (OCaml: once). A fixpoint that returns functions
+  (`fix f n := match n with .. | S n => fun b => f n b end`) runs in
+  constant stack in OCaml, but MoonBit's js and wasm-gc backends do not
+  make its calls tail calls: a long loop overflows the stack there. A
+  polymorphic function that universal code calls is itself universal; a
+  typed caller that uses it on a custom type without a universal
+  representation (`FixedArray[$0]`) is then rejected, with an error.
 
 ### Boot and sysinit
 

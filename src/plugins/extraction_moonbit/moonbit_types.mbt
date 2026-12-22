@@ -99,10 +99,11 @@ fn mb_global(
   }
   if c.table.get_modular() && !(k is Cons) {
     let p = mb_module_prefix(c, r)
-    match k {
+    let n = match k {
       Term => mb_uncapitalize(p) + "_" + s
-      _ => mb_capitalize(p) + "_" + s
+      _ => mb_upper_id(p) + "_" + s
     }
+    mb_own_name(p, n)
   } else {
     s
   }
@@ -320,6 +321,20 @@ fn mb_type_base(s : String) -> String {
 }
 
 ///|
+/// The base name of a custom type string applied to its only argument
+/// ([Option], [Option[$0]]); the string itself for another instance
+/// ([Option[($0, $0)]]), which has no conversion.
+fn mb_container_base(s : String) -> String {
+  let base = mb_type_base(s)
+  let rest = s.trim(chars=" ")[base.length():].to_owned()
+  if rest == "" || rest.replace_all(old=" ", new="") == "[$0]" {
+    base
+  } else {
+    s
+  }
+}
+
+///|
 /// [e] (typed, of type [t]) as a [RocqObj].
 fn mb_box(
   c : Ctx,
@@ -421,7 +436,7 @@ fn mb_unbox(
           let fns = mb_conv_fns(c, vc, l)
           let conv = mb_conv_name(c, r, false) + "("
           if fns.is_empty() && mb_is_shared(e) && !mb_is_coind(c, r) {
-            mb_share(conv, [e], ")", mb_type_name(c, r))
+            mb_share_conv(mb_conv_name(c, r, false), e, mb_type_name(c, r))
           } else {
             conv + ([e] + fns).join(", ") + ")"
           }
@@ -501,9 +516,14 @@ fn mb_custom_of_type(r : @extraction.Global) -> String? {
       _ => None
     }
   } else {
-    match mb_custom(r) {
-      Some(s) => Some(s)
-      None => Some(@extraction.find_type_custom(r).1) catch { _ => None }
+    // [RocqPArray[A]] for the parameter ['a]: [RocqPArray[$0]]
+    let (ids, s) = @extraction.find_type_custom(r) catch {
+      _ => return mb_custom(r)
+    }
+    let base = mb_type_base(s)
+    match mb_tvars(ids, custom=true) {
+      [a] if s.trim(chars=" ") == base + "[" + a + "]" => Some(base + "[$0]")
+      _ => Some(s)
     }
   }
 }
@@ -598,7 +618,7 @@ fn mb_box_custom(
   l : Array[@extraction.MlType],
   e : String,
 ) -> String raise {
-  let base = mb_type_base(s)
+  let base = mb_container_base(s)
   match mb_box_variant(base) {
     Some(v) => "RocqObj::" + v + "(" + e + ")"
     None =>
@@ -612,7 +632,10 @@ fn mb_box_custom(
         "Option" if l.length() == 1 =>
           "RocqObj::Opt((" + e + ").map(" + mb_conv_fn(c, vc, l[0], true) + "))"
         "RocqPArray" if l.length() == 1 && mb_conv_is_id(vc, l[0]) =>
-          "RocqObj::PA(" + e + ")"
+          match mb_unwrap_call(e, "rocq_of_obj_PA") {
+            Some(x) => x
+            None => "RocqObj::PA(" + e + ")"
+          }
         "RocqPArray" if l.length() == 1 =>
           "rocq_parray_to_obj(" + e + ", " + mb_conv_fn(c, vc, l[0], true) + ")"
         _ if mb_is_tuple_custom(s, l.length()) => {
@@ -641,7 +664,7 @@ fn mb_unbox_custom(
   l : Array[@extraction.MlType],
   e : String,
 ) -> String raise {
-  let base = mb_type_base(s)
+  let base = mb_container_base(s)
   match mb_box_variant(base) {
     Some(v) => "rocq_of_obj_" + v + "(" + e + ")"
     None =>
@@ -658,6 +681,11 @@ fn mb_unbox_custom(
           ").map(" +
           mb_conv_fn(c, vc, l[0], false) +
           ")"
+        "RocqPArray" if l.length() == 1 && mb_conv_is_id(vc, l[0]) =>
+          match mb_unwrap_call(e, "RocqObj::PA") {
+            Some(x) => mb_paren(x)
+            None => "rocq_of_obj_PA(" + e + ")"
+          }
         "RocqPArray" if l.length() == 1 =>
           "rocq_parray_of_obj(" +
           e +
@@ -713,7 +741,10 @@ fn mb_ctor_name(c : Ctx, r : @extraction.Global) -> String raise {
     let n = mb_upper_id(mb_id(s.clamped_view(start=5).to_owned()))
     let clash = match mb_ctors.val.get(r) {
       Some((ind, i, _)) =>
-        ind.ind_packets[i].ip_consnames.iter().any(x => x == n)
+        // (the constructor itself has the wrong case)
+        ind.ind_packets[i].ip_consnames
+        .iter()
+        .any(x => mb_upper_id(mb_id(x)) == n && "Rocq_" + x != s)
       None => true
     }
     if !clash && !moonbit_keywords.contains(n) {

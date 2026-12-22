@@ -160,6 +160,10 @@ let mb_runtime_obj : String =
   #|  match o { Opt(x) => x; _ => abort("rocq: Option expected") }
   #|}
   #|
+  #|pub fn rocq_of_obj_PA(o : RocqObj) -> RocqPArray[RocqObj] {
+  #|  match o { PA(x) => x; _ => abort("rocq: PArray expected") }
+  #|}
+  #|
   #|pub fn rocq_of_obj_Tup(o : RocqObj) -> Array[RocqObj] {
   #|  match o { Tup(x) => x; _ => abort("rocq: tuple expected") }
   #|}
