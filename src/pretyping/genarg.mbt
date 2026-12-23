@@ -104,10 +104,28 @@ let argt_level_registry : @clib.DynRegistry = @clib.DynRegistry()
 
 ///|
 /// Untyped base tag ([ArgT.any]).
-#derive(Eq, Compare, Hash)
 struct ArgTAny {
   id : Int32
   name : String
+}
+
+///|
+/// Base tags are identified by their unique integer (the registry maps
+/// names and integers one to one): comparing it alone orders them as the
+/// derived (id, name) order would, without comparing the names of equal
+/// tags.
+pub impl Eq for ArgTAny with fn equal(self, other) {
+  self.id == other.id
+}
+
+///|
+pub impl Hash for ArgTAny with fn hash_combine(self, hasher) {
+  hasher.combine(self.id)
+}
+
+///|
+pub impl Compare for ArgTAny with fn compare(self, other) {
+  self.id.compare(other.id)
 }
 
 ///|
@@ -128,6 +146,11 @@ struct ArgTag[R, G, T] {
   raw : @clib.DynTag[R]
   glb : @clib.DynTag[G]
   top : @clib.DynTag[T]
+  /// The representation of the toplevel values of this base type, set once
+  /// by [Geninterp::register_val0]: the entry of the tag in upstream's
+  /// [ValRepr] registry. It is stored here because its type depends on [T],
+  /// which a [GenRegister] cannot express.
+  mut val_repr : ValTag[T]?
 }
 
 ///|
@@ -200,6 +223,10 @@ struct GenargType[R, G, T] {
   glb_prj : (GenVal) -> G?
   top_inj : (T) -> GenVal
   top_prj : (GenVal) -> T?
+  /// [Geninterp.val_tag] of this type. Delayed: witnesses are built, and
+  /// combined into list, option and pair witnesses, before the value
+  /// representations of their base types are registered.
+  val_tag : () -> ValTag[T]
 }
 
 ///|
@@ -318,17 +345,7 @@ fn[R, G : @clib.VoCodec, T] genarg_create_arg_gen(
   register_raw(raw)
   genarg_codecs.register(glb)
   let any : ArgTAny = { id, name, }
-  let tag = { any, raw, glb, top, }
-  {
-    repr: ExtraArgType(any),
-    tag: Some(tag),
-    raw_inj: base_inj(raw),
-    raw_prj: base_prj(raw),
-    glb_inj: base_inj(glb),
-    glb_prj: base_prj(glb),
-    top_inj: base_inj(top),
-    top_prj: base_prj(top),
-  }
+  Genarg::extra_arg({ any, raw, glb, top, val_repr: None, })
 }
 
 ///|
@@ -364,6 +381,13 @@ pub fn[R, G, T] Genarg::extra_arg(tag : ArgTag[R, G, T]) -> GenargType[R, G, T] 
     glb_prj: base_prj(tag.glb),
     top_inj: base_inj(tag.top),
     top_prj: base_prj(tag.top),
+    val_tag: () => {
+      match tag.val_repr {
+        Some(t) => t
+        None =>
+          abort("Anomaly: valrepr function not found: " + tag.repr() + ".")
+      }
+    },
   }
 }
 
@@ -389,6 +413,7 @@ pub fn[R, G, T] Genarg::list_arg(
     glb_prj: list_prj(w.glb_prj),
     top_inj: list_inj(w.top_inj),
     top_prj: list_prj(w.top_prj),
+    val_tag: () => Geninterp::val_list((w.val_tag)()),
   }
 }
 
@@ -406,6 +431,7 @@ pub fn[R, G, T] Genarg::opt_arg(
     glb_prj: opt_prj(w.glb_prj),
     top_inj: opt_inj(w.top_inj),
     top_prj: opt_prj(w.top_prj),
+    val_tag: () => Geninterp::val_opt((w.val_tag)()),
   }
 }
 
@@ -424,6 +450,7 @@ pub fn[R1, G1, T1, R2, G2, T2] Genarg::pair_arg(
     glb_prj: pair_prj(w1.glb_prj, w2.glb_prj),
     top_inj: pair_inj(w1.top_inj, w2.top_inj),
     top_prj: pair_prj(w1.top_prj, w2.top_prj),
+    val_tag: () => Geninterp::val_pair((w1.val_tag)(), (w2.val_tag)()),
   }
 }
 
@@ -565,6 +592,9 @@ struct AbstractArgumentType[A, L] {
   repr : ArgumentType
   inj : (A) -> GenVal
   prj : (GenVal) -> A?
+  /// [GenargType::val_tag]; [None] at the raw and glob levels, whose values
+  /// have no toplevel representation.
+  val_tag : (() -> ValTag[A])?
 }
 
 ///|
@@ -592,7 +622,13 @@ pub fn[A, L] AbstractArgumentType::level(
 pub fn[R, G, T] Genarg::rawwit(
   w : GenargType[R, G, T],
 ) -> AbstractArgumentType[R, RLevel] {
-  { level: Rawwit, repr: w.repr, inj: w.raw_inj, prj: w.raw_prj, }
+  {
+    level: Rawwit,
+    repr: w.repr,
+    inj: w.raw_inj,
+    prj: w.raw_prj,
+    val_tag: None,
+  }
 }
 
 ///|
@@ -600,7 +636,13 @@ pub fn[R, G, T] Genarg::rawwit(
 pub fn[R, G, T] Genarg::glbwit(
   w : GenargType[R, G, T],
 ) -> AbstractArgumentType[G, GLevel] {
-  { level: Glbwit, repr: w.repr, inj: w.glb_inj, prj: w.glb_prj, }
+  {
+    level: Glbwit,
+    repr: w.repr,
+    inj: w.glb_inj,
+    prj: w.glb_prj,
+    val_tag: None,
+  }
 }
 
 ///|
@@ -608,7 +650,13 @@ pub fn[R, G, T] Genarg::glbwit(
 pub fn[R, G, T] Genarg::topwit(
   w : GenargType[R, G, T],
 ) -> AbstractArgumentType[T, TLevel] {
-  { level: Topwit, repr: w.repr, inj: w.top_inj, prj: w.top_prj, }
+  {
+    level: Topwit,
+    repr: w.repr,
+    inj: w.top_inj,
+    prj: w.top_prj,
+    val_tag: Some(w.val_tag),
+  }
 }
 
 ///|
