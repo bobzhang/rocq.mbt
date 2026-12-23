@@ -56,6 +56,13 @@ fn init {
   init_ustate_2()
 }
 
+// Evarnames (evarnames.mbt)
+
+///|
+fn init {
+  init_evarnames()
+}
+
 // Evd (evd.mbt)
 
 ///|

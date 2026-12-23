@@ -9,17 +9,21 @@ let generate_goal_names_getter : Ref[@library.Getter[Bool]?] = Ref(None)
 pub fn generate_goal_names() -> Bool {
   match generate_goal_names_getter.val {
     Some(g) => (g.get)()
-    None => {
-      let g = @library.declare_bool_option_and_ref(
-        key=["Generate", "Goal", "Names"],
-        value=false,
-      ) catch {
-        _ => { get: () => false, }
-      }
-      generate_goal_names_getter.val = Some(g)
-      (g.get)()
-    }
+    None => false
   }
+}
+
+///|
+/// Declares the option (called by init_order.mbt).
+fn init_evarnames() -> Unit {
+  generate_goal_names_getter.val = Some(
+    @library.declare_bool_option_and_ref(
+      key=["Generate", "Goal", "Names"],
+      value=false,
+    ) catch {
+      _ => abort("declaring Generate Goal Names")
+    },
+  )
 }
 
 ///|
