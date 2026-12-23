@@ -160,15 +160,18 @@ fn unif_clb_name(cl : Clbinding) -> (@kernel.Name, Bool) {
 }
 
 ///|
-/// [Meta.t]: the clausal bindings of the metas.
+/// [Meta.t]: the clausal bindings of the metas. [shape] is the tree that
+/// OCaml's [Map] would have, which decides the order of
+/// [retract_coercible_metas].
 pub struct Meta {
   map : @sorted_map.SortedMap[Int32, Clbinding]
+  priv shape : MetaTree
 }
 
 ///|
 /// [Meta.empty]
 pub fn Meta::empty() -> Meta {
-  { map: @sorted_map.SortedMap::empty(), }
+  { map: @sorted_map.SortedMap::empty(), shape: Leaf, }
 }
 
 ///|
@@ -187,7 +190,7 @@ pub fn Meta::map_metas(
   f : (@kernel.Constr) -> @kernel.Constr raise?,
   metas : Meta,
 ) -> Meta raise? {
-  { map: metas.map.map((_, cl) => unif_map_clb(f, cl)), }
+  { ..metas, map: metas.map.map((_, cl) => unif_map_clb(f, cl)), }
 }
 
 ///|
@@ -296,7 +299,10 @@ pub fn Meta::meta_declare(
   name~ : @kernel.Name = Anonymous,
   metas : Meta,
 ) -> Meta {
-  { map: metas.map.insert(mv, Cltyp(name, unif_mk_freelisted(v))), }
+  {
+    map: metas.map.insert(mv, Cltyp(name, unif_mk_freelisted(v))),
+    shape: metas.shape.add(mv),
+  }
 }
 
 ///|
@@ -355,7 +361,7 @@ fn Meta::meta_assign0(
     Some(_) => abort("anomaly (meta_assign): already defined.")
     None => raise @library.NotFound
   }
-  let metas : Meta = { map: metas.map.insert(mv, cl), }
+  let metas : Meta = { ..metas, map: metas.map.insert(mv, cl), }
   let evd = Meta::use_meta_source(metas, evd, mv, v)
   (evd, metas)
 }
@@ -375,7 +381,10 @@ pub fn Meta::meta_assign(
 ///|
 /// [Meta.meta_merge metas sigma]: [sigma] extended with the metas of [metas].
 pub fn Meta::meta_merge(metas : Meta, sigma : Meta) -> Meta {
-  { map: metas.map.fold(init=sigma.map, (acc, k, v) => acc.insert(k, v)), }
+  {
+    map: metas.map.fold(init=sigma.map, (acc, k, v) => acc.insert(k, v)),
+    shape: metas.map.fold(init=sigma.shape, (acc, k, _) => acc.add(k)),
+  }
 }
 
 ///|
@@ -390,7 +399,7 @@ fn Meta::meta_reassign(
     Some(_) => abort("anomaly (meta_reassign): not yet defined.")
     None => raise @library.NotFound
   }
-  { map: metas.map.insert(mv, cl), }
+  { ..metas, map: metas.map.insert(mv, cl), }
 }
 
 ///|
@@ -399,6 +408,7 @@ fn Meta::map_metas_fvalue(
   metas : Meta,
 ) -> Meta {
   {
+    ..metas,
     map: metas.map.map((_, cl) => {
       match cl {
         Clval(id, (c, s), typ) =>
@@ -414,7 +424,7 @@ fn Meta::map_metas_fvalue(
 pub type Metabinding = (Int32, @kernel.Constr, InstanceStatus)
 
 ///|
-/// A tree with the shape of an OCaml [Map] (its nodes are indices).
+/// The keys of an OCaml [Map], with the shape of its tree.
 priv enum MetaTree {
   Leaf
   Node(MetaTree, Int32, MetaTree, Int32)
@@ -435,41 +445,58 @@ fn MetaTree::create(l : MetaTree, x : Int32, r : MetaTree) -> MetaTree {
 }
 
 ///|
-/// [Map.add x] for an [x] greater than the elements of the tree: only the
-/// right side can become too high.
-fn MetaTree::add_last(self : MetaTree, x : Int32) -> MetaTree {
-  match self {
-    Leaf => MetaTree::create(Leaf, x, Leaf)
-    Node(l, v, r, _) => {
-      let r = r.add_last(x)
-      match r {
-        // [Map.bal]
-        Node(rl, rv, rr, hr) if hr > l.height() + 2 =>
-          match rl {
-            Node(rll, rlv, rlr, _) if rr.height() < rl.height() =>
-              MetaTree::create(
-                MetaTree::create(l, v, rll),
-                rlv,
-                MetaTree::create(rlr, rv, rr),
-              )
-            _ => MetaTree::create(MetaTree::create(l, v, rl), rv, rr)
-          }
-        _ => MetaTree::create(l, v, r)
-      }
+/// OCaml's [Map.bal]
+fn MetaTree::bal(l : MetaTree, x : Int32, r : MetaTree) -> MetaTree {
+  let (hl, hr) = (l.height(), r.height())
+  if hl > hr + 2 {
+    guard! l is Node(ll, lv, lr, _)
+    if ll.height() >= lr.height() {
+      MetaTree::create(ll, lv, MetaTree::create(lr, x, r))
+    } else {
+      guard! lr is Node(lrl, lrv, lrr, _)
+      MetaTree::create(
+        MetaTree::create(ll, lv, lrl),
+        lrv,
+        MetaTree::create(lrr, x, r),
+      )
     }
+  } else if hr > hl + 2 {
+    guard! r is Node(rl, rv, rr, _)
+    if rr.height() >= rl.height() {
+      MetaTree::create(MetaTree::create(l, x, rl), rv, rr)
+    } else {
+      guard! rl is Node(rll, rlv, rlr, _)
+      MetaTree::create(
+        MetaTree::create(l, x, rll),
+        rlv,
+        MetaTree::create(rlr, rv, rr),
+      )
+    }
+  } else {
+    MetaTree::create(l, x, r)
   }
 }
 
 ///|
-/// The order in which upstream's [Metamap.Smart.mapi] visits the [n]
-/// bindings of a map: the left subtree, the right one, then the root. It
-/// depends on the shape of the tree, which is computed for metas added in
-/// increasing order, as clauses declare them.
-fn meta_smart_order(n : Int32) -> Array[Int32] {
-  let mut t = Leaf
-  for i in 0..<n {
-    t = t.add_last(i)
+/// OCaml's [Map.add]
+fn MetaTree::add(self : MetaTree, x : Int32) -> MetaTree {
+  match self {
+    Leaf => Node(Leaf, x, Leaf, 1)
+    Node(l, v, r, _) =>
+      if x == v {
+        self
+      } else if x < v {
+        MetaTree::bal(l.add(x), v, r)
+      } else {
+        MetaTree::bal(l, v, r.add(x))
+      }
   }
+}
+
+///|
+/// The order in which upstream's [Metamap.Smart.mapi] visits the bindings
+/// of a map: the left subtree, the right one, then the root.
+fn MetaTree::smart_order(self : MetaTree) -> Array[Int32] {
   let res = []
   fn visit(t : MetaTree) -> Unit {
     if t is Node(l, x, r, _) {
@@ -479,7 +506,7 @@ fn meta_smart_order(n : Int32) -> Array[Int32] {
     }
   }
 
-  visit(t)
+  visit(self)
   res
 }
 
@@ -487,18 +514,14 @@ fn meta_smart_order(n : Int32) -> Array[Int32] {
 fn Meta::retract_coercible_metas(
   metas : Meta,
 ) -> (@list.List[Metabinding], Meta) {
-  let bindings = metas.map.to_array()
-  let coercible = bindings.filter(b => {
-    b.1 is Clval(_, (_, (Conv, CoerceToType)), _)
-  })
   let mut mc : @list.List[Metabinding] = @list.List([])
-  if coercible.is_empty() {
+  if !metas.map.iter().any(b => b.1 is Clval(_, (_, (Conv, CoerceToType)), _)) {
     return (mc, metas)
   }
   // The order matters: the first instance whose type is unified decides
   // where the coercions go (test-suite/bugs/bug_22723.v).
-  for i in meta_smart_order(bindings.length()) {
-    if bindings[i] is (n, Clval(_, (b, (Conv, CoerceToType) as s), _)) {
+  for n in metas.shape.smart_order() {
+    if metas.map.get(n) is Some(Clval(_, (b, (Conv, CoerceToType) as s), _)) {
       mc = mc.prepend((n, b.rebus, s))
     }
   }
@@ -508,7 +531,7 @@ fn Meta::retract_coercible_metas(
       v => v
     }
   })
-  (mc, { map, })
+  (mc, { ..metas, map, })
 }
 
 ///|
