@@ -5,13 +5,13 @@
 // - No worker processes (asyncTaskQueue.ml, workerPool.ml, spawned.ml are
 //   not ported): the task queue of [Slaves] is the one upstream creates
 //   with 0 workers, a list of pending tasks. So [Slaves.build_proof]
-//   builds the proof lazily in master ([ProofTask.build_proof_here], a
-//   [Future] computation) as upstream when [n_workers = 0], except for a
+//   builds the proof lazily in master (a [Future] computation) as upstream
+//   when [n_workers = 0], but under the name of a worker and restoring the
+//   state of the master ([proof_as_worker]), except for a
 //   [VosDoc] where, as upstream, it creates a delegated future and
 //   enqueues the task, which [snapshot_vos] dumps (no worker ever picks
 //   it: forcing the delegated future aborts, see src/vernac/future.mbt).
-//   In particular [-async-proofs on] with [-async-proofs-j n > 0] behaves
-//   as with [-async-proofs-j 0]. [Slaves.wait_all_done] returns at once and
+//   The [n] of [-async-proofs-j n] makes no difference. [Slaves.wait_all_done] returns at once and
 //   [Slaves.cancel_worker] does nothing (no workers), as with 0 workers
 //   upstream. The worker side of [ProofTask] ([perform], [use_response],
 //   the requests, the marshalling fallbacks) and [QueryTask] are not
@@ -127,6 +127,40 @@ fn Slaves::queue() -> Array[(ProofTaskBuild, Ref[Bool])] {
 }
 
 ///|
+/// The number of proofs built by [proof_as_worker].
+let proof_worker_uid : Ref[Int32] = Ref(0)
+
+///|
+/// Build a delegated proof as a worker process does: the state of the master
+/// is restored afterwards, so that the kernel checks the proof in the
+/// environment that has the opaque constant (with 0 workers, upstream leaves
+/// the state of the proof: "Missing opaque with identifier 0" when it uses
+/// [abstract]); the universes that the proof generates have the name of a
+/// worker; and nothing is written in the .glob file.
+fn proof_as_worker(
+  f : () -> @vernac.ClosedProofOutput? raise,
+) -> @vernac.ClosedProofOutput? raise {
+  let id = @lib.async_proofs_worker_id.val
+  @lib.async_proofs_worker_id.val = "proofworker:0:" +
+    proof_worker_uid.val.to_string()
+  proof_worker_uid.val += 1
+  @engine.supply_new_worker()
+  @interp.pause()
+  let restore = () => {
+    @interp.pop_output()
+    @lib.async_proofs_worker_id.val = id
+  }
+  let res = State::purify(_ => f(), ()) catch {
+    e => {
+      restore()
+      raise e
+    }
+  }
+  restore()
+  res
+}
+
+///|
 /// [Slaves.build_proof ~doc ?loc ~drop_pt ~exn_info ~block_start
 /// ~block_stop ~name ()]
 fn Slaves::build_proof(
@@ -143,7 +177,17 @@ fn Slaves::build_proof(
   let n_workers = 0
   if n_workers == 0 && !VCS::is_vos_doc() {
     (
-      ProofTask::build_proof_here(doc~, loc~, drop_pt~, exn_info, block_stop),
+      @vernac.Future::create(fix_exn=Some(exn_info), () => {
+        proof_as_worker(() => {
+          ProofTask::build_proof_here_fun(
+            doc~,
+            loc~,
+            drop_pt~,
+            id=exn_info.id,
+            block_stop,
+          )
+        })
+      }),
       cancel_switch,
     )
   } else {
