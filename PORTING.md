@@ -2565,7 +2565,8 @@ by `.github/workflows/pages.yml`.
 - **Page.** `playground/` (plain HTML/CSS/JS): `rocq-backend.js` (loading
   either build), `rocq-doc.js` (the document model: executed sentences,
   next/back/backTo), `worker.js` (a module Web Worker), `app.js` (editor,
-  goals and messages), `examples.js`. `scripts/build_web.sh` builds the
+  goals and messages), `examples.js`. The editor is described below.
+  `scripts/build_web.sh` builds the
   native driver, compiles Corelib's Init, derive and extraction
   (`scripts/corelib_plugins.sh`), then ssrmatching and ssr with their
   Program/Relations/Classes dependencies (`scripts/corelib_ssr.sh`), builds `src/web` for both targets in
@@ -2574,6 +2575,16 @@ by `.github/workflows/pages.yml`.
   `node scripts/web_smoke.mjs site` (Node.js 22+) runs every example with
   both builds through the same modules as the worker and checks their
   output.
+- **Editor.** `codemirror.js` and `codemirror.css` are built files from
+  https://github.com/bobzhang/codemirror.mbt (a MoonBit port of
+  CodeMirror 5, MIT license; the revision is at the top of each file): its
+  package `editor/embed`, which has the editor core and the Rocq mode. To
+  update them, run `moon build --target js --release editor/embed` there,
+  minify `_build/js/release/build/bobzhang/codemirror/embed/embed.js` with
+  `esbuild --minify --charset=utf8`, copy `editor/css/codemirror.css`, and
+  keep the license at the top of both. `app.js` marks each executed
+  sentence, the pending part and the error in the editor; the colours are
+  in `style.css`.
 - **Targets.** The page uses the WebAssembly GC build when the browser has
   WebAssembly GC and the JS string builtins (probed with a tiny module), and
   the JavaScript build otherwise (`?backend=js|wasm` forces one). Measured

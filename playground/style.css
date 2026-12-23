@@ -6,8 +6,17 @@
   --border: #dde1e8;
   --accent: #264d73;
   --accent-fg: #ffffff;
-  --done: #dcefdc;
-  --pending: #fbf0c9;
+  --done: rgb(56 158 56 / 0.17);
+  --pending: rgb(232 184 32 / 0.25);
+  --selection: rgb(38 100 180 / 0.25);
+  --tok-keyword: #7c2d9c;
+  --tok-tactic: #1f5fa8;
+  --tok-def: #0b4fc4;
+  --tok-type: #0a6b62;
+  --tok-number: #8a4b00;
+  --tok-string: #a3301c;
+  --tok-comment: #5d6b5f;
+  --tok-meta: #7a5300;
   --error-bg: #fde2e1;
   --error: #c62828;
   --warning: #a86500;
@@ -28,8 +37,17 @@
     --border: #2d333e;
     --accent: #6ea8de;
     --accent-fg: #0f1520;
-    --done: #1f3a26;
-    --pending: #3d3519;
+    --done: rgb(70 190 95 / 0.19);
+    --pending: rgb(230 185 50 / 0.2);
+    --selection: rgb(110 168 222 / 0.32);
+    --tok-keyword: #cf9df5;
+    --tok-tactic: #86bdf5;
+    --tok-def: #a8c7ff;
+    --tok-type: #6fd0c0;
+    --tok-number: #e8b577;
+    --tok-string: #f2a08c;
+    --tok-comment: #93a396;
+    --tok-meta: #e0c06c;
     --error-bg: #4a1e1e;
     --error: #ff7b72;
     --warning: #e3b341;
@@ -178,68 +196,51 @@ select { max-width: 290px; }
 
 .editor {
   flex: 1;
-  display: flex;
-  min-height: 0;
-  font: 13.5px/var(--line) var(--code-font);
-}
-
-.gutter {
-  flex: none;
-  min-width: 44px;
-  padding: 10px 8px 80px 0;
-  text-align: right;
-  color: var(--muted);
-  background: var(--bg);
-  border-right: 1px solid var(--border);
-  overflow: hidden;
-  white-space: pre;
-  user-select: none;
-  opacity: 0.8;
-}
-
-.code {
   position: relative;
-  flex: 1;
-  min-width: 0;
+  min-height: 0;
 }
 
-.backdrop, #source {
+/* ---- editor (after codemirror.css) ---- */
+
+.CodeMirror {
   position: absolute;
   inset: 0;
-  margin: 0;
-  padding: 10px 14px;
-  font: inherit;
-  white-space: pre;
-  tab-size: 2;
-  overflow: auto;
-  border: none;
-}
-
-.backdrop {
-  color: transparent;
-  overflow: hidden;
-  pointer-events: none;
-  /* room to follow the scrolling of the textarea (scroll bars) */
-  padding-bottom: 80px;
-  padding-right: 80px;
-}
-
-#source {
-  resize: none;
-  background: transparent;
+  height: auto;
+  font: 13.5px/var(--line) var(--code-font);
+  background: none;
   color: var(--fg);
-  caret-color: var(--fg);
-  outline: none;
 }
 
-.backdrop .done { background: var(--done); }
-.backdrop .pending { background: var(--pending); }
-.backdrop .error {
-  background: var(--error-bg);
+.CodeMirror-lines { padding: 10px 0 60px; }
+.CodeMirror pre.CodeMirror-line, .CodeMirror pre.CodeMirror-line-like { padding: 0 14px; }
+.CodeMirror-gutters { background: var(--bg); border-right: 1px solid var(--border); }
+.CodeMirror-linenumber { min-width: 28px; padding: 0 8px; color: var(--muted); }
+.CodeMirror-cursor { border-left: 1.5px solid var(--fg); }
+.CodeMirror-selected, .CodeMirror-focused .CodeMirror-selected { background: var(--selection); }
+.CodeMirror-line::selection, .CodeMirror-line > span::selection,
+.CodeMirror-line > span > span::selection { background: var(--selection); }
+.CodeMirror-scrollbar-filler, .CodeMirror-gutter-filler { background: none; }
+
+.cm-s-default .cm-keyword { color: var(--tok-keyword); }
+.cm-s-default .cm-builtin { color: var(--tok-tactic); }
+.cm-s-default .cm-def { color: var(--tok-def); }
+.cm-s-default .cm-type { color: var(--tok-type); }
+.cm-s-default .cm-number { color: var(--tok-number); }
+.cm-s-default .cm-string { color: var(--tok-string); }
+.cm-s-default .cm-comment { color: var(--tok-comment); }
+.cm-s-default .cm-variable-2, .cm-s-default .cm-meta,
+.cm-s-default .cm-attribute { color: var(--tok-meta); }
+.cm-s-default .cm-qualifier, .cm-s-default .cm-bracket { color: var(--muted); }
+
+/* the marks are translucent: the selection is drawn under the text */
+.CodeMirror .done, .CodeMirror .pending, .CodeMirror .error { padding: 2px 0; }
+.CodeMirror .done { background: var(--done); }
+.CodeMirror .pending { background: var(--pending); }
+.CodeMirror .error {
+  background: color-mix(in srgb, var(--error) 18%, transparent);
   text-decoration: wavy underline var(--error);
   text-decoration-skip-ink: none;
   text-underline-offset: 3px;
-  color: transparent;
 }
 
 .statusbar {

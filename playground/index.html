@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rocq in the browser — a MoonBit port of the Rocq prover</title>
   <meta name="description" content="The Rocq prover, ported from OCaml to MoonBit and compiled to WebAssembly and JavaScript, running entirely in your browser.">
+  <link rel="stylesheet" href="codemirror.css">
   <link rel="stylesheet" href="style.css">
+  <link rel="modulepreload" href="codemirror.js">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23264d73'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='serif'%3E%E2%8A%A2%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -36,15 +38,7 @@
 
   <main class="workspace">
     <section class="editor-pane" aria-label="Script">
-      <div class="editor" id="editor">
-        <div class="gutter" id="gutter" aria-hidden="true"></div>
-        <div class="code">
-          <pre class="backdrop" id="backdrop" aria-hidden="true"></pre>
-          <textarea id="source" spellcheck="false" autocapitalize="off"
-            autocomplete="off" autocorrect="off" wrap="off"
-            aria-label="Rocq script"></textarea>
-        </div>
-      </div>
+      <div class="editor" id="editor"></div>
       <div class="statusbar">
         <span id="status" class="status loading"><span class="spinner" aria-hidden="true"></span><span id="status-text">Loading Rocq…</span></span>
         <span id="position" class="position"></span>
@@ -137,6 +131,10 @@
         and distributed under the GNU LGPL 2.1; this port is distributed
         under the same license. This is an independent project, not
         affiliated with or endorsed by the Rocq team.
+      </p>
+      <p>
+        The editor is <a href="https://github.com/bobzhang/codemirror.mbt">a
+        MoonBit port of CodeMirror 5</a> (MIT license).
       </p>
       <p>
         Source code and porting notes:

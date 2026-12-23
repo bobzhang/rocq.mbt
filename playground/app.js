@@ -1,14 +1,13 @@
-// The playground page: an editor (a textarea over a highlighted backdrop),
+// The playground page: an editor (codemirror.js, see PORTING.md),
 // the goals and messages panels, and the toolbar; Rocq runs in a web
 // worker (worker.js). The worker is the authority on the executed part of
 // the document: each of its replies carries the list of executed
 // sentences.
+import * as cm from "./codemirror.js";
 import { EXAMPLES } from "./examples.js";
 
 const $ = (id) => document.getElementById(id);
-const src = $("source");
-const backdrop = $("backdrop");
-const gutter = $("gutter");
+const editor = cm.create($("editor"), "", "rocq", "Rocq script");
 const goalsEl = $("goals");
 const messagesEl = $("messages");
 const statusEl = $("status");
@@ -35,7 +34,6 @@ let busySince = 0;
 let sentences = [];
 let errorRange = null;
 let pendingRange = null;
-let lastText = "";
 let currentExample = null;
 let stopTimer = 0;
 
@@ -111,7 +109,7 @@ function onStep(msg) {
     addMessage({ level: "error", text: step.error.message, loc: step.error.loc }, step.sentence);
     const line = errorRange ? lineOf(errorRange.start) : null;
     setStatus("error", line ? `Error at line ${line}` : "Error");
-    if (errorRange) revealOffset(errorRange.start);
+    if (errorRange) cm.reveal(editor, errorRange.start);
   } else {
     for (const m of step.messages) addMessage(m, step.sentence);
   }
@@ -144,7 +142,7 @@ function send(type, extra = {}) {
   setStatus("busy", "Running…");
   clearTimeout(stopTimer);
   stopTimer = setTimeout(() => pending && showStop(true), 700);
-  worker.postMessage({ type, text: src.value, ...extra });
+  worker.postMessage({ type, text, ...extra });
   updateButtons();
   render();
 }
@@ -156,13 +154,13 @@ const commands = {
   back: () => send("back"),
   reset: () => send("reset"),
   cursor: () => {
-    const offset = src.selectionStart;
+    const offset = cm.cursor(editor);
     if (offset > executedEnd()) pendingRange = { start: executedEnd(), end: offset };
     send("runTo", { offset });
   },
   end: () => {
-    pendingRange = { start: executedEnd(), end: src.value.length };
-    send("runTo", { offset: src.value.length });
+    pendingRange = { start: executedEnd(), end: text.length };
+    send("runTo", { offset: text.length });
   },
 };
 
@@ -269,92 +267,55 @@ function addFile(f) {
 
 // ---------------------------------------------------------------- editor
 
-const escapeHtml = (s) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** The text of the editor. */
+let text = "";
+/** Whether the text is being replaced by an example. */
+let loading = false;
 
-function lineOf(offset) {
-  let n = 1;
-  const text = src.value;
-  for (let i = 0; i < offset && i < text.length; i++) if (text.charCodeAt(i) === 10) n++;
-  return n;
-}
+/** The line of an offset of the text, from 1. */
+const lineOf = (offset) => cm.line_of(editor, offset) + 1;
 
-let gutterLines = 0;
+// Marks in the text. Each executed sentence has its own, from the end of the
+// one before, so that a step only adds one, however long the script is.
+let doneMarks = [];
+let otherMarks = [];
 
 function render() {
-  const text = src.value;
-  const len = text.length;
-  const marks = [];
-  const end = Math.min(executedEnd(), len);
-  if (end > 0) marks.push({ start: 0, end, cls: "done" });
-  if (pendingRange && pending) {
-    marks.push({ start: Math.max(end, pendingRange.start), end: Math.min(pendingRange.end, len), cls: "pending" });
-  }
-  if (errorRange) marks.push({ start: errorRange.start, end: Math.min(errorRange.end, len), cls: "error" });
-  const points = new Set([0, len]);
-  for (const m of marks) {
-    if (m.start < m.end) {
-      points.add(Math.max(0, m.start));
-      points.add(Math.min(len, m.end));
+  cm.operation(editor, () => {
+    const len = text.length;
+    let same = 0;
+    while (same < doneMarks.length && same < sentences.length && doneMarks[same].end === sentences[same].end) same++;
+    for (const m of doneMarks.splice(same)) cm.clear_mark(m.mark);
+    for (let i = same; i < sentences.length; i++) {
+      const start = i ? sentences[i - 1].end : 0;
+      const { end } = sentences[i];
+      doneMarks.push({ end, mark: cm.mark(editor, start, end, "done") });
     }
-  }
-  const sorted = [...points].sort((a, b) => a - b);
-  let html = "";
-  for (let i = 0; i + 1 < sorted.length; i++) {
-    const a = sorted[i];
-    const b = sorted[i + 1];
-    const seg = escapeHtml(text.slice(a, b));
-    const inside = (cls) => marks.some((m) => m.cls === cls && m.start <= a && b <= m.end);
-    const cls = inside("error") ? "error" : inside("pending") ? "pending" : inside("done") ? "done" : "";
-    html += cls ? `<span class="${cls}">${seg}</span>` : seg;
-  }
-  backdrop.innerHTML = html + "\n\n";
-  const lines = text.split("\n").length;
-  if (lines !== gutterLines) {
-    gutterLines = lines;
-    let g = "";
-    for (let i = 1; i <= lines; i++) g += i + "\n";
-    gutter.textContent = g + "\n\n";
-  }
-  syncScroll();
-}
-
-function syncScroll() {
-  backdrop.scrollTop = src.scrollTop;
-  backdrop.scrollLeft = src.scrollLeft;
-  gutter.scrollTop = src.scrollTop;
+    for (const m of otherMarks) cm.clear_mark(m);
+    otherMarks = [];
+    const add = (start, end, cls) => {
+      if (start < end) otherMarks.push(cm.mark(editor, start, end, cls));
+    };
+    if (pendingRange && pending) {
+      add(Math.max(executedEnd(), pendingRange.start), Math.min(pendingRange.end, len), "pending");
+    }
+    if (errorRange) add(errorRange.start, Math.min(errorRange.end, len), "error");
+  });
 }
 
 function selectRange(start, end) {
-  src.focus();
-  src.setSelectionRange(start, end);
-  revealOffset(start);
-}
-
-function revealOffset(offset) {
-  const line = lineOf(offset);
-  const lh = parseFloat(getComputedStyle(src).lineHeight) || 21;
-  const y = (line - 1) * lh;
-  if (y < src.scrollTop || y > src.scrollTop + src.clientHeight - 2 * lh) {
-    src.scrollTop = Math.max(0, y - src.clientHeight / 3);
-  }
-  syncScroll();
+  cm.select(editor, start, end);
 }
 
 function updatePosition() {
-  const pos = src.selectionStart;
-  const before = src.value.slice(0, pos);
-  const line = before.split("\n").length;
-  const col = pos - before.lastIndexOf("\n");
-  positionEl.textContent = `Ln ${line}, Col ${col}`;
+  const pos = cm.cursor(editor);
+  positionEl.textContent = `Ln ${lineOf(pos)}, Col ${cm.column_of(editor, pos) + 1}`;
 }
 
-src.addEventListener("input", () => {
-  const text = src.value;
-  let i = 0;
-  const n = Math.min(text.length, lastText.length);
-  while (i < n && text.charCodeAt(i) === lastText.charCodeAt(i)) i++;
-  lastText = text;
+// `i` is the offset of the first change: the text before it is the same.
+cm.on_change(editor, (i) => {
+  text = cm.get_value(editor);
+  if (loading) return;
   if (errorRange && i <= errorRange.end) errorRange = null;
   if (i < executedEnd()) {
     // an edit in the executed part: go back to before it
@@ -369,20 +330,7 @@ src.addEventListener("input", () => {
   save();
 });
 
-src.addEventListener("scroll", syncScroll);
-src.addEventListener("keyup", updatePosition);
-src.addEventListener("click", updatePosition);
-src.addEventListener("select", updatePosition);
-
-src.addEventListener("keydown", (e) => {
-  if (e.key === "Tab" && !e.altKey && !e.ctrlKey && !e.metaKey) {
-    e.preventDefault();
-    if (!document.execCommand || !document.execCommand("insertText", false, "  ")) {
-      src.setRangeText("  ", src.selectionStart, src.selectionEnd, "end");
-      src.dispatchEvent(new Event("input"));
-    }
-  }
-});
+cm.on_cursor(editor, updatePosition);
 
 document.addEventListener("keydown", (e) => {
   let cmd = null;
@@ -417,16 +365,15 @@ for (const ex of EXAMPLES) {
   examplesEl.append(o);
 }
 
-function loadExample(id, text) {
+function loadExample(id, saved) {
   const ex = EXAMPLES.find((e) => e.id === id) || EXAMPLES[0];
   currentExample = ex;
   examplesEl.value = ex.id;
-  src.value = text ?? ex.code;
-  lastText = src.value;
+  loading = true;
+  cm.set_value(editor, saved ?? ex.code);
+  loading = false;
   errorRange = null;
   pendingRange = null;
-  src.scrollTop = 0;
-  src.setSelectionRange(0, 0);
   if (ready && sentences.length) {
     sentences = [];
     pending++;
@@ -441,7 +388,7 @@ function loadExample(id, text) {
 
 /** Load example `id` (after a confirmation if the script was edited). */
 function chooseExample(id) {
-  const modified = currentExample && src.value !== currentExample.code;
+  const modified = currentExample && text !== currentExample.code;
   if (modified && !confirm("Replace your changes with the example?")) return false;
   history.replaceState(null, "", "#" + id);
   loadExample(id);
@@ -506,7 +453,7 @@ function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ id: currentExample.id, text: src.value }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ id: currentExample.id, text }));
     } catch (_) {
       // storage unavailable
     }
