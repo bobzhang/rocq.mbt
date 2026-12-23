@@ -236,6 +236,20 @@ pub fn get_current_opaque(
 }
 
 ///|
+/// Compute the proof [i] of the current library if it is pending, so that
+/// its body can be read in the kernel's record (see [write_opaque]).
+/// Nothing if [NotFound] is raised (see the header).
+fn opq_compute_current(i : @kernel.OpaqueHandle) -> Unit raise {
+  if opq_state.val.get(i) is Some(OpaqueCertif(cert)) {
+    let c = cert.force() catch {
+      e if @lib.Loc::strip(e) is @library.NotFound => return
+      e => raise e
+    }
+    @kernel.write_opaque(c, @library.Global::safe_env())
+  }
+}
+
+///|
 pub fn get_current_constraints(
   i : @kernel.OpaqueHandle,
 ) -> @kernel.ContextSet? raise {

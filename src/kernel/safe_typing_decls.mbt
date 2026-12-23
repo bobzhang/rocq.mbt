@@ -972,10 +972,28 @@ pub fn fill_opaque(
   }
   // TODO (upstream): Drop the the monomorphic constraints, they should
   // really be internal but the higher levels use them haphazardly.
-  let (senv, private_univs) = match cert.opq_univs {
-    PrivateMonomorphic(ctx) =>
-      (push_context_set(strict=true, ctx, senv), empty_private_univs())
-    PrivatePolymorphic(ctx) => (senv, (ctx.levels, ctx.constraints))
+  let senv = match cert.opq_univs {
+    PrivateMonomorphic(ctx) => push_context_set(strict=true, ctx, senv)
+    PrivatePolymorphic(_) => senv
+  }
+  write_opaque(cert, senv)
+  // Mark the hole as filled
+  { ..senv, future_cst: senv.future_cst.remove(i), }
+}
+
+///|
+/// Not in upstream, whose opaque proofs are read in the table of Opaques:
+/// make the body of a checked proof readable in the records of its constant,
+/// without filling the hole of the environment ([fill_opaque] will write the
+/// same body).
+pub fn write_opaque(
+  cert : OpaqueCertificate,
+  senv : SafeEnvironment,
+) -> Unit raise {
+  let i = cert.opq_handle
+  let private_univs = match cert.opq_univs {
+    PrivateMonomorphic(_) => empty_private_univs()
+    PrivatePolymorphic(ctx) => (ctx.levels, ctx.constraints)
   }
   match senv.opaquetab.opaque_entries.get(i) {
     None => abort("fill_opaque: handle not in the opaque table")
@@ -990,8 +1008,6 @@ pub fn fill_opaque(
       }
     }
   }
-  // Mark the hole as filled
-  { ..senv, future_cst: senv.future_cst.remove(i), }
 }
 
 ///|

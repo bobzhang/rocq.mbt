@@ -103,6 +103,26 @@ pub fn Feedback::set_id_for_feedback(
 }
 
 ///|
+/// Not in upstream: run [f], then restore what [set_id_for_feedback] had set
+/// before it.
+pub fn[A] Feedback::protect_id(f : () -> A raise) -> A raise {
+  let (doc_id, span_id, route) = (
+    feedback_doc_id.val,
+    feedback_span_id.val,
+    feedback_route.val,
+  )
+  let restore = () => Feedback::set_id_for_feedback(doc_id, span_id, route~)
+  let res = f() catch {
+    e => {
+      restore()
+      raise e
+    }
+  }
+  restore()
+  res
+}
+
+///|
 /// If true (the default), a message is printed when feedback is produced
 /// while no feeder is registered.
 pub let warn_no_listeners : Ref[Bool] = Ref(true)

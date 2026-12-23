@@ -567,15 +567,16 @@ pub fn Global::mind_of_kn(kn : @kernel.KerName) -> @kernel.MutInd {
 ///|
 /// Global.indirect_accessor: how to read the body of an opaque proof.
 pub(all) struct IndirectAccessor {
-  /// (raises the user error of a corrupted table of opaque proofs)
+  /// (raises the user error of a corrupted table of opaque proofs, and the
+  /// errors of a pending proof)
   access_proof : (@kernel.OpaqueProof) -> (
     @kernel.Constr,
     @kernel.DelayedUniverses,
-  )? raise @lib.UserError
+  )? raise
   /// Whether the kernel did not type this opaque proof when it was
   /// declared, because of the [Skip Qed Typecheck] flag; [false] if the
   /// proof cannot be read.
-  access_unchecked : (@kernel.OpaqueProof) -> Bool raise @lib.UserError
+  access_unchecked : (@kernel.OpaqueProof) -> Bool raise
 }
 
 ///|
@@ -583,7 +584,7 @@ pub(all) struct IndirectAccessor {
 pub fn Global::force_proof(
   access : IndirectAccessor,
   o : @kernel.OpaqueProof,
-) -> (@kernel.Constr, @kernel.DelayedUniverses) raise @lib.UserError {
+) -> (@kernel.Constr, @kernel.DelayedUniverses) raise {
   match (access.access_proof)(o) {
     None => @lib.user_err(@lib.str("Cannot access opaque delayed proof"))
     Some(cu) => cu
@@ -598,7 +599,7 @@ pub fn Global::force_proof(
 pub fn Global::body_of_constant_body(
   access : IndirectAccessor,
   cb : @kernel.ConstantBody,
-) -> (@kernel.Constr, @kernel.DelayedUniverses, @kernel.AbstractContext)? raise @lib.UserError {
+) -> (@kernel.Constr, @kernel.DelayedUniverses, @kernel.AbstractContext)? raise {
   match cb.const_body {
     Undef(_) | Primitive(_) | Symbol(_) => None
     Def(c) => {
@@ -620,7 +621,7 @@ pub fn Global::body_of_constant_body(
 pub fn Global::body_of_constant(
   access : IndirectAccessor,
   cst : @kernel.Constant,
-) -> (@kernel.Constr, @kernel.DelayedUniverses, @kernel.AbstractContext)? raise @lib.UserError {
+) -> (@kernel.Constr, @kernel.DelayedUniverses, @kernel.AbstractContext)? raise {
   Global::body_of_constant_body(access, Global::lookup_constant(cst))
 }
 

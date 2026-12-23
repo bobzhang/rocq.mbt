@@ -136,7 +136,8 @@ let proof_worker_uid : Ref[Int32] = Ref(0)
 /// environment that has the opaque constant (with 0 workers, upstream leaves
 /// the state of the proof: "Missing opaque with identifier 0" when it uses
 /// [abstract]); the universes that the proof generates have the name of a
-/// worker; and nothing is written in the .glob file.
+/// worker; the feedback goes on with the command that needs the proof; and
+/// nothing is written in the .glob file.
 fn proof_as_worker(
   f : () -> @vernac.ClosedProofOutput? raise,
 ) -> @vernac.ClosedProofOutput? raise {
@@ -150,7 +151,7 @@ fn proof_as_worker(
     @interp.pop_output()
     @lib.async_proofs_worker_id.val = id
   }
-  let res = State::purify(_ => f(), ()) catch {
+  let res = @lib.Feedback::protect_id(() => State::purify(_ => f(), ())) catch {
     e => {
       restore()
       raise e

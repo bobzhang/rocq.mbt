@@ -442,8 +442,8 @@ fn lib_access_table(dp : @kernel.DirPath) -> OpaqueDisk? raise @lib.UserError {
 /// ([dp] is the current library), or of the opaque table of the loaded
 /// library [dp] (the proof, its private universes, and whether it was
 /// unchecked). A proof of the current library that is not computed yet has
-/// no entry (upstream forces it). A handle outside the table of a loaded
-/// library (a malformed file) is reported as a corrupted table.
+/// no entry (see [lib_compute_opaque]). A handle outside the table of a
+/// loaded library (a malformed file) is reported as a corrupted table.
 fn lib_find_opaque_at(
   dp : @kernel.DirPath,
   i : Int32,
@@ -486,6 +486,17 @@ fn lib_find_opaque_entry(
 }
 
 ///|
+/// Upstream's [find_opaque] forces the proofs of the current library that
+/// are not computed yet ([-async-proofs on]).
+fn lib_compute_opaque(o : @kernel.OpaqueProof) -> Unit raise {
+  if !o.has_body() &&
+    o.handle is Some((dp, i)) &&
+    dp == @library.Global::current_dirpath() {
+    opq_compute_current(i)
+  }
+}
+
+///|
 /// The body of a proof: [Opaqueproof.force_proof] with the entries of the
 /// opaque tables (upstream's [access_opaque_table] fetching [dp], [i]).
 fn lib_proof_body(
@@ -506,7 +517,8 @@ fn lib_proof_body(
 /// [access_opaque_table]
 fn lib_access_opaque_table(
   o : @kernel.OpaqueProof,
-) -> (@kernel.Constr, @kernel.DelayedUniverses)? raise @lib.UserError {
+) -> (@kernel.Constr, @kernel.DelayedUniverses)? raise {
+  lib_compute_opaque(o)
   match lib_proof_body(o) {
     None => None
     Some(c) => {
@@ -532,9 +544,8 @@ fn lib_access_opaque_table(
 
 ///|
 /// [access_opaque_unchecked]
-fn lib_access_opaque_unchecked(
-  o : @kernel.OpaqueProof,
-) -> Bool raise @lib.UserError {
+fn lib_access_opaque_unchecked(o : @kernel.OpaqueProof) -> Bool raise {
+  lib_compute_opaque(o)
   if !o.has_body() {
     return false
   }
