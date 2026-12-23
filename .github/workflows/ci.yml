@@ -124,3 +124,6 @@ jobs:
 
       - name: Corelib/Init
         run: sh scripts/corelib_init.sh .repos/rocq "$RUNNER_TEMP/corelib"
+
+      - name: Upstream test-suite files that once failed
+        run: sh scripts/testsuite_regressions.sh "$RUNNER_TEMP/corelib"

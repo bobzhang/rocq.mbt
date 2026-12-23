@@ -28,7 +28,7 @@ fn weaker_noccur_between(
   x : Int32,
   nvars : Int32,
   t : Constr,
-) -> Constr? {
+) -> Constr? raise {
   if noccur_between(x, nvars, t) {
     Some(t)
   } else {
@@ -172,7 +172,7 @@ fn check_correct_par(
   paramdecls : RelContext,
   ind_index : Int32,
   args : Array[Constr],
-) -> Unit raise IllFormedInd {
+) -> Unit raise {
   let { env, n, ntypes, .. } = ienv
   let nparams = paramdecls.nhyps()
   if args.length() < nparams {
@@ -215,7 +215,7 @@ fn compute_rec_par(
   paramsctxt : RelContext,
   nmr : Int32,
   largs : Array[Constr],
-) -> Int32 {
+) -> Int32 raise {
   if nmr == 0 {
     return 0
   }
@@ -281,7 +281,7 @@ fn indtypes_ienv_push_inductive(
   u : Instance,
   lrecparams : Array[Constr],
   finite : RecursivityKind,
-) -> PosEnv {
+) -> PosEnv raise {
   let isrec = is_recursive(finite)
   // Only non-mutual inductive types are allowed for nesting
   guard ind.idx == 0 else { abort("ienv_push_inductive: mutual nesting") }
@@ -311,7 +311,7 @@ fn indtypes_ienv_decompose_prod(
   ienv : PosEnv,
   n : Int32,
   c : Constr,
-) -> (PosEnv, Constr) {
+) -> (PosEnv, Constr) raise {
   let mut ienv = ienv
   let mut n = n
   let mut c = c

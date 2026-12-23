@@ -101,11 +101,11 @@ impl Compare for ConstrKey with fn compare(a, b) {
 /// [Constr.t Lazy.t]
 priv struct FormulaLazy {
   mut value : @kernel.Constr?
-  compute : () -> @kernel.Constr
+  compute : () -> @kernel.Constr raise
 }
 
 ///|
-fn FormulaLazy::force(self : FormulaLazy) -> @kernel.Constr {
+fn FormulaLazy::force(self : FormulaLazy) -> @kernel.Constr raise {
   match self.value {
     Some(c) => c
     None => {
@@ -142,7 +142,7 @@ fn FormulaEnv::add(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> (FormulaEnv, Int32) {
+) -> (FormulaEnv, Int32) raise {
   let raw = @engine.to_constr(abort_on_undefined_evars=false, sigma, c)
   match e.repr.get(ConstrKey(raw)) {
     Some(i) => (e, i)
@@ -168,7 +168,7 @@ fn FormulaEnv::add(
 
 ///|
 /// [Env.find id e]
-fn FormulaEnv::find(e : FormulaEnv, id : Int32) -> @kernel.Constr {
+fn FormulaEnv::find(e : FormulaEnv, id : Int32) -> @kernel.Constr raise {
   match e.data.get(id) {
     Some(l) => @engine.of_constr(l.force())
     None => abort("Not_found: Formula.Env.find") // uids come from [add]
@@ -187,7 +187,7 @@ struct Atom {
 
 ///|
 /// [repr_atom state a]
-pub fn repr_atom(state : FormulaEnv, a : Atom) -> @kernel.Constr {
+pub fn repr_atom(state : FormulaEnv, a : Atom) -> @kernel.Constr raise {
   state.find(a.atom)
 }
 
@@ -270,7 +270,7 @@ fn formula_special_whd(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   @pretyping.clos_whd_flags(flags.reds, env, sigma, t)
 }
 
@@ -299,7 +299,7 @@ fn formula_fresh_atom(
   sigma : @engine.EvarMap,
   metas : @list.List[Int32],
   atm : @kernel.Constr,
-) -> Atom {
+) -> Atom raise {
   let (vars, atm) = if metas.is_empty() {
     (@sorted_set.SortedSet::empty(), atm)
   } else {

@@ -33,10 +33,6 @@
 // * The [whd_*] reduction functions take [metas?] last (OCaml: first).
 // * The [?metas] parameter of [whd_const] / [whd_delta] etc. is kept where
 //   OCaml exposes it.
-// * [clos_norm_flags] / [clos_whd_flags] do not convert closure-machine
-//   anomalies into the "Tried to normalize ill-typed term" user error: the
-//   kernel closure machine reports invariant violations with (uncatchable)
-//   [abort].
 
 ///|
 /// [Elimconst]
@@ -1644,6 +1640,7 @@ pub fn whd_state_gen(
     (c0, stack)
   }
   while true {
+    @lib.Control::check_for_interrupt()
     debug_rakam_state(env, sigma, x, stack)
     let c0 = @engine.kind(sigma, x)
     match c0 {
@@ -1882,6 +1879,7 @@ pub fn local_whd_state_gen(
   let mut x = s.0
   let mut stack = s.1
   while true {
+    @lib.Control::check_for_interrupt()
     let c0 = @engine.kind(sigma, x)
     match c0 {
       LetIn(_, b, _, c) if flags.set(@kernel.fZETA) => {
@@ -2493,19 +2491,34 @@ pub fn nf_evar(sigma : @engine.EvarMap, c : @kernel.Constr) -> @kernel.Constr {
 }
 
 ///|
+/// The anomalies of the reduction of an ill-typed term are user errors.
+fn[T] ill_typed_term(e : Error) -> T raise {
+  if @lib.CErrors::is_sync_anomaly(e) {
+    @lib.user_err(
+      loc?=@lib.Loc::get_loc(e),
+      @lib.str("Tried to normalize ill-typed term"),
+    )
+  } else {
+    raise e
+  }
+}
+
+///|
 /// [clos_norm_flags flgs env sigma t]
 pub fn clos_norm_flags(
   flgs : @kernel.Reds,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   @kernel.norm_term(
     @engine.create_clos_infos(env, sigma, flgs),
     @kernel.create_tab(),
     { subs: @kernel.subs_id(0), univs: @kernel.empty_instance, },
     t,
-  )
+  ) catch {
+    e => ill_typed_term(e)
+  }
 }
 
 ///|
@@ -2515,12 +2528,14 @@ pub fn clos_whd_flags(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   @kernel.whd_val(
     @engine.create_clos_infos(env, sigma, flgs),
     @kernel.create_tab(),
     @kernel.inject(t),
-  )
+  ) catch {
+    e => ill_typed_term(e)
+  }
 }
 
 ///|
@@ -2529,7 +2544,7 @@ pub fn nf_beta(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   clos_norm_flags(@kernel.red_beta, env, sigma, t)
 }
 
@@ -2539,7 +2554,7 @@ pub fn nf_betaiota(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   clos_norm_flags(@kernel.red_betaiota, env, sigma, t)
 }
 
@@ -2549,7 +2564,7 @@ pub fn nf_betaiotazeta(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   clos_norm_flags(@kernel.red_betaiotazeta, env, sigma, t)
 }
 
@@ -2559,7 +2574,7 @@ pub fn nf_zeta(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   clos_norm_flags(@kernel.red_zeta, env, sigma, t)
 }
 
@@ -2569,6 +2584,6 @@ pub fn nf_all(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   clos_norm_flags(@kernel.red_all, env, sigma, t)
 }

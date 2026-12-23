@@ -296,7 +296,7 @@ fn special_whd(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   @pretyping.clos_whd_flags(@kernel.red_all, env, sigma, c)
 }
 
@@ -306,7 +306,7 @@ fn special_nf(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   @pretyping.clos_norm_flags(@kernel.red_betaiotazeta, env, sigma, c)
 }
 

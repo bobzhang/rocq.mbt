@@ -120,7 +120,7 @@ fn ntn_compute_telescope(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   typ : @kernel.Constr,
-) -> @list.List[(@kernel.BinderAnnot, @kernel.Constr)] {
+) -> @list.List[(@kernel.BinderAnnot, @kernel.Constr)] raise {
   let infos = @engine.create_clos_infos(env, sigma, @kernel.red_betaiotazeta)
   let tab = @kernel.create_tab()
   let mut typ = @kernel.inject(typ)

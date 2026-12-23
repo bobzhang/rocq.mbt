@@ -76,7 +76,7 @@ fn get_type_from_constraints(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @kernel.Constr? {
+) -> @kernel.Constr? raise {
   if @engine.is_evar(sigma, @engine.decompose_app_e(sigma, t).0) {
     let (_, pbs) = sigma.extract_all_conv_pbs()
     for pb in pbs {

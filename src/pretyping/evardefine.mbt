@@ -25,7 +25,7 @@ pub fn env_nf_evar(sigma : @engine.EvarMap, env : @kernel.Env) -> @kernel.Env {
 pub fn env_nf_betaiotaevar(
   sigma : @engine.EvarMap,
   env : @kernel.Env,
-) -> @kernel.Env {
+) -> @kernel.Env raise {
   @engine.process_rel_context(
     (d, env) => env.push_rel(d.map(c => nf_betaiota(env, sigma, c))),
     env,

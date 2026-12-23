@@ -232,7 +232,7 @@ pub fn find_rectype(
   env : Env,
   c : Constr,
   evars? : EvarHandler,
-) -> ((Inductive, Instance), Array[Constr])? {
+) -> ((Inductive, Instance), Array[Constr])? raise {
   let (t, l) = decompose_app(env.whd_all(evars?, c))
   match t {
     Ind(ind, u) => Some(((ind, u), l))
@@ -246,7 +246,7 @@ pub fn find_inductive(
   env : Env,
   c : Constr,
   evars? : EvarHandler,
-) -> ((Inductive, Instance), Array[Constr])? {
+) -> ((Inductive, Instance), Array[Constr])? raise {
   let (t, l) = decompose_app(env.whd_all(evars?, c))
   match t {
     Ind(ind, u) if lookup_mind_specif(env, ind).0.mind_finite != CoFinite =>
@@ -261,7 +261,7 @@ pub fn find_coinductive(
   env : Env,
   c : Constr,
   evars? : EvarHandler,
-) -> ((Inductive, Instance), Array[Constr])? {
+) -> ((Inductive, Instance), Array[Constr])? raise {
   let (t, l) = decompose_app(env.whd_all(evars?, c))
   match t {
     Ind(ind, u) if lookup_mind_specif(env, ind).0.mind_finite == CoFinite =>
@@ -343,7 +343,7 @@ fn split_struct_arg(
   env : Env,
   recindx : Int32,
   c : Constr,
-) -> (RelContext, Constr)? {
+) -> (RelContext, Constr)? raise {
   let mut env = env
   let mut n = recindx + 1
   let mut ctx = empty_rel_context
@@ -1736,7 +1736,7 @@ fn ienv_push_inductive(
   mind : MutInd,
   u : Instance,
   lpar : Array[Constr],
-) -> IEnv {
+) -> IEnv raise {
   let mib = ienv.env.lookup_mind(mind)
   let ntypes = mind_ntypes(mib)
   let mut env = ienv.env
@@ -1767,7 +1767,7 @@ fn ienv_decompose_prod(
   ienv : IEnv,
   n : Int32,
   c : Constr,
-) -> (IEnv, Constr) {
+) -> (IEnv, Constr) raise {
   let mut ienv = ienv
   let mut n = n
   let mut c = c
@@ -2201,7 +2201,7 @@ fn check_inductive_codomain(
   evars : EvarHandler?,
   env : Env,
   p : Constr,
-) -> Bool {
+) -> Bool raise {
   let (absctx, ar) = env.whd_decompose_lambda_decls(evars?, p)
   let env = env.push_rel_context(absctx)
   let (arctx, s) = env.whd_decompose_prod_decls(evars?, ar)
@@ -2551,12 +2551,11 @@ fn illegal_rec_call(
             let mut lt : @list.List[Int32] = @list.List([])
             let mut i = 1
             for sbt in genv {
-              // Kept as [abort]: the [le_lt_vars] closure stored in the
-              // public [RecursionOnIllegalTerm] error cannot raise (OCaml
-              // would re-raise the subterm computation's exception here).
-              let spec = sbt.force() catch {
-                e => abort("illegal_rec_call: \{e}")
-              }
+              // The [le_lt_vars] closure stored in the public
+              // [RecursionOnIllegalTerm] error cannot raise: a variable
+              // whose computation fails (or is interrupted) is left out of
+              // the message (OCaml would re-raise the exception here).
+              let spec = sbt.force() catch { _ => NotSubterm }
               match spec {
                 Subterm(Strict, _, _) | DeadCode => lt = lt.prepend(i)
                 Subterm(Large, _, _) => le = le.prepend(i)
@@ -2680,7 +2679,7 @@ fn find_uniform_parameters(
   recindx : Array[Int32],
   nargs : Int32,
   bodies : Array[Constr],
-) -> Int32 raise TypeError {
+) -> Int32 raise {
   let nbodies = bodies.length()
   // Ensure that the structural argument is not uniform, so that it stays in
   // [non_absorbed_stack]
@@ -2820,7 +2819,7 @@ fn reduce_and_contract_cofix(
   evars : EvarHandler?,
   env : Env,
   c : Constr,
-) -> (Constr, Array[Constr]) {
+) -> (Constr, Array[Constr]) raise {
   let mut c = c
   while true {
     let c1 = env.whd_all(evars?, c)

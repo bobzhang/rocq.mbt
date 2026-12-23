@@ -188,7 +188,7 @@ fn btdn_t_lookup(
   c : @kernel.Constr,
   approximate~ : (@tactics.BtermdnCache, @tactics.BtermdnSyntactic)? = None,
   st~ : @kernel.TransparentState? = None,
-) -> Array[Int32] {
+) -> Array[Int32] raise {
   dn.lookup(approximate~, env, sigma, st, c).to_array()
 }
 

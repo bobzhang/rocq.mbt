@@ -303,7 +303,7 @@ fn infer_fterm(
   v : Variances,
   hd : FConstr,
   stk : Stack,
-) -> Variances raise InferCumulError {
+) -> Variances raise {
   let (hd, stk) = whd_stack(infos.clos, infos.tab, hd, stk)
   let env = infos.clos.env()
   match hd.term {
@@ -436,7 +436,7 @@ fn infer_stack(
   infos : CumulInfos,
   v : Variances,
   stk : Stack,
-) -> Variances raise InferCumulError {
+) -> Variances raise {
   let mut v = v
   for z in stk {
     match z {
@@ -470,7 +470,7 @@ fn infer_vect(
   infos : CumulInfos,
   v : Variances,
   a : Array[FConstr],
-) -> Variances raise InferCumulError {
+) -> Variances raise {
   let mut v = v
   for c in a {
     v = infer_fterm(CONV, infos, v, c, empty_stack)
@@ -485,7 +485,7 @@ fn infer_term(
   env : Env,
   v : Variances,
   c : Constr,
-) -> Variances raise InferCumulError {
+) -> Variances raise {
   let reds = red_betaiotazeta.add_transparent(transparent_state_full)
   let infos = { clos: create_clos_infos(reds, env), tab: create_tab(), inds, }
   infer_fterm(cv_pb, infos, v, inject(c), empty_stack)
@@ -498,7 +498,7 @@ fn infer_arity_constructor(
   env : Env,
   v : Variances,
   arcn : Constr,
-) -> Variances raise InferCumulError {
+) -> Variances raise {
   let (typs, codom) = env.whd_decompose_prod_decls(arcn)
   let mut env = env
   let mut v = v
@@ -539,7 +539,7 @@ fn infer_inductive_core(
   arities : Array[Constr],
   ctors : Array[Array[Constr]],
   univs : Array[(Level, Variance?)],
-) -> Array[Variance] raise InferCumulError {
+) -> Array[Variance] raise {
   let mut v = variances_start(univs)
   for arity in arities {
     v = infer_arity_constructor((0, 0), true, env_params, v, arity)
@@ -569,11 +569,12 @@ pub fn infer_inductive(
   arities~ : Array[Constr],
   ctors~ : Array[Array[Constr]],
   univs : Array[(Level, Variance?)],
-) -> Array[Variance] raise TypeError {
+) -> Array[Variance] raise {
   infer_inductive_core(env_params, env_ar_par, nparams, arities, ctors, univs) catch {
     TrivialVariance => Array::make(univs.length(), VInvariant)
     BadVarianceE(lev, expected, actual) =>
       raise TypeError(env_params, BadVariance(lev, expected, actual))
     NotInferring => abort("infer_inductive: NotInferring escaped")
+    e => raise e
   }
 }

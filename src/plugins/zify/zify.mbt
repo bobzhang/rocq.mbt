@@ -253,7 +253,7 @@ fn whd(
   env : @kernel.Env,
   evd : @engine.EvarMap,
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   @pretyping.clos_whd_flags(@kernel.red_all, env, evd, c)
 }
 
@@ -264,7 +264,7 @@ fn is_convertible(
   evd : @engine.EvarMap,
   t1 : @kernel.Constr,
   t2 : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   @pretyping.is_conv(env, evd, t1, t2)
 }
 
@@ -553,7 +553,7 @@ fn classify_op(
   inj : @kernel.Constr,
   op : @kernel.Constr,
   top : @kernel.Constr,
-) -> ClassifyOp {
+) -> ClassifyOp raise {
   let env = @library.Global::env()
   let evd = @engine.EvarMap::from_env(env)
   if is_convertible(env, evd, inj, op) {

@@ -4,9 +4,6 @@
 // heuristic [whd_betaiota_deltazeta_for_iota_state].
 //
 // Deviations:
-// * The kernel conversion does not raise (kernel anomalies are [abort]s),
-//   so [report_anomaly] / [AnomalyInConversion] are never triggered by this
-//   port; the suberror is kept for [Pretype_errors.precatchable_exception].
 // * OCaml's [genconv] record holds a rank-2 polymorphic function; MoonBit
 //   has no rank-2 types, so [Genconv] holds its two instantiations used by
 //   [infer_conv_gen] (universe-problem state and evar-map state). The error
@@ -19,8 +16,7 @@
 //   re-raised after [generic_conv] returns.
 // * [Reduction.NotArity] is [@kernel.NotArity] (read-only outside the
 //   kernel: the raised value is obtained once from [Environ.dest_arity]); [Invalid_argument] of the
-//   [whd_decompose_*_n*] functions is [InvalidArgument]; the [anomaly] of
-//   [hnf_prod_app] / [hnf_lam_app] is [abort].
+//   [whd_decompose_*_n*] functions is [InvalidArgument].
 
 ///|
 /// [is_transparent e k]
@@ -94,6 +90,18 @@ fn check_univs_checked_universes() -> @kernel.UniverseCompare[
 }
 
 ///|
+/// [report_anomaly]: the conversion of ill-typed terms may raise anomalies
+/// (see the comment of [AnomalyInConversion] upstream), which tactics catch
+/// under this name.
+fn[T] report_anomaly(e : Error) -> T raise {
+  if @lib.CErrors::is_sync_anomaly(e) {
+    raise AnomalyInConversion(e)
+  } else {
+    raise e
+  }
+}
+
+///|
 /// [is_fconv ?reds pb env sigma t1 t2]
 pub fn is_fconv(
   reds~ : @kernel.TransparentState = @kernel.transparent_state_full,
@@ -102,7 +110,7 @@ pub fn is_fconv(
   sigma : @engine.EvarMap,
   t1 : @kernel.Constr,
   t2 : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   let univs = sigma.universes()
   let b = match pb {
     CUMUL => @kernel.leq_constr_univs(univs, t1, t2)
@@ -113,18 +121,20 @@ pub fn is_fconv(
   } else {
     let evars = sigma.evar_handler()
     let env = env.set_universes(sigma.universes())
-    match
-      @kernel.generic_conv(
-        pb,
-        l2r=false,
-        reds,
-        env,
-        evars~,
-        sigma,
-        check_univs_checked_universes(),
-        t1,
-        t2,
-      ) {
+    let res = @kernel.generic_conv(
+      pb,
+      l2r=false,
+      reds,
+      env,
+      evars~,
+      sigma,
+      check_univs_checked_universes(),
+      t1,
+      t2,
+    ) catch {
+      e => report_anomaly(e)
+    }
+    match res {
       Ok(_) => true
       Err(None) => false
       Err(Some(_)) => abort("Empty.abort: Reductionops.is_fconv")
@@ -140,7 +150,7 @@ pub fn is_conv(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   y : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   is_fconv(reds~, CONV, env, sigma, x, y)
 }
 
@@ -152,7 +162,7 @@ pub fn is_conv_leq(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   y : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   is_fconv(reds~, CUMUL, env, sigma, x, y)
 }
 
@@ -164,7 +174,7 @@ pub fn is_conv_nounivs(
   sigma : @engine.EvarMap,
   t1 : @kernel.Constr,
   t2 : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   if @engine.eq_constr_nounivs(sigma, t1, t2) {
     true
   } else {
@@ -175,18 +185,20 @@ pub fn is_conv_nounivs(
       compare_instances: (_, _, _, _) => Ok(()),
       compare_cumul_instances: (_, _, _, _, _) => Ok(()),
     }
-    match
-      @kernel.generic_conv(
-        CONV,
-        l2r=false,
-        reds,
-        env,
-        evars~,
-        (),
-        ignore_univs,
-        t1,
-        t2,
-      ) {
+    let res = @kernel.generic_conv(
+      CONV,
+      l2r=false,
+      reds,
+      env,
+      evars~,
+      (),
+      ignore_univs,
+      t1,
+      t2,
+    ) catch {
+      e => report_anomaly(e)
+    }
+    match res {
       Ok(_) => true
       Err(None) => false
       Err(Some(_)) => abort("Empty.abort: Reductionops.is_conv_nounivs")
@@ -420,7 +432,12 @@ pub fn infer_conv_gen(
     e =>
       match e {
         @kernel.EliminationErrorExn(_) if catch_incon => None
-        e => if catch_incon && is_universe_error(e) { None } else { raise e }
+        e =>
+          if catch_incon && is_universe_error(e) {
+            None
+          } else {
+            report_anomaly(e)
+          }
       }
   }
 }
@@ -556,7 +573,7 @@ pub fn hnf_prod_app(
 ) -> @kernel.Constr raise {
   match @engine.kind(sigma, whd_all(env, sigma, t)) {
     Prod(_, _, b) => @kernel.subst1(n, b)
-    _ => abort("Anomaly: hnf_prod_app: Need a product.")
+    _ => @lib.anomaly(@lib.str("Need a product."), label="hnf_prod_app")
   }
 }
 
@@ -592,7 +609,7 @@ pub fn hnf_lam_app(
 ) -> @kernel.Constr raise {
   match @engine.kind(sigma, whd_all(env, sigma, t)) {
     Lambda(_, _, b) => @kernel.subst1(n, b)
-    _ => abort("Anomaly: hnf_lam_app: Need an abstraction.")
+    _ => @lib.anomaly(@lib.str("Need an abstraction."), label="hnf_lam_app")
   }
 }
 
@@ -790,9 +807,9 @@ pub fn splay_arity(
 }
 
 ///|
-/// A [@kernel.NotArity] value ([NotArity] is read-only outside the kernel:
+/// The [@kernel.NotArity] value ([NotArity] is read-only outside the kernel:
 /// it is obtained once from [Environ.dest_arity] on a non-arity).
-let not_arity_exn : @kernel.NotArity = try {
+let not_arity_exn : Error = try {
   ignore(@kernel.Env::empty().dest_arity(Int(0L)))
   abort("Reductionops: dest_arity accepted a non-arity")
 } catch {
@@ -1261,7 +1278,7 @@ pub fn eta_expand(
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
   ty : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   env.eta_expand(evars=sigma.evar_handler(), t, ty)
 }
 
@@ -1273,6 +1290,6 @@ pub fn eta_expand_instantiation(
   sigma : @engine.EvarMap,
   inst : Array[@kernel.Constr],
   ctxt : @kernel.RelContext,
-) -> Array[@kernel.Constr] {
+) -> Array[@kernel.Constr] raise {
   @engine.eta_expand_instantiation(evars=sigma.evar_handler(), env, inst, ctxt)
 }

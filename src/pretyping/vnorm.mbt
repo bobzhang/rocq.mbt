@@ -53,7 +53,7 @@ fn e_whd_all(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   let kind = @engine.kind(sigma, t)
   match kind {
     Sort(_)
@@ -113,7 +113,7 @@ fn decompose_prod(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr) raise @kernel.DestKO {
+) -> (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr) raise {
   match e_whd_all(env, sigma, t) {
     Prod(name, dom, codom) => {
       let name : @kernel.BinderAnnot = match name.name {
@@ -150,7 +150,7 @@ fn app_type(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> (@kernel.Constr, Array[@kernel.Constr]) {
+) -> (@kernel.Constr, Array[@kernel.Constr]) raise {
   let t = e_whd_all(env, sigma, c)
   @kernel.decompose_app(t)
 }
@@ -161,7 +161,7 @@ fn find_rectype_a(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> ((@kernel.Inductive, @kernel.Instance), Array[@kernel.Constr]) raise @clib.NotFound {
+) -> ((@kernel.Inductive, @kernel.Instance), Array[@kernel.Constr]) raise {
   let (t, l) = app_type(env, sigma, c)
   match t {
     Ind(ind, u) => ((ind, u), l)
@@ -963,6 +963,7 @@ fn nf_fun(
         @lib.strbrk("Returned a functional value in type ") +
         @engine.Internal::print_constr_env(env.env, sigma, typ),
       )
+    e => raise e
   }
   let body = nf_val(env.push_rel(LocalAssum(name, dom)), sigma, vb, codom)
   Lambda(name, dom, body)

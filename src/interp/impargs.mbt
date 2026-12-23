@@ -58,7 +58,7 @@ fn imp_whd_prod(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   typ : @kernel.Constr,
-) -> (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr)? {
+) -> (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr)? raise {
   let infos = @engine.create_clos_infos(env, sigma, @kernel.red_all)
   let tab = @kernel.create_tab()
   let typ = @kernel.inject(typ)
@@ -384,8 +384,12 @@ fn imp_add_free_rels_until(
   m : @kernel.Constr,
   pos : ArgumentPosition,
   acc : Array[ImplicitExplanation?],
-) -> Array[ImplicitExplanation?] {
-  fn frec(rig : Bool, ed : (@kernel.Env, Int32), c : @kernel.Constr) -> Unit {
+) -> Array[ImplicitExplanation?] raise {
+  fn frec(
+    rig : Bool,
+    ed : (@kernel.Env, Int32),
+    c : @kernel.Constr,
+  ) -> Unit raise {
     let (env, depth) = ed
     let hd = if strict {
       @pretyping.clos_whd_flags(@kernel.red_all, env, sigma, c)
@@ -397,8 +401,8 @@ fn imp_add_free_rels_until(
       @engine.fold_constr_with_full_binders(
         env,
         sigma,
-        (d, ed : (@kernel.Env, Int32)) => (ed.0.push_rel(d), ed.1 + 1),
-        (ed, _, c) => frec(rig2, ed, c),
+        fn(d, ed : (@kernel.Env, Int32)) raise { (ed.0.push_rel(d), ed.1 + 1) },
+        fn(ed, _, c) raise { frec(rig2, ed, c) },
         ed,
         (),
         c,
@@ -506,12 +510,12 @@ pub fn compute_implicits_names(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @list.List[ImplicitPosition] {
+) -> @list.List[ImplicitPosition] raise {
   fn aux(
     env : @kernel.Env,
     names : @list.List[(@kernel.Name, @sorted_set.SortedSet[Int32])],
     t : @kernel.Constr,
-  ) -> @list.List[ImplicitPosition] {
+  ) -> @list.List[ImplicitPosition] raise {
     match imp_whd_prod(env, sigma, t) {
       Some((na, a, b)) => {
         let rels = @engine.free_rels(sigma, a)
@@ -537,12 +541,12 @@ fn imp_compute_implicits_explanation_gen(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @list.List[ImplicitExplanation?] {
+) -> @list.List[ImplicitExplanation?] raise {
   fn aux(
     env : @kernel.Env,
     n : Int32,
     t : @kernel.Constr,
-  ) -> Array[ImplicitExplanation?] {
+  ) -> Array[ImplicitExplanation?] raise {
     match imp_whd_prod(env, sigma, t) {
       Some((na, a, b)) =>
         imp_add_free_rels_until(
@@ -592,7 +596,7 @@ fn imp_compute_implicits_explanation_flags(
   sigma : @engine.EvarMap,
   f : ImpImplicitsFlags,
   t : @kernel.Constr,
-) -> @list.List[ImplicitExplanation?] {
+) -> @list.List[ImplicitExplanation?] raise {
   imp_compute_implicits_explanation_gen(
     f.strict || f.strongly_strict,
     f.strongly_strict,
@@ -622,7 +626,7 @@ fn imp_compute_implicits_flags(
   sigma : @engine.EvarMap,
   f : ImpImplicitsFlags,
   t : @kernel.Constr,
-) -> @list.List[(ImplicitPosition, ImplicitExplanation?)] {
+) -> @list.List[(ImplicitPosition, ImplicitExplanation?)] raise {
   imp_combine(
     compute_implicits_names(env, sigma, t),
     imp_compute_implicits_explanation_flags(env, sigma, f, t),
@@ -636,7 +640,7 @@ fn imp_compute_auto_implicits(
   flags : ImpImplicitsFlags,
   enriching : Bool,
   t : @kernel.Constr,
-) -> @list.List[(ImplicitPosition, ImplicitExplanation?)] {
+) -> @list.List[(ImplicitPosition, ImplicitExplanation?)] raise {
   imp_combine(
     compute_implicits_names(env, sigma, t),
     if enriching {
@@ -927,7 +931,7 @@ fn imp_compute_semi_auto_implicits(
   sigma : @engine.EvarMap,
   f : ImpImplicitsFlags,
   t : @kernel.Constr,
-) -> @list.List[ImplicitsList] raise @lib.UserError {
+) -> @list.List[ImplicitsList] raise {
   if !f.auto {
     @list.List::singleton((DefaultImpArgs, @list.List([])))
   } else {
@@ -942,7 +946,7 @@ fn imp_compute_semi_auto_implicits(
 fn imp_compute_constant_implicits(
   flags : ImpImplicitsFlags,
   cst : @kernel.Constant,
-) -> @list.List[ImplicitsList] raise @lib.UserError {
+) -> @list.List[ImplicitsList] raise {
   let env = @library.Global::env()
   let sigma = @engine.EvarMap::from_env(env)
   let cb = env.lookup_constant(cst)
@@ -964,7 +968,7 @@ fn imp_compute_mib_implicits(
     (@kernel.GlobRef, @list.List[ImplicitsList]),
     Array[(@kernel.GlobRef, @list.List[ImplicitsList])],
   ),
-] raise @lib.UserError {
+] raise {
   let env = @library.Global::env()
   let sigma = @engine.EvarMap::from_env(env)
   let mib = env.lookup_mind(kn)
@@ -1015,7 +1019,7 @@ fn imp_compute_mib_implicits(
 fn imp_compute_all_mib_implicits(
   flags : ImpImplicitsFlags,
   kn : @kernel.MutInd,
-) -> @list.List[(@kernel.GlobRef, @list.List[ImplicitsList])] raise @lib.UserError {
+) -> @list.List[(@kernel.GlobRef, @list.List[ImplicitsList])] raise {
   let imps = imp_compute_mib_implicits(flags, kn)
   let res = []
   for p in imps {
@@ -1531,7 +1535,7 @@ pub fn compute_implicits_with_manual(
   enriching : Bool,
   l : ManualImplicits,
   silent~ : Bool = true,
-) -> @list.List[ImplicitStatus] raise @lib.UserError {
+) -> @list.List[ImplicitStatus] raise {
   let autoimpls = imp_compute_auto_implicits(
     env,
     sigma,

@@ -372,16 +372,16 @@ fn btdn_decomp_lambda_constr(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   ts : @kernel.TransparentState?,
-  decomp : (@list.List[BtdnPartialConstr], @kernel.Constr) -> BtdnConstrRes,
+  decomp : (@list.List[BtdnPartialConstr], @kernel.Constr) -> BtdnConstrRes raise,
   ty : @kernel.Constr,
   c : @kernel.Constr,
-) -> BtdnConstrRes {
+) -> BtdnConstrRes raise {
   let empty_stack : @list.List[BtdnPartialConstr] = @list.List([])
   fn go(
     numds : Int32,
     ds : @list.List[@kernel.Constr],
     p : @kernel.Constr,
-  ) -> BtdnConstrRes {
+  ) -> BtdnConstrRes raise {
     match btdn_lambda_constr_decomp_app(sigma, p, @list.List([])) {
       (Lambda(_, ty, c), (None, Empty)) => {
         let ds = ds.prepend(ty)
@@ -489,7 +489,7 @@ fn btdn_approximate(
   n : Int32,
   depth : Int32,
   t : @kernel.Constr,
-) -> BtdnApprox {
+) -> BtdnApprox raise {
   if depth == 0 {
     return SStar
   }
@@ -609,7 +609,7 @@ fn btdn_const_approx(
   ts : @kernel.TransparentState?,
   cache : BtermdnCache,
   c : @kernel.Constant,
-) -> (Int32, BtdnApprox) {
+) -> (Int32, BtdnApprox) raise {
   match env.lookup_constant_opt(c) {
     None => (0, SStar)
     Some(cb) =>
@@ -696,7 +696,7 @@ fn btdn_decomp_with(
   ctx : BtdnValCtx,
   stack : @list.List[BtdnPartialConstr],
   pc : BtdnPartialConstr,
-) -> BtdnConstrRes {
+) -> BtdnConstrRes raise {
   match pc {
     PcConstr(t) =>
       match btdn_val_decomp(ctx, stack, t) {
@@ -715,7 +715,7 @@ fn btdn_child(
   syn : BtermdnSyntactic,
   args : Array[BtdnPartialConstr],
   s : BtdnApprox,
-) -> BtdnPartialConstr {
+) -> BtdnPartialConstr raise {
   match s {
     SArg(j, 0) => args[j]
     _ => PcPartial(btdn_eval(ctx, cache, syn, args, @list.List([]), s))
@@ -731,7 +731,7 @@ fn btdn_eval(
   args : Array[BtdnPartialConstr],
   extra : @list.List[BtdnPartialConstr],
   s : BtdnApprox,
-) -> BtdnConstrRes {
+) -> BtdnConstrRes raise {
   match s {
     SStar => Everything
     SRigid(l, _) if btdn_is_eta_constructor(ctx.env, l) => Everything
@@ -784,7 +784,7 @@ fn btdn_field_of_approx(
   p : @kernel.ProjRepr,
   args : Array[BtdnPartialConstr],
   s : BtdnApprox,
-) -> BtdnPartialConstr? {
+) -> BtdnPartialConstr? raise {
   match s {
     SArg(j, 0) => btdn_field_of_partial(ctx, cache, syn, p, args[j])
     SRigid(GRLabel(ConstructRef(_)), ch) =>
@@ -801,7 +801,7 @@ fn btdn_field_of_partial(
   syn : BtermdnSyntactic,
   p : @kernel.ProjRepr,
   pc : BtdnPartialConstr,
-) -> BtdnPartialConstr? {
+) -> BtdnPartialConstr? raise {
   match pc {
     PcPartial(_) => None
     PcConstr(t) => {
@@ -836,7 +836,7 @@ fn btdn_approx_const(
   ctx : BtdnValCtx,
   c : @kernel.Constant,
   stack : @list.List[BtdnPartialConstr],
-) -> BtdnConstrRes {
+) -> BtdnConstrRes raise {
   match ctx.apx {
     None => Everything
     Some((cache, syn)) =>
@@ -861,7 +861,7 @@ fn btdn_approx_proj(
   p : @kernel.ProjRepr,
   c : @kernel.Constr,
   stack : @list.List[BtdnPartialConstr],
-) -> BtdnConstrRes {
+) -> BtdnConstrRes raise {
   match ctx.apx {
     None => Everything
     Some((cache, syn)) =>
@@ -887,7 +887,7 @@ fn btdn_val_decomp(
   ctx : BtdnValCtx,
   stack : @list.List[BtdnPartialConstr],
   t : @kernel.Constr,
-) -> BtdnConstrRes {
+) -> BtdnConstrRes raise {
   let env = ctx.env
   let sigma = ctx.sigma
   let ts = ctx.ts
@@ -983,7 +983,7 @@ fn btdn_constr_val_discr(
   sigma : @engine.EvarMap,
   ts : @kernel.TransparentState?,
   t : BtdnPartialConstr,
-) -> BtdnConstrRes {
+) -> BtdnConstrRes raise {
   let ctx = { apx, env, sigma, ts, }
   // [decomp_partial [] t]
   match t {
@@ -1340,7 +1340,7 @@ fn btdn_bounded_constr_val_discr(
   st : @kernel.TransparentState?,
   sigma : @engine.EvarMap,
   td : (BtdnPartialConstr, Int32),
-) -> DnLookupRes[(BtdnTermLabel, @list.List[(BtdnPartialConstr, Int32)])] {
+) -> DnLookupRes[(BtdnTermLabel, @list.List[(BtdnPartialConstr, Int32)])] raise {
   let (t, depth) = td
   if depth == 0 {
     Nothing
@@ -1423,7 +1423,7 @@ pub fn btermdn_constr_pattern(
   sigma : @engine.EvarMap,
   st : @kernel.TransparentState?,
   pat : @kernel.Constr,
-) -> BtermdnPattern {
+) -> BtermdnPattern raise {
   let apx = match approximate {
     None => None
     Some(cache) => Some((cache, btermdn_empty_syntactic))
@@ -1473,7 +1473,7 @@ pub fn[Z] Btermdn::lookup(
   sigma : @engine.EvarMap,
   st : @kernel.TransparentState?,
   t : @kernel.Constr,
-) -> @list.List[Z] {
+) -> @list.List[Z] raise {
   self.dn.lookup(
     td => btdn_bounded_constr_val_discr(approximate, env, st, sigma, td),
     (PcConstr(t), dnet_depth.val),

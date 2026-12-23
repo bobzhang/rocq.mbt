@@ -1691,11 +1691,15 @@ fn try_drop_parameters(n : Int32, args : Array[FConstr]) -> Array[FConstr]? {
 }
 
 ///|
-fn drop_parameters(n : Int32, args : Array[FConstr]) -> Array[FConstr] {
+fn drop_parameters(n : Int32, args : Array[FConstr]) -> Array[FConstr] raise {
   match try_drop_parameters(n, args) {
     Some(a) => a
     None =>
-      abort("ill-typed term: found a match on a partially applied constructor.")
+      @lib.anomaly(
+        @lib.str(
+          "ill-typed term: found a match on a partially applied constructor.",
+        ),
+      )
   }
 }
 
@@ -1789,7 +1793,7 @@ fn get_branch(
   args : Array[FConstr],
   br : Array[CaseBranch],
   e : USubs,
-) -> (Constr, USubs) {
+) -> (Constr, USubs) raise {
   let i = cstr.idx - 1
   let args = drop_parameters(ci.npar, args)
   let br_i = br[i].body

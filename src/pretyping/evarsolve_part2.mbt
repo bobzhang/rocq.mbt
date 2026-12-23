@@ -458,7 +458,7 @@ fn find_projectable_constructor(
     @kernel.Constructor,
     @list.List[(Array[@kernel.Constr], String)],
   ],
-) -> @list.List[String] {
+) -> @list.List[String] raise {
   match cstr_subst.get(cstr) {
     None => @list.List([])
     Some(l) => {

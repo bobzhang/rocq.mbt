@@ -943,6 +943,7 @@ fn cbv_run(
   ks : Array[CbvK],
 ) -> CbvResult raise {
   for st = st {
+    @lib.Control::check_for_interrupt()
     match st {
       CbvMHead(env, t, stack) =>
         match t {
@@ -1045,6 +1046,7 @@ fn cbv_stack_value_step(
   let cur_env = env
   let mut vs = vs
   while true {
+    @lib.Control::check_for_interrupt()
     match vs {
       // a lambda meets an application -> BETA
       (LAMBDA(nlams, ctxt, b, env), APP(args, stk)) if info.reds.set(

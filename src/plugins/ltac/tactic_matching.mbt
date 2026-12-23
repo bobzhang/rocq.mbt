@@ -122,7 +122,7 @@ fn tmatch_equal_instances(
   sigma : @engine.EvarMap,
   i1 : (@list.List[String], @kernel.Constr),
   i2 : (@list.List[String], @kernel.Constr),
-) -> Bool {
+) -> Bool raise {
   let (ctx_, c_) = i1
   let (ctx, c) = i2
   // How to compare instances? Do we want the terms to be convertible?
@@ -145,7 +145,7 @@ fn tmatch_verify_metas_coherence(
   sigma : @engine.EvarMap,
   s1 : (@pretyping.BoundIdentMap, @pretyping.ExtendedPatvarMap),
   s2 : (@pretyping.BoundIdentMap, @pretyping.ExtendedPatvarMap),
-) -> (@pretyping.BoundIdentMap, @pretyping.ExtendedPatvarMap) raise TmatchNotCoherentMetas {
+) -> (@pretyping.BoundIdentMap, @pretyping.ExtendedPatvarMap) raise {
   let (ln1, lcm) = s1
   let (ln, lm) = s2
   // [Id.Map.merge merge lcm lm]
@@ -213,7 +213,7 @@ fn tmatch_subst_prod(
   e : TmatchEnv,
   s1 : (@pretyping.BoundIdentMap, @pretyping.ExtendedPatvarMap),
   s2 : (@pretyping.BoundIdentMap, @pretyping.ExtendedPatvarMap),
-) -> (@pretyping.BoundIdentMap, @pretyping.ExtendedPatvarMap) raise TmatchNotCoherentMetas {
+) -> (@pretyping.BoundIdentMap, @pretyping.ExtendedPatvarMap) raise {
   if tmatch_is_empty_subst(s1) {
     s2
   } else if tmatch_is_empty_subst(s2) {
@@ -230,9 +230,10 @@ fn[A, B] tmatch_merge(
   e : TmatchEnv,
   m1 : TacMatchResult[A],
   m2 : TacMatchResult[B],
-) -> TacMatchResult[B]? {
+) -> TacMatchResult[B]? raise {
   let subst = tmatch_subst_prod(e, m1.subst, m2.subst) catch {
     TmatchNotCoherentMetas => return None
+    e => raise e
   }
   Some({
     subst,

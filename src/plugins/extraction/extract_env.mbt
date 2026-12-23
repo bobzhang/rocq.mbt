@@ -284,10 +284,7 @@ priv suberror XenvImpossible
 
 ///|
 /// [check_arity env cb]
-fn check_arity(
-  env : @kernel.Env,
-  cb : @kernel.ConstantBody,
-) -> Unit raise XenvImpossible {
+fn check_arity(env : @kernel.Env, cb : @kernel.ConstantBody) -> Unit raise {
   let t = cb.const_type
   if env.is_arity(t) {
     raise XenvImpossible
@@ -307,7 +304,7 @@ fn check_fix(
   sg : @engine.EvarMap,
   cb : @kernel.ConstantBody,
   i : Int32,
-) -> (Bool, @kernel.RecDecl) raise XenvImpossible {
+) -> (Bool, @kernel.RecDecl) raise {
   match cb.const_body {
     Def(lbody) =>
       match @engine.kind(sg, get_body(lbody)) {

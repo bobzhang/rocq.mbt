@@ -239,10 +239,10 @@ fn pp_strpos(l : @list.List[Bool]) -> @lib.Pp {
 ///|
 /// [andl_array f default ar]: iterates [&&] on [f x] for [x] in [ar].
 fn andl_array(
-  f : (@kernel.Constr) -> @list.List[Bool],
+  f : (@kernel.Constr) -> @list.List[Bool] raise?,
   default : @list.List[Bool],
   ar : Array[@kernel.Constr],
-) -> @list.List[Bool] {
+) -> @list.List[Bool] raise? {
   let mut acc = default
   for i = ar.length() - 1; i >= 0; i = i - 1 {
     acc = and_list(acc, f(ar[i]))
@@ -256,11 +256,11 @@ fn andl_array(
 fn allscheme_init_value(
   env : @kernel.Env,
   uparams : @kernel.RelContext,
-) -> (@kernel.Env, @list.List[Bool]) {
+) -> (@kernel.Env, @list.List[Bool]) raise {
   fn aux(
     env : @kernel.Env,
     tel : @list.List[@kernel.RelDecl],
-  ) -> (@kernel.Env, @list.List[Bool]) {
+  ) -> (@kernel.Env, @list.List[Bool]) raise {
     match tel {
       Empty => (env, @list.List([]))
       More(decl, tail=tel) =>
@@ -303,7 +303,7 @@ fn check_strpos_context(
   uparams : @kernel.RelContext,
   default : @list.List[Bool],
   cxt : @kernel.RelContext,
-) -> (@kernel.Env, @list.List[Bool]) {
+) -> (@kernel.Env, @list.List[Bool]) raise {
   let mut env = env
   let mut strpos = default
   for decl in cxt.decls.rev() {
@@ -337,7 +337,7 @@ fn compute_params_rec_strpos_arg(
   nparams : Int32,
   init_value : @list.List[Bool],
   arg : @kernel.Constr,
-) -> @list.List[Bool] {
+) -> @list.List[Bool] raise {
   // strictly positive uniform parameters do not appear on the left of an
   // arrow
   let (local_vars, hd) = env.whd_decompose_prod_decls(arg)
@@ -433,7 +433,7 @@ fn compute_params_rec_strpos_ctor(
   nparams : Int32,
   init_value : @list.List[Bool],
   ctor : (@list.List[@kernel.RelDecl], @kernel.Constr),
-) -> @list.List[Bool] {
+) -> @list.List[Bool] raise {
   let (args, hd) = ctor
   // They must not appear on the left of an arrow in each argument
   let mut env = env
@@ -484,7 +484,7 @@ fn compute_params_rec_strpos_ind(
     @kernel.RelContext,
     Array[(@list.List[@kernel.RelDecl], @kernel.Constr)],
   ),
-) -> @list.List[Bool] {
+) -> @list.List[Bool] raise {
   let (indices, ctors) = ind
   // They must not appear in indices
   let (_, strpos_indices) = check_strpos_context(
@@ -523,7 +523,7 @@ fn compute_params_rec_strpos_aux(
   inds : Array[
     (@kernel.RelContext, Array[(@list.List[@kernel.RelDecl], @kernel.Constr)]),
   ],
-) -> @list.List[Bool] {
+) -> @list.List[Bool] raise {
   if nparams_rec == 0 {
     return @list.List([])
   }
@@ -566,7 +566,7 @@ fn compute_params_rec_strpos_cached(
   env : @kernel.Env,
   kn : @kernel.MutInd,
   mib : @kernel.MutualInductiveBody,
-) -> @list.List[Bool] {
+) -> @list.List[Bool] raise {
   match cache.uniform.get(kn) {
     Some(unf) => unf
     None => {
@@ -615,7 +615,7 @@ pub fn compute_params_rec_strpos(
   env : @kernel.Env,
   kn : @kernel.MutInd,
   mib : @kernel.MutualInductiveBody,
-) -> @list.List[Bool] {
+) -> @list.List[Bool] raise {
   let cache : AllSchemeCache = { uniform: @sorted_map.SortedMap::empty(), }
   compute_params_rec_strpos_cached(cache, env, kn, mib)
 }

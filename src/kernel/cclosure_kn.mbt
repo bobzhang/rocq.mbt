@@ -906,12 +906,14 @@ fn match_symbol(
 ///|
 /// The conversion function used for case inversion; set by the conversion
 /// module (CClosure.set_conv).
-let conv_ref : Ref[(ClosInfos, ClosTab, FConstr, FConstr) -> Bool] = {
+let conv_ref : Ref[(ClosInfos, ClosTab, FConstr, FConstr) -> Bool raise] = {
   val: (_, _, _, _) => abort("CClosure.conv not set"),
 }
 
 ///|
-pub fn set_conv(f : (ClosInfos, ClosTab, FConstr, FConstr) -> Bool) -> Unit {
+pub fn set_conv(
+  f : (ClosInfos, ClosTab, FConstr, FConstr) -> Bool raise,
+) -> Unit {
   conv_ref.val = f
 }
 
@@ -922,7 +924,7 @@ fn knr(
   pat_state : PatState,
   m : FConstr,
   stk : Stack,
-) -> Kn {
+) -> Kn raise {
   let flags = info.i_flags
   match m.term {
     FLambda(n, tys, f, e) if flags.set(fBETA) =>
@@ -1117,9 +1119,10 @@ priv enum Kn {
 
 ///|
 /// Run the reduction machine from [k] until it returns.
-fn kn_run(info : ClosInfos, tab : ClosTab, k : Kn) -> (FConstr, Stack)? {
+fn kn_run(info : ClosInfos, tab : ClosTab, k : Kn) -> (FConstr, Stack)? raise {
   let mut k = k
   while true {
+    @lib.Control::check_for_interrupt()
     match k {
       KnI(pat_state, m, stk) => {
         let (hm, s) = knh(info, m, stk)
@@ -1144,7 +1147,7 @@ fn kni_p(
   pat_state : PatState,
   m : FConstr,
   stk : Stack,
-) -> (FConstr, Stack)? {
+) -> (FConstr, Stack)? raise {
   kn_run(info, tab, KnI(pat_state, m, stk))
 }
 
@@ -1156,7 +1159,7 @@ fn knit_p(
   e : USubs,
   t : Constr,
   stk : Stack,
-) -> (FConstr, Stack)? {
+) -> (FConstr, Stack)? raise {
   kn_run(info, tab, KnIt(pat_state, e, t, stk))
 }
 
@@ -1171,7 +1174,7 @@ fn case_inversion(
   indices : Array[FConstr],
   brs : Array[CaseBranch],
   env : USubs,
-) -> Constr? {
+) -> Constr? raise {
   if brs.length() == 0 {
     return None
   }
@@ -1222,7 +1225,7 @@ pub fn kni(
   tab : ClosTab,
   v : FConstr,
   stk : Stack,
-) -> (FConstr, Stack) {
+) -> (FConstr, Stack) raise {
   kni_p(info, tab, PNil(false), v, stk).unwrap()
 }
 
@@ -1233,12 +1236,17 @@ pub fn knit(
   e : USubs,
   t : Constr,
   stk : Stack,
-) -> (FConstr, Stack) {
+) -> (FConstr, Stack) raise {
   knit_p(info, tab, PNil(false), e, t, stk).unwrap()
 }
 
 ///|
-pub fn kh(info : ClosInfos, tab : ClosTab, v : FConstr, stk : Stack) -> FConstr {
+pub fn kh(
+  info : ClosInfos,
+  tab : ClosTab,
+  v : FConstr,
+  stk : Stack,
+) -> FConstr raise {
   let (m, s) = kni(info, tab, v, stk)
   fapp_stack(m, s)
 }
@@ -1256,12 +1264,12 @@ fn is_val(v : FConstr) -> Bool {
 }
 
 ///|
-fn kl(info : ClosInfos, tab : ClosTab, m : FConstr) -> Constr {
+fn kl(info : ClosInfos, tab : ClosTab, m : FConstr) -> Constr raise {
   kl_loop(info, tab, KlS(m))
 }
 
 ///|
-fn klt(info : ClosInfos, tab : ClosTab, e : USubs, t : Constr) -> Constr {
+fn klt(info : ClosInfos, tab : ClosTab, e : USubs, t : Constr) -> Constr raise {
   kl_loop(info, tab, KltS(e, t))
 }
 
@@ -1292,7 +1300,7 @@ priv enum KlFrame {
 /// a stuck head is read back by a loop, the rest of the work being kept in
 /// [frames], so that deep terms ([S (S ...)], lists) do not exhaust a small
 /// stack (a browser's). The steps are the same, in the same order.
-fn kl_loop(info : ClosInfos, tab : ClosTab, st : KlState) -> Constr {
+fn kl_loop(info : ClosInfos, tab : ClosTab, st : KlState) -> Constr raise {
   let frames : Array[KlFrame] = []
   let leaf = for st = st {
     match st {
@@ -1408,7 +1416,12 @@ fn kl_loop(info : ClosInfos, tab : ClosTab, st : KlState) -> Constr {
 ///|
 /// The cases of [klt] other than variables and applications (see
 /// [kl_loop]).
-fn klt_node(info : ClosInfos, tab : ClosTab, e : USubs, t : Constr) -> Constr {
+fn klt_node(
+  info : ClosInfos,
+  tab : ClosTab,
+  e : USubs,
+  t : Constr,
+) -> Constr raise {
   match t {
     Rel(_) => abort("klt_node")
     App(hd, args) => {
@@ -1466,7 +1479,12 @@ fn klt_node(info : ClosInfos, tab : ClosTab, e : USubs, t : Constr) -> Constr {
 }
 
 ///|
-fn klt_reduce(info : ClosInfos, tab : ClosTab, e : USubs, t : Constr) -> Constr {
+fn klt_reduce(
+  info : ClosInfos,
+  tab : ClosTab,
+  e : USubs,
+  t : Constr,
+) -> Constr raise {
   let (nm, s) = knit(info, tab, e, t, empty_stack)
   if info.i_cache.i_share {
     ignore(fapp_stack(nm, s))
@@ -1480,7 +1498,7 @@ fn norm_recdecl(
   tab : ClosTab,
   d : RecDecl,
   e : USubs,
-) -> RecDecl {
+) -> RecDecl raise {
   let na = d.names.map(x => usubst_binder(e, x))
   let infobd = info.push_relevances(na)
   let ftys = d.types.map(ty => klt(info, tab, e, ty))
@@ -1493,7 +1511,7 @@ fn norm_recdecl(
 ///|
 /// No redex: go up for atoms and already normalized terms, go down
 /// otherwise.
-fn norm_head(info : ClosInfos, tab : ClosTab, m : FConstr) -> Constr {
+fn norm_head(info : ClosInfos, tab : ClosTab, m : FConstr) -> Constr raise {
   if is_val(m) {
     return term_of_fconstr(m)
   }
@@ -1554,7 +1572,12 @@ fn norm_head(info : ClosInfos, tab : ClosTab, m : FConstr) -> Constr {
 }
 
 ///|
-fn zip_term(info : ClosInfos, tab : ClosTab, m : Constr, stk : Stack) -> Constr {
+fn zip_term(
+  info : ClosInfos,
+  tab : ClosTab,
+  m : Constr,
+  stk : Stack,
+) -> Constr raise {
   match stk {
     Empty => m
     More(Zapp(args), tail=s) =>
@@ -1603,13 +1626,13 @@ fn zip_term(info : ClosInfos, tab : ClosTab, m : Constr, stk : Stack) -> Constr 
 
 ///|
 /// Weak reduction.
-pub fn whd_val(info : ClosInfos, tab : ClosTab, v : FConstr) -> Constr {
+pub fn whd_val(info : ClosInfos, tab : ClosTab, v : FConstr) -> Constr raise {
   term_of_fconstr(kh(info, tab, v, empty_stack))
 }
 
 ///|
 /// Strong reduction.
-pub fn norm_val(info : ClosInfos, tab : ClosTab, v : FConstr) -> Constr {
+pub fn norm_val(info : ClosInfos, tab : ClosTab, v : FConstr) -> Constr raise {
   kl(info, tab, v)
 }
 
@@ -1619,7 +1642,7 @@ pub fn norm_term(
   tab : ClosTab,
   e : USubs,
   t : Constr,
-) -> Constr {
+) -> Constr raise {
   klt(info, tab, e, t)
 }
 
@@ -1629,7 +1652,7 @@ pub fn whd_stack(
   tab : ClosTab,
   m : FConstr,
   stk : Stack,
-) -> (FConstr, Stack) {
+) -> (FConstr, Stack) raise {
   match m.mark {
     Ntrl => knh(infos, m, stk)
     Red | Cstr => {
@@ -1706,7 +1729,7 @@ pub fn unfold_ref_with_args(
   tab : ClosTab,
   fl : TableKey,
   v : Stack,
-) -> (FConstr, Stack)? {
+) -> (FConstr, Stack)? raise {
   match tab.lookup(infos, fl) {
     TDef(def, _) => Some((def, v))
     TPrimitive(op) if check_native_args(op, v) => {

@@ -270,7 +270,7 @@ fn is_conv_modulo_universes(
   sigma : @engine.EvarMap,
   t1 : @kernel.Constr,
   t2 : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   let evars = sigma.evar_handler()
   let env = env.set_universes(sigma.universes())
   match

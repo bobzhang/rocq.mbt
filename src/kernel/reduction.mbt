@@ -6,7 +6,7 @@ fn whd_with(
   evars : EvarHandler?,
   env : Env,
   t : Constr,
-) -> Constr {
+) -> Constr raise {
   let infos = match evars {
     Some(e) => create_clos_infos(evars=e, flags, env)
     None => create_clos_infos(flags, env)
@@ -16,7 +16,11 @@ fn whd_with(
 
 ///|
 /// Reduction.whd_all: weak head normal form for all reductions.
-pub fn Env::whd_all(self : Env, evars? : EvarHandler, t : Constr) -> Constr {
+pub fn Env::whd_all(
+  self : Env,
+  evars? : EvarHandler,
+  t : Constr,
+) -> Constr raise {
   match t {
     Sort(_)
     | Meta(_)
@@ -51,7 +55,7 @@ pub fn Env::whd_allnolet(
   self : Env,
   evars? : EvarHandler,
   t : Constr,
-) -> Constr {
+) -> Constr raise {
   match t {
     Sort(_)
     | Meta(_)
@@ -147,10 +151,10 @@ pub fn Env::hnf_prod_app(
   evars? : EvarHandler,
   t : Constr,
   n : Constr,
-) -> Constr {
+) -> Constr raise {
   match self.whd_all(evars?, t) {
     Prod(_, _, b) => subst1(n, b)
-    _ => abort("hnf_prod_app: Need a product.")
+    _ => @lib.anomaly(@lib.str("Need a product."), label="hnf_prod_app")
   }
 }
 
@@ -160,7 +164,7 @@ pub fn Env::hnf_prod_applist(
   evars? : EvarHandler,
   t : Constr,
   nl : Array[Constr],
-) -> Constr {
+) -> Constr raise {
   let mut t = t
   for n in nl {
     t = self.hnf_prod_app(evars?, t, n)
@@ -176,7 +180,7 @@ pub fn Env::hnf_prod_applist_decls(
   n : Int32,
   c : Constr,
   l : Array[Constr],
-) -> Constr {
+) -> Constr raise {
   let mut subst : @list.List[Constr] = @list.List([])
   let mut t = c
   let mut n = n
@@ -194,15 +198,15 @@ pub fn Env::hnf_prod_applist_decls(
       }
       _ =>
         if i >= l.length() {
-          abort("Not enough arguments.")
+          @lib.anomaly(@lib.str("Not enough arguments."))
         } else {
-          abort("Not enough prod/let's.")
+          @lib.anomaly(@lib.str("Not enough prod/let's."))
         }
     }
     n -= 1
   }
   if i < l.length() {
-    abort("Too many arguments.")
+    @lib.anomaly(@lib.str("Too many arguments."))
   }
   substl(subst.to_array(), t)
 }
@@ -213,7 +217,7 @@ pub fn Env::whd_decompose_prod(
   self : Env,
   evars? : EvarHandler,
   c : Constr,
-) -> (RelContext, Constr) {
+) -> (RelContext, Constr) raise {
   let mut env = self
   let mut m = empty_rel_context
   let mut c = c
@@ -238,7 +242,7 @@ pub fn Env::whd_decompose_lambda(
   self : Env,
   evars? : EvarHandler,
   c : Constr,
-) -> (RelContext, Constr) {
+) -> (RelContext, Constr) raise {
   let mut env = self
   let mut m = empty_rel_context
   let mut c = c
@@ -263,7 +267,7 @@ pub fn Env::whd_decompose_prod_decls(
   self : Env,
   evars? : EvarHandler,
   ty : Constr,
-) -> (RelContext, Constr) {
+) -> (RelContext, Constr) raise {
   let mut env = self
   let mut l = empty_rel_context
   let mut ty = ty
@@ -301,7 +305,7 @@ pub fn Env::whd_decompose_lambda_decls(
   self : Env,
   evars? : EvarHandler,
   ty : Constr,
-) -> (RelContext, Constr) {
+) -> (RelContext, Constr) raise {
   let mut env = self
   let mut l = empty_rel_context
   let mut ty = ty
@@ -340,7 +344,7 @@ pub fn Env::whd_decompose_lambda_n_assum(
   evars? : EvarHandler,
   n : Int32,
   c : Constr,
-) -> (RelContext, Constr) {
+) -> (RelContext, Constr) raise {
   let mut env = self
   let mut l = empty_rel_context
   let mut c = c
@@ -364,7 +368,9 @@ pub fn Env::whd_decompose_lambda_n_assum(
       _ => {
         let c2 = env.whd_all(evars?, c)
         if !(c2 is (Lambda(_, _, _) | LetIn(_, _, _, _))) {
-          abort("whd_decompose_lambda_n_assum: not enough abstractions")
+          @lib.anomaly(
+            @lib.str("whd_decompose_lambda_n_assum: not enough abstractions"),
+          )
         }
         c = c2
       }
@@ -382,7 +388,7 @@ pub fn Env::dest_arity(
   self : Env,
   evars? : EvarHandler,
   c : Constr,
-) -> (RelContext, Sort) raise NotArity {
+) -> (RelContext, Sort) raise {
   let (l, c) = self.whd_decompose_prod_decls(evars?, c)
   match c {
     Sort(s) => (l, s)
@@ -391,12 +397,17 @@ pub fn Env::dest_arity(
 }
 
 ///|
-pub fn Env::is_arity(self : Env, evars? : EvarHandler, c : Constr) -> Bool {
+pub fn Env::is_arity(
+  self : Env,
+  evars? : EvarHandler,
+  c : Constr,
+) -> Bool raise {
   try {
     ignore(self.dest_arity(evars?, c))
     true
   } catch {
-    _ => false
+    NotArity => false
+    e => raise e
   }
 }
 
@@ -407,7 +418,7 @@ pub fn Env::eta_expand(
   evars? : EvarHandler,
   t : Constr,
   ty : Constr,
-) -> Constr {
+) -> Constr raise {
   let (ctxt, _) = self.whd_decompose_prod(evars?, ty)
   let (ctxt2, t) = self.whd_decompose_lambda(evars?, t)
   let d = ctxt.nhyps() - ctxt2.nhyps()

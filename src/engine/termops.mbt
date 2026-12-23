@@ -2884,7 +2884,7 @@ pub fn eta_expand_instantiation(
   env : @kernel.Env,
   inst : Array[@kernel.Constr],
   ctxt : @kernel.RelContext,
-) -> Array[@kernel.Constr] {
+) -> Array[@kernel.Constr] raise {
   let eta_inst = Array::make(inst.length(), mk_prop)
   let subst : Array[@kernel.Constr] = []
   let mut i = 0

@@ -730,7 +730,7 @@ fn is_convertible(
   sigma : @engine.EvarMap,
   t1 : @kernel.Constr,
   t2 : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   @pretyping.is_conv(env, sigma, t1, t2)
 }
 

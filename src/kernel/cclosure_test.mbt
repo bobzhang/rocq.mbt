@@ -4,7 +4,7 @@ fn anon() -> @kernel.BinderAnnot {
 }
 
 ///|
-fn nf(c : @kernel.Constr) -> @kernel.Constr {
+fn nf(c : @kernel.Constr) -> @kernel.Constr raise {
   let env = @kernel.Env::empty()
   let infos = @kernel.create_clos_infos(@kernel.red_all, env)
   let tab = @kernel.create_tab()
@@ -12,7 +12,7 @@ fn nf(c : @kernel.Constr) -> @kernel.Constr {
 }
 
 ///|
-fn whnf(c : @kernel.Constr) -> @kernel.Constr {
+fn whnf(c : @kernel.Constr) -> @kernel.Constr raise {
   let env = @kernel.Env::empty()
   let infos = @kernel.create_clos_infos(@kernel.red_all, env)
   let tab = @kernel.create_tab()

@@ -584,9 +584,9 @@ fn fast_test(
 }
 
 ///|
-fn assert_reduced_constructor(s : Stack) -> Unit {
+fn assert_reduced_constructor(s : Stack) -> Unit raise {
   if !s.is_empty() {
-    abort("conversion was given unreduced term (FConstruct).")
+    @lib.anomaly(@lib.str("conversion was given unreduced term (FConstruct)."))
   }
 }
 
@@ -609,7 +609,7 @@ fn[S, E] ccnv(
   term1 : FConstr,
   term2 : FConstr,
   cuniv : S,
-) -> S raise NotConvertible {
+) -> S raise {
   if fast_test(lft1, term1, lft2, term2) {
     cuniv
   } else {
@@ -632,7 +632,7 @@ fn[S, E] eqappr(
   t2 : FConstr,
   v2 : Stack,
   cuniv : S,
-) -> S raise NotConvertible {
+) -> S raise {
   let (h1, s1, h2, s2) = eqappr_whd(infos, t1, v1, t2, v2)
   eqwhnf(cv_pb, l2r, infos, lft1, h1, s1, lft2, h2, s2, cuniv)
 }
@@ -646,7 +646,7 @@ fn[S, E] eqappr_whd(
   v1 : Stack,
   t2 : FConstr,
   v2 : Stack,
-) -> (FConstr, Stack, FConstr, Stack) {
+) -> (FConstr, Stack, FConstr, Stack) raise {
   let ninfos = infos.cnv_inf.with_reds(red_betaiotazeta)
   let (h1, s1) = whd_stack(ninfos, infos.lft_tab, t1, v1)
   let (h2, s2) = whd_stack(ninfos, infos.rgt_tab, t2, v2)
@@ -679,7 +679,7 @@ fn[S, E] eqwhnf(
   hd2 : FConstr,
   v2 : Stack,
   cuniv : S,
-) -> S raise NotConvertible {
+) -> S raise {
   let frames = []
   let mut cu = eqwhnf_step(
     cv_pb, l2r, infos, lft1, hd1, v1, lft2, hd2, v2, cuniv, frames,
@@ -776,7 +776,7 @@ fn[S, E] eqwhnf_step(
   v2 : Stack,
   cuniv : S,
   frames : Array[ConvArgsFrame],
-) -> S raise NotConvertible {
+) -> S raise {
   let cinf = infos.cnv_inf
   match (hd1.term, hd2.term) {
     (FAtom(a1), FAtom(a2)) =>
@@ -851,6 +851,7 @@ fn[S, E] eqwhnf_step(
           infos.err.val = None
           None
         }
+        e => raise e
       } noraise {
         c => Some(c)
       }
@@ -863,7 +864,7 @@ fn[S, E] eqwhnf_step(
             (None, None) => raise NotConvertible
             (Some((t1, v1)), Some((t2, v2))) => {
               let oracle = cinf.oracle()
-              fn to_er(fl : TableKey) -> Evaluable? {
+              fn to_er(fl : TableKey) -> Evaluable? raise {
                 match fl {
                   ConstKey(c, _) => Some(EvalConstRef(c))
                   VarKey(id) => Some(EvalVarRef(id))
@@ -1038,7 +1039,9 @@ fn[S, E] eqwhnf_step(
       }
     (FLambda(_, _, _, _), FLambda(_, _, _, _)) => {
       if !(is_empty_stack(v1) && is_empty_stack(v2)) {
-        abort("conversion was given ill-typed terms (FLambda).")
+        @lib.anomaly(
+          @lib.str("conversion was given ill-typed terms (FLambda)."),
+        )
       }
       let (x1, ty1, bd1) = dest_flambda(mk_clos, hd1)
       let (_, ty2, bd2) = dest_flambda(mk_clos, hd2)
@@ -1098,7 +1101,7 @@ fn[S, E] eqwhnf_step(
     // Eta-expansion on the fly
     (FLambda(_, _, _, _), _) => {
       if !v1.is_empty() {
-        abort("conversion was given unreduced term (FLambda).")
+        @lib.anomaly(@lib.str("conversion was given unreduced term (FLambda)."))
       }
       let (x1, _, bd1) = dest_flambda(mk_clos, hd1)
       let infos = push_relevance_c(infos, x1)
@@ -1125,7 +1128,7 @@ fn[S, E] eqwhnf_step(
     }
     (_, FLambda(_, _, _, _)) => {
       if !v2.is_empty() {
-        abort("conversion was given unreduced term (FLambda).")
+        @lib.anomaly(@lib.str("conversion was given unreduced term (FLambda)."))
       }
       let (x2, _, bd2) = dest_flambda(mk_clos, hd2)
       let infos = push_relevance_c(infos, x2)
@@ -1549,7 +1552,7 @@ fn[S, E] convert_recdecl(
   d2 : RecDecl,
   e2 : USubs,
   cuniv : S,
-) -> S raise NotConvertible {
+) -> S raise {
   let n = d1.bodies.length()
   let fty1 = d1.types.map(t => mk_clos(e1, t))
   let fty2 = d2.types.map(t => mk_clos(e2, t))
@@ -1584,7 +1587,7 @@ fn[S, E] convert_stacks(
   stk1 : Stack,
   stk2 : Stack,
   cuniv : S,
-) -> S raise NotConvertible {
+) -> S raise {
   if compare_stack_shape(stk1, stk2) {
     let nargs = if mask.length() == 0 { -1 } else { 0 }
     cmp_rec(
@@ -1608,7 +1611,7 @@ fn[S, E] conv_pair(
   p1 : (Lift, FConstr),
   p2 : (Lift, FConstr),
   cuniv : S,
-) -> S raise NotConvertible {
+) -> S raise {
   ccnv(CONV, l2r, infos, p1.0, p2.0, p1.1, p2.1, cuniv)
 }
 
@@ -1621,7 +1624,7 @@ fn[S, E] cmp_rec(
   pstk1 : @list.List[LftStackElt],
   pstk2 : @list.List[LftStackElt],
   cuniv : S,
-) -> S raise NotConvertible {
+) -> S raise {
   match (pstk1, pstk2) {
     (More(z1, tail=s1), More(z2, tail=s2)) => {
       let rnargs = match z1 {
@@ -1732,7 +1735,7 @@ fn[S, E] convert_vect(
   v1 : Array[FConstr],
   v2 : Array[FConstr],
   cuniv : S,
-) -> S raise NotConvertible {
+) -> S raise {
   if v1.length() != v2.length() {
     raise NotConvertible
   }
@@ -1757,7 +1760,7 @@ fn[S, E] convert_under_context(
   nas2 : Array[BinderAnnot],
   c2 : Constr,
   cu : S,
-) -> S raise NotConvertible {
+) -> S raise {
   let n = nas1.length()
   guard n == nas2.length() else { abort("convert_under_context") }
   let (nas, n, e1, e2) = match ctx {
@@ -1795,7 +1798,7 @@ fn[S, E] convert_return_clause(
   p1 : CaseReturn,
   p2 : CaseReturn,
   cu : S,
-) -> S raise NotConvertible {
+) -> S raise {
   let ctx = if mip.mind_nrealargs == mip.mind_nrealdecls {
     None
   } else {
@@ -1838,7 +1841,7 @@ fn[S, E] convert_branches(
   br1 : Array[CaseBranch],
   br2 : Array[CaseBranch],
   cuniv : S,
-) -> S raise NotConvertible {
+) -> S raise {
   let mut cuniv = cuniv
   for i = mip.mind_nf_lc.length() - 1; i >= 0; i = i - 1 {
     let ctx = if mip.mind_consnrealdecls[i] == mip.mind_consnrealargs[i] {
@@ -1883,7 +1886,7 @@ fn[S, E] clos_gen_conv(
   cmp : UniverseCompare[S, E],
   t1 : Constr,
   t2 : Constr,
-) -> Result[S, E?] {
+) -> Result[S, E?] raise {
   let reds = red_betaiotazeta.add_transparent(trans)
   let cinf = create_conv_infos(univs=graph, evars~, reds, env)
   let infos : ConvTab[S, E] = {
@@ -1898,6 +1901,7 @@ fn[S, E] clos_gen_conv(
     ccnv(cv_pb, l2r, infos, el_id, el_id, inject(t1), inject(t2), state)
   catch {
     NotConvertible => Err(infos.err.val)
+    e => raise e
   } noraise {
     s => Ok(s)
   }
@@ -1970,6 +1974,7 @@ fn init_conversion() -> Unit {
       true
     } catch {
       NotConvertible => false
+      e => raise e
     }
   })
 }
@@ -1985,7 +1990,7 @@ pub fn gen_conv(
   evars? : EvarHandler,
   t1 : Constr,
   t2 : Constr,
-) -> Bool {
+) -> Bool raise {
   let evars = match evars {
     Some(e) => e
     None => default_evar_handler(env)
@@ -2007,13 +2012,13 @@ pub fn gen_conv(
 
 ///|
 /// Conversion.conv
-pub fn conv(env : Env, t1 : Constr, t2 : Constr) -> Bool {
+pub fn conv(env : Env, t1 : Constr, t2 : Constr) -> Bool raise {
   gen_conv(typed=false, CONV, env, t1, t2)
 }
 
 ///|
 /// Conversion.conv_leq
-pub fn conv_leq(env : Env, t1 : Constr, t2 : Constr) -> Bool {
+pub fn conv_leq(env : Env, t1 : Constr, t2 : Constr) -> Bool raise {
   gen_conv(typed=false, CUMUL, env, t1, t2)
 }
 
@@ -2029,7 +2034,7 @@ pub fn[S, E] generic_conv(
   cmp : UniverseCompare[S, E],
   t1 : Constr,
   t2 : Constr,
-) -> Result[S, E?] {
+) -> Result[S, E?] raise {
   let evars = match evars {
     Some(e) => e
     None => default_evar_handler(env)
@@ -2045,11 +2050,11 @@ pub fn default_conv(
   env : Env,
   t1 : Constr,
   t2 : Constr,
-) -> Bool {
+) -> Bool raise {
   gen_conv(typed=true, cv_pb, env, t1, t2)
 }
 
 ///|
-pub fn default_conv_leq(env : Env, t1 : Constr, t2 : Constr) -> Bool {
+pub fn default_conv_leq(env : Env, t1 : Constr, t2 : Constr) -> Bool raise {
   default_conv(CUMUL, env, t1, t2)
 }

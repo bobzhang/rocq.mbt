@@ -1241,7 +1241,7 @@ fn get_fix_struct(
   i : Int32,
   t : Constr,
   accu : @list.List[BinderAnnot],
-) -> (Inductive, @list.List[BinderAnnot]) {
+) -> (Inductive, @list.List[BinderAnnot]) raise {
   let mut env = env
   let mut i = i
   let mut t = t

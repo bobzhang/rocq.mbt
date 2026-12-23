@@ -242,7 +242,8 @@ fn evar_eqappr_x_rec(
         }
       }
     } catch {
-      _ => CsNoResult(false)
+      // even anomalies (test-suite/bugs/bug_17188.v)
+      e => if @lib.CErrors::is_async(e) { raise e } else { CsNoResult(false) }
     }
   }
   // Canonical structure inference for [apprF = E[?n[inst]]] when [E] starts

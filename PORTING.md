@@ -104,6 +104,9 @@ generates WebAssembly (see "Native compiler" below).
   `@kernel.DestKO` (re-exported as `@engine.DestKO`). A re-exported
   suberror is usable as a type and, when it has no payload, as a
   constructor; `@pretyping.InvalidArgument` is a type re-export only.
+  The anomalies of the reduction machine, of the conversion and of
+  `Reduction` on ill-typed terms are errors too (`@lib.Anomaly`): unification
+  meets such terms, and upstream's tactics recover from them.
 - **Located errors.** OCaml attaches a location to any exception through
   `Exninfo`; here `Loc::raise_with_loc` / `Loc::add_loc` store it in the
   error (`UserError`, `Anomaly`, `WarnError`) or wrap the error as
@@ -117,13 +120,16 @@ generates WebAssembly (see "Native compiler" below).
   quickfix generators see the unwrapped error.
 - **Timeouts.** There are no signals: `Control.timeout` (src/lib/control.mbt)
   is upstream's thread-based `windows_timeout` made cooperative:
-  `Control.check_for_interrupt` (called at upstream's interruption points:
-  the Ltac interpreter, tacticals, `tclCHECKINTERRUPT`, rewriting, ...)
-  reads the clock every 64 calls and raises `Break` when the deadline of a
-  running timeout has passed, which that timeout turns into `Error`. A
-  computation without such points (e.g. the kernel's conversion, whose
-  functions raise only their own errors here) cannot be interrupted; it is
-  an `Error` if it ends after the deadline.
+  `Control.check_for_interrupt` reads the clock every 64 calls and raises
+  `Break` when the deadline of a running timeout has passed, which that
+  timeout turns into `Error`. It is called at upstream's interruption points
+  (the Ltac interpreter, tacticals, `tclCHECKINTERRUPT`, rewriting, ...) and,
+  since OCaml's signals interrupt any code, in the loops of the reduction
+  machines (`CClosure`, thus the kernel's conversion, `Cbv`, `Reductionops`,
+  the VM). So these functions, and those that call them, can raise any
+  error: a `catch` around them must pass on what it does not handle. A
+  computation without such points cannot be interrupted; it is an `Error` if
+  it ends after the deadline.
 - **Higher-order functions.** Traversals and other functions taking
   callbacks (`Constr.map`/`fold`/`iter`(`_with_binders`), `compare_head_gen*`,
   `Context` declaration maps, `Environ` folds, `EConstr.map`/`fold`/`iter`,
@@ -1962,8 +1968,11 @@ stm_reach, stm), dag.ml, vcs.ml, proofBlockDelimiter.ml and stmargs.ml.
   are not ported (no processes, threads or marshalling); partac.ml is
   ported with its tasks run in the main process. The task queue of
   `Slaves` is the one upstream creates with 0 workers: proofs are built
-  lazily in the main process (`-async-proofs on -async-proofs-j n` behaves
-  as `-async-proofs-j 0`), except in a `VosDoc`, where the delegated tasks
+  lazily in the main process, whatever `-async-proofs-j` says, but as a
+  worker would (`proof_as_worker`: under a name of its own,
+  `proofworker:0:n`, and restoring the state of the main process, which
+  upstream with 0 workers does not: "Missing opaque with identifier 0"
+  when the proof uses `abstract`), except in a `VosDoc`, where the delegated tasks
   are enqueued and dumped by `snapshot_vos` (forcing one aborts); `par:`
   (`Partac.enable_par`) runs the task of each goal on the state frozen
   when it starts, restored after each task, under the name of a worker of

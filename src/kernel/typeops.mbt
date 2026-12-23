@@ -11,7 +11,7 @@
 priv suberror ArgumentsMismatch
 
 ///|
-fn conv_leq_k(env : Env, x : Constr, y : Constr) -> Bool {
+fn conv_leq_k(env : Env, x : Constr, y : Constr) -> Bool raise {
   default_conv(CUMUL, env, x, y)
 }
 
@@ -40,7 +40,7 @@ fn check_poly_constraints(
 
 ///|
 /// Typeops.check_type: the whnf of [t] must be a sort.
-pub fn check_type(env : Env, c : Constr, t : Constr) -> Sort raise TypeError {
+pub fn check_type(env : Env, c : Constr, t : Constr) -> Sort raise {
   match env.whd_all(t) {
     Sort(s) => s
     _ => raise TypeError(env, NotAType(make_judge(c, t)))
@@ -48,13 +48,10 @@ pub fn check_type(env : Env, c : Constr, t : Constr) -> Sort raise TypeError {
 }
 
 ///|
-pub fn infer_assumption(
-  env : Env,
-  t : Constr,
-  ty : Constr,
-) -> Relevance raise TypeError {
+pub fn infer_assumption(env : Env, t : Constr, ty : Constr) -> Relevance raise {
   check_type(env, t, ty).relevance() catch {
-    _ => raise TypeError(env, BadAssumption(make_judge(t, ty)))
+    TypeError(_, _) => raise TypeError(env, BadAssumption(make_judge(t, ty)))
+    e => raise e
   }
 }
 
@@ -86,7 +83,7 @@ pub fn check_assumption(
   x : BinderAnnot,
   t : Constr,
   ty : Constr,
-) -> Unit raise TypeError {
+) -> Unit raise {
   let r = x.relevance
   let r2 = infer_assumption(env, t, ty)
   if !check_relevance(env, r, r2) {
@@ -259,7 +256,7 @@ pub fn type_of_apply(
   funt : Constr,
   argsv : Array[Constr],
   argstv : Array[Constr],
-) -> Constr raise TypeError {
+) -> Constr raise {
   let len = argsv.length()
   let infos = create_clos_infos(red_all, env)
   let tab = create_tab()
@@ -663,7 +660,7 @@ fn type_case_scrutinee(
   pctx : RelContext,
   p : Constr,
   c : Constr,
-) -> Constr raise TypeError {
+) -> Constr raise {
   let params = largs[:mib.mind_nparams].to_owned()
   let realargs = largs[mib.mind_nparams:].to_owned()
   // We use l2r:true for compat with old versions which used CONV with
@@ -755,7 +752,7 @@ pub fn type_of_projection(
   p : Projection,
   c : Constr,
   ct : Constr,
-) -> (Relevance, Constr) raise TypeError {
+) -> (Relevance, Constr) raise {
   let (pr, pty) = env.lookup_projection(p)
   let ((ind, u), args) = match find_rectype(env, ct) {
     Some(x) => x
@@ -778,7 +775,7 @@ fn check_fixpoint(
   lar : Array[Constr],
   vdef : Array[Constr],
   vdeft : Array[Constr],
-) -> Unit raise TypeError {
+) -> Unit raise {
   let lt = vdeft.length()
   guard! lar.length() == lt
   let lar_lifted = lar.map(ty => lift(lt, ty))
@@ -1022,8 +1019,12 @@ fn execute_aux(tbl : ExecTbl, env : Env, cstr : HConstr) -> Constr raise {
       App(ta, [ty])
     }
     // Partial proofs: unsupported by the kernel
-    KMeta(_) => abort("the kernel does not support metavariables.")
-    KEvar(_, _) => abort("the kernel does not support existential variables.")
+    KMeta(_) =>
+      @lib.anomaly(@lib.str("the kernel does not support metavariables."))
+    KEvar(_, _) =>
+      @lib.anomaly(
+        @lib.str("the kernel does not support existential variables."),
+      )
   }
 }
 
@@ -1294,10 +1295,7 @@ pub fn infer(env : Env, c : Constr) -> Judgment raise {
 }
 
 ///|
-pub fn assumption_of_judgment(
-  env : Env,
-  j : Judgment,
-) -> Relevance raise TypeError {
+pub fn assumption_of_judgment(env : Env, j : Judgment) -> Relevance raise {
   infer_assumption(env, j.uj_val, j.uj_type)
 }
 

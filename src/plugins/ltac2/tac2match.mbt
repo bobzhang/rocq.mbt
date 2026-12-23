@@ -68,7 +68,7 @@ fn t2match_equal_instances(
   sigma : @engine.EvarMap,
   c1 : @kernel.Constr,
   c2 : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   // How to compare instances? Do we want the terms to be convertible?
   // unifiable? Do we want the universe levels to be relevant?
   // (historically, conv_x is used)
@@ -88,7 +88,7 @@ fn t2match_verify_metas_coherence(
   sigma : @engine.EvarMap,
   s1 : @pretyping.PatvarMap,
   s2 : @pretyping.PatvarMap,
-) -> @pretyping.PatvarMap raise T2matchNotCoherentMetas {
+) -> @pretyping.PatvarMap raise {
   s1.fold(init=s2, (acc, id, c1) => {
     match s2.get(id) {
       None => acc.insert(id, c1)
@@ -152,7 +152,7 @@ fn t2match_subst_prod(
   e : T2matchEnv,
   s1 : @pretyping.PatvarMap,
   s2 : @pretyping.PatvarMap,
-) -> @pretyping.PatvarMap raise T2matchNotCoherentMetas {
+) -> @pretyping.PatvarMap raise {
   if t2match_is_empty_subst(s1) {
     s2
   } else if t2match_is_empty_subst(s2) {
@@ -169,9 +169,10 @@ fn t2match_merge(
   e : T2matchEnv,
   m1 : T2matchResult,
   m2 : T2matchResult,
-) -> T2matchResult? {
+) -> T2matchResult? raise {
   let subst = t2match_subst_prod(e, m1.subst, m2.subst) catch {
     T2matchNotCoherentMetas => return None
+    e => raise e
   }
   Some({ subst, })
 }

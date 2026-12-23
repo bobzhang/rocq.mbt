@@ -378,7 +378,7 @@ fn aidt_type(kn : @kernel.Constant) -> String raise {
 fn aidt_eval(
   kn : @kernel.Constant,
   args : Array[@kernel.Constr],
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   let env = @library.Global::env()
   env.whd_all(@kernel.mk_app(@kernel.mk_const(kn), args))
 }

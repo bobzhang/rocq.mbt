@@ -477,7 +477,7 @@ pub fn is_app_ind(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   let c = @pretyping.clos_whd_flags(@kernel.red_all, env, sigma, c)
   let (c, _) = @engine.decompose_app_e(sigma, c)
   @engine.is_ind(sigma, c)

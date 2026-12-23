@@ -76,7 +76,7 @@ fn cctac_whd(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   @pretyping.clos_whd_flags(@kernel.red_betaiotazeta, env, sigma, t)
 }
 
@@ -85,7 +85,7 @@ fn cctac_whd_delta(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   @pretyping.clos_whd_flags(@kernel.red_all, env, sigma, t)
 }
 
@@ -96,7 +96,7 @@ fn cctac_whd_b(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   if b {
     cctac_whd(env, sigma, t)
   } else {
@@ -358,7 +358,8 @@ fn patterns_of_constr(
   term : @kernel.Constr,
 ) -> (Int32, PattKind, CcPattern, PattKind, CcPattern) raise {
   let (f, args) = @engine.dest_app(sigma, cctac_whd_b(b, env, sigma, term)) catch {
-    _ => raise @clib.NotFound
+    @kernel.DestKO => raise @clib.NotFound
+    e => raise e
   }
   if @engine.is_ref_x(env, sigma, rocq_eq(), f) && args.length() == 3 {
     let (patt1, rels1) = pattern_of_constr(env, sigma, args[1])

@@ -49,7 +49,7 @@ pub fn pf_conv_x(
   gl : @engine.Goal,
   t1 : @kernel.Constr,
   t2 : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   @pretyping.is_conv(pf_env(gl), project(gl), t1, t2)
 }
 

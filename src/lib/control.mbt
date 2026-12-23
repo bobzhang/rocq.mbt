@@ -4,13 +4,13 @@
 // upstream's [windows_timeout] made cooperative: instead of a thread
 // setting [interrupt] when the time is up, [check_for_interrupt] (called by
 // the same loops as upstream: the Ltac interpreter, tacticals, Proofview's
-// [tclCHECKINTERRUPT], rewriting, congruence, firstorder, rtauto; not the
-// kernel's conversion and cumulativity inference, whose functions raise
-// only their own errors in the port) compares the clock with
-// the deadlines of the running timeouts (every [timeout_check_period]
-// calls) and raises [Break], which the expired [timeout] turns into
-// [Error]. A computation that never reaches such a point cannot be
-// interrupted; one that ends after its deadline is an [Error], as upstream.
+// [tclCHECKINTERRUPT], rewriting, congruence, firstorder, rtauto; and by the
+// reduction machines, where OCaml's signals interrupt upstream) compares the
+// clock with the deadlines of the running timeouts (every
+// [timeout_check_period] calls) and raises [Break], which the expired
+// [timeout] turns into [Error]. A computation that never reaches such a
+// point cannot be interrupted; one that ends after its deadline is an
+// [Error], as upstream.
 // [steps]/[enable_thread_delay] (yielding to other threads) do not exist.
 
 ///|
@@ -88,7 +88,7 @@ pub fn[A] Control::timeout(
   let k = timeout_deadlines.length()
   timeout_deadlines.push(init + n)
   let res = f() catch {
-    Break if timeout_expired.val == k => {
+    e if Loc::strip(e) is Break && timeout_expired.val == k => {
       timeout_expired.val = -1
       timeout_deadlines.truncate(k)
       return Err(())

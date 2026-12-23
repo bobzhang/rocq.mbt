@@ -68,7 +68,7 @@ pub enum Obls {}
 
 ///|
 /// [Obls.reduce c]
-fn dcl_obls_reduce(c : @kernel.Constr) -> @kernel.Constr {
+fn dcl_obls_reduce(c : @kernel.Constr) -> @kernel.Constr raise {
   let env = @library.Global::env()
   let sigma = @engine.EvarMap::from_env(env)
   @pretyping.clos_norm_flags(@kernel.red_betaiota, env, sigma, c)

@@ -125,7 +125,7 @@ fn[S] subtyping_check_conv(
   env : Env,
   a1 : Constr,
   a2 : Constr,
-) -> S raise ModuleTypingError {
+) -> S raise {
   if poly {
     if default_conv(pb, env, a1, a2) {
       state.0
@@ -329,7 +329,7 @@ fn[S] subtyping_check_rel_ctx(
   cst : S,
   ctx1 : RelContext,
   ctx2 : RelContext,
-) -> (Env, S) raise ModuleTypingError {
+) -> (Env, S) raise {
   let a1 = ctx1.oldest_first()
   let a2 = ctx2.oldest_first()
   if a1.length() != a2.length() {

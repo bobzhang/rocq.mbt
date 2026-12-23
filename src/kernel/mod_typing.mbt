@@ -132,7 +132,7 @@ fn[S] infer_gen_conv(
   env : Env,
   c1 : Constr,
   c2 : Constr,
-) -> Result[S, GraphInconsistency?] {
+) -> Result[S, GraphInconsistency?] raise {
   generic_conv(
     CONV,
     l2r=false,
@@ -151,7 +151,7 @@ fn[S] infer_gen_conv_leq(
   env : Env,
   c1 : Constr,
   c2 : Constr,
-) -> Result[S, GraphInconsistency?] {
+) -> Result[S, GraphInconsistency?] raise {
   generic_conv(
     CUMUL,
     l2r=false,

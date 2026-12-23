@@ -93,7 +93,7 @@ fn nn_app_type(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> (@kernel.Constr, Array[@kernel.Constr]) {
+) -> (@kernel.Constr, Array[@kernel.Constr]) raise {
   let t = clos_whd_flags(@kernel.red_all, env, sigma, c)
   @kernel.decompose_app(t)
 }

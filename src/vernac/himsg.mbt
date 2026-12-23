@@ -210,7 +210,7 @@ fn himsg_j_nf_betaiotaevar(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   j : @kernel.Judgment,
-) -> @kernel.Judgment {
+) -> @kernel.Judgment raise {
   { uj_val: j.uj_val, uj_type: @pretyping.nf_betaiota(env, sigma, j.uj_type), }
 }
 
@@ -219,7 +219,7 @@ fn himsg_jv_nf_betaiotaevar(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   jl : Array[@kernel.Judgment],
-) -> Array[@kernel.Judgment] {
+) -> Array[@kernel.Judgment] raise {
   jl.map(j => himsg_j_nf_betaiotaevar(env, sigma, j))
 }
 

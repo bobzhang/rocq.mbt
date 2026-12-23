@@ -179,7 +179,11 @@ fn pm_arrow(a : @kernel.Constr, b : @kernel.Constr) -> @kernel.Constr {
 }
 
 ///|
-fn pm_conv(env : @kernel.Env, a : @kernel.Constr, b : @kernel.Constr) -> Bool {
+fn pm_conv(
+  env : @kernel.Env,
+  a : @kernel.Constr,
+  b : @kernel.Constr,
+) -> Bool raise {
   @pretyping.is_conv(env, @engine.EvarMap::from_env(env), a, b)
 }
 
