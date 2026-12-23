@@ -2551,12 +2551,7 @@ fn illegal_rec_call(
             let mut lt : @list.List[Int32] = @list.List([])
             let mut i = 1
             for sbt in genv {
-              // The [le_lt_vars] closure stored in the public
-              // [RecursionOnIllegalTerm] error cannot raise: a variable
-              // whose computation fails (or is interrupted) is left out of
-              // the message (OCaml would re-raise the exception here).
-              let spec = sbt.force() catch { _ => NotSubterm }
-              match spec {
+              match sbt.force() {
                 Subterm(Strict, _, _) | DeadCode => lt = lt.prepend(i)
                 Subterm(Large, _, _) => le = le.prepend(i)
                 _ => ()

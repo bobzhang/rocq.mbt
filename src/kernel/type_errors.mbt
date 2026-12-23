@@ -11,7 +11,7 @@ pub(all) enum FixGuardError {
   RecursionOnIllegalTerm(
     Int32,
     (Env, Constr),
-    () -> (Array[Int32], Array[Int32]),
+    () -> (Array[Int32], Array[Int32]) raise,
   )
   NotEnoughArgumentsForFixCall(Int32)
   FixpointOnNonEliminable(Sort, Sort)

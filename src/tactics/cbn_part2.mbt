@@ -1111,6 +1111,7 @@ fn cbn_whrec(
   let mut x = s.0
   let mut stack = s.1
   while true {
+    @lib.Control::check_for_interrupt()
     if @pretyping.debug_RAKAM_is_set() {
       let pr = (c : CbnClos) => {
         @engine.Internal::print_constr_env(env, sigma, c.force())

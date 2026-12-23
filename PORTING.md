@@ -125,8 +125,8 @@ generates WebAssembly (see "Native compiler" below).
   timeout turns into `Error`. It is called at upstream's interruption points
   (the Ltac interpreter, tacticals, `tclCHECKINTERRUPT`, rewriting, ...) and,
   since OCaml's signals interrupt any code, in the loops of the reduction
-  machines (`CClosure`, thus the kernel's conversion, `Cbv`, `Reductionops`,
-  the VM). So these functions, and those that call them, can raise any
+  machines (`CClosure`, thus the kernel's conversion, `Cbv`, `Cbn`,
+  `Reductionops`, the VM). So these functions, and those that call them, can raise any
   error: a `catch` around them must pass on what it does not handle. A
   computation without such points cannot be interrupted; it is an `Error` if
   it ends after the deadline.
@@ -1972,8 +1972,10 @@ stm_reach, stm), dag.ml, vcs.ml, proofBlockDelimiter.ml and stmargs.ml.
   worker would (`proof_as_worker`: under a name of its own,
   `proofworker:0:n`, and restoring the state of the main process, which
   upstream with 0 workers does not: "Missing opaque with identifier 0"
-  when the proof uses `abstract`), except in a `VosDoc`, where the delegated tasks
-  are enqueued and dumped by `snapshot_vos` (forcing one aborts); `par:`
+  when the proof uses `abstract`). A query that reads a pending proof
+  computes it (`write_opaque`, as the bodies are read in the kernel's
+  records). In a `VosDoc` the delegated tasks are enqueued instead, and
+  dumped by `snapshot_vos` (forcing one aborts); `par:`
   (`Partac.enable_par`) runs the task of each goal on the state frozen
   when it starts, restored after each task, under the name of a worker of
   its own (`tactic:0:0`, …; upstream has two for all the goals), so that
@@ -2076,6 +2078,11 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   `-noinit` in Init), printing OK/FAIL, the time and the first error
   lines of each file and a per-directory summary (`ROCQ_NATIVE_MODE`
   selects the build). All 68 files compile, without warnings (about 14 s).
+- **Accept/reject tests.** `scripts/testsuite_regressions.sh` compiles the
+  files of test-suite that the port once failed and that need only
+  Corelib/Init (in CI). All of failure, success, bugs, modules, primitive,
+  stm, ltac2, ssr and coqchk (2,405 files) give upstream's verdicts, for
+  `rocq compile` and for `rocq check`.
 - **Output tests.** `scripts/output_tests.sh WORKDIR [PATTERN...]` runs
   test-suite/output as test-suite/Makefile does: Corelib (corelib_all.sh)
   and Ltac2 (ltac2.sh) are installed in a `-coqlib` under WORKDIR, the
