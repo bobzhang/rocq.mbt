@@ -446,13 +446,17 @@ pub fn float64_next_down(x : Double) -> Double {
 }
 
 ///|
-/// Float64.hash: all NaNs hash alike, and so do -0 and +0 (as OCaml's Hashtbl.hash does).
+/// Float64.hash: all NaNs hash alike, and so do -0 and +0
+/// ([caml_hash_mix_double], see [ocaml_hash_mix]).
 pub fn float64_hash(f : Double) -> Int32 {
-  if float64_is_nan(f) {
-    float64_nan.reinterpret_as_int64().hash()
+  let bits : UInt64 = if float64_is_nan(f) {
+    0x7FF0000000000001UL
   } else if f == 0.0 {
-    0L.hash() // -0 and +0 hash alike
+    0UL
   } else {
-    f.reinterpret_as_int64().hash()
+    f.reinterpret_as_uint64()
   }
+  ocaml_hash_final(
+    ocaml_hash_mix(ocaml_hash_mix(0U, bits.to_uint()), (bits >> 32).to_uint()),
+  )
 }

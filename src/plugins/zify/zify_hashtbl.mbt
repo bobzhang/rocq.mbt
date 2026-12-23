@@ -21,11 +21,9 @@
 // [Id.hash] is [@clib.CString::hash], the names use their [UserOrd] hashes
 // ([KerPair::user_hash], [Inductive]/[Constructor]/[ProjRepr::ocaml_hash]),
 // sorts, instances and relevances the kernel's hashes (OCaml's formulas on
-// 32-bit integers), [Uint63.hash] is the identity. Deviation: [Float64.hash]
-// and [Pstring.hash] ([Hashtbl.hash], i.e. OCaml's MurmurHash3-based
-// [caml_hash]) are the kernel's [float64_hash] / [pstring_hash], which
-// differ from OCaml's; only the order of keys containing primitive floats or
-// strings can differ from upstream. ([@engine.ConstrData::hash] is not used:
+// 32-bit integers), [Uint63.hash] is the identity, [Float64.hash] and
+// [Pstring.hash] the kernel's [float64_hash] and [pstring_hash] (OCaml's
+// [Hashtbl.hash]). ([@engine.ConstrData::hash] is not used:
 // it hashes identifiers and names with MoonBit's hashes and ignores casts.)
 
 ///|

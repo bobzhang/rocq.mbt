@@ -121,7 +121,47 @@ pub fn pstring_equal(s1 : Bytes, s2 : Bytes) -> Bool {
 
 ///|
 pub fn pstring_hash(s : Bytes) -> Int32 {
-  s.hash()
+  // [caml_hash_mix_string]: little-endian blocks of 4 bytes, the rest, then
+  // the length
+  let len = s.length()
+  let mut h = 0U
+  let mut i = 0
+  while i + 4 <= len {
+    h = ocaml_hash_mix(
+      h,
+      s[i].to_uint() |
+      (s[i + 1].to_uint() << 8) |
+      (s[i + 2].to_uint() << 16) |
+      (s[i + 3].to_uint() << 24),
+    )
+    i += 4
+  }
+  if i < len {
+    let mut w = 0U
+    for k = len - 1; k >= i; k = k - 1 {
+      w = (w << 8) | s[k].to_uint()
+    }
+    h = ocaml_hash_mix(h, w)
+  }
+  ocaml_hash_final(h ^ len.reinterpret_as_uint())
+}
+
+///|
+/// Pstring.hash and Float64.hash are OCaml's [Hashtbl.hash], and the order
+/// in which zify visits its tables depends on it (MoonBit's [hash] is seeded
+/// at random in each process: a proof would not be the same twice). This is
+/// [caml_hash_mix_uint32] (runtime/hash.c).
+fn ocaml_hash_mix(h : UInt32, d : UInt32) -> UInt32 {
+  let rotl = (x : UInt32, n : Int32) => (x << n) | (x >> (32 - n))
+  rotl(h ^ (rotl(d * 0xcc9e2d51U, 15) * 0x1b873593U), 13) * 5U + 0xe6546b64U
+}
+
+///|
+/// [FINAL_MIX] of runtime/hash.c, and the 30 bits that [Hashtbl.hash] keeps.
+fn ocaml_hash_final(h : UInt32) -> Int32 {
+  let h = (h ^ (h >> 16)) * 0x85ebca6bU
+  let h = (h ^ (h >> 13)) * 0xc2b2ae35U
+  ((h ^ (h >> 16)) & 0x3FFFFFFFU).reinterpret_as_int()
 }
 
 ///|

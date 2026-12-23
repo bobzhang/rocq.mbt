@@ -77,7 +77,7 @@ pub fn uint63_to_float(i : Int64) -> Double {
 ///|
 /// Uint63.hash
 pub fn uint63_hash(i : Int64) -> Int32 {
-  i.hash()
+  i.to_int()
 }
 
 ///|
