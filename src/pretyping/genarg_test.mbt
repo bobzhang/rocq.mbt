@@ -146,9 +146,17 @@ test "genarg: type mismatch detection" {
 }
 
 ///|
-test "panic genarg: out_gen with the wrong witness" {
+test "genarg: out_gen with the wrong witness raises" {
   let g = @pretyping.Genarg::in_gen(@pretyping.Genarg::rawwit(wit_int_t), 1)
-  ignore(@pretyping.Genarg::out_gen(@pretyping.Genarg::rawwit(wit_str_t), g))
+  let msg = try
+    @pretyping.Genarg::out_gen(@pretyping.Genarg::rawwit(wit_str_t), g)
+  catch {
+    Failure(msg) => msg
+    e => raise e
+  } noraise {
+    _ => "no error"
+  }
+  assert_eq(msg, "out_gen")
 }
 
 ///|
