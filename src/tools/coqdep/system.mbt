@@ -102,10 +102,9 @@ fn sys_is_directory(f : String) -> Bool raise SysErr {
 ///|
 /// [Sys.readdir dir] (in the order of the file system).
 fn sys_readdir(dir : String) -> Array[String] raise SysErr {
-  let entries = @fs.read_dir(dir) catch {
-    e => raise SysErr(dir + ": " + io_error_message(e))
+  @sysio.read_dir(dir) catch {
+    SysError(m) => raise SysErr(m)
   }
-  entries.to_owned()
 }
 
 ///|

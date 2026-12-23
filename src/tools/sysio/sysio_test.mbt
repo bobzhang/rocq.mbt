@@ -64,3 +64,45 @@ test "sysio: read_file errors are OCaml's Sys_error" {
   }
   inspect(r, content="F.missing: No such file or directory")
 }
+
+///|
+test "sysio: read_dir" {
+  let dir = @sysio.temp_file("sysio_dir", "")
+  defer ignore(@sysio.command("rm -rf '" + dir + "'"))
+  let sh = (cmd : String) => {
+    assert_eq(@sysio.command("cd '" + dir + "' && " + cmd), 0)
+  }
+  assert_eq(@sysio.command("rm '" + dir + "' && mkdir '" + dir + "'"), 0)
+  assert_eq(@sysio.read_dir(dir), [])
+  sh("touch b.v .h 'é a.v' && mkdir d")
+  let names = @sysio.read_dir(dir)
+  names.sort()
+  // shorter names first
+  assert_eq(names, ["d", ".h", "b.v", "é a.v"])
+  let err = (p : String) => {
+    try @sysio.read_dir(p) catch {
+      SysError(m) => m.replace_all(old=dir, new="D")
+    } noraise {
+      _ => "ok"
+    }
+  }
+  inspect(err(dir + "/x"), content="D/x: No such file or directory")
+  inspect(err(dir + "/b.v"), content="D/b.v: Not a directory")
+  // files created while the directory is read
+  sh(
+    "{ i=0; while [ $i -lt 3000 ]; do : >\"file_$i.vo\"; i=$((i+1)); done; touch done; } >/dev/null 2>&1 &",
+  )
+  while true {
+    let names = @sysio.read_dir(dir)
+    for n in names {
+      assert_true(
+        n.has_prefix("file_") ||
+        [".h", "b.v", "d", "é a.v", "done"].contains(n),
+      )
+    }
+    if names.contains("done") {
+      break
+    }
+  }
+  assert_eq(@sysio.read_dir(dir).length(), 3005)
+}

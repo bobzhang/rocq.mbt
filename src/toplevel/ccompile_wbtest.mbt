@@ -16,7 +16,7 @@ fn tc_rm_rf(path : String) -> Unit {
   }
   let is_dir = @fs.is_dir(path) catch { _ => false }
   if is_dir {
-    let entries = @fs.read_dir(path) catch { _ => [][:] }
+    let entries = @sysio.read_dir(path) catch { _ => [] }
     for e in entries {
       tc_rm_rf(path + "/" + e)
     }

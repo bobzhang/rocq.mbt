@@ -14,6 +14,7 @@ import {
   "bobzhang/rocq/src/boot",
   "bobzhang/rocq/src/sysinit",
   "bobzhang/rocq/src/stm",
+  "bobzhang/rocq/src/tools/sysio",
   "moonbitlang/core/list",
   "moonbitlang/core/env",
   "moonbitlang/core/encoding/utf8",

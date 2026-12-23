@@ -271,3 +271,31 @@ pub fn read_line() -> String? {
   }
   None
 }
+
+///|
+#borrow(path, err)
+extern "C" fn sysio_read_dir_ffi(
+  path : Bytes,
+  err : FixedArray[Int32],
+) -> Bytes = "rocq_sysio_read_dir"
+
+///|
+/// [Sys.readdir dir] (in the order of the file system). Not
+/// [@fs.read_dir], which counts the entries first and writes out of its
+/// array when another process adds a file before they are read.
+pub fn read_dir(dir : String) -> Array[String] raise SysError {
+  let err : FixedArray[Int32] = [0]
+  let names = sysio_read_dir_ffi(sysio_cstring(dir), err)
+  if err[0] != 0 {
+    raise SysError(dir + ": " + @utf8.decode_lossy(sysio_strerror_ffi(err[0])))
+  }
+  let res = []
+  let mut start = 0
+  for i, b in names {
+    if b == 0 {
+      res.push(@utf8.decode_lossy(names[start:i]))
+      start = i + 1
+    }
+  }
+  res
+}

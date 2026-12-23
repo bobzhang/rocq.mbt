@@ -2399,7 +2399,11 @@ src/toplevel: standard output and error, `Sys.getcwd`/`chdir`,
 file as `open_in` then `input` do (`read_file`: the bytes, or OCaml's
 `Sys_error` message, "f: strerror(errno)" when `open(2)` fails, e.g. no
 such file, not a directory, permission denied, and "strerror(errno)" when
-reading fails, e.g. "Is a directory"), with C stubs (sysio_stubs.c).
+reading fails, e.g. "Is a directory") and `Sys.readdir` (`read_dir`, also
+used by src/toplevel: `read_dir` of moonbitlang/x/fs 0.5.10 counts the
+entries, then reads them again, and writes out of its array when another
+process has added a file in between, as `make -j` does), with C stubs
+(sysio_stubs.c).
 
 #### rocq dep
 

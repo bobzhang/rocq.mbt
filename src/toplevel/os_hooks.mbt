@@ -77,8 +77,9 @@ fn os_file_exists(path : String) -> Bool {
 ///|
 /// [Sys.readdir]
 fn os_readdir(dir : String) -> Array[String] raise @vernac.SysError {
-  let entries = @fs.read_dir(dir) catch { e => raise os_sys_error(dir, e) }
-  entries.to_owned()
+  @sysio.read_dir(dir) catch {
+    SysError(m) => raise @vernac.SysError(m)
+  }
 }
 
 ///|

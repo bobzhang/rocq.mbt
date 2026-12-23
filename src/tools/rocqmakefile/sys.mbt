@@ -427,7 +427,7 @@ fn apply_subdir(
 ///|
 /// [System.readdir]: [Sys.readdir dir], or no entry on error.
 fn readdir(dir : String) -> Array[String] {
-  let entries = @fs.read_dir(dir) catch { _ => return [] }
+  let entries = @sysio.read_dir(dir) catch { _ => return [] }
   entries.iter().filter(e => e != "." && e != "..").collect()
 }
 
