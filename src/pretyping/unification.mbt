@@ -414,20 +414,101 @@ fn Meta::map_metas_fvalue(
 pub type Metabinding = (Int32, @kernel.Constr, InstanceStatus)
 
 ///|
+/// A tree with the shape of an OCaml [Map] (its nodes are indices).
+priv enum MetaTree {
+  Leaf
+  Node(MetaTree, Int32, MetaTree, Int32)
+}
+
+///|
+fn MetaTree::height(self : MetaTree) -> Int32 {
+  match self {
+    Leaf => 0
+    Node(_, _, _, h) => h
+  }
+}
+
+///|
+fn MetaTree::create(l : MetaTree, x : Int32, r : MetaTree) -> MetaTree {
+  let (hl, hr) = (l.height(), r.height())
+  Node(l, x, r, if hl >= hr { hl + 1 } else { hr + 1 })
+}
+
+///|
+/// [Map.add x] for an [x] greater than the elements of the tree: only the
+/// right side can become too high.
+fn MetaTree::add_last(self : MetaTree, x : Int32) -> MetaTree {
+  match self {
+    Leaf => MetaTree::create(Leaf, x, Leaf)
+    Node(l, v, r, _) => {
+      let r = r.add_last(x)
+      match r {
+        // [Map.bal]
+        Node(rl, rv, rr, hr) if hr > l.height() + 2 =>
+          match rl {
+            Node(rll, rlv, rlr, _) if rr.height() < rl.height() =>
+              MetaTree::create(
+                MetaTree::create(l, v, rll),
+                rlv,
+                MetaTree::create(rlr, rv, rr),
+              )
+            _ => MetaTree::create(MetaTree::create(l, v, rl), rv, rr)
+          }
+        _ => MetaTree::create(l, v, r)
+      }
+    }
+  }
+}
+
+///|
+/// The order in which upstream's [Metamap.Smart.mapi] visits the [n]
+/// bindings of a map: the left subtree, the right one, then the root. It
+/// depends on the shape of the tree, which is computed for metas added in
+/// increasing order, as clauses declare them.
+fn meta_smart_order(n : Int32) -> Array[Int32] {
+  let mut t = Leaf
+  for i in 0..<n {
+    t = t.add_last(i)
+  }
+  let res = []
+  fn visit(t : MetaTree) -> Unit {
+    if t is Node(l, x, r, _) {
+      visit(l)
+      visit(r)
+      res.push(x)
+    }
+  }
+
+  visit(t)
+  res
+}
+
+///|
 fn Meta::retract_coercible_metas(
   metas : Meta,
 ) -> (@list.List[Metabinding], Meta) {
-  let mc : Ref[@list.List[Metabinding]] = { val: @list.List([]), }
-  let map = metas.map.map((n, v) => {
+  let bindings = metas.map.to_array()
+  let coercible = bindings.filter(b => {
+    b.1 is Clval(_, (_, (Conv, CoerceToType)), _)
+  })
+  let mut mc : @list.List[Metabinding] = @list.List([])
+  if coercible.is_empty() {
+    return (mc, metas)
+  }
+  // The order matters: the first instance whose type is unified decides
+  // where the coercions go (test-suite/bugs/bug_22723.v).
+  for i in meta_smart_order(bindings.length()) {
+    if bindings[i] is (n, Clval(_, (b, (Conv, CoerceToType) as s), _)) {
+      mc = mc.prepend((n, b.rebus, s))
+    }
+  }
+  let map = metas.map.map((_, v) => {
     match v {
-      Clval(na, (b, (Conv, CoerceToType) as s), typ) => {
-        mc.val = mc.val.prepend((n, b.rebus, s))
-        Cltyp(na, typ)
-      }
+      Clval(na, (_, (Conv, CoerceToType)), typ) => Cltyp(na, typ)
       v => v
     }
   })
-  (mc.val, { map, })
+  (mc, { map, })
 }
 
 ///|
