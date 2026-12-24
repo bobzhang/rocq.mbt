@@ -23,7 +23,7 @@
        --qualid Attributes=attr_ --qualid Tactic_option= \
        --init g_obligations_init src/vernac/g_obligations.mlg
 
-   (checked by uptodate_test.mbt). The grammar rules are run by
+   (checked by src/coqpp/uptodate). The grammar rules are run by
    [g_obligations_init], called from init_order.mbt (link order).
 
    Deviations:

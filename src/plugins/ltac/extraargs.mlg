@@ -17,7 +17,7 @@
        --qualid Constr=@parsing. --qualid Prim=@parsing. --qualid Pltac= \
        --init extraargs_init src/plugins/ltac/extraargs.mlg
 
-   (checked by uptodate_extraargs_test.mbt).
+   (checked by src/coqpp/uptodate).
 
    Deviations:
    - The entries of [Procq.Prim] / [Procq.Constr] that upstream opens and

@@ -15,7 +15,7 @@
      moon run src/coqpp -- -o src/plugins/extraction/g_extraction.mbt \
        --init g_extraction_init src/plugins/extraction/g_extraction.mlg
 
-   (checked by uptodate_test.mbt). The extension blocks are run by
+   (checked by src/coqpp/uptodate). The extension blocks are run by
    [g_extraction_init], called from init_order.mbt (section G_extraction),
    after the plugin is declared to Mltop.
 

@@ -16,7 +16,7 @@
        --api CLexer=@parsing.CLexer:: --qualid Constr=@parsing. \
        --init g_redexpr_init src/vernac/g_redexpr.mlg
 
-   (checked by uptodate_test.mbt). The rules are run by [g_redexpr_init],
+   (checked by src/coqpp/uptodate). The rules are run by [g_redexpr_init],
    called from init_order.mbt (link order).
 
    Deviations: the entries of [Procq.Prim] and [Procq.Constr] that upstream

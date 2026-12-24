@@ -24,6 +24,7 @@ code 2 for what is an uncaught exception in OCaml).
 | `src/coqpp`        | the executable (`main.mbt`, port of `coqpp_main.ml`'s `main`) |
 | `src/coqpp/lib`    | `ast.mbt` (`coqpp_ast.mli`), `lexer.mbt` (`coqpp_lex.mll`), `parser.mbt` (`coqpp_parse.mly`, `coqpp_parser.ml`), `gen.mbt` (`coqpp_main.ml`) |
 | `src/coqpp/e2e`    | end-to-end test: `arith.mlg` → `arith.mbt`, run with gramlib through a reference implementation of the targeted `Procq` API (`procq.mbt`, `tok.mbt`) |
+| `src/coqpp/uptodate` | checks that every committed generated `.mbt` file is the output of coqpp on its `.mlg` file |
 
 The lexer and the parser are hand-written (moon no longer runs moonlex /
 moonyacc automatically, and code-block extraction is context-sensitive

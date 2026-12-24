@@ -15,7 +15,7 @@
      moon run src/coqpp -- -o src/plugins/btauto/g_btauto.mbt \
        --init g_btauto_init src/plugins/btauto/g_btauto.mlg
 
-   (checked by uptodate_test.mbt). The extension block is run by
+   (checked by src/coqpp/uptodate). The extension block is run by
    [g_btauto_init], called from init_order.mbt.
 
    Deviations:

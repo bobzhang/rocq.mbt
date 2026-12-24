@@ -20,7 +20,7 @@
        --qualid Procq.Constr=@parsing. \
        --init g_rewrite_init src/plugins/ltac/g_rewrite.mlg
 
-   (checked by uptodate_g_rewrite_test.mbt). The extension blocks are run
+   (checked by src/coqpp/uptodate). The extension blocks are run
    by [g_rewrite_init], called from init_order.mbt in link order.
 
    Deviations:

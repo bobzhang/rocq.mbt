@@ -93,34 +93,10 @@ jobs:
             -p bobzhang/rocq/src/plugins/ltac \
             -p bobzhang/rocq/src/plugins/ltac2
 
-      # the generated .mbt files are coqpp's output on the .mlg files
+      # the generated .mbt files are coqpp's output on the .mlg files: one
+      # small test executable, which does not link the plugins
       - name: Generated grammar files are up to date
-        run: |
-          moon test --target native -j 2 \
-            -p bobzhang/rocq/src/parsing \
-            -p bobzhang/rocq/src/plugins/btauto \
-            -p bobzhang/rocq/src/plugins/cc \
-            -p bobzhang/rocq/src/plugins/derive \
-            -p bobzhang/rocq/src/plugins/extraction \
-            -p bobzhang/rocq/src/plugins/firstorder \
-            -p bobzhang/rocq/src/plugins/funind \
-            -p bobzhang/rocq/src/plugins/ltac \
-            -p bobzhang/rocq/src/plugins/ltac2 \
-            -p bobzhang/rocq/src/plugins/ltac2_ltac1 \
-            -p bobzhang/rocq/src/plugins/micromega \
-            -p bobzhang/rocq/src/plugins/micromega_plugin \
-            -p bobzhang/rocq/src/plugins/micromega_tify \
-            -p bobzhang/rocq/src/plugins/nsatz \
-            -p bobzhang/rocq/src/plugins/ring \
-            -p bobzhang/rocq/src/plugins/rtauto \
-            -p bobzhang/rocq/src/plugins/ssr \
-            -p bobzhang/rocq/src/plugins/ssrmatching \
-            -p bobzhang/rocq/src/plugins/ssrrewrite \
-            -p bobzhang/rocq/src/plugins/syntax \
-            -p bobzhang/rocq/src/plugins/zify \
-            -p bobzhang/rocq/src/toplevel \
-            -p bobzhang/rocq/src/vernac \
-            --filter '*up to date*'
+        run: moon test --target native -p bobzhang/rocq/src/coqpp/uptodate
 
       - name: Corelib/Init
         run: sh scripts/corelib_init.sh .repos/rocq "$RUNNER_TEMP/corelib"

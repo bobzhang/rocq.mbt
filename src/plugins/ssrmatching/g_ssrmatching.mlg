@@ -17,7 +17,7 @@
      moon run src/coqpp -- -o src/plugins/ssrmatching/g_ssrmatching.mbt \
        --init g_ssrmatching_init src/plugins/ssrmatching/g_ssrmatching.mlg
 
-   (checked by uptodate_test.mbt). The extension blocks are run by
+   (checked by src/coqpp/uptodate). The extension blocks are run by
    [g_ssrmatching_init], called from init_order.mbt after the plugin is
    declared to Mltop.
 

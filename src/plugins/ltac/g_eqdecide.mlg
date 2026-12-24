@@ -17,7 +17,7 @@
        --qualid Constr=@parsing. --qualid Prim=@parsing. --qualid Pltac= \
        --init g_eqdecide_init src/plugins/ltac/g_eqdecide.mlg
 
-   (checked by uptodate_g_eqdecide_test.mbt).
+   (checked by src/coqpp/uptodate).
 
    Deviations:
    - [Eqdecide.decideEqualityGoal] (a module-level tactic) is

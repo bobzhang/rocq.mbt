@@ -15,7 +15,7 @@
      moon run src/coqpp -- -o src/plugins/nsatz/g_nsatz.mbt \
        --init g_nsatz_init src/plugins/nsatz/g_nsatz.mlg
 
-   (checked by uptodate_test.mbt). The extension block is run by
+   (checked by src/coqpp/uptodate). The extension block is run by
    [g_nsatz_init], called from init_order.mbt, after the plugin is declared
    to Mltop.
 

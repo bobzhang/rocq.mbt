@@ -16,7 +16,7 @@
        --qualid Procq.Constr=@parsing. \
        --init g_ltac2_init src/plugins/ltac2/g_ltac2.mlg
 
-   (checked by uptodate_test.mbt). The extension blocks are run by
+   (checked by src/coqpp/uptodate). The extension blocks are run by
    [g_ltac2_init], called from init_order.mbt (link order).
 
    Deviations:

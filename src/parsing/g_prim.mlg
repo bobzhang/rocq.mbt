@@ -16,7 +16,7 @@
        --qualid Prim= --qualid Constr=constr_ --init g_prim_init \
        src/parsing/g_prim.mlg
 
-   (checked by uptodate_test.mbt). The rules are run by [g_prim_init],
+   (checked by src/coqpp/uptodate). The rules are run by [g_prim_init],
    called from init_order.mbt before those of g_constr.mlg.
 
    Deviations: [int_of_string] is [@string.parse_int] (it accepts the

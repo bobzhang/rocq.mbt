@@ -18,7 +18,7 @@
        --qualid Attributes=@vernac.attr_ \
        --init ssrvernac_init src/plugins/ssr/ssrvernac.mlg
 
-   (checked by uptodate_ssrvernac_test.mbt). The extension blocks are run
+   (checked by src/coqpp/uptodate). The extension blocks are run
    by [ssrvernac_init], called from init_order.mbt at the position of
    [Ssrvernac] in the link order.
 

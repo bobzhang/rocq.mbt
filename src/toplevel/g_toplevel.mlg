@@ -17,7 +17,7 @@
        --qualid Pvernac.Vernac_=@vernac.vernac_ \
        --init g_toplevel_init src/toplevel/g_toplevel.mlg
 
-   (checked by uptodate_test.mbt). Its extension is run by
+   (checked by src/coqpp/uptodate). Its extension is run by
    [g_toplevel_init], called from init_order.mbt.
 
    Deviations:
