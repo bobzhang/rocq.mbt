@@ -455,6 +455,7 @@ test "boot: Env.maybe_init and print_queries_maybe_init" {
 }
 
 ///|
+#panic
 test "panic boot: Env.init_with exits when the prelude is missing" {
   let (_, old_fs) = bt_fs()
   let old_hook = Ref(None)
@@ -475,6 +476,7 @@ test "panic boot: Env.init_with exits when the prelude is missing" {
 }
 
 ///|
+#panic
 test "panic boot: exit runs the at_exit functions, most recent first" {
   let log : Array[String] = []
   let old_hook = Ref(None)

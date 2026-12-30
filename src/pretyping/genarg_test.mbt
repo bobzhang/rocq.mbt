@@ -160,6 +160,7 @@ test "genarg: out_gen with the wrong witness raises" {
 }
 
 ///|
+#panic
 test "panic genarg: duplicate argument name" {
   let _ : @pretyping.GenargType[Int32, Int32, Int32] = @pretyping.Genarg::make0(
     "test_int",
