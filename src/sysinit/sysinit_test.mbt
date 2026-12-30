@@ -495,36 +495,42 @@ test "coqargs: get_int, get_bool, get_float" {
 }
 
 ///|
+#panic
 test "panic coqargs: get_int on a non-integer exits" {
   st_expect_exit(1)
   ignore(@sysinit.get_int(opt="-x", "12a"))
 }
 
 ///|
+#panic
 test "panic coqargs: get_int out of the 63-bit range exits" {
   st_expect_exit(1)
   ignore(@sysinit.get_int(opt="-x", "4611686018427387904"))
 }
 
 ///|
+#panic
 test "panic coqargs: get_bool exits" {
   st_expect_exit(1)
   ignore(@sysinit.get_bool(opt="-x", "maybe"))
 }
 
 ///|
+#panic
 test "panic coqargs: get_float exits" {
   st_expect_exit(1)
   ignore(@sysinit.get_float(opt="-x", "one"))
 }
 
 ///|
+#panic
 test "panic coqargs: missing argument" {
   st_expect_exit(1)
   ignore(st_parse("-I a -R d"))
 }
 
 ///|
+#panic
 test "panic coqargs: empty toplevel name" {
   st_expect_exit(1)
   ignore(
@@ -533,24 +539,28 @@ test "panic coqargs: empty toplevel name" {
 }
 
 ///|
+#panic
 test "panic coqargs: -debug was removed" {
   st_expect_exit(1)
   ignore(st_parse("-debug"))
 }
 
 ///|
+#panic
 test "panic coqargs: wrong -native-compiler argument" {
   st_expect_exit(1)
   ignore(st_parse("-native-compiler maybe"))
 }
 
 ///|
+#panic
 test "panic coqargs: error_wrong_arg" {
   st_expect_exit(1)
   let _ : Unit = @sysinit.error_wrong_arg("Error: wrong.")
 }
 
 ///|
+#panic
 test "panic coqargs: error_missing_arg" {
   st_expect_exit(1)
   let _ : Unit = @sysinit.error_missing_arg("-foo")
@@ -572,6 +582,7 @@ test "coqinit: parse_arguments" {
 }
 
 ///|
+#panic
 test "panic coqinit: parse_arguments with arguments left" {
   st_expect_exit(1)
   ignore(
@@ -926,6 +937,7 @@ test "coqinit: init_runtime with -boot and -where" {
 }
 
 ///|
+#panic
 test "panic coqinit: init_runtime with a query exits with code 0" {
   let (_, old) = st_fs()
   st_expect_exit(0, restore=() => @vernac.set_file_system(old))
@@ -1088,6 +1100,7 @@ test "coqinit: start_library with option injections" {
 }
 
 ///|
+#panic
 test "panic coqinit: start_library with a wrong boolean value exits" {
   st_expect_exit(1, restore=() => @lib.override_unknown_warning.val = false)
   ignore(st_declare_options())
